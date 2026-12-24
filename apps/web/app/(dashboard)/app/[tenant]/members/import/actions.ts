@@ -1,5 +1,6 @@
 "use server";
 
+import { safeLinkInput } from "@/lib/safe-url";
 import { hasAccount } from "@/lib/member-change.server";
 import { eq, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -372,7 +373,8 @@ export async function commitImportAction(
           let bizSocialId: string | null = null;
           if (b.facebook || b.instagram || b.tiktok || b.website) {
             const [s] = await tx.insert(socialMedias).values({
-              facebook: b.facebook, instagram: b.instagram, tiktok: b.tiktok, website: b.website,
+              facebook: safeLinkInput(b.facebook), instagram: safeLinkInput(b.instagram),
+              tiktok: safeLinkInput(b.tiktok), website: safeLinkInput(b.website),
             }).returning({ id: socialMedias.id });
             bizSocialId = s.id;
           }

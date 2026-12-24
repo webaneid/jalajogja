@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { safeLinkInput } from "@/lib/safe-url";
 import { claimFromRequest, getEditVersion, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { NextRequest, NextResponse }           from "next/server";
 import { eq, and }                             from "drizzle-orm";
@@ -221,7 +222,7 @@ export async function PATCH(req: NextRequest) {
   if (body.graduationPeriod !== undefined) updateData.graduationPeriod = body.graduationPeriod ?? null;
   if (body.professionId     !== undefined) updateData.professionId     = body.professionId     ?? null;
   if (body.waliSantri          !== undefined) updateData.waliSantri         = body.waliSantri         ?? null;
-  if (body.photoUrl            !== undefined) updateData.photoUrl           = body.photoUrl?.trim()    || null;
+  if (body.photoUrl            !== undefined) updateData.photoUrl           = safeLinkInput(body.photoUrl);
   if (body.primaryCabangRefId  !== undefined) updateData.primaryCabangRefId = body.primaryCabangRefId  ?? null;
 
   if (!(await claimFromRequest(req, member.id)))

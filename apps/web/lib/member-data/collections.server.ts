@@ -11,6 +11,7 @@ import {
 } from "@jalajogja/db";
 import { normalizePhone } from "@/lib/phone";
 import { normalizeBusinessSector } from "@/lib/business-sectors";
+import { safeLinkInput } from "@/lib/safe-url";
 import { canonicalizeTerms } from "@/lib/ecosystem-terms.server";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -94,8 +95,8 @@ async function saveAddress(tx: Tx, id: string | null, e: Addressish, label: "usa
 
 async function saveSocial(tx: Tx, id: string | null, e: Socialish): Promise<string | null> {
   const values = {
-    instagram: text(e.instagram), facebook: text(e.facebook), linkedin: text(e.linkedin), twitter: text(e.twitter),
-    youtube: text(e.youtube), tiktok: text(e.tiktok), website: text(e.website),
+    instagram: safeLinkInput(e.instagram), facebook: safeLinkInput(e.facebook), linkedin: safeLinkInput(e.linkedin), twitter: safeLinkInput(e.twitter),
+    youtube: safeLinkInput(e.youtube), tiktok: safeLinkInput(e.tiktok), website: safeLinkInput(e.website),
   };
   if (id) {
     await tx.update(socialMedias).set({ ...values, updatedAt: new Date() }).where(eq(socialMedias.id, id));
@@ -181,7 +182,7 @@ export async function saveBusinesses(memberId: string, input: BusinessInput[]) {
       businessFields: e.businessFields ?? [], offeredTags: e.offeredTags ?? [], neededTags: e.neededTags ?? [],
       legality: e.legality || null, position: e.position || null, employees: e.employees || null,
       branches: e.branches || null, revenue: e.revenue || null,
-      coverUrl: text(e.coverUrl), logoUrl: text(e.logoUrl),
+      coverUrl: safeLinkInput(e.coverUrl), logoUrl: safeLinkInput(e.logoUrl),
     }),
   );
 }
@@ -198,7 +199,7 @@ export async function savePesantren(memberId: string, input: PesantrenInput[]) {
       modelPendidikan: e.modelPendidikan || null, kategoriSantri: e.kategoriSantri || null,
       santriPutra: e.santriPutra ?? null, santriPutri: e.santriPutri ?? null,
       asatidz: e.asatidz ?? null, asatidzah: e.asatidzah ?? null,
-      offeredTags: e.offeredTags ?? [], neededTags: e.neededTags ?? [], coverUrl: text(e.coverUrl),
+      offeredTags: e.offeredTags ?? [], neededTags: e.neededTags ?? [], coverUrl: safeLinkInput(e.coverUrl),
     }),
   );
 }
@@ -214,7 +215,7 @@ export async function saveProfessionals(memberId: string, input: ProfessionalInp
       offeredTags: e.offeredTags ?? [], neededTags: e.neededTags ?? [],
       licenseType: text(e.licenseType), licenseNumber: text(e.licenseNumber),
       employmentType: e.employmentType || null, institution: text(e.institution),
-      startYear: e.startYear ?? null, coverUrl: text(e.coverUrl),
+      startYear: e.startYear ?? null, coverUrl: safeLinkInput(e.coverUrl),
     }),
   );
 }

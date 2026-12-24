@@ -2,7 +2,7 @@
 
 import { after } from "next/server";
 import { needsApproval, requestChange, notifyDirectChange, stripPublicFlags, cancelRequest } from "@/lib/member-change.server";
-import { isSafeExternalUrl } from "@/lib/safe-url";
+import { isSafeExternalUrl, safeLinkInput } from "@/lib/safe-url";
 import { notifyMembershipActivated } from "@/lib/membership-activated.server";
 import { eq, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -507,13 +507,13 @@ export async function upsertMemberContactAction(
 
     if (hasSocial || member.socialMediaId) {
       const socialPayload = {
-        instagram: data.instagram?.trim() || null,
-        facebook: data.facebook?.trim() || null,
-        linkedin: data.linkedin?.trim() || null,
-        twitter: data.twitter?.trim() || null,
-        youtube: data.youtube?.trim() || null,
-        tiktok: data.tiktok?.trim() || null,
-        website: data.website?.trim() || null,
+        instagram: safeLinkInput(data.instagram),
+        facebook: safeLinkInput(data.facebook),
+        linkedin: safeLinkInput(data.linkedin),
+        twitter: safeLinkInput(data.twitter),
+        youtube: safeLinkInput(data.youtube),
+        tiktok: safeLinkInput(data.tiktok),
+        website: safeLinkInput(data.website),
       };
       if (member.socialMediaId) {
         await db

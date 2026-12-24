@@ -29,6 +29,7 @@
 // jawabannya, kalau baris itu selalu di-skip. Fix: `fillEmpty()` di bawah — dipakai baik oleh
 // preview (menampilkan field apa yang AKAN dilengkapi) maupun commit (benar-benar menulis).
 
+import { BUSINESS_FIELD_SUGGESTIONS } from "@/lib/business-fields";
 import { BUSINESS_SECTOR_ENUM, type BusinessSector } from "@/lib/business-sectors";
 import {
   BUSINESS_CATEGORY_ENUM, type BusinessCategory,
@@ -293,9 +294,18 @@ export function mapRevenue(raw: string): string | null {
 // (docs/arsitektur-usaha.md), jadi TIDAK exact-match terhadap daftar tertutup. Cuma
 // dipisah-koma + buang tag placeholder yang jelas bukan sinyal usaha sungguhan.
 const NO_SIGNAL_TAGS = new Set(["kosong", "lainnya", "lain-lain", "lain lain", "-"]);
+// Nama bidang yang memang mengandung koma tidak boleh terbelah.
+const FIELDS_WITH_COMMA = BUSINESS_FIELD_SUGGESTIONS.filter((f) => f.includes(","));
 export function splitBusinessFields(raw: string): string[] {
-  return raw
-    .split(",")
+  let rest = raw;
+  const found: string[] = [];
+  for (const name of FIELDS_WITH_COMMA) {
+    const at = rest.toLowerCase().indexOf(name.toLowerCase());
+    if (at < 0) continue;
+    found.push(name);
+    rest = `${rest.slice(0, at)},${rest.slice(at + name.length)}`;
+  }
+  return [...found, ...rest.split(",")]
     .map((t) => t.trim())
     .filter((t) => t.length > 0 && !NO_SIGNAL_TAGS.has(t.toLowerCase()));
 }

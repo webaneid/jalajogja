@@ -7,6 +7,7 @@ import {
   contacts, addresses, socialMedias,
 } from "@jalajogja/db";
 import { auth }           from "@/lib/auth";
+import { safeLinkInput } from "@/lib/safe-url";
 import { normalizePhone } from "@/lib/phone";
 
 // ─── PATCH /api/akun/member-contact ──────────────────────────────────────────
@@ -142,13 +143,13 @@ export async function PATCH(req: NextRequest) {
 
     if (hasSocial) {
       const socialPayload = {
-        instagram: body.instagram?.trim() || null,
-        facebook:  body.facebook?.trim()  || null,
-        linkedin:  body.linkedin?.trim()  || null,
-        twitter:   body.twitter?.trim()   || null,
-        youtube:   body.youtube?.trim()   || null,
-        tiktok:    body.tiktok?.trim()    || null,
-        website:   body.website?.trim()   || null,
+        instagram: safeLinkInput(body.instagram),
+        facebook:  safeLinkInput(body.facebook),
+        linkedin:  safeLinkInput(body.linkedin),
+        twitter:   safeLinkInput(body.twitter),
+        youtube:   safeLinkInput(body.youtube),
+        tiktok:    safeLinkInput(body.tiktok),
+        website:   safeLinkInput(body.website),
       };
       if (member.socialMediaId) {
         await db.update(socialMedias)

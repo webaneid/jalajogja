@@ -1,3 +1,4 @@
+import { safeHref } from "@/lib/safe-url";
 import {
   FaFacebook, FaInstagram, FaLinkedin, FaXTwitter, FaTiktok, FaGlobe, FaYoutube, FaWhatsapp,
 } from "react-icons/fa6";
@@ -74,9 +75,11 @@ export function SocialLinks({
   variant?: "outline" | "brand";
   className?: string;
 }) {
-  const active = PLATFORMS
-    .map((p) => ({ ...p, raw: value[p.key]?.trim() }))
-    .filter((p): p is PlatformDef & { raw: string } => !!p.raw);
+  const active = PLATFORMS.flatMap((p) => {
+    const raw = value[p.key]?.trim();
+    const href = raw ? safeHref(p.buildHref(raw)) : null;   // juga melindungi data lama
+    return href ? [{ ...p, href }] : [];
+  });
 
   if (active.length === 0) return null;
 
@@ -88,7 +91,7 @@ export function SocialLinks({
         return (
           <a
             key={p.key}
-            href={p.buildHref(p.raw)}
+            href={p.href}
             target="_blank"
             rel="noopener noreferrer"
             title={p.label}
