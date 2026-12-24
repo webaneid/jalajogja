@@ -1,8 +1,10 @@
 "use client";
 
+import { InviteShare } from "@/components/pengurus/invite-share";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check, ChevronsUpDown, Eye, EyeOff, ShieldCheck } from "lucide-react";
+import { Check, ChevronsUpDown, ShieldCheck } from "lucide-react";
 import {
   Popover,
   PopoverContent,
@@ -87,8 +89,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
   const [customRoleOpen, setCustomRoleOpen]  = useState(false);
   const [activationRole, setActivationRole]  = useState<string>("");
   const [customRoleId,   setCustomRoleId]    = useState("");
-  const [password,       setPassword]        = useState("");
-  const [showPassword,   setShowPassword]    = useState(false);
+  const [invite,         setInvite]          = useState<{ url: string; phone: string | null; emailedTo?: string } | null>(null);
 
   const [error,   setError]   = useState("");
   const [pending, startTransition] = useTransition();
@@ -102,7 +103,6 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
     setMemberName(m.name);
     setMemberEmail(m.email ?? null);
     setMemberHasAccount(m.hasAccount);
-    setPassword(""); // reset password saat ganti anggota
     setMemberOpen(false);
   }
 
@@ -117,11 +117,6 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
     if (activate && !isEdit) {
       if (!activationRole)   { setError("Pilih role dashboard."); return; }
       if (activationRole === "custom" && !customRoleId) { setError("Pilih role kustom."); return; }
-      if (!memberHasAccount) {
-        // Akun baru: email + password wajib
-        if (!memberEmail)        { setError("Anggota ini tidak memiliki email. Tambahkan email di profil anggota terlebih dahulu."); return; }
-        if (password.length < 8) { setError("Password minimal 8 karakter."); return; }
-      }
     }
 
     const officerData: OfficerData = {
@@ -148,15 +143,13 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
       const res = await createOfficerWithAccountAction(slug, {
         ...officerData,
         activate,
-        activationEmail:        activate ? memberEmail! : undefined,
-        activationPassword:     activate ? password     : undefined,
         activationRole:         activate ? (activationRole as "ketua" | "sekretaris" | "bendahara" | "custom") : undefined,
         activationCustomRoleId: activate && activationRole === "custom" ? customRoleId : undefined,
-        activationName:         activate ? memberName : undefined,
       });
 
-      if (res.success) router.push(`/app/${slug}/pengurus`);
-      else setError(res.error);
+      if (!res.success) setError(res.error);
+      else if (res.data.invite) setInvite(res.data.invite);
+      else router.push(`/app/${slug}/pengurus`);
     });
   }
 
@@ -175,6 +168,21 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
       if (res.success) setIsActive(res.data.isActive);
       else setError(res.error);
     });
+  }
+
+  if (invite) {
+    return (
+      <div className="max-w-xl space-y-3 rounded-xl border border-border p-5">
+        <p className="text-sm font-semibold">Pengurus tersimpan. Akses dashboard aktif setelah undangan diterima.</p>
+        <p className="text-sm text-muted-foreground">
+          {invite.emailedTo ? `Undangan sudah dikirim ke ${invite.emailedTo}. Bisa juga dikirim manual:` : "Kirim link ini ke yang bersangkutan:"}
+        </p>
+        <InviteShare url={invite.url} phone={invite.phone} />
+        <button type="button" onClick={() => router.push(`/app/${slug}/pengurus`)} className="text-sm text-primary underline">
+          Selesai
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -376,7 +384,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
               <div>
                 <p className="text-sm font-semibold">Aktifkan Akses Dashboard</p>
                 <p className="text-xs text-muted-foreground">
-                  Pengurus langsung bisa login ke dashboard dengan role yang ditentukan.
+                  Beri akses dashboard dengan role yang ditentukan.
                 </p>
               </div>
             </div>
@@ -394,55 +402,10 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
                   </p>
                 </div>
               ) : (
-                <>
-                  {/* Email — read-only dari profil anggota */}
-                  <div>
-                    <label className="block text-xs text-muted-foreground mb-1">
-                      Email Login <span className="text-destructive">*</span>
-                    </label>
-                    {memberEmail ? (
-                      <div className={`${inputCls} bg-muted/50 text-muted-foreground cursor-not-allowed`}>
-                        {memberEmail}
-                        <span className="ml-2 text-xs">(dari profil anggota)</span>
-                      </div>
-                    ) : memberId ? (
-                      <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-700">
-                        Anggota ini belum memiliki email. Tambahkan email di profil anggota terlebih dahulu.
-                      </div>
-                    ) : (
-                      <div className={`${inputCls} bg-muted/30 text-muted-foreground`}>
-                        Pilih anggota dulu untuk melihat email
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Password — hanya untuk akun baru */}
-                  <div>
-                    <label className="block text-xs text-muted-foreground mb-1">
-                      Password <span className="text-destructive">*</span>
-                    </label>
-                    <div className="relative">
-                      <input
-                        type={showPassword ? "text" : "password"}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Minimal 8 karakter"
-                        className={`${inputCls} pr-10`}
-                        autoComplete="new-password"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((v) => !v)}
-                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                      >
-                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-                      </button>
-                    </div>
-                    <p className="mt-1 text-xs text-muted-foreground">
-                      Pengurus bisa ubah password sendiri setelah login pertama.
-                    </p>
-                  </div>
-                </>
+                <p className="rounded-md border border-border bg-background px-3 py-2.5 text-sm text-muted-foreground">
+                  Anggota ini belum punya akun. Setelah disimpan, link undangan dibuat{memberEmail ? ` dan dikirim ke ${memberEmail}` : ""};
+                  ia sendiri yang membuat passwordnya.
+                </p>
               )}
 
               {/* Role dashboard */}
@@ -548,7 +511,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
               ? "Menyimpan..."
               : isEdit
                 ? "Simpan Perubahan"
-                : activate ? "Tambah Pengurus & Aktifkan Akun" : "Tambah Pengurus"}
+                : activate ? "Tambah Pengurus & Beri Akses" : "Tambah Pengurus"}
           </button>
 
           <button

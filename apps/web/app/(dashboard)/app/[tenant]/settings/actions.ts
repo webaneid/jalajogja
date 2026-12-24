@@ -7,10 +7,10 @@ import { canManageUsers } from "@/lib/permissions";
 import { createTenantDb, db, tenants, members, tenantMemberships, contacts, refProvinces, refRegencies, refDistricts, refVillages } from "@jalajogja/db";
 import { upsertSettings, upsertSetting, getSetting, deleteSetting } from "@jalajogja/db";
 import { eq, and, isNull } from "drizzle-orm";
-import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
 import type { Level, Module } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
+import { createOfficerInvite, type OfficerInvite } from "@/lib/officer-invite.server";
 import { isValidEmailAddress } from "@/lib/mail";
 import { FORUM_MEMBERSHIP_NUMBER_FORMATS, type ForumMembershipNumberFormat } from "@/lib/forum-membership-number";
 import { isValidWhatsappGroupUrl, WHATSAPP_GROUP_SETTING_KEY } from "@/lib/whatsapp-group";
@@ -24,7 +24,7 @@ import {
 
 type ActionResult = { error?: string };
 type StrictActionResult = { success: true } | { success: false; error: string };
-type InviteResult = { success: true; inviteId: string; token: string; emailedTo?: string } | { success: false; error: string };
+type InviteResult = ({ success: true } & OfficerInvite) | { success: false; error: string };
 export type CustomRoleResult = { success: true; id: string } | { success: false; error: string };
 
 export type InviteFormData = {
@@ -794,97 +794,21 @@ export async function createInviteAction(
     return { success: false, error: "Anggota ini sudah memiliki akses dashboard." };
   }
 
-  // Ambil email member dari contacts jika ada
-  const [memberData] = await db
-    .select({ contactId: members.contactId, name: members.name })
-    .from(members)
-    .where(eq(members.id, data.memberId))
-    .limit(1);
-
-  let email: string | null = null;
-  if (memberData?.contactId) {
-    const [contact] = await db
-      .select({ email: contacts.email })
-      .from(contacts)
-      .where(eq(contacts.id, memberData.contactId))
-      .limit(1);
-    email = contact?.email ?? null;
-  }
-
   if (data.role === "custom" && !data.customRoleId) {
     return { success: false, error: "Role kustom wajib dipilih." };
   }
 
-  const token = randomUUID();
-  const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
-
-  // Upsert: update token jika sudah ada invite yang belum accepted
-  const [existingInvite] = await tenantDb
-    .select({ id: schema.tenantInvites.id })
-    .from(schema.tenantInvites)
-    .where(eq(schema.tenantInvites.memberId, data.memberId))
-    .limit(1);
-
-  let inviteId: string;
-
-  if (existingInvite) {
-    await tenantDb
-      .update(schema.tenantInvites)
-      .set({
-        role:           data.role,
-        customRoleId:   data.customRoleId ?? null,
-        token,
-        expiresAt,
-        acceptedAt:     null,
-        deliveryMethod: data.deliveryMethod,
-        email,
-        createdBy:      access.tenantUser.id,
-      })
-      .where(eq(schema.tenantInvites.id, existingInvite.id));
-    inviteId = existingInvite.id;
-  } else {
-    const [invite] = await tenantDb
-      .insert(schema.tenantInvites)
-      .values({
-        memberId:       data.memberId,
-        email,
-        role:           data.role,
-        customRoleId:   data.customRoleId ?? null,
-        token,
-        expiresAt,
-        deliveryMethod: data.deliveryMethod,
-        createdBy:      access.tenantUser.id,
-      })
-      .returning({ id: schema.tenantInvites.id });
-    inviteId = invite.id;
-  }
-
-  // Kirim tautan undangan ke email anggota bila ada (best-effort; tautan tetap bisa disalin manual dari UI).
-  // `email` = data tercatat di kontak anggota (bukan input request) — bukan vektor relay.
-  let emailedTo: string | undefined;
-  if (email) {
-    try {
-      const { sendMailForTenant } = await import("@/lib/mail-dispatch.server");
-      const { waAppUrl, resolveOrgName } = await import("@/lib/wa-notify");
-      const orgName   = await resolveOrgName(createTenantDb(slug), slug);
-      const inviteUrl = await waAppUrl(slug, `/invite?token=${encodeURIComponent(token)}`);
-      const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-      const sent = await sendMailForTenant(createTenantDb(slug), {
-        to: email,
-        subject: `Undangan mengelola ${orgName}`,
-        html: `<p>Assalamu'alaikum ${esc(memberData?.name ?? "")},</p>
-          <p>Anda diundang untuk ikut mengelola <strong>${esc(orgName)}</strong>.</p>
-          <p><a href="${esc(inviteUrl)}">Terima undangan</a></p>
-          <p>Tautan berlaku 7 hari. Abaikan email ini bila Anda tidak merasa diundang.</p>`,
-      });
-      if (sent.ok) emailedTo = email;
-    } catch (err) {
-      console.error("[createInviteAction] gagal kirim email undangan:", err);
-    }
-  }
+  const invite = await createOfficerInvite({
+    slug,
+    memberId:       data.memberId,
+    role:           data.role,
+    customRoleId:   data.customRoleId ?? null,
+    createdBy:      access.tenantUser.id,
+    deliveryMethod: data.deliveryMethod,
+  });
 
   revalidatePath(`/app/${slug}/settings/users`);
-  return { success: true, inviteId, token, emailedTo };
+  return { success: true, ...invite };
 }
 
 export async function revokeInviteAction(
@@ -1074,15 +998,6 @@ export async function deleteCustomRoleAction(
 
 // ─── AKTIVASI LANGSUNG ────────────────────────────────────────────────────────
 
-export type ActivateUserData = {
-  memberId:      string;
-  role:          "ketua" | "sekretaris" | "bendahara" | "custom";
-  customRoleId?: string;
-  email:         string;
-  password:      string;
-  name:          string;
-};
-
 export type ActivateResult =
   | { success: true; name: string }
   | { success: false; error: string };
@@ -1152,129 +1067,6 @@ export async function addExistingAccountAction(
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true, name: memberData.name };
-}
-
-/**
- * Owner/ketua langsung buat akun + aktifkan pengurus tanpa kirim link.
- * Admin yang tentukan email dan password — user bisa ubah password nanti.
- */
-export async function activateUserDirectAction(
-  slug: string,
-  data: ActivateUserData
-): Promise<ActivateResult> {
-  const access = await getTenantAccess(slug);
-  if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canManageUsers(access.tenantUser)) return { success: false, error: "Hanya owner/ketua yang bisa mengaktifkan pengguna." };
-  if (!isAssignableRole(data.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
-
-  if (!data.email.trim())       return { success: false, error: "Email wajib diisi." };
-  if (data.password.length < 8) return { success: false, error: "Password minimal 8 karakter." };
-  if (!data.name.trim())        return { success: false, error: "Nama wajib diisi." };
-  if (data.role === "custom" && !data.customRoleId) {
-    return { success: false, error: "Role kustom wajib dipilih." };
-  }
-
-  const { db: tenantDb, schema } = createTenantDb(slug);
-
-  // Validasi member ada di tenant ini
-  const [membership] = await db
-    .select({ memberId: tenantMemberships.memberId })
-    .from(tenantMemberships)
-    .where(
-      and(
-        eq(tenantMemberships.tenantId, access.tenant.id),
-        eq(tenantMemberships.memberId, data.memberId)
-      )
-    )
-    .limit(1);
-
-  if (!membership) return { success: false, error: "Anggota tidak ditemukan di cabang ini." };
-  if (!(await mayAttachLogin(access.tenant.id, data.memberId, access.userId)))
-    return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
-
-  // Cek member belum jadi user tenant ini
-  const [existingByMember] = await tenantDb
-    .select({ id: schema.users.id })
-    .from(schema.users)
-    .where(eq(schema.users.memberId, data.memberId))
-    .limit(1);
-
-  if (existingByMember) return { success: false, error: "Anggota ini sudah memiliki akses dashboard." };
-
-  // Jika anggota sudah punya akun front-end, pakai langsung — jangan buat akun baru
-  const [memberRecord] = await db
-    .select({ betterAuthUserId: members.betterAuthUserId })
-    .from(members)
-    .where(eq(members.id, data.memberId))
-    .limit(1);
-
-  if (memberRecord?.betterAuthUserId) {
-    await tenantDb.insert(schema.users).values({
-      betterAuthUserId: memberRecord.betterAuthUserId,
-      role:             data.role,
-      customRoleId:     data.role === "custom" ? (data.customRoleId ?? null) : null,
-      memberId:         data.memberId,
-    });
-    revalidatePath(`/app/${slug}/settings/users`);
-    return { success: true, name: data.name.trim() };
-  }
-
-  // Cek email sudah terdaftar di Better Auth
-  const { user: authUserTable } = await import("@jalajogja/db");
-  const [existingAuth] = await db
-    .select({ id: authUserTable.id })
-    .from(authUserTable)
-    .where(eq(authUserTable.email, data.email.toLowerCase().trim()))
-    .limit(1);
-
-  let userId: string;
-
-  if (existingAuth) {
-    // Email sudah ada — pakai akun yang ada (pengurus dari cabang lain dll)
-    userId = existingAuth.id;
-
-    // Pastikan akun ini belum jadi user di tenant ini
-    const [existingByAuth] = await tenantDb
-      .select({ id: schema.users.id })
-      .from(schema.users)
-      .where(eq(schema.users.betterAuthUserId, userId))
-      .limit(1);
-
-    if (existingByAuth) {
-      return { success: false, error: "Email ini sudah terdaftar sebagai pengguna dashboard ini." };
-    }
-  } else {
-    // Buat akun baru via Better Auth server API
-    const { auth } = await import("@/lib/auth");
-    const result = await auth.api.signUpEmail({
-      body: {
-        name:     data.name.trim(),
-        email:    data.email.toLowerCase().trim(),
-        password: data.password,
-      },
-    });
-
-    if (!result?.user) return { success: false, error: "Gagal membuat akun. Coba lagi." };
-    userId = result.user.id;
-  }
-
-  // Set better_auth_user_id di public.members agar pengurus bisa login front-end
-  // sebagai anggota IKPM. Hanya update jika belum terisi (jaga idempotency).
-  await db
-    .update(members)
-    .set({ betterAuthUserId: userId })
-    .where(and(eq(members.id, data.memberId), isNull(members.betterAuthUserId)));
-
-  // Buat user di tenant
-  await tenantDb.insert(schema.users).values({
-    betterAuthUserId: userId,
-    role:             data.role,
-    customRoleId:     data.role === "custom" ? (data.customRoleId ?? null) : null,
-    memberId:         data.memberId,
-  });
-
-  revalidatePath(`/app/${slug}/settings/users`);
-  return { success: true, name: data.name.trim() };
 }
 
 // ─── SEO PAGE OVERRIDES (Fase 3, docs/arsitektur-seo.md § 3.3) ────────────────

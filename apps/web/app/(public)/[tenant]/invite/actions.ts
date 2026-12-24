@@ -56,6 +56,11 @@ export async function acceptInviteAction(
   if (existing) {
     return { success: false, error: "Anda sudah memiliki akses ke dashboard ini." };
   }
+  // Anggota yang sudah punya akun: hanya akun itu yang boleh menerima (link bisa disalin siapa saja)
+  const memberUserId = invite.memberId ? await memberAuthId(invite.memberId) : null;
+  if (memberUserId && memberUserId !== session.user.id) {
+    return { success: false, error: "Undangan ini untuk akun anggota lain. Login dengan akun anggota yang diundang." };
+  }
   if (invite.memberId && !(await mayAttachLogin(tenant.id, invite.memberId, session.user.id))) {
     return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
   }
@@ -69,12 +74,16 @@ export async function acceptInviteAction(
   }
 
   // Buat user di tenant
-  await tenantDb.insert(schema.users).values({
+  const [created] = await tenantDb.insert(schema.users).values({
     betterAuthUserId: session.user.id,
     role:             invite.role,
     customRoleId:     invite.customRoleId ?? null,
     memberId:         invite.memberId ?? null,
-  });
+  }).returning({ id: schema.users.id });
+  if (invite.memberId) {
+    await tenantDb.update(schema.officers).set({ userId: created.id })
+      .where(and(eq(schema.officers.memberId, invite.memberId), isNull(schema.officers.userId)));
+  }
 
   // Tandai invite sudah diterima
   await tenantDb
@@ -120,6 +129,9 @@ export async function registerAndAcceptAction(
     return { success: false, error: "Undangan sudah kadaluarsa." };
   }
 
+  if (invite.memberId && (await memberAuthId(invite.memberId))) {
+    return { success: false, error: "Anggota ini sudah punya akun. Silakan login terlebih dahulu." };
+  }
   if (invite.memberId && !(await mayAttachLogin(tenant.id, invite.memberId, ""))) {
     return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
   }
@@ -164,12 +176,16 @@ export async function registerAndAcceptAction(
         .where(and(eq(members.id, invite.memberId), isNull(members.betterAuthUserId)));
     }
 
-    await tenantDb.insert(schema.users).values({
+    const [created] = await tenantDb.insert(schema.users).values({
       betterAuthUserId: userId,
       role:             invite.role,
       customRoleId:     invite.customRoleId ?? null,
       memberId:         invite.memberId ?? null,
-    });
+    }).returning({ id: schema.users.id });
+    if (invite.memberId) {
+      await tenantDb.update(schema.officers).set({ userId: created.id })
+        .where(and(eq(schema.officers.memberId, invite.memberId), isNull(schema.officers.userId)));
+    }
   }
 
   await tenantDb
@@ -178,4 +194,9 @@ export async function registerAndAcceptAction(
     .where(eq(schema.tenantInvites.id, invite.id));
 
   return { success: true, slug };
+}
+
+async function memberAuthId(memberId: string): Promise<string | null> {
+  const [m] = await db.select({ id: members.betterAuthUserId }).from(members).where(eq(members.id, memberId)).limit(1);
+  return m?.id ?? null;
 }

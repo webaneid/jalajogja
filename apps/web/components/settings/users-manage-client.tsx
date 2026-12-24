@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import {
-  UserPlus, Copy, Check, Trash2, Link2, Clock,
-  ChevronDown, Shield, UserCheck, Eye, EyeOff,
+  UserPlus, Trash2, Clock,
+  ChevronDown, Shield, UserCheck, 
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -30,10 +30,9 @@ import {
   createInviteAction,
   revokeInviteAction,
   removeUserAction,
-  activateUserDirectAction,
   addExistingAccountAction,
 } from "@/app/(dashboard)/app/[tenant]/settings/actions";
-import { Input } from "@/components/ui/input";
+import { InviteShare } from "@/components/pengurus/invite-share";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -52,6 +51,7 @@ type InviteRow = {
   id:             string;
   memberName:     string;
   email:          string | null;
+  phone:          string | null;
   role:           string;
   customRoleName: string | null;
   token:          string;
@@ -115,17 +115,10 @@ export function UsersManageClient({
   const [users, setUsers] = useState(initialUsers);
   const [invites, setInvites] = useState(initialInvites);
   const [showInviteDialog, setShowInviteDialog] = useState(false);
-  const [newInviteLink, setNewInviteLink] = useState<string | null>(null);
+  const [newInvite, setNewInvite] = useState<{ url: string; phone: string | null; emailedTo: string | null } | null>(null);
   const [activatedName, setActivatedName] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const [isPending, startTransition] = useTransition();
-
-  function copyLink(link: string) {
-    navigator.clipboard.writeText(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
 
   function buildInviteLink(token: string) {
     return `${appUrl}/${slug}/invite?token=${token}`;
@@ -170,7 +163,7 @@ export function UsersManageClient({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => { setNewInviteLink(null); setError(""); setShowInviteDialog(true); }}
+            onClick={() => { setNewInvite(null); setError(""); setShowInviteDialog(true); }}
             disabled={availableMembers.length === 0}
           >
             <UserPlus className="h-4 w-4 mr-1.5" />
@@ -258,20 +251,8 @@ export function UsersManageClient({
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    <div className="flex-1 min-w-0 flex items-center gap-1.5 rounded border border-border
-                                    bg-muted/30 px-2 py-1.5 text-xs font-mono truncate">
-                      <Link2 className="h-3 w-3 shrink-0 text-muted-foreground" />
-                      <span className="truncate text-muted-foreground">{link}</span>
-                    </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-7 px-2 shrink-0"
-                      onClick={() => copyLink(link)}
-                    >
-                      {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                    </Button>
+                  <div className="flex items-end gap-2">
+                    <div className="flex-1 min-w-0"><InviteShare url={link} phone={invite.phone} /></div>
                     <button
                       onClick={() => handleRevoke(invite.id)}
                       disabled={isPending}
@@ -333,46 +314,38 @@ export function UsersManageClient({
         customRoles={customRoles}
         appUrl={appUrl}
         onInviteCreated={(token, invite) => {
-          setNewInviteLink(buildInviteLink(token));
+          setNewInvite({ url: buildInviteLink(token), phone: invite.phone, emailedTo: invite.email && invite.deliveryMethod === "email" ? invite.email : null });
           setActivatedName(null);
           setInvites((prev) => [...prev, invite]);
           setShowInviteDialog(false);
         }}
         onActivated={(name, userRow) => {
           setActivatedName(name);
-          setNewInviteLink(null);
+          setNewInvite(null);
           setUsers((prev) => [...prev, userRow]);
           setShowInviteDialog(false);
         }}
       />
 
       {/* ── Link baru yang baru dibuat ────────────────────────────────────── */}
-      {newInviteLink && (
+      {newInvite && (
         <div className="rounded-lg border border-green-200 bg-green-50 p-4 space-y-2">
           <p className="text-sm font-medium text-green-800">Undangan berhasil dibuat</p>
           <p className="text-xs text-green-700">
-            Salin link di bawah dan kirim ke calon pengurus secara manual:
+            {newInvite.emailedTo ? `Sudah dikirim ke ${newInvite.emailedTo}. Bisa juga dikirim manual:` : "Kirim link ini ke calon pengurus:"}
           </p>
-          <div className="flex gap-2">
-            <div className="flex-1 min-w-0 rounded border border-green-200 bg-white
-                            px-3 py-2 text-xs font-mono text-muted-foreground truncate">
-              {newInviteLink}
-            </div>
-            <Button size="sm" variant="outline" onClick={() => copyLink(newInviteLink)} className="shrink-0">
-              {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            </Button>
-          </div>
+          <InviteShare url={newInvite.url} phone={newInvite.phone} />
         </div>
       )}
 
-      {/* ── Aktivasi langsung berhasil ───────────────────────────────────── */}
+      {/* ── Akses diberikan ke akun yang sudah ada ───────────────────────── */}
       {activatedName && (
         <div className="rounded-lg border border-green-200 bg-green-50 p-4">
           <p className="text-sm font-medium text-green-800">
-            Akun <span className="font-semibold">{activatedName}</span> berhasil diaktifkan
+            Akses dashboard untuk <span className="font-semibold">{activatedName}</span> sudah aktif
           </p>
           <p className="text-xs text-green-700 mt-0.5">
-            Pengguna sekarang bisa login dengan email dan password yang sudah diset.
+            Pengguna bisa login dengan akun yang sudah ia miliki.
           </p>
         </div>
       )}
@@ -381,8 +354,6 @@ export function UsersManageClient({
 }
 
 // ─── Invite Dialog ────────────────────────────────────────────────────────────
-
-type InviteMethod = "link" | "direct";
 
 function InviteDialog({
   slug,
@@ -403,7 +374,6 @@ function InviteDialog({
   onInviteCreated:  (token: string, invite: InviteRow) => void;
   onActivated:      (name: string, userRow: UserRow) => void;
 }) {
-  const [method, setMethod]                 = useState<InviteMethod>("link");
   const [memberId, setMemberId]             = useState("");
   const [memberName, setMemberName]         = useState("");
   const [memberEmail, setMemberEmail]       = useState<string | null>(null);
@@ -413,8 +383,6 @@ function InviteDialog({
   const [customRoleId, setCustomRoleId]     = useState("");
   const [customRoleName, setCustomRoleName] = useState("");
   const [customRoleOpen, setCustomRoleOpen] = useState(false);
-  const [password, setPassword]             = useState("");
-  const [showPassword, setShowPassword]     = useState(false);
   const [error, setError]                   = useState("");
   const [isPending, startTransition]        = useTransition();
 
@@ -428,8 +396,7 @@ function InviteDialog({
   function reset() {
     setMemberId(""); setMemberName(""); setMemberEmail(null); setMemberHasAccount(false);
     setRole("ketua"); setCustomRoleId(""); setCustomRoleName("");
-    setPassword(""); setShowPassword(false);
-    setError(""); setMethod("link");
+    setError("");
   }
 
   function handleClose() { reset(); onClose(); }
@@ -484,46 +451,13 @@ function InviteDialog({
         id:             res.inviteId,
         memberName,
         email:          res.emailedTo ?? null,
+        phone:          res.phone,
         role,
         customRoleName: role === "custom" ? customRoleName : null,
         token:          res.token,
         expiresAt,
         acceptedAt:     null,
         deliveryMethod: res.emailedTo ? "email" : "manual",
-      });
-      reset();
-    });
-  }
-
-  // ── Path C: Aktifkan langsung dengan password baru ─────────────────────────
-  function handleSubmitDirect() {
-    if (!memberId) { setError("Pilih anggota terlebih dahulu."); return; }
-    if (!memberEmail) { setError("Anggota ini belum punya email. Isi dulu di data anggota."); return; }
-    if (password.length < 8) { setError("Password minimal 8 karakter."); return; }
-    if (role === "custom" && !customRoleId) { setError("Pilih role kustom."); return; }
-    setError("");
-
-    startTransition(async () => {
-      const res = await activateUserDirectAction(slug, {
-        memberId,
-        role,
-        customRoleId: role === "custom" ? customRoleId : undefined,
-        email:    memberEmail,
-        password,
-        name:     memberName,
-      });
-
-      if (!res.success) { setError(res.error); return; }
-
-      onActivated(res.name, {
-        id:             crypto.randomUUID(),
-        name:           memberName,
-        email:          memberEmail,
-        role,
-        customRoleName: role === "custom" ? customRoleName : null,
-        memberId,
-        isCurrentUser:  false,
-        createdAt:      new Date().toISOString(),
       });
       reset();
     });
@@ -602,15 +536,13 @@ function InviteDialog({
     );
   }
 
-  const handleSubmit = memberHasAccount
-    ? handleSubmitExisting
-    : method === "link" ? handleSubmitLink : handleSubmitDirect;
+  const handleSubmit = memberHasAccount ? handleSubmitExisting : handleSubmitLink;
 
   const submitLabel = isPending
     ? "Memproses..."
     : memberHasAccount
       ? "Beri Akses Dashboard"
-      : method === "link" ? "Buat Link Undangan" : "Aktifkan Sekarang";
+      : "Buat Undangan";
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) handleClose(); }}>
@@ -687,92 +619,14 @@ function InviteDialog({
             </div>
           )}
 
-          {/* ── Path B/C: belum punya akun — toggle metode ────────────────── */}
           {memberId && !memberHasAccount && (
-            <>
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-border p-1 bg-muted/30">
-                <button
-                  type="button"
-                  onClick={() => { setMethod("link"); setError(""); }}
-                  className={`rounded-md px-3 py-2 text-sm font-medium transition-colors
-                    ${method === "link"
-                      ? "bg-background shadow-sm text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                    }`}
-                >
-                  Kirim Link Undangan
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { setMethod("direct"); setError(""); }}
-                  className={`rounded-md px-3 py-2 text-sm font-medium transition-colors
-                    ${method === "direct"
-                      ? "bg-background shadow-sm text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                    }`}
-                >
-                  Aktifkan Langsung
-                </button>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {method === "link"
-                  ? "Generate link 7 hari. User buka link → isi password sendiri → langsung aktif."
-                  : "Admin tentukan password. User bisa langsung login tanpa klik link."
-                }
-              </p>
-            </>
+            <p className="text-xs text-muted-foreground">
+              Link undangan berlaku 7 hari, dikirim ke email bila ada. Anggota sendiri yang membuat passwordnya.
+            </p>
           )}
 
           {/* ── Role picker — selalu tampil setelah anggota dipilih ────────── */}
           {memberId && <RolePicker />}
-
-          {/* ── Kredensial — hanya untuk path C (aktifkan langsung) ──────── */}
-          {memberId && !memberHasAccount && method === "direct" && (
-            <div className="space-y-3 rounded-lg border border-border p-3 bg-muted/10">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Kredensial Akun
-              </p>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Email</label>
-                {memberEmail ? (
-                  <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
-                    {memberEmail}
-                  </div>
-                ) : (
-                  <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
-                    Anggota ini belum punya email — isi dulu di data anggota.
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Set Password</label>
-                <div className="relative">
-                  <Input
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Minimal 8 karakter"
-                    className="pr-10"
-                    disabled={!memberEmail}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((v) => !v)}
-                    disabled={!memberEmail}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground
-                               hover:text-foreground transition-colors disabled:opacity-40"
-                  >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Informasikan password ini ke pengurus. Mereka bisa ubah sendiri nanti.
-                </p>
-              </div>
-            </div>
-          )}
 
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>

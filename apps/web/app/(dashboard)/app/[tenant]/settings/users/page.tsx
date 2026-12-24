@@ -88,16 +88,19 @@ export default async function SettingsUsersPage({
   const inviteMemberIds = inviteRows.map((i) => i.memberId).filter(Boolean) as string[];
   const inviteMembers = inviteMemberIds.length > 0
     ? await db
-        .select({ id: members.id, name: members.name })
+        .select({ id: members.id, name: members.name, phone: contacts.phone, whatsapp: contacts.whatsapp })
         .from(members)
+        .leftJoin(contacts, eq(contacts.id, members.contactId))
         .where(inArray(members.id, inviteMemberIds))
     : [];
+  const invitePhoneMap = new Map(inviteMembers.map((m) => [m.id, m.whatsapp || m.phone]));
   const inviteMemberMap = new Map(inviteMembers.map((m) => [m.id, m.name]));
 
   const invites = inviteRows.map((i) => ({
     id:            i.id,
     memberName:    i.memberId ? (inviteMemberMap.get(i.memberId) ?? "—") : "—",
     email:         i.email,
+    phone:         i.memberId ? (invitePhoneMap.get(i.memberId) ?? null) : null,
     role:          i.role,
     customRoleName: i.customRoleId ? (customRoleMap.get(i.customRoleId) ?? null) : null,
     token:         i.token,

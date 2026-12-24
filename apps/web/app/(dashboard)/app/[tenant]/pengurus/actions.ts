@@ -5,9 +5,9 @@ import { mayAttachLogin, LOGIN_CREATE_DENIED_MESSAGE } from "@/lib/member-access
 import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, db, members, tenantMemberships, contacts, user as authUserTable } from "@jalajogja/db";
+import { createOfficerInvite, type OfficerInvite } from "@/lib/officer-invite.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { hasFullAccess } from "@/lib/permissions";
-import { auth } from "@/lib/auth";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -182,17 +182,14 @@ export async function deleteOfficerAction(
 export type OfficerWithAccountData = OfficerData & {
   // Jika activate = true, isi field di bawah
   activate:              boolean;
-  activationEmail?:      string;
-  activationPassword?:   string;
   activationRole?:       "ketua" | "sekretaris" | "bendahara" | "custom";
   activationCustomRoleId?: string;
-  activationName?:       string;
 };
 
 export async function createOfficerWithAccountAction(
   slug: string,
   data: OfficerWithAccountData
-): Promise<ActionResult<{ officerId: string }>> {
+): Promise<ActionResult<{ officerId: string; invite?: OfficerInvite }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!hasFullAccess(access.tenantUser, "pengurus")) return { success: false, error: "Akses ditolak." };
@@ -207,7 +204,6 @@ export async function createOfficerWithAccountAction(
     if (!isAssignableRole(data.activationRole)) return { success: false, error: INVALID_ROLE_MESSAGE };
     if (data.activationRole === "custom" && !data.activationCustomRoleId)
       return { success: false, error: "Role kustom wajib dipilih." };
-    // Email + password divalidasi nanti di dalam cabang "belum punya akun front-end"
   }
 
   const { db: tenantDb, schema } = createTenantDb(slug);
@@ -224,6 +220,7 @@ export async function createOfficerWithAccountAction(
   // tenantUserId = tenant.users.id (UUID) — untuk insert officers.user_id
   let authUserId:   string | null = null;
   let tenantUserId: string | null = null;
+  let needsInvite = false;
 
   // ── Aktivasi akun dashboard ───────────────────────────────────────────────
   if (data.activate) {
@@ -256,58 +253,22 @@ export async function createOfficerWithAccountAction(
         .limit(1);
       if (existingByAuth) return { success: false, error: "Akun ini sudah terdaftar sebagai pengguna dashboard ini." };
     } else {
-      // Belum punya akun → validasi email + password dulu
-      if (!data.activationEmail?.trim())
-        return { success: false, error: "Email wajib diisi untuk aktivasi akun." };
-      if (!data.activationPassword || data.activationPassword.length < 8)
-        return { success: false, error: "Password minimal 8 karakter." };
-
-      const email = data.activationEmail.toLowerCase().trim();
-
-      // Cek email di Better Auth
-      const [existingAuth] = await db
-        .select({ id: authUserTable.id })
-        .from(authUserTable)
-        .where(eq(authUserTable.email, email))
-        .limit(1);
-
-      if (existingAuth) {
-        const [existingByAuth] = await tenantDb
-          .select({ id: schema.users.id })
-          .from(schema.users)
-          .where(eq(schema.users.betterAuthUserId, existingAuth.id))
-          .limit(1);
-        if (existingByAuth) return { success: false, error: "Email ini sudah terdaftar sebagai pengguna dashboard ini." };
-        authUserId = existingAuth.id;
-      } else {
-        const result = await auth.api.signUpEmail({
-          body: {
-            name:     (data.activationName ?? data.memberId).trim(),
-            email,
-            password: data.activationPassword!,
-          },
-        });
-        if (!result?.user?.id) return { success: false, error: "Gagal membuat akun login." };
-        authUserId = result.user.id;
-      }
-
-      // Set better_auth_user_id di public.members agar pengurus bisa login front-end
-      await db
-        .update(members)
-        .set({ betterAuthUserId: authUserId! })
-        .where(and(eq(members.id, data.memberId), isNull(members.betterAuthUserId)));
+      // Belum punya akun → undangan; anggota sendiri yang membuat password (ADR-0006)
+      needsInvite = true;
     }
 
-    // Insert ke tenant.users — ambil UUID yang di-generate untuk officers.user_id
-    const [insertedUser] = await tenantDb.insert(schema.users).values({
-      betterAuthUserId: authUserId!,
-      memberId:         data.memberId,
-      role:             data.activationRole!,
-      customRoleId:     data.activationRole === "custom" ? (data.activationCustomRoleId ?? null) : null,
-    }).returning({ id: schema.users.id });
+    if (authUserId) {
+      // Insert ke tenant.users — ambil UUID yang di-generate untuk officers.user_id
+      const [insertedUser] = await tenantDb.insert(schema.users).values({
+        betterAuthUserId: authUserId,
+        memberId:         data.memberId,
+        role:             data.activationRole!,
+        customRoleId:     data.activationRole === "custom" ? (data.activationCustomRoleId ?? null) : null,
+      }).returning({ id: schema.users.id });
 
-    // tenantUserId (UUID) — ini yang valid untuk FK officers.user_id
-    tenantUserId = insertedUser.id;
+      // tenantUserId (UUID) — ini yang valid untuk FK officers.user_id
+      tenantUserId = insertedUser.id;
+    }
   }
 
   // ── Buat officer record ───────────────────────────────────────────────────
@@ -327,8 +288,22 @@ export async function createOfficerWithAccountAction(
       })
       .returning({ id: schema.officers.id });
 
+    let invite: OfficerInvite | undefined;
+    if (needsInvite) {
+      invite = await createOfficerInvite({
+        slug,
+        memberId:       data.memberId,
+        role:           data.activationRole!,
+        customRoleId:   data.activationRole === "custom" ? (data.activationCustomRoleId ?? null) : null,
+        createdBy:      access.tenantUser.id,
+        deliveryMethod: "manual",
+      }).catch((err) => { console.error("createOfficerWithAccountAction invite:", err); return undefined; });
+    }
+
     revalidatePengurus(slug);
-    return { success: true, data: { officerId: officer.id } };
+    if (needsInvite && !invite)
+      return { success: false, error: "Pengurus tersimpan, tetapi undangan gagal dibuat. Buat undangan dari Pengaturan → Pengguna." };
+    return { success: true, data: { officerId: officer.id, invite } };
   } catch (e) {
     console.error("createOfficerWithAccountAction:", e);
     return { success: false, error: "Gagal menyimpan pengurus." };

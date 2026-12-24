@@ -248,3 +248,9 @@ Cek: type-check + build lulus; `smoke-activation.ts` (DB lokal) lulus. **Deploy:
 **Menunggu keputusan user:**
 - Diputuskan user 2026-12-24 (diterapkan): "Tampilkan kode" hanya untuk anggota yang BELUM punya akun; yang sudah punya akun hanya lewat "Kirim".
 - Disetujui user, dikerjakan SETELAH deploy ini: aktivasi pengurus (`settings`, `pengurus`) dan akun publik (`accounts`) pakai kode, bukan password isian admin.
+
+### 7.5 Aktivasi pengurus lewat undangan (2026-12-24, disetujui user)
+- Admin tidak mengisi password pengurus. Anggota yang belum punya akun diberi link undangan (7 hari); yang sudah punya akun langsung diberi role.
+- Pengiriman: email otomatis bila ada; selain itu admin menyalin link atau membuka WhatsApp miliknya sendiri. **Tidak lewat gateway WA** (hemat token).
+- Pengurus tetap tercatat saat disimpan; `officers.user_id` terisi saat undangan diterima.
+- Undangan untuk anggota yang sudah punya akun hanya bisa diterima oleh akun itu sendiri.
