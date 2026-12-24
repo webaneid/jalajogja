@@ -11,6 +11,7 @@ import { db, otpTokens, session, user, verification } from "@jalajogja/db";
 import { eq, and, gt, isNull }        from "drizzle-orm";
 import { normalizePhone }             from "@/lib/phone";
 import { findUserByPhone }            from "@/lib/find-user-by-phone";
+import { rateLimitGuard, checkRateLimit } from "@/lib/rate-limit";
 
 // Di production (HTTPS), Better Auth pakai prefix __Secure-
 // https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Set-Cookie#cookie_prefixes
@@ -21,6 +22,9 @@ const SESSION_COOKIE    = IS_PROD
 const SESSION_EXPIRE_S  = 60 * 60 * 24 * 7; // 7 hari (sama dengan auth.ts config)
 
 export async function POST(request: NextRequest) {
+  const blocked = rateLimitGuard(request, "login-via-otp", 10, 10 * 60_000);
+  if (blocked) return blocked;
+
   let body: unknown;
   try { body = await request.json(); } catch {
     return NextResponse.json({ error: "Body tidak valid" }, { status: 400 });
@@ -36,6 +40,11 @@ export async function POST(request: NextRequest) {
 
   const phone = normalizePhone(rawPhone) ?? rawPhone.trim();
   const now   = new Date();
+
+  // Kode 6 digit: batasi tebakan per nomor, dari IP mana pun
+  if (!checkRateLimit(`login-otp:${phone}`, 5, 5 * 60_000).allowed) {
+    return NextResponse.json({ error: "Terlalu banyak percobaan. Minta kode baru beberapa menit lagi." }, { status: 429 });
+  }
 
   // ── 1. Verifikasi OTP ─────────────────────────────────────────────────────────
   const [token] = await db

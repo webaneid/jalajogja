@@ -358,3 +358,9 @@ Belum: import tidak mengirim pemberitahuan.
 |---|---|
 | Critical | OTP login/reset dikirim lewat gateway WA tenant mana pun (`slug` dari body) → admin tenant bisa membaca kode dan masuk sebagai anggota/pengurus lain (`api/akun/send-otp`, `login-via-otp`) |
 | High/Medium | `api/akun/login-via-otp` tanpa rate limit |
+
+### 12.2 Aturan kanal (user, 2026-12-24): WhatsApp dulu, mati/gagal → email
+Diterapkan: OTP login, reset, klaim akun (cadangan email PLATFORM ke alamat tercatat; `lib/account-otp.server.ts`), pemberitahuan
+persetujuan/perubahan data. Batas percobaan `login-via-otp`. Tidak berubah: pendaftaran baru (email ketikan tak membuktikan nomor),
+undangan pengurus (manual, perintah user sebelumnya), checkout (sudah berjenjang), `channel_mode` notifikasi pelanggan.
+**Masih terbuka (Critical):** OTP login/reset tetap keluar dari gateway WA tenant — menunggu keputusan nomor pengirim.

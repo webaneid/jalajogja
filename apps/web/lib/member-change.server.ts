@@ -138,9 +138,12 @@ export async function notifyDirectChange(p: { slug: string; tenantId: string; me
 
 async function sendNotice(slug: string, memberId: string, kind: "approval" | "direct") {
   try {
-    const [m] = await db.select({ name: members.name, email: user.email }).from(members)
-      .innerJoin(user, eq(user.id, members.betterAuthUserId)).where(eq(members.id, memberId)).limit(1);
-    if (!m?.email) return;
+    const [m] = await db.select({ name: members.name, email: user.email, phone: contacts.phone, whatsapp: contacts.whatsapp })
+      .from(members)
+      .innerJoin(user, eq(user.id, members.betterAuthUserId))
+      .leftJoin(contacts, eq(contacts.id, members.contactId))
+      .where(eq(members.id, memberId)).limit(1);
+    if (!m) return;
     const { createTenantDb } = await import("@jalajogja/db");
     const { waAppUrl, resolveOrgName } = await import("@/lib/wa-notify");
     const { sendMailForTenant } = await import("@/lib/mail-dispatch.server");
@@ -148,6 +151,19 @@ async function sendNotice(slug: string, memberId: string, kind: "approval" | "di
     const org = await resolveOrgName(tenantDb, slug);
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     const url = await waAppUrl(slug, kind === "approval" ? "/akun/persetujuan" : "/akun");
+    // Tidak rahasia (tautan wajib login) → boleh lewat WhatsApp tenant
+    const to = m.whatsapp || m.phone;
+    if (to) {
+      const { sendWaNotification } = await import("@/lib/whatsapp");
+      const text = kind === "approval"
+        ? `Pengurus ${org} mengajukan perubahan data Anda. Masuk dan putuskan (maksimal 7 hari): ${url}`
+        : `Pengurus ${org} memperbarui data keanggotaan Anda: ${url}`;
+      const wa = await sendWaNotification({ slug, event: "member_welcome", to, message: text, skipEventToggle: true })
+        .catch(() => ({ ok: false as const }));
+      if (wa.ok) return;
+    }
+    if (!m.email) return;
+
     await sendMailForTenant(tenantDb, {
       to: m.email,
       subject: kind === "approval" ? `Perlu persetujuan Anda — ${org}` : `Data keanggotaan Anda diperbarui — ${org}`,

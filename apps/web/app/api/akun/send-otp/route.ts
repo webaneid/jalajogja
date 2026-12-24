@@ -8,6 +8,7 @@ import { NextRequest, NextResponse }  from "next/server";
 import { db, otpTokens, createTenantDb, getSettings, members, contacts, resolveCheckoutContact } from "@jalajogja/db";
 import { eq, and, gt, count, sql }   from "drizzle-orm";
 import { sendWaNotification }         from "@/lib/whatsapp";
+import { sendAccountOtpEmail }        from "@/lib/account-otp.server";
 import { renderTemplateString }       from "@/lib/wa-templates";
 import { resolveWaTemplateText }      from "@/lib/wa-notify";
 import { findUserByPhone }            from "@/lib/find-user-by-phone";
@@ -190,7 +191,8 @@ export async function POST(request: NextRequest) {
 
     // Verifikasi WA dikonfigurasi sebelum kirim (kecuali untuk login — boleh kirim meski belum verified)
     const waCfg = notifCfg["whatsapp_config"] as WaNotifConfig | undefined;
-    if (validType !== "checkout_verify" && (!waCfg?.device_id || !waCfg.verified)) {
+    // Login, reset, dan klaim punya cadangan email — tidak ditolak di sini
+    if (validType === "register" && !claimMemberId && (!waCfg?.device_id || !waCfg.verified)) {
       return NextResponse.json({ error: gatewayDownMessage(validType, "WhatsApp Gateway belum dikonfigurasi oleh admin."), ...foundExtra }, { status: 503 });
     }
 
@@ -233,6 +235,12 @@ export async function POST(request: NextRequest) {
   }
 
   const result = await sendWaNotification({ slug, event: eventKey, to: phone, message });
+
+  // WhatsApp mati/gagal → email yang tercatat (tidak untuk pendaftaran baru: email ketikan tidak membuktikan apa pun)
+  if (!result.ok && (validType !== "register" || claimMemberId)) {
+    const mailed = await sendAccountOtpEmail({ phone, claimMemberId, code, orgName, minutes: OTP_TTL_MINUTES });
+    if (mailed) return NextResponse.json({ ok: true, expiresIn: OTP_TTL_MINUTES, phoneMasked });
+  }
 
   if (!result.ok) {
     const reasonMap: Record<string, string> = {

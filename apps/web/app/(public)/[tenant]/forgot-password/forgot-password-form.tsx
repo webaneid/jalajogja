@@ -195,7 +195,7 @@ export function ForgotPasswordForm({ slug }: { slug: string }) {
         {step === "otp" && (
           <div className="space-y-4">
             <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-800">
-              Kode OTP 6 digit telah dikirim ke WhatsApp Anda. Berlaku 5 menit.
+              Kode OTP 6 digit telah dikirim ke WhatsApp Anda, atau ke email bila WhatsApp tidak tersedia. Berlaku 5 menit.
             </div>
 
             <form onSubmit={handleOtpSubmit} className="space-y-4">
