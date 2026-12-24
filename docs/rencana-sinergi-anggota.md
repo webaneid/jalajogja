@@ -93,3 +93,15 @@ Tinjauan keamanan sendiri (tanpa subagent): API kamus publik hanya nama + jumlah
 berizin yang sama; maks. 30 istilah × 60 huruf. **Terbuka:** istilah ketikan anggota yang sedang dipakai muncul sebagai saran di
 semua tenant tanpa moderasi (layar admin platform belum ada).
 **Deploy:** migration 0101 DULU (juga merapikan tag lama — cadangkan database), baru kode.
+
+### 7.2 Perapian istilah usulan (migration 0102)
+
+Data produksi setelah 0101: 123 resmi + 29 usulan. Tabel pemetaan disetujui user (2026-12-24):
+istilah sama arti digabung ke nama resmi (nama lama jadi sinonim), tiga istilah resmi baru
+(Sablon, Kaos & Jersey; Konsultasi Hukum Waris Islam; Bekam). "Klien …", "Pembelajar …",
+"Pasien bekam", dan "-" dibuang: itu mencari pelanggan, bukan kebutuhan layanan.
+Tetap usulan: Distributor dan Maklon, Fasilitasi Desa, Kemitraan Primagen/Primago,
+Office hotel resto cafe, Ornamen Masjid. Tanpa perubahan kode.
+
+Catatan deploy: jangan `next start -H 127.0.0.1` — proxy internal middleware jadi
+`https://localhost:3000` (EPROTO) dan semua tenant 500. Port 3000 sudah ditutup `ufw`.
