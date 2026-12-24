@@ -366,3 +366,32 @@ undangan pengurus (manual, perintah user sebelumnya), checkout (sudah berjenjang
 **Keputusan user (2026-12-24):** pengirim tetap nomor WA tenant masing-masing; tidak ada nomor platform. WA tenant tidak aktif →
 login OTP & reset lewat WA tidak ditawarkan (pakai email). WA aktif tapi gagal kirim → kode ke email. Klaim akun → email.
 **Risiko yang diketahui:** pemegang HP gateway tenant bisa membaca kode login/reset, termasuk untuk akun di luar tenantnya.
+
+## 13. Filter "Data Belum Lengkap" di Data Anggota (2026-12-24)
+
+**Tujuan:** pengurus bisa menyaring anggota yang datanya kosong untuk dikejar. Sekarang hanya label per baris (§ 3 di atas).
+
+**Desain**
+- Aturan kelengkapan inti diekstrak menjadi fungsi murni `missingCoreFields(member, contact)` di `lib/member-eligibility.ts`,
+  dipakai `checkMemberEligibility` DAN daftar. Satu sumber aturan, perilaku lama tidak berubah.
+- `lib/member-incomplete.server.ts`: satu query untuk seluruh anggota `active` tenant ini → daftar ID yang belum lengkap
+  (menggantikan hitung per baris).
+- Tombol toggle "Data Belum Lengkap" (`?incomplete=1`), bisa digabung dengan pencarian dan "Belum Klaim Akun".
+  Chip "Tidak Aktif"/"Alumni" mematikan toggle (label hanya berlaku untuk status aktif).
+- Hanya cabang/marhalah/pusat. Forum tidak punya label ini.
+
+**Izin:** tidak berubah (halaman sudah `hasReadAccess(anggota)`). Tidak ada action/route baru.
+
+**Tidak dikerjakan:** ekspor daftar, kirim pengingat, rincian field kosong di daftar (detail anggota sudah menampilkannya),
+perbaikan pagination.
+
+**Uji:** `scripts/smoke-member-incomplete.ts` (DB lokal): hasil massal = `checkMemberEligibility(id, [])` per anggota,
+anggota tenant lain tidak ikut.
+
+**Status 2026-12-25: kode selesai, belum push/deploy, belum uji browser.** Tanpa migration.
+
+## Audit Keamanan (§ 13)
+type-check + build bersih; smoke lulus. `security-auditor`: 0 Critical/High/Medium, 2 Low baru (penjaga DB lokal pada smoke,
+`q` tanpa encoding di tautan baru) — diperbaiki. Temuan LAMA, belum dikerjakan: `?page=abc` menghasilkan offset NaN;
+tautan filter lain di `members/page.tsx` tidak meng-encode `q`; tombol "Sebelumnya" hilang di halaman terakhir (pagination).
+Penjaga "hanya localhost" pada smoke script lain belum diperiksa (DB produksi juga localhost).

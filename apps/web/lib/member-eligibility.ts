@@ -28,6 +28,34 @@ export type MemberEligibilityResult = {
   directoryIncompleteModule: EkosistemModule | null;
 };
 
+type CoreMember = {
+  gender: string | null; birthDate: string | null; graduationYear: number | null;
+  graduationPeriod: string | null; professionId: unknown; waliSantri: string | null;
+  primaryCabangRefId: unknown; domicileStatus: string | null; homeAddressId: string | null;
+};
+type CoreContact = { phone: string | null; whatsapp: string | null; email: string | null };
+
+/** Field inti yang kosong (tanpa syarat direktori). Dipakai per anggota DAN filter massal. */
+export function missingCoreFields(member: CoreMember, contact: CoreContact | undefined): MemberEligibilityField[] {
+  const missing: MemberEligibilityField[] = [];
+  if (!member.gender)             missing.push("gender");
+  if (!member.birthDate)          missing.push("birthDate");
+  if (!member.graduationYear)     missing.push("graduationYear");
+  if (member.graduationYear === 1999 && !member.graduationPeriod) missing.push("graduationPeriod");
+  if (!member.professionId)       missing.push("professionId");
+  if (!member.waliSantri)         missing.push("waliSantri");
+  if (!member.primaryCabangRefId) missing.push("primaryCabangRefId");
+  if (!member.domicileStatus)     missing.push("domicileStatus");
+  // domicileStatus (kategori Tetap/Sementara) TIDAK sama dengan alamat sesungguhnya — cek
+  // homeAddressId terpisah supaya anggota hasil import (kolom domicileStatus & alamat
+  // di-parse independen per kolom Excel) tidak lolos "eligible" tanpa alamat tersimpan.
+  if (!member.homeAddressId)      missing.push("homeAddressId");
+  if (!contact?.phone)            missing.push("phone");
+  if (!contact?.whatsapp)         missing.push("whatsapp");
+  if (!contact?.email)            missing.push("email");
+  return missing;
+}
+
 /**
  * Standar kelengkapan data minimal anggota — dicek ULANG setiap kali langsung ke kolom DB,
  * bukan dari flag tersimpan, supaya data yang diedit balik jadi tidak lengkap otomatis
@@ -74,21 +102,7 @@ export async function checkMemberEligibility(
     };
   }
 
-  const missing: MemberEligibilityField[] = [];
-  if (!memberRow.gender)             missing.push("gender");
-  if (!memberRow.birthDate)          missing.push("birthDate");
-  if (!memberRow.graduationYear)     missing.push("graduationYear");
-  if (memberRow.graduationYear === 1999 && !memberRow.graduationPeriod) missing.push("graduationPeriod");
-  if (!memberRow.professionId)       missing.push("professionId");
-  if (!memberRow.waliSantri)         missing.push("waliSantri");
-  if (!memberRow.primaryCabangRefId) missing.push("primaryCabangRefId");
-  if (!memberRow.domicileStatus)     missing.push("domicileStatus");
-  // domicileStatus (kategori Tetap/Sementara) TIDAK sama dengan alamat sesungguhnya — cek
-  // homeAddressId terpisah supaya anggota hasil import (kolom domicileStatus & alamat
-  // di-parse independen per kolom Excel) tidak lolos "eligible" tanpa alamat tersimpan.
-  if (!memberRow.homeAddressId)      missing.push("homeAddressId");
-
-  let contactRow: { phone: string | null; whatsapp: string | null; email: string | null } | undefined;
+  let contactRow: CoreContact | undefined;
   if (memberRow.contactId) {
     [contactRow] = await db
       .select({ phone: contacts.phone, whatsapp: contacts.whatsapp, email: contacts.email })
@@ -96,9 +110,7 @@ export async function checkMemberEligibility(
       .where(eq(contacts.id, memberRow.contactId))
       .limit(1);
   }
-  if (!contactRow?.phone)    missing.push("phone");
-  if (!contactRow?.whatsapp) missing.push("whatsapp");
-  if (!contactRow?.email)    missing.push("email");
+  const missing = missingCoreFields(memberRow, contactRow);
 
   // Cek HANYA modul yang aktif untuk tenant ini — modul yang dimatikan tidak ikut menghitung
   // (lihat docs/arsitektur-ekosistem.md § toggle per-tenant). Per modul, "punya data" TIDAK

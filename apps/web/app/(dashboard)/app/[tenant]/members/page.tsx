@@ -1,12 +1,12 @@
 import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
-import { eq, and, ilike, or, isNull, isNotNull, notInArray } from "drizzle-orm";
+import { eq, and, ilike, or, isNull, isNotNull, inArray, notInArray, sql } from "drizzle-orm";
 import { UserPlus, Search, Upload } from "lucide-react";
 import { db, members, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { hasReadAccess } from "@/lib/permissions";
-import { checkMemberEligibility } from "@/lib/member-eligibility";
+import { getIncompleteMemberIds } from "@/lib/member-incomplete.server";
 import { getPendingMembers } from "@/lib/member-pending.server";
 import { resolveForumStatusBadge, shouldShowAccountBadge, type ForumStatus } from "@/lib/forum-status-badge";
 import { ForumStatusActions } from "@/components/members/forum-status-actions";
@@ -44,10 +44,10 @@ export default async function MembersPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>;
-  searchParams: Promise<{ q?: string; status?: string; page?: string; unclaimed?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string; unclaimed?: string; incomplete?: string }>;
 }) {
   const { tenant: slug } = await params;
-  const { q = "", status = "", page = "1", unclaimed = "" } = await searchParams;
+  const { q = "", status = "", page = "1", unclaimed = "", incomplete = "" } = await searchParams;
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
@@ -55,6 +55,8 @@ export default async function MembersPage({
 
   const isForumTenant = access.tenant.tenantType === "forum";
   const unclaimedOnly = unclaimed === "1";
+  // Label "Data Belum Lengkap" hanya ada untuk anggota aktif di luar forum
+  const incompleteOnly = incomplete === "1" && !isForumTenant && (status === "" || status === "active");
 
   const currentPage = Math.max(1, parseInt(page));
   const offset = (currentPage - 1) * PAGE_SIZE;
@@ -99,6 +101,11 @@ export default async function MembersPage({
   if (pendingIds.length) conditions.push(notInArray(members.id, pendingIds));
 
   if (unclaimedOnly) conditions.push(isNull(members.betterAuthUserId));
+  // Dipakai untuk label per baris sekaligus filter (satu query, aturan sama)
+  const incompleteIds = isForumTenant ? [] : await getIncompleteMemberIds(access.tenant.id);
+  if (incompleteOnly) {
+    conditions.push(incompleteIds.length ? inArray(members.id, incompleteIds) : sql`false`);
+  }
   if (q) {
     conditions.push(
       or(
@@ -115,19 +122,8 @@ export default async function MembersPage({
     .offset(offset)
     .orderBy(members.name);
 
-  // "Data Belum Lengkap" (§ 8 docs/arsitektur-gabung-forum.md) — HANYA cabang/marhalah, HANYA
-  // baris status="active" (yang lain sudah eksplisit non-aktif, tidak perlu kualifikasi
-  // tambahan). Murni label tampilan — TIDAK pernah menulis balik ke DB.
-  const eligibilityMap = new Map<string, boolean>();
-  if (!isForumTenant) {
-    const activeIds = rows.filter((r) => r.status === "active").map((r) => r.id);
-    await Promise.all(
-      activeIds.map(async (id) => {
-        const result = await checkMemberEligibility(id, []);
-        eligibilityMap.set(id, result.eligible);
-      })
-    );
-  }
+  // "Data Belum Lengkap" (§ 8 docs/arsitektur-gabung-forum.md) — murni label tampilan.
+  const incompleteSet = new Set(incompleteIds);
 
   const statusFilters = isForumTenant
     ? FORUM_STATUS_FILTERS
@@ -182,13 +178,14 @@ export default async function MembersPage({
           </div>
           {status && <input type="hidden" name="status" value={status} />}
           {unclaimedOnly && <input type="hidden" name="unclaimed" value="1" />}
+          {incompleteOnly && <input type="hidden" name="incomplete" value="1" />}
           <button
             type="submit"
             className="h-9 rounded-md border bg-background px-3 text-sm hover:bg-accent transition-colors"
           >
             Cari
           </button>
-          {(q || status || unclaimedOnly) && (
+          {(q || status || unclaimedOnly || incompleteOnly) && (
             <Link
               href={`/app/${slug}/members`}
               className="h-9 flex items-center px-3 text-sm text-muted-foreground hover:text-foreground"
@@ -203,7 +200,7 @@ export default async function MembersPage({
           {statusFilters.map((f) => (
             <Link
               key={f.value}
-              href={`/app/${slug}/members?status=${f.value}${q ? `&q=${q}` : ""}${unclaimedOnly ? "&unclaimed=1" : ""}`}
+              href={`/app/${slug}/members?status=${f.value}${q ? `&q=${q}` : ""}${unclaimedOnly ? "&unclaimed=1" : ""}${incompleteOnly && (f.value === "" || f.value === "active") ? "&incomplete=1" : ""}`}
               className={`h-9 rounded-md px-3 text-sm font-medium transition-colors flex items-center
                 ${status === f.value
                   ? "bg-primary text-primary-foreground"
@@ -217,7 +214,7 @@ export default async function MembersPage({
 
         {/* Filter klaim akun — universal semua tipe tenant */}
         <Link
-          href={`/app/${slug}/members?${status ? `status=${status}&` : ""}${q ? `q=${q}&` : ""}unclaimed=${unclaimedOnly ? "0" : "1"}`}
+          href={`/app/${slug}/members?${status ? `status=${status}&` : ""}${q ? `q=${q}&` : ""}unclaimed=${unclaimedOnly ? "0" : "1"}${incompleteOnly ? "&incomplete=1" : ""}`}
           className={`h-9 rounded-md px-3 text-sm font-medium transition-colors flex items-center gap-1.5
             ${unclaimedOnly
               ? "bg-primary text-primary-foreground"
@@ -226,13 +223,26 @@ export default async function MembersPage({
         >
           Belum Klaim Akun
         </Link>
+
+        {!isForumTenant && (
+          <Link
+            href={`/app/${slug}/members?${status === "active" ? "status=active&" : ""}${q ? `q=${encodeURIComponent(q)}&` : ""}${unclaimedOnly ? "unclaimed=1&" : ""}incomplete=${incompleteOnly ? "0" : "1"}`}
+            className={`h-9 rounded-md px-3 text-sm font-medium transition-colors flex items-center gap-1.5
+              ${incompleteOnly
+                ? "bg-primary text-primary-foreground"
+                : "border bg-background text-muted-foreground hover:bg-accent"
+              }`}
+          >
+            Data Belum Lengkap
+          </Link>
+        )}
       </div>
 
       {/* Tabel */}
       <div className="rounded-xl border bg-card overflow-hidden">
         {rows.length === 0 ? (
           <div className="py-16 text-center text-sm text-muted-foreground">
-            {q || status || unclaimedOnly ? "Tidak ada anggota yang cocok." : "Belum ada anggota. Tambah yang pertama!"}
+            {q || status || unclaimedOnly || incompleteOnly ? "Tidak ada anggota yang cocok." : "Belum ada anggota. Tambah yang pertama!"}
           </div>
         ) : (
           <table className="w-full text-sm">
@@ -256,8 +266,7 @@ export default async function MembersPage({
                 const hasAccount = !!m.betterAuthUserId;
                 const forumStatus = m.forumStatus as ForumStatus | null;
                 const showAccountBadge = shouldShowAccountBadge(isForumTenant, forumStatus, hasAccount);
-                const eligible = eligibilityMap.get(m.id);
-                const showIncompleteBadge = !isForumTenant && m.status === "active" && eligible === false;
+                const showIncompleteBadge = m.status === "active" && incompleteSet.has(m.id);
 
                 let badgeLabel: string;
                 let badgeColor: string;
@@ -325,14 +334,14 @@ export default async function MembersPage({
         <div className="mt-4 flex justify-end gap-2">
           {currentPage > 1 && (
             <Link
-              href={`/app/${slug}/members?page=${currentPage - 1}${q ? `&q=${q}` : ""}${status ? `&status=${status}` : ""}${unclaimedOnly ? "&unclaimed=1" : ""}`}
+              href={`/app/${slug}/members?page=${currentPage - 1}${q ? `&q=${q}` : ""}${status ? `&status=${status}` : ""}${unclaimedOnly ? "&unclaimed=1" : ""}${incompleteOnly ? "&incomplete=1" : ""}`}
               className="rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-accent"
             >
               ← Sebelumnya
             </Link>
           )}
           <Link
-            href={`/app/${slug}/members?page=${currentPage + 1}${q ? `&q=${q}` : ""}${status ? `&status=${status}` : ""}${unclaimedOnly ? "&unclaimed=1" : ""}`}
+            href={`/app/${slug}/members?page=${currentPage + 1}${q ? `&q=${q}` : ""}${status ? `&status=${status}` : ""}${unclaimedOnly ? "&unclaimed=1" : ""}${incompleteOnly ? "&incomplete=1" : ""}`}
             className="rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-accent"
           >
             Selanjutnya →
