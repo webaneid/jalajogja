@@ -7,6 +7,9 @@ import { Step1Identity, type Step1DefaultValues } from "./wizard/step1-identity"
 import { Step2Contact, type Step2DefaultValues } from "./wizard/step2-contact"
 import { Step3Education, type EducationEntry } from "./wizard/step3-education"
 import { Step4Business, type BusinessEntry } from "./wizard/step4-business"
+import { Step5Pesantren, type OwnedPesantrenEntry } from "./wizard/step5-pesantren"
+import { ProfesionalClient, type ProfessionalRow } from "@/app/(public)/[tenant]/akun/profesional/profesional-client"
+import { MemberPhotoTab } from "./member-photo-tab"
 import type { RefProfession } from "@jalajogja/db"
 import type { EkosistemModulesConfig, EkosistemModuleLabels } from "@/lib/ekosistem-modules"
 import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules"
@@ -25,6 +28,9 @@ interface MemberEditShellProps {
   defaultStep2: Step2DefaultValues
   defaultEducations: EducationEntry[]
   defaultBusinesses: BusinessEntry[]
+  defaultPesantren: OwnedPesantrenEntry[]
+  professionalRows: ProfessionalRow[]
+  photoUrl: string
   // Modul ekosistem aktif tenant ini — tab "Data Usaha" hilang kalau modul Usaha dimatikan
   // admin (lib/ekosistem-modules.ts). Opsional: kalau tidak dikirim, semua tab tampil
   // (perilaku lama).
@@ -37,13 +43,17 @@ interface MemberEditShellProps {
   moduleLabels?: EkosistemModuleLabels
 }
 
-type TabId = "identitas" | "kontak" | "pendidikan" | "usaha"
+type TabId = "identitas" | "kontak" | "pendidikan" | "usaha" | "pesantren" | "profesional" | "foto"
 
 const TABS: { id: TabId; label: string; formId: string }[] = [
   { id: "identitas",  label: "Identitas",        formId: "wizard-step-1-form" },
   { id: "kontak",     label: "Kontak & Alamat",  formId: "wizard-step-2-form" },
   { id: "pendidikan", label: "Pendidikan",        formId: "wizard-step-3-form" },
   { id: "usaha",      label: "Data Usaha",        formId: "wizard-step-4-form" },
+  { id: "pesantren",  label: "Data Pesantren",    formId: "wizard-step-5-form" },
+  // Dua tab ini punya tombol simpan sendiri (formId kosong)
+  { id: "profesional", label: "Data Profesional", formId: "" },
+  { id: "foto",        label: "Foto",             formId: "" },
 ]
 
 // ─── MemberEditShell ──────────────────────────────────────────────────────────
@@ -59,6 +69,9 @@ export function MemberEditShell({
   defaultStep2,
   defaultEducations,
   defaultBusinesses,
+  defaultPesantren,
+  professionalRows,
+  photoUrl,
   enabledModules,
   taxonomyOverrides,
   moduleLabels,
@@ -68,9 +81,14 @@ export function MemberEditShell({
   const [savingTab, setSavingTab] = React.useState<TabId | null>(null)
 
   const usahaLabel = resolveEkosistemModuleLabel("usaha", moduleLabels ?? {})
+  const pesantrenLabel = resolveEkosistemModuleLabel("pesantren", moduleLabels ?? {})
+  const profesionalLabel = resolveEkosistemModuleLabel("profesional", moduleLabels ?? {})
+  const labels: Partial<Record<TabId, string>> = {
+    usaha: `Data ${usahaLabel}`, pesantren: `Data ${pesantrenLabel}`, profesional: `Data ${profesionalLabel}`,
+  }
   const tabs = TABS
-    .filter((tab) => tab.id !== "usaha" || !enabledModules || enabledModules.usaha)
-    .map((tab) => tab.id === "usaha" ? { ...tab, label: `Data ${usahaLabel}` } : tab)
+    .filter((tab) => (tab.id !== "usaha" && tab.id !== "pesantren" && tab.id !== "profesional") || !enabledModules || enabledModules[tab.id])
+    .map((tab) => ({ ...tab, label: labels[tab.id] ?? tab.label }))
 
   function handleSuccess(_memberId?: string | undefined) {
     setSavedTabs((prev) => new Set([...prev, activeTab]))
@@ -95,7 +113,7 @@ export function MemberEditShell({
   return (
     <div className="space-y-6">
       {/* ── Tab Nav ── */}
-      <div className="flex border-b">
+      <div className="flex flex-wrap border-b">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -159,9 +177,28 @@ export function MemberEditShell({
             onSuccess={() => handleSuccess()}
           />
         )}
+        {activeTab === "pesantren" && (
+          <Step5Pesantren
+            memberId={memberId}
+            slug={slug}
+            defaultEntries={defaultPesantren}
+            moduleLabel={pesantrenLabel}
+            onSuccess={() => handleSuccess()}
+          />
+        )}
+        {activeTab === "profesional" && (
+          <ProfesionalClient
+            slug={slug}
+            baseUrl=""
+            moduleLabel={profesionalLabel}
+            admin={{ memberId, initialRows: professionalRows }}
+          />
+        )}
+        {activeTab === "foto" && <MemberPhotoTab slug={slug} memberId={memberId} photoUrl={photoUrl} />}
       </div>
 
       {/* ── Save Button Area ── */}
+      {TABS.find((t) => t.id === activeTab)?.formId && (
       <div className="flex items-center justify-between border-t pt-4">
         <div className="flex gap-2">
           {tabs.map((tab) => {
@@ -192,6 +229,7 @@ export function MemberEditShell({
           {savingTab === activeTab ? "Menyimpan..." : "Simpan Perubahan"}
         </button>
       </div>
+      )}
     </div>
   )
 }

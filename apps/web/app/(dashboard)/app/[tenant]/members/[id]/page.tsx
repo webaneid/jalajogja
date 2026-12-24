@@ -1,3 +1,4 @@
+import { getPesantrenRows } from "@/lib/member-data/queries.server";
 import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
 import { getEditVersion } from "@/lib/member-lock.server";
@@ -14,7 +15,6 @@ import {
   socialMedias,
   memberEducations,
   memberBusinesses,
-  memberOwnedPesantren,
   refProfessions,
   refIkpmCabang,
   refRegencies,
@@ -52,12 +52,6 @@ const bizRegencies   = alias(refRegencies, "biz_regency");
 const bizProvinces   = alias(refProvinces, "biz_province");
 const bizDistricts   = alias(refDistricts, "biz_district");
 
-const pesContacts    = alias(contacts,     "pes_contact");
-const pesAddresses   = alias(addresses,    "pes_address");
-const pesSocialMedias = alias(socialMedias, "pes_social");
-const pesRegencies   = alias(refRegencies, "pes_regency");
-const pesProvinces   = alias(refProvinces, "pes_province");
-const pesDistricts   = alias(refDistricts, "pes_district");
 
 // ─── Label maps ──────────────────────────────────────────────────────────────
 
@@ -244,57 +238,7 @@ export default async function MemberDetailPage({
       .where(eq(memberBusinesses.memberId, memberId)),
 
     // Pesantren yang dimiliki / dikelola anggota
-    db
-      .select({
-        id:            memberOwnedPesantren.id,
-        name:          memberOwnedPesantren.name,
-        tahunBerdiri:  memberOwnedPesantren.tahunBerdiri,
-        luasArea:      memberOwnedPesantren.luasArea,
-        namaPimpinan:  memberOwnedPesantren.namaPimpinan,
-        hpPimpinan:    memberOwnedPesantren.hpPimpinan,
-        kurikulum:     memberOwnedPesantren.kurikulum,
-        jenisPondok:   memberOwnedPesantren.jenisPondok,
-        modelPendidikan: memberOwnedPesantren.modelPendidikan,
-        kategoriSantri:  memberOwnedPesantren.kategoriSantri,
-        santriPutra:   memberOwnedPesantren.santriPutra,
-        santriPutri:   memberOwnedPesantren.santriPutri,
-        asatidz:       memberOwnedPesantren.asatidz,
-        asatidzah:     memberOwnedPesantren.asatidzah,
-        offeredTags:   memberOwnedPesantren.offeredTags,
-        neededTags:    memberOwnedPesantren.neededTags,
-        pesCoverUrl:   memberOwnedPesantren.coverUrl,
-        pesPhone:      pesContacts.phone,
-        pesWhatsapp:   pesContacts.whatsapp,
-        pesEmail:      pesContacts.email,
-        pesCountry: pesAddresses.country,
-        pesProvinceId: pesAddresses.provinceId,
-        pesRegencyId: pesAddresses.regencyId,
-        pesDistrictId: pesAddresses.districtId,
-        pesVillageId: pesAddresses.villageId,
-        pesIsPhonePublic:    pesContacts.isPhonePublic,
-        pesIsWhatsappPublic: pesContacts.isWhatsappPublic,
-        pesAddrDetail:   pesAddresses.detail,
-        pesAddrPostal:   pesAddresses.postalCode,
-        pesDistrictName: pesDistricts.name,
-        pesRegencyName:  pesRegencies.name,
-        pesProvinceName: pesProvinces.name,
-        pesInstagram:  pesSocialMedias.instagram,
-        pesFacebook:   pesSocialMedias.facebook,
-        pesLinkedin:   pesSocialMedias.linkedin,
-        pesTwitter:    pesSocialMedias.twitter,
-        pesYoutube:    pesSocialMedias.youtube,
-        pesTiktok:     pesSocialMedias.tiktok,
-        pesWebsite:    pesSocialMedias.website,
-      })
-      .from(memberOwnedPesantren)
-      .leftJoin(pesContacts,    eq(pesContacts.id,    memberOwnedPesantren.contactId))
-      .leftJoin(pesAddresses,   eq(pesAddresses.id,   memberOwnedPesantren.addressId))
-      .leftJoin(pesSocialMedias, eq(pesSocialMedias.id, memberOwnedPesantren.socialMediaId))
-      .leftJoin(pesDistricts,   eq(pesDistricts.id,   pesAddresses.districtId))
-      .leftJoin(pesRegencies,   eq(pesRegencies.id,   pesAddresses.regencyId))
-      .leftJoin(pesProvinces,   eq(pesProvinces.id,   pesAddresses.provinceId))
-      .where(eq(memberOwnedPesantren.memberId, memberId))
-      .orderBy(memberOwnedPesantren.createdAt),
+    getPesantrenRows(memberId),
 
     // Modul ekosistem aktif tenant ini — section Usaha/Pesantren hilang kalau dimatikan
     getEnabledEkosistemModules(createTenantDb(slug)),

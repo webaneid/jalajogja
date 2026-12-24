@@ -3,6 +3,7 @@
 import { eq, inArray } from "drizzle-orm";
 import { db, members, contacts, addresses, socialMedias, memberBusinesses, memberOwnedPesantren, memberProfessionals, memberEducations } from "@jalajogja/db";
 import { saveBusinesses, savePesantren, saveProfessionals, saveEducations } from "../lib/member-data/collections.server";
+import { getPesantrenRows, getProfessionalRows } from "../lib/member-data/queries.server";
 
 if (!/@(localhost|127\.0\.0\.1)/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya DB lokal.");
 
@@ -14,6 +15,12 @@ const one = (t, id) => db.select().from(t).where(eq(t.id, id)).then((r) => r[0])
 const biz = { name: "Toko A", category: "Jasa", sector: "Kuliner", phone: "081234567890", isPhonePublic: true, addressDetail: "Jl. Satu", instagram: "satu" };
 
 try {
+  // Query baca bersama (halaman admin + /akun): hanya milik anggota yang diminta
+  await savePesantren(b.id, [{ name: "Pondok B", phone: "081234567890" }]);
+  const pes = await getPesantrenRows(b.id);
+  ok("baca pesantren + kontak", pes.length === 1 && pes[0].pesPhone === "+6281234567890");
+  ok("baca pesantren anggota lain kosong", (await getPesantrenRows(a.id)).length === 0 && (await getProfessionalRows(a.id)).length === 0);
+  await savePesantren(b.id, []);
   const [id1] = await saveBusinesses(a.id, [biz]);
   const first = await one(memberBusinesses, id1);
   ok("entri baru tersimpan", !!first.contactId && !!first.addressId && !!first.socialMediaId);

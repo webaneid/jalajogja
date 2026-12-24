@@ -185,7 +185,8 @@ export function MemberWizard({ slug, children }: MemberWizardProps) {
   // Selesai — redirect ke halaman detail anggota
   function finishWizard() {
     if (memberId) {
-      router.push(`/app/${slug}/members/${memberId}`)
+      // Lanjut ke Edit: pendidikan, usaha, pesantren, profesional, foto diisi di sana
+      router.push(`/app/${slug}/members/${memberId}/edit`)
     }
   }
 

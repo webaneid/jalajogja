@@ -25,6 +25,8 @@ import { canEdit } from "@/lib/permissions";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { getTaxonomyOverrides } from "@/lib/taxonomy-overrides.server";
 import { MemberEditShell } from "@/components/members/member-edit-shell";
+import { getPesantrenRows, getProfessionalRows } from "@/lib/member-data/queries.server";
+import { toPesantrenEntry } from "@/lib/member-data/pesantren-entry";
 import { ActivationSection } from "@/components/members/activation-section";
 import type { EducationEntry } from "@/components/members/wizard/step3-education";
 import type { BusinessEntry } from "@/components/members/wizard/step4-business";
@@ -46,7 +48,7 @@ export default async function EditMemberPage({
   // Dibaca sebelum datanya: dipakai mendeteksi layar basi saat mulai edit
   const lockVersion = await getEditVersion(memberId);
 
-  const [memberRow, professions, cabangList, educations, businesses, tenantRow, enabledModules, taxonomyOverrides, moduleLabels] = await Promise.all([
+  const [memberRow, professions, cabangList, educations, businesses, tenantRow, enabledModules, taxonomyOverrides, moduleLabels, pesantrenRows, professionalRows] = await Promise.all([
     // Data identitas + kontak/alamat/sosmed
     db
       .select({
@@ -64,6 +66,7 @@ export default async function EditMemberPage({
         waliSantri:       members.waliSantri,
         primaryCabangRefId: members.primaryCabangRefId,
         betterAuthUserId: members.betterAuthUserId,
+        photoUrl: members.photoUrl,
         // Kontak
         contactId: members.contactId,
         phone: contacts.phone,
@@ -197,6 +200,9 @@ export default async function EditMemberPage({
 
     // Label custom nama modul "Usaha" (2026-08-07, /ekosistem/pengaturan)
     getEkosistemModuleLabels(createTenantDb(slug)),
+
+    getPesantrenRows(memberId),
+    getProfessionalRows(memberId),
   ]);
 
   if (!memberRow) notFound();
@@ -318,6 +324,9 @@ export default async function EditMemberPage({
         defaultStep2={defaultStep2}
         defaultEducations={defaultEducations}
         defaultBusinesses={defaultBusinesses}
+        defaultPesantren={pesantrenRows.map(toPesantrenEntry)}
+        professionalRows={professionalRows}
+        photoUrl={memberRow.photoUrl ?? ""}
         enabledModules={enabledModules}
         taxonomyOverrides={taxonomyOverrides}
         moduleLabels={moduleLabels}

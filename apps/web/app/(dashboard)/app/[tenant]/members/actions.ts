@@ -1,5 +1,6 @@
 "use server";
 
+import { isSafeExternalUrl } from "@/lib/safe-url";
 import { notifyMembershipActivated } from "@/lib/membership-activated.server";
 import { eq, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -20,7 +21,7 @@ import {
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { claimEditLock, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
-import { saveBusinesses, saveEducations, savePesantren } from "@/lib/member-data/collections.server";
+import { saveBusinesses, saveEducations, savePesantren, saveProfessionals, type ProfessionalInput } from "@/lib/member-data/collections.server";
 import { canEdit, canDelete } from "@/lib/permissions";
 import { canControlMemberIdentity, IDENTITY_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { normalizePhone }  from "@/lib/phone";
@@ -629,6 +630,56 @@ export async function saveMemberOwnedPesantrenAction(
     console.error("[saveMemberOwnedPesantrenAction]", err);
     return { success: false, error: "Gagal menyimpan." };
   }
+}
+
+// ─── SAVE PROFESIONAL + FOTO (halaman Edit) ─────────────────────────────────
+
+/** Izin anggota + anggota milik tenant + kunci edit. null = boleh. */
+async function guardMemberEdit(slug: string, memberId: string, editToken?: string): Promise<string | null> {
+  const access = await getTenantAccess(slug);
+  if (!access || !canEdit(access.tenantUser, "anggota")) return "Akses ditolak.";
+  const [membership] = await db
+    .select({ id: tenantMemberships.id })
+    .from(tenantMemberships)
+    .where(and(eq(tenantMemberships.tenantId, access.tenant.id), eq(tenantMemberships.memberId, memberId)))
+    .limit(1);
+  if (!membership) return "Anggota tidak ditemukan.";
+  if (!(await claimEditLock(memberId, editToken, access.userId))) return LOCK_LOST_MESSAGE;
+  return null;
+}
+
+export async function saveMemberProfessionalsAction(
+  slug: string,
+  memberId: string,
+  entries: ProfessionalInput[],
+  editToken?: string
+): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
+  if (!Array.isArray(entries) || entries.length > 50) return { success: false, error: "Data tidak valid." };
+  const denied = await guardMemberEdit(slug, memberId, editToken);
+  if (denied) return { success: false, error: denied };
+  try {
+    const ids = await saveProfessionals(memberId, entries);
+    revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
+    return { success: true, ids };
+  } catch (err) {
+    console.error("[saveMemberProfessionalsAction]", err);
+    return { success: false, error: "Gagal menyimpan." };
+  }
+}
+
+export async function saveMemberPhotoAction(
+  slug: string,
+  memberId: string,
+  photoUrl: string | null,
+  editToken?: string
+): Promise<{ success: boolean; error?: string }> {
+  const url = photoUrl?.trim() || null;
+  if (url && !isSafeExternalUrl(url)) return { success: false, error: "URL foto tidak valid." };
+  const denied = await guardMemberEdit(slug, memberId, editToken);
+  if (denied) return { success: false, error: denied };
+  await db.update(members).set({ photoUrl: url, updatedAt: new Date() }).where(eq(members.id, memberId));
+  revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
+  return { success: true };
 }
 
 // ─── SAVE DATA USAHA (Step 4 Wizard) ─────────────────────────────────────────

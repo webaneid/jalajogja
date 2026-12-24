@@ -301,3 +301,25 @@ Role sendiri tak bisa diubah; hapus media/asal kirim/TTD terbubuh butuh Full; PD
 terima undangan cek ulang syarat; halaman Pembayaran hanya owner/ketua; versi dokumen diikat ke dokumennya.
 Keputusan user: sekretaris TETAP boleh memberi role `ketua` (yang mengurus sehari-hari owner & sekretaris).
 **Terbuka:** ganti email anggota yang undangannya tertunda; slot TTD oleh level "Sendiri" gagal diam-diam; halaman settings lain belum diaudit bacanya.
+
+## 10. Fase 3 — kelengkapan data di admin (rencana 2026-12-24)
+
+**Tujuan:** semua yang bisa diisi anggota di `/akun` bisa diisi admin.
+
+| Data | Cara |
+|---|---|
+| Pesantren | tab di Edit, form `Step5Pesantren` yang sama |
+| Profesional | tab di Edit, komponen `/akun/profesional` yang sama (mode admin: simpan lewat server action, foto dari media tenant) |
+| Foto profil | tab di Edit |
+| Tambah anggota | selesai 2 langkah → langsung ke halaman Edit (semua tab) |
+
+- Izin: `canEdit(anggota)` + anggota milik tenant + kunci edit. Sama dengan tab lain.
+- Tab Pesantren/Profesional mengikuti modul ekosistem yang aktif di tenant.
+- Validasi dan penyimpanan memakai `lib/member-data/*` yang sama dengan `/akun` (tidak ada aturan kedua).
+- Tanpa migration. Tidak dikerjakan: alamat tersimpan (buku alamat pengiriman — milik pribadi anggota), media pribadi, mitra.
+
+### 10.1 Hasil (2026-12-24)
+Selesai kode. Type-check, build, smoke (data, akses, kunci, pending, izin) lulus. Audit: 0 temuan baru.
+Belum uji browser — khususnya: tambah entri Profesional, pindah tab, kembali, simpan lagi.
+**Terbuka (lama):** URL sampul/website/sosmed usaha-pesantren-profesional dan `photoUrl` dari `/akun` belum divalidasi server;
+admin bisa menyalakan flag publik kontak (diselesaikan bersama persetujuan anggota, § 7.2).

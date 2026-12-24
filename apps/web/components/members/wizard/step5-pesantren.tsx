@@ -141,7 +141,7 @@ function newEntry(): OwnedPesantrenEntry {
 
 // ─── Sub-komponen: Photo Picker Field (reuse MediaPicker tenant-scoped) ──────
 
-function PhotoPickerField({
+export function PhotoPickerField({
   slug,
   label,
   value,

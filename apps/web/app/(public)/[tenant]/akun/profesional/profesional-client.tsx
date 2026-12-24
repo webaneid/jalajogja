@@ -18,6 +18,8 @@ import { displayPhone } from "@/lib/phone";
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
 import { SocialMediaInput, type SocialMediaValue } from "@/components/ui/social-media-input";
 import { CoverImageField } from "@/components/media/member-media-picker";
+import { PhotoPickerField } from "@/components/members/wizard/step5-pesantren";
+import { saveMemberProfessionalsAction } from "@/app/(dashboard)/app/[tenant]/members/actions";
 import {
   PROFESSION_CATEGORIES, PROFESSION_TYPES_BY_CATEGORY, EMPLOYMENT_TYPES,
   type ProfessionCategory,
@@ -63,23 +65,23 @@ type Entry = {
   coverUrl:         string | null;
 };
 
-type ApiRow = {
-  id?: string;
-  title?: string; professionCategory?: string; professionType?: string;
-  specialization?: string; description?: string;
-  offeredTags?: string[]; neededTags?: string[];
-  licenseType?: string; licenseNumber?: string;
-  employmentType?: string; institution?: string; startYear?: number;
-  addressCountry?: string;
-  addressProvinceId?: number; addressRegencyId?: number;
-  addressDistrictId?: number; addressVillageId?: number;
+export type ProfessionalRow = {
+  id?: string | null;
+  title?: string | null; professionCategory?: string | null; professionType?: string | null;
+  specialization?: string | null; description?: string | null;
+  offeredTags?: string[] | null; neededTags?: string[] | null;
+  licenseType?: string | null; licenseNumber?: string | null;
+  employmentType?: string | null; institution?: string | null; startYear?: number | null;
+  addressCountry?: string | null;
+  addressProvinceId?: number | null; addressRegencyId?: number | null;
+  addressDistrictId?: number | null; addressVillageId?: number | null;
   addressProvinceName?: string | null; addressRegencyName?: string | null;
   addressDistrictName?: string | null; addressVillageName?: string | null;
-  addressDetail?: string; addressPostalCode?: string;
-  phone?: string; whatsapp?: string; email?: string;
-  isPhonePublic?: boolean; isWhatsappPublic?: boolean; isEmailPublic?: boolean;
-  instagram?: string; facebook?: string; linkedin?: string;
-  twitter?: string; youtube?: string; tiktok?: string; website?: string;
+  addressDetail?: string | null; addressPostalCode?: string | null;
+  phone?: string | null; whatsapp?: string | null; email?: string | null;
+  isPhonePublic?: boolean | null; isWhatsappPublic?: boolean | null; isEmailPublic?: boolean | null;
+  instagram?: string | null; facebook?: string | null; linkedin?: string | null;
+  twitter?: string | null; youtube?: string | null; tiktok?: string | null; website?: string | null;
   coverUrl?: string | null;
 };
 
@@ -113,11 +115,11 @@ function newEntry(): Entry {
 
 function trim(s: string | undefined | null) { return (s ?? "").trim(); }
 
-function apiRowToEntry(e: ApiRow): Entry {
+function apiRowToEntry(e: ProfessionalRow): Entry {
   const phone    = e.phone    ?? "";
   const whatsapp = e.whatsapp ?? "";
   return {
-    id: e.id,
+    id: e.id ?? undefined,
     _key:               crypto.randomUUID(),
     title:              e.title              ?? "",
     professionCategory: e.professionCategory  ?? "",
@@ -408,12 +410,13 @@ function DetailDialog({ entry, onClose, onEdit }: {
 
 // ─── Sub-komponen: Form Edit ──────────────────────────────────────────────────
 
-function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug }: {
+function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug, isAdmin }: {
   entry: Entry;
   onUpdate: (patch: Partial<Entry>) => void;
   onWilayah: (val: WilayahValue) => void;
   disabled: boolean;
   slug: string;
+  isAdmin: boolean;
 }) {
   const typeOptions = entry.professionCategory
     ? (PROFESSION_TYPES_BY_CATEGORY[entry.professionCategory as ProfessionCategory] ?? [])
@@ -423,12 +426,17 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug }: {
     <div className="space-y-6 rounded-lg border border-border bg-card p-5 sm:p-6">
 
       {/* ── Foto ── */}
-      <CoverImageField
-        slug={slug}
-        value={entry.coverUrl}
-        onChange={(url) => onUpdate({ coverUrl: url })}
-        label="Foto Profil"
-      />
+      {isAdmin ? (
+        // Admin memakai media tenant; anggota memakai unggahannya sendiri
+        <PhotoPickerField slug={slug} label="Foto Profil" value={entry.coverUrl ?? ""} onChange={(url) => onUpdate({ coverUrl: url || null })} disabled={disabled} />
+      ) : (
+        <CoverImageField
+          slug={slug}
+          value={entry.coverUrl}
+          onChange={(url) => onUpdate({ coverUrl: url })}
+          label="Foto Profil"
+        />
+      )}
 
       {/* ── Identitas Profesional ── */}
       <div className="space-y-4">
@@ -657,9 +665,13 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug }: {
 
 // ─── Main: ProfesionalClient ────────────────────────────────────────────────────
 
-export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string; baseUrl: string; moduleLabel: string }) {
-  const [entries,     setEntries]     = React.useState<Entry[]>([]);
-  const [loading,     setLoading]     = React.useState(true);
+export function ProfesionalClient({ slug, baseUrl, moduleLabel, admin }: {
+  slug: string; baseUrl: string; moduleLabel: string;
+  // Diisi di dashboard: admin mengelola data anggota ini. Kunci edit dipegang halaman Edit.
+  admin?: { memberId: string; initialRows: ProfessionalRow[] };
+}) {
+  const [entries,     setEntries]     = React.useState<Entry[]>(() => admin?.initialRows.map(apiRowToEntry) ?? []);
+  const [loading,     setLoading]     = React.useState(!admin);
   const [saving,      setSaving]      = React.useState(false);
   const [error,       setError]       = React.useState<string | null>(null);
   const [savedMsg,    setSavedMsg]    = React.useState(false);
@@ -673,9 +685,10 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
   const [lockVersion, setLockVersion] = React.useState(0);
 
   React.useEffect(() => {
+    if (admin) return;
     fetch("/api/akun/member-professional")
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then((d: { data?: ApiRow[]; lockVersion?: number }) => {
+      .then((d: { data?: ProfessionalRow[]; lockVersion?: number }) => {
         setLockVersion(d.lockVersion ?? 0);
         if (d.data && d.data.length > 0) {
           setEntries(d.data.map(apiRowToEntry));
@@ -683,7 +696,23 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
       })
       .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function persist(list: Entry[]): Promise<{ error?: string; ids?: (string | null)[] }> {
+    const payload = list.map(buildPayload);
+    if (admin) {
+      const r = await saveMemberProfessionalsAction(slug, admin.memberId, payload, getEditToken());
+      return r.success ? { ids: r.ids } : { error: r.error ?? "Gagal menyimpan." };
+    }
+    const res = await fetch("/api/akun/member-professional", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
+      body:    JSON.stringify({ entries: payload }),
+    });
+    const json = await res.json() as { error?: string; ids?: (string | null)[] };
+    return res.ok ? { ids: json.ids } : { error: json.error ?? "Gagal menyimpan." };
+  }
 
   const detailEntry = detailKey ? (entries.find(e => e._key === detailKey) ?? null) : null;
 
@@ -736,13 +765,8 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
     setSaving(true);
     const updatedEntries = entries.map(en => en._key === e._key ? e : en);
     try {
-      const res = await fetch("/api/akun/member-professional", {
-        method:  "POST",
-        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
-        body:    JSON.stringify({ entries: updatedEntries.map(buildPayload) }),
-      });
-      const json = await res.json() as { error?: string; ids?: (string | null)[] };
-      if (!res.ok) { setError(json.error ?? "Gagal menyimpan."); return; }
+      const json = await persist(updatedEntries);
+      if (json.error) { setError(json.error); return; }
       // Simpan id dari server supaya penyimpanan berikutnya mengubah entri yang sama
       setEntries(updatedEntries.map((en, i) => ({ ...en, id: json.ids?.[i] ?? en.id })));
       setEditingEntry(null);
@@ -757,20 +781,16 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
   async function deleteEntry(key: string) {
     if (!confirm("Hapus data profesional ini?")) return;
     const updated = entries.filter(e => e._key !== key);
-    const denied = await takeEditLock(lockVersion);
+    const denied = admin ? null : await takeEditLock(lockVersion);
     if (denied) { alert(denied); return; }
     setSaving(true);
     try {
-      const res = await fetch("/api/akun/member-professional", {
-        method:  "POST",
-        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
-        body:    JSON.stringify({ entries: updated.map(buildPayload) }),
-      });
-      if (!res.ok) { setError("Gagal menghapus."); return; }
+      const json = await persist(updated);
+      if (json.error) { setError(json.error); return; }
       setEntries(updated);
       if (detailKey === key) setDetailKey(null);
     } finally {
-      releaseEditLock();
+      if (!admin) releaseEditLock();
       setSaving(false);
     }
   }
@@ -789,8 +809,7 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
 
   if (editingEntry) {
     const displayLabel = [editingEntry.title, editingEntry.professionType].filter(Boolean).join(" ") || `Data ${moduleLabel}`;
-    return (
-      <EditLockGate baseVersion={lockVersion} onClose={cancelEdit}>
+    const form = (
       <div className="space-y-6">
         {/* Breadcrumb-style back */}
         <div className="flex items-center gap-2 text-sm">
@@ -817,6 +836,7 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
           })}
           disabled={saving}
           slug={slug}
+          isAdmin={!!admin}
         />
 
         {error && <p className="text-sm text-destructive">{error}</p>}
@@ -835,8 +855,8 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
           </button>
         </div>
       </div>
-      </EditLockGate>
     );
+    return admin ? form : <EditLockGate baseVersion={lockVersion} onClose={cancelEdit}>{form}</EditLockGate>;
   }
 
   // ── List view ─────────────────────────────────────────────────────────────────
@@ -928,12 +948,13 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
         Tambah Data {moduleLabel}
       </button>
 
-      {/* Back to dashboard */}
+      {!admin && (
       <a href={`${baseUrl}/akun`}
         className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-sm font-medium hover:bg-muted transition-colors">
         <ArrowLeft className="size-4" />
         Kembali ke Dashboard
       </a>
+      )}
 
       {/* Detail dialog */}
       {detailEntry && (
