@@ -11,8 +11,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { ProfessionTypeCombobox } from "@/components/ui/profession-type-combobox";
-import { TagMultiSelect } from "@/components/ui/tag-multi-select";
-import { ECOSYSTEM_TAG_SUGGESTIONS } from "@/lib/ecosystem-tags";
+import { EcosystemPairPicker } from "@/components/ekosistem/ecosystem-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { displayPhone } from "@/lib/phone";
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
@@ -472,30 +471,11 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug, isAdmin }: 
             onChange={e => onUpdate({ description: e.target.value })} disabled={disabled}
             placeholder="Layanan yang ditawarkan, pengalaman singkat..." rows={2} />
         </Field>
-        <div className="space-y-4">
-          <Field label="Menawarkan" optional>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.offeredTags}
-              onChange={offeredTags => onUpdate({ offeredTags })}
-              disabled={disabled}
-              placeholder="Jasa konkret yang bisa dikerjakan..."
-            />
-          </Field>
-          <Field label="Membutuhkan" optional>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.neededTags}
-              onChange={neededTags => onUpdate({ neededTags })}
-              disabled={disabled}
-              placeholder="Proyek/klien yang sedang dicari..."
-            />
-          </Field>
-        </div>
-        <p className="text-xs text-muted-foreground -mt-2">
-          Membantu sesama anggota menemukan sinergi — boleh lebih spesifik dari jenis profesi
-          di atas.
-        </p>
+        <EcosystemPairPicker
+          offered={entry.offeredTags} needed={entry.neededTags} disabled={disabled}
+          onOffered={offeredTags => onUpdate({ offeredTags })}
+          onNeeded={neededTags => onUpdate({ neededTags })}
+        />
       </div>
 
       {/* ── Kredensial ── */}

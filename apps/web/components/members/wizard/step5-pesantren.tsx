@@ -28,8 +28,7 @@ import {
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select"
 import { SocialMediaInput, type SocialMediaValue } from "@/components/ui/social-media-input"
 import { PhoneInput } from "@/components/ui/phone-input"
-import { TagMultiSelect } from "@/components/ui/tag-multi-select"
-import { ECOSYSTEM_TAG_SUGGESTIONS } from "@/lib/ecosystem-tags"
+import { EcosystemPairPicker } from "@/components/ekosistem/ecosystem-picker";
 import {
   saveMemberOwnedPesantrenAction,
   type OwnedPesantrenEntryData,
@@ -488,36 +487,11 @@ function PesantrenCard({
       {/* ── Section 3b: Ekosistem — apa yang ditawarkan/dibutuhkan ── */}
       <div className="space-y-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Ekosistem Sinergi</p>
-        <div className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">
-              Menawarkan <span className="font-normal text-muted-foreground">(opsional)</span>
-            </span>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.offeredTags}
-              onChange={(offeredTags) => onChange("offeredTags", offeredTags)}
-              disabled={disabled}
-              placeholder="Mis. Kelebihan Lahan, Aula untuk Disewa..."
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">
-              Membutuhkan <span className="font-normal text-muted-foreground">(opsional)</span>
-            </span>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.neededTags}
-              onChange={(neededTags) => onChange("neededTags", neededTags)}
-              disabled={disabled}
-              placeholder="Mis. Guru Bahasa Inggris, Pasokan Beras..."
-            />
-          </div>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Membantu sesama anggota menemukan sinergi — mis. tenaga pengajar, pengadaan, atau
-          pemanfaatan aset.
-        </p>
+        <EcosystemPairPicker
+          offered={entry.offeredTags} needed={entry.neededTags} disabled={disabled}
+          onOffered={(v) => onChange("offeredTags", v)}
+          onNeeded={(v) => onChange("neededTags", v)}
+        />
       </div>
 
       {/* ── Section 4: Statistik ── */}

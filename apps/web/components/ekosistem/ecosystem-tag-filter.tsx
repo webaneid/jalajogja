@@ -1,17 +1,12 @@
 "use client";
 
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
-import { ECOSYSTEM_TAG_SUGGESTIONS } from "@/lib/ecosystem-tags";
+import { useTerms } from "./use-terms";
 
 // Kontrol filter "Cari berdasarkan yang ditawarkan/dibutuhkan" — dipakai bersama oleh 3
 // direktori publik (Usaha/Profesional/Pesantren, Fase 2 ekosistem). Reuse suggestion dari
-// lib/ecosystem-tags.ts yang sama dengan form self-service (Fase 1) — satu sumber kebenaran.
+// kamus istilah yang sama dengan form isian — satu sumber kebenaran.
 // Lihat docs/arsitektur-ekosistem.md § 6 Fase 2.
-
-const TAG_OPTIONS: ComboboxOption[] = [
-  { value: "", label: "Semua Tag" },
-  ...ECOSYSTEM_TAG_SUGGESTIONS.map(t => ({ value: t, label: t })),
-];
 
 type Props = {
   currentTag?: string;
@@ -21,6 +16,8 @@ type Props = {
 
 export function EcosystemTagFilter({ currentTag, currentArah, onApply }: Props) {
   const arah = currentArah === "membutuhkan" ? "membutuhkan" : "menawarkan";
+  const terms = useTerms();
+  const options: ComboboxOption[] = [{ value: "", label: "Semua Tag" }, ...terms.map(t => ({ value: t.name, label: t.name }))];
 
   return (
     <div className="flex flex-wrap items-center gap-1.5">
@@ -45,7 +42,7 @@ export function EcosystemTagFilter({ currentTag, currentArah, onApply }: Props) 
         </button>
       </div>
       <Combobox
-        options={TAG_OPTIONS}
+        options={options}
         value={currentTag ?? ""}
         onValueChange={v => onApply((v as string) || undefined, arah)}
         placeholder="Cari tag ekosistem..."

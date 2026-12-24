@@ -11,6 +11,7 @@ import {
 } from "@jalajogja/db";
 import { normalizePhone } from "@/lib/phone";
 import { normalizeBusinessSector } from "@/lib/business-sectors";
+import { canonicalizeTerms } from "@/lib/ecosystem-terms.server";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -105,6 +106,15 @@ async function saveSocial(tx: Tx, id: string | null, e: Socialish): Promise<stri
   return row.id;
 }
 
+/** Tawaran & kebutuhan selalu lewat kamus istilah. */
+async function withTerms<E extends { offeredTags?: string[]; neededTags?: string[] }>(entries: E[]): Promise<E[]> {
+  const out: E[] = [];
+  for (const e of entries) {
+    out.push({ ...e, offeredTags: await canonicalizeTerms(e.offeredTags), neededTags: await canonicalizeTerms(e.neededTags) });
+  }
+  return out;
+}
+
 // ─── Inti: cocokkan per ID ───────────────────────────────────────────────────
 
 type LinkedTable = typeof memberBusinesses | typeof memberOwnedPesantren | typeof memberProfessionals;
@@ -159,7 +169,8 @@ async function syncLinked<E extends Entry>(
   });
 }
 
-export function saveBusinesses(memberId: string, entries: BusinessInput[]) {
+export async function saveBusinesses(memberId: string, input: BusinessInput[]) {
+  const entries = await withTerms(input);
   const sector = (e: BusinessInput) => normalizeBusinessSector(e.sector ?? "") ?? e.sector ?? "";
   return syncLinked(
     memberBusinesses, "usaha", memberId, entries,
@@ -175,7 +186,8 @@ export function saveBusinesses(memberId: string, entries: BusinessInput[]) {
   );
 }
 
-export function savePesantren(memberId: string, entries: PesantrenInput[]) {
+export async function savePesantren(memberId: string, input: PesantrenInput[]) {
+  const entries = await withTerms(input);
   return syncLinked(
     memberOwnedPesantren, "usaha", memberId, entries,
     (e) => !!e.name?.trim(),
@@ -191,7 +203,8 @@ export function savePesantren(memberId: string, entries: PesantrenInput[]) {
   );
 }
 
-export function saveProfessionals(memberId: string, entries: ProfessionalInput[]) {
+export async function saveProfessionals(memberId: string, input: ProfessionalInput[]) {
+  const entries = await withTerms(input);
   return syncLinked(
     memberProfessionals, "profesional", memberId, entries,
     (e) => !!(e.professionType?.trim() && e.professionCategory && e.description?.trim() && e.startYear && (e.whatsapp?.trim() || e.phone?.trim())),

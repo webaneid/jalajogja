@@ -21,7 +21,7 @@ import {
   resolveBusinessFieldSuggestionsStrict, resolveFieldLabel,
   type TaxonomyOverrides,
 } from "@/lib/taxonomy-overrides";
-import { ECOSYSTEM_TAG_SUGGESTIONS } from "@/lib/ecosystem-tags";
+import { EcosystemPairPicker } from "@/components/ekosistem/ecosystem-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { displayPhone } from "@/lib/phone";
 
@@ -491,30 +491,11 @@ function EntryEditForm({ entry, taxonomyOverrides, onUpdate, onWilayah, disabled
             bidang usaha dari sektor lain.
           </p>
         </Field>
-        <div className="space-y-4">
-          <Field label="Menawarkan" optional>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.offeredTags}
-              onChange={offeredTags => onUpdate({ offeredTags })}
-              disabled={disabled}
-              placeholder="Apa yang bisa Anda tawarkan/suplai?"
-            />
-          </Field>
-          <Field label="Membutuhkan" optional>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.neededTags}
-              onChange={neededTags => onUpdate({ neededTags })}
-              disabled={disabled}
-              placeholder="Apa yang sedang Anda cari/butuhkan?"
-            />
-          </Field>
-        </div>
-        <p className="text-xs text-muted-foreground -mt-2">
-          Membantu sesama anggota menemukan sinergi — mis. bahan baku, mitra, atau layanan yang
-          relevan dengan usaha Anda.
-        </p>
+        <EcosystemPairPicker
+          offered={entry.offeredTags} needed={entry.neededTags} disabled={disabled}
+          onOffered={offeredTags => onUpdate({ offeredTags })}
+          onNeeded={neededTags => onUpdate({ neededTags })}
+        />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Field label="Legalitas">
             <Combobox options={LEGALITY_COMBOBOX_OPTIONS} value={entry.legality}

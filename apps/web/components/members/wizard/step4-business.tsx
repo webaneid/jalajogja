@@ -51,7 +51,7 @@ import {
   resolveBusinessFieldSuggestionsStrict,
   resolveFieldLabel, EMPTY_TAXONOMY_OVERRIDES, type TaxonomyOverrides,
 } from "@/lib/taxonomy-overrides"
-import { ECOSYSTEM_TAG_SUGGESTIONS } from "@/lib/ecosystem-tags"
+import { EcosystemPairPicker } from "@/components/ekosistem/ecosystem-picker";
 import {
   saveMemberBusinessesAction,
   type BusinessEntryData,
@@ -491,32 +491,11 @@ function BusinessCard({
             bidang usaha dari sektor lain.
           </p>
         </div>
-        <div className="space-y-4">
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">
-              Menawarkan <span className="font-normal text-muted-foreground">(opsional)</span>
-            </span>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.offeredTags}
-              onChange={(offeredTags) => onChange("offeredTags", offeredTags)}
-              disabled={disabled}
-              placeholder="Apa yang bisa ditawarkan/disuplai?"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-foreground">
-              Membutuhkan <span className="font-normal text-muted-foreground">(opsional)</span>
-            </span>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.neededTags}
-              onChange={(neededTags) => onChange("neededTags", neededTags)}
-              disabled={disabled}
-              placeholder="Apa yang sedang dicari/dibutuhkan?"
-            />
-          </div>
-        </div>
+        <EcosystemPairPicker
+          offered={entry.offeredTags} needed={entry.neededTags} disabled={disabled}
+          onOffered={(v) => onChange("offeredTags", v)}
+          onNeeded={(v) => onChange("neededTags", v)}
+        />
       </div>
 
       {/* ── Section 3: Skala Usaha ── */}

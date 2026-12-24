@@ -8,8 +8,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
-import { TagMultiSelect } from "@/components/ui/tag-multi-select";
-import { ECOSYSTEM_TAG_SUGGESTIONS } from "@/lib/ecosystem-tags";
+import { EcosystemPairPicker } from "@/components/ekosistem/ecosystem-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { displayPhone } from "@/lib/phone";
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
@@ -563,28 +562,11 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug }: {
       {/* ── 3b. Ekosistem — apa yang ditawarkan/dibutuhkan ── */}
       <div className="space-y-4">
         <p className="text-sm font-semibold text-muted-foreground">Ekosistem Sinergi</p>
-        <div className="space-y-4">
-          <Field label="Menawarkan" optional>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.offeredTags}
-              onChange={offeredTags => onUpdate({ offeredTags })}
-              placeholder="Mis. Kelebihan Lahan, Aula untuk Disewa..."
-            />
-          </Field>
-          <Field label="Membutuhkan" optional>
-            <TagMultiSelect
-              options={ECOSYSTEM_TAG_SUGGESTIONS}
-              value={entry.neededTags}
-              onChange={neededTags => onUpdate({ neededTags })}
-              placeholder="Mis. Guru Bahasa Inggris, Pasokan Beras..."
-            />
-          </Field>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Membantu sesama anggota menemukan sinergi — mis. tenaga pengajar, pengadaan, atau
-          pemanfaatan aset.
-        </p>
+        <EcosystemPairPicker
+          offered={entry.offeredTags} needed={entry.neededTags}
+          onOffered={offeredTags => onUpdate({ offeredTags })}
+          onNeeded={neededTags => onUpdate({ neededTags })}
+        />
       </div>
 
       {/* ── 4. Data Pesantren (Statistik) ── */}

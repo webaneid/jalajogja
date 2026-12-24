@@ -74,3 +74,22 @@ Tiap tahap: rencana rinci → kode → type-check → audit → commit (`docs/SO
   butuh lintas tenant. Usul: halaman sinergi (login saja) menjangkau seluruh anggota IKPM; direktori publik tetap per tenant.
   Ini mengubah aturan yang sudah dikunci → perlu persetujuan user dan ADR.
 - Kebutuhan lazim pesantren: daftar diisi user.
+
+## 6. Keputusan user (2026-12-24)
+Setuju lintas tenant (ADR-0008). Mulai tahap 1.
+
+## 7. Tahap 1 — rincian
+- `public.ecosystem_terms` (migration 0101): nama resmi, kelompok, sinonim, status. Seed: bidang usaha + jenis profesi (tanpa rumpun
+  aparatur) + kebutuhan lintas bidang + tambahan (Web Design, dll). Tag lama dirapikan ke nama resmi; sisanya jadi "usulan".
+- Penyimpanan tetap di `offered_tags`/`needed_tags`, tetapi SELALU lewat kamus saat disimpan (sinonim → nama resmi). Satu sumber
+  istilah tanpa tabel salinan yang bisa basi; tahap 2 mencocokkan lewat query atas kolom itu.
+- `EcosystemPicker`: satu komponen untuk usaha, profesional, pesantren, di `/akun` dan admin.
+- Ditunda: kebutuhan pribadi tanpa entri (tahap 2, di halaman Sinergi); layar admin platform untuk merapikan usulan.
+- Usulan hanya muncul sebagai saran bila dipakai setidaknya satu entri.
+
+### 7.1 Hasil tahap 1 (2026-12-24) — selesai kode, belum push/deploy, belum uji browser
+123 istilah resmi. Cek: type-check, build, `smoke-ecosystem-terms.ts` dan `smoke-member-data.ts` lulus.
+Tinjauan keamanan sendiri (tanpa subagent): API kamus publik hanya nama + jumlah agregat, dibatasi laju; simpan lewat jalur
+berizin yang sama; maks. 30 istilah × 60 huruf. **Terbuka:** istilah ketikan anggota yang sedang dipakai muncul sebagai saran di
+semua tenant tanpa moderasi (layar admin platform belum ada).
+**Deploy:** migration 0101 DULU (juga merapikan tag lama — cadangkan database), baru kode.
