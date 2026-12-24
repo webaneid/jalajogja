@@ -6,6 +6,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, db, members, tenantMemberships, contacts, user as authUserTable } from "@jalajogja/db";
 import { createOfficerInvite, type OfficerInvite } from "@/lib/officer-invite.server";
+import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { hasFullAccess } from "@/lib/permissions";
 
@@ -56,6 +57,9 @@ export async function createOfficerAction(
   if (!data.memberId?.trim()) return { success: false, error: "Anggota wajib dipilih." };
   if (!data.position?.trim()) return { success: false, error: "Jabatan wajib diisi." };
   if (!data.periodStart)      return { success: false, error: "Tanggal mulai wajib diisi." };
+
+  if (!(await isOfficerEligible(access.tenant, data.memberId)))
+    return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -205,6 +209,9 @@ export async function createOfficerWithAccountAction(
     if (data.activationRole === "custom" && !data.activationCustomRoleId)
       return { success: false, error: "Role kustom wajib dipilih." };
   }
+
+  if (!(await isOfficerEligible(access.tenant, data.memberId)))
+    return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 

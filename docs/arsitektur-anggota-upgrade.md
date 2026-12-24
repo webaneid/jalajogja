@@ -254,3 +254,7 @@ Cek: type-check + build lulus; `smoke-activation.ts` (DB lokal) lulus. **Deploy:
 - Pengiriman: email otomatis bila ada; selain itu admin menyalin link atau membuka WhatsApp miliknya sendiri. **Tidak lewat gateway WA** (hemat token).
 - Pengurus tetap tercatat saat disimpan; `officers.user_id` terisi saat undangan diterima.
 - Undangan untuk anggota yang sudah punya akun hanya bisa diterima oleh akun itu sendiri.
+
+### 7.6 Syarat jadi pengurus (2026-12-24, keputusan user)
+Forum: punya nomor anggota forum di tenant itu. Tipe lain: punya nomor anggota IKPM. Berlaku untuk pilihan dan server
+(`lib/officer-eligibility.server.ts`). Pengurus yang sudah ada tidak diubah.

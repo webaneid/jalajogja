@@ -1,4 +1,5 @@
 import { createTenantDb, db, members, tenantMemberships, contacts } from "@jalajogja/db";
+import { getOfficerEligibleIds } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
@@ -24,7 +25,8 @@ export default async function PengurusNewPage({
     .from(tenantMemberships)
     .where(eq(tenantMemberships.tenantId, tenantId));
 
-  const memberIds = memberships.map((m) => m.memberId);
+  const eligible = await getOfficerEligibleIds(access.tenant);
+  const memberIds = memberships.map((m) => m.memberId).filter((id) => eligible.has(id));
 
   let allMembers: { id: string; name: string; memberNumber: string | null; email: string | null; hasAccount: boolean }[] = [];
   if (memberIds.length > 0) {
@@ -78,7 +80,7 @@ export default async function PengurusNewPage({
       <div>
         <h1 className="text-xl font-semibold">Tambah Pengurus</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          Pilih anggota, isi jabatan, dan opsional aktifkan akses dashboard sekaligus.
+          Pilih anggota yang sudah punya nomor keanggotaan, isi jabatan, dan opsional aktifkan akses dashboard.
         </p>
       </div>
 

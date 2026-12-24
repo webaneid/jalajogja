@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import { createTenantDb, db, members, tenantMemberships, user as authUser, contacts } from "@jalajogja/db";
 // contacts dipakai untuk fetch email anggota yang tersedia
+import { getOfficerEligibleIds } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageUsers } from "@/lib/permissions";
 import { UsersManageClient } from "@/components/settings/users-manage-client";
@@ -124,7 +125,8 @@ export default async function SettingsUsersPage({
     .where(eq(tenantMemberships.tenantId, access.tenant.id));
 
   const allMemberIds = memberships.map((m) => m.memberId);
-  const availableMemberIds = allMemberIds.filter((id) => !existingMemberIds.has(id));
+  const eligible = await getOfficerEligibleIds(access.tenant);
+  const availableMemberIds = allMemberIds.filter((id) => !existingMemberIds.has(id) && eligible.has(id));
 
   const availableMembersRaw = availableMemberIds.length > 0
     ? await db
@@ -169,7 +171,7 @@ export default async function SettingsUsersPage({
       <div>
         <h2 className="text-lg font-semibold">Pengguna Dashboard</h2>
         <p className="text-sm text-muted-foreground">
-          Kelola siapa yang punya akses ke dashboard organisasi ini.
+          Kelola siapa yang punya akses ke dashboard organisasi ini. Yang bisa diundang hanya anggota yang sudah punya nomor keanggotaan.
         </p>
       </div>
 

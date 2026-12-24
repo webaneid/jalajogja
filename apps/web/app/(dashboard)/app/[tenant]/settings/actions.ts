@@ -2,6 +2,7 @@
 
 import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
 import { mayAttachLogin, LOGIN_CREATE_DENIED_MESSAGE } from "@/lib/member-access.server";
+import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageUsers } from "@/lib/permissions";
 import { createTenantDb, db, tenants, members, tenantMemberships, contacts, refProvinces, refRegencies, refDistricts, refVillages } from "@jalajogja/db";
@@ -765,6 +766,9 @@ export async function createInviteAction(
   if (!canManageUsers(access.tenantUser)) return { success: false, error: "Hanya owner/ketua yang bisa mengundang." };
   if (!isAssignableRole(data.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
 
+  if (!(await isOfficerEligible(access.tenant, data.memberId)))
+    return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
+
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   // Validasi memberId ada di tenant ini
@@ -1023,6 +1027,9 @@ export async function addExistingAccountAction(
   if (data.role === "custom" && !data.customRoleId) {
     return { success: false, error: "Role kustom wajib dipilih." };
   }
+
+  if (!(await isOfficerEligible(access.tenant, data.memberId)))
+    return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
