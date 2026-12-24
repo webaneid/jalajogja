@@ -7,6 +7,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@jalajogja/db";
 import { getTermLookup } from "@/lib/ecosystem-terms.server";
 import type { EkosistemModulesConfig } from "@/lib/ekosistem-modules";
+import { CULINARY_TERMS, LEGALITY_RULE, PESANTREN_RULES, PRODUCER_RULE, WEBSITE_RULE, type TermRule } from "@/lib/sinergi-rules";
 
 export type Area = "all" | "district" | "regency" | "province" | "angkatan";
 export const AREAS: Area[] = ["all", "district", "regency", "province", "angkatan"];
@@ -20,6 +21,7 @@ type Row = {
   districtId: number | null; regencyId: number | null; provinceId: number | null;
   districtName: string | null; regencyName: string | null;
   whatsapp: string | null; phone: string | null; email: string | null;
+  category: string | null; legality: string | null; hasWebsite: boolean; hidden: string[] | null;
 };
 
 export type MatchCard = {
@@ -35,7 +37,12 @@ export type SinergiResult = {
   wantMine: MatchCard[];        // membutuhkan yang saya sediakan
   haveMine: MatchCard[];        // menyediakan yang saya butuhkan
   available: Record<Area, boolean>;
+  suggestions: Suggestion[];
+  hiddenCount: number;
+  nearby: MatchCard[];          // usaha sekecamatan lalu sekabupaten
 };
+
+export type Suggestion = { key: string; title: string; reason: string; total: number; cards: MatchCard[] };
 
 /** Anggota boleh membuka sinergi bila punya keanggotaan active/inactive di minimal satu tenant. */
 export async function isSinergiMember(memberId: string): Promise<boolean> {
@@ -49,22 +56,24 @@ async function loadRows(viewerId: string): Promise<Row[]> {
   const rows = await db.execute(sql`
     WITH src AS (
       SELECT 'usaha' AS source, id, member_id, name AS title, offered_tags AS offered, needed_tags AS needed,
-             business_fields AS fields, address_id, contact_id
+             business_fields AS fields, address_id, contact_id,
+             category, legality, social_media_id, NULL::jsonb AS hidden
         FROM public.member_businesses WHERE is_active
       UNION ALL
       SELECT 'profesional', id, member_id, profession_type, offered_tags, needed_tags,
-             jsonb_build_array(profession_type), address_id, contact_id
+             jsonb_build_array(profession_type), address_id, contact_id, NULL, NULL, NULL, NULL
         FROM public.member_professionals WHERE is_active
       UNION ALL
-      SELECT 'pesantren', id, member_id, name, offered_tags, needed_tags, '[]'::jsonb, address_id, contact_id
+      SELECT 'pesantren', id, member_id, name, offered_tags, needed_tags, '[]'::jsonb, address_id, contact_id, NULL, NULL, NULL, NULL
         FROM public.member_owned_pesantren
       UNION ALL
-      SELECT 'pribadi', member_id, member_id, NULL, '[]'::jsonb, needed_tags, '[]'::jsonb, NULL, NULL
+      SELECT 'pribadi', member_id, member_id, NULL, '[]'::jsonb, needed_tags, '[]'::jsonb, NULL, NULL, NULL, NULL, NULL, hidden_rules
         FROM public.member_needs
     )
     SELECT s.source, s.id, s.member_id AS "memberId", COALESCE(s.title, m.name) AS title, m.name AS "ownerName",
            m.graduation_year AS year, m.graduation_period AS period,
-           s.offered, s.needed, s.fields,
+           s.offered, s.needed, s.fields, s.category, s.legality, s.hidden,
+           COALESCE(btrim(sm.website), '') <> '' AS "hasWebsite",
            a.district_id AS "districtId", a.regency_id AS "regencyId", a.province_id AS "provinceId",
            d.name AS "districtName", r.name AS "regencyName",
            COALESCE(CASE WHEN c.is_whatsapp_public THEN c.whatsapp END, CASE WHEN mc.is_whatsapp_public THEN mc.whatsapp END) AS whatsapp,
@@ -77,6 +86,7 @@ async function loadRows(viewerId: string): Promise<Row[]> {
     LEFT JOIN public.ref_regencies r ON r.id = a.regency_id
     LEFT JOIN public.contacts c ON c.id = s.contact_id
     LEFT JOIN public.contacts mc ON mc.id = m.contact_id
+    LEFT JOIN public.social_medias sm ON sm.id = s.social_media_id
     WHERE s.member_id = ${viewerId} OR EXISTS (
       SELECT 1 FROM public.tenant_memberships tm WHERE tm.member_id = m.id AND tm.status IN ('active','inactive'))
   `);
@@ -84,7 +94,7 @@ async function loadRows(viewerId: string): Promise<Row[]> {
 }
 
 export async function getSinergi(
-  viewerId: string, modules: EkosistemModulesConfig, area: Area,
+  viewerId: string, modules: EkosistemModulesConfig, area: Area, culinaryOnly = false,
 ): Promise<SinergiResult> {
   const [rows, lookup, me] = await Promise.all([
     loadRows(viewerId),
@@ -129,25 +139,72 @@ export async function getSinergi(
   const others = rows.filter((r) =>
     r.memberId !== viewerId && (r.source === "pribadi" || modules[r.source]) && inArea(r));
 
-  function match(wanted: string[], termsOf: (r: Row) => string[], explicit: (r: Row) => string[]): MatchCard[] {
+  const toCard = (r: Row, terms: string[], explicit: string[]): MatchCard => {
+    const typed = new Set(explicit.map((v) => v.toLowerCase()));
+    return {
+      key: `${r.source}-${r.id}`, source: r.source, title: r.title, ownerName: r.ownerName, year: r.year,
+      place: [r.districtName, r.regencyName].filter(Boolean).join(", ") || null,
+      terms, fromFieldOnly: !terms.some((t) => typed.has(t.toLowerCase())),
+      whatsapp: r.whatsapp, phone: r.phone, email: r.email,
+    };
+  };
+  const byCloseness = (a: Row, b: Row) => score(b) - score(a) || a.title.localeCompare(b.title);
+
+  function match(wanted: string[], termsOf: (r: Row) => string[], explicit: (r: Row) => string[], from = others): MatchCard[] {
     const set = new Set(wanted.map((v) => v.toLowerCase()));
-    return others
+    return from
       .map((r) => ({ r, terms: unique(termsOf(r).filter((v) => set.has(v.toLowerCase()))) }))
       .filter((x) => x.terms.length > 0)
       .sort((a, b) => score(b.r) - score(a.r) || b.terms.length - a.terms.length || a.r.title.localeCompare(b.r.title))
-      .map(({ r, terms }) => {
-        const typed = new Set(explicit(r).map((v) => v.toLowerCase()));
-        return {
-          key: `${r.source}-${r.id}`, source: r.source, title: r.title, ownerName: r.ownerName, year: r.year,
-          place: [r.districtName, r.regencyName].filter(Boolean).join(", ") || null,
-          terms, fromFieldOnly: !terms.some((t) => typed.has(t.toLowerCase())),
-          whatsapp: r.whatsapp, phone: r.phone, email: r.email,
-        };
-      });
+      .map(({ r, terms }) => toCard(r, terms, explicit(r)));
   }
+  const providers = (terms: string[], from = others) => match(terms, offersOf, (r) => canon(r.offered), from);
+
+  // ── Saran berbasis aturan ──
+  const hidden = new Set(mine.find((r) => r.source === "pribadi")?.hidden ?? []);
+  const offering = new Set(allOffers.map((v) => v.toLowerCase()));
+  const myBusinesses = modules.usaha ? mine.filter((r) => r.source === "usaha") : [];
+  const names = (list: Row[]) => list.slice(0, 2).map((r) => r.title).join(", ") + (list.length > 2 ? " dan lainnya" : "");
+  const candidates: { key: string; title: string; reason: string; cards: MatchCard[] }[] = [];
+  const termRule = (rule: TermRule, reason: string) => {
+    const terms = rule.terms.filter((t) => !offering.has(t.toLowerCase()));
+    if (terms.length) candidates.push({ key: rule.key, title: rule.title, reason, cards: providers(terms) });
+  };
+
+  const noLegal = myBusinesses.filter((r) => r.legality === "Belum Memiliki Legalitas");
+  if (noLegal.length) termRule(LEGALITY_RULE, `${names(noLegal)} belum berbadan hukum.`);
+  const noSite = myBusinesses.filter((r) => !r.hasWebsite);
+  if (noSite.length) termRule(WEBSITE_RULE, `${names(noSite)} belum mencantumkan website.`);
+  const traders = myBusinesses.filter((r) => r.category === "Trading" || r.category === "Distributor");
+  if (traders.length) {
+    const fields = unique(traders.flatMap((r) => canon(r.fields)));
+    candidates.push({
+      ...PRODUCER_RULE, reason: `${names(traders)} bergerak di perdagangan/distribusi.`,
+      cards: providers(fields, others.filter((r) => r.category === "Produsen")),
+    });
+  }
+  const pesantrenMine = modules.pesantren ? mine.filter((r) => r.source === "pesantren") : [];
+  if (pesantrenMine.length)
+    for (const rule of PESANTREN_RULES) termRule(rule, `Untuk ${names(pesantrenMine)}.`);
+
+  const withProviders = candidates.filter((c) => c.cards.length > 0);
+  const suggestions: Suggestion[] = withProviders
+    .filter((c) => !hidden.has(c.key))
+    .map((c) => ({ ...c, total: c.cards.length, cards: c.cards.slice(0, 5) }));
+
+  // ── Di sekitar saya (tidak mengikuti saringan) ──
+  const culinary = new Set(CULINARY_TERMS.map((v) => v.toLowerCase()));
+  const nearby = !modules.usaha ? [] : rows
+    .filter((r) => r.memberId !== viewerId && r.source === "usaha"
+      && ((r.districtId != null && myDistricts.has(r.districtId)) || (r.regencyId != null && myRegencies.has(r.regencyId)))
+      && (!culinaryOnly || offersOf(r).some((t) => culinary.has(t.toLowerCase()))))
+    .sort(byCloseness)
+    .slice(0, 10)
+    .map((r) => toCard(r, unique(offersOf(r)).slice(0, 3), canon(r.offered)));
 
   return {
-    myNeeds, allNeeds, allOffers,
+    myNeeds, allNeeds, allOffers, suggestions, nearby,
+    hiddenCount: withProviders.filter((c) => hidden.has(c.key)).length,
     wantMine: match(allOffers, (r) => canon(r.needed), (r) => canon(r.needed)),
     haveMine: match(allNeeds, offersOf, (r) => canon(r.offered)),
     available: {

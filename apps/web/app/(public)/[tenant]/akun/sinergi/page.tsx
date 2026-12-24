@@ -10,6 +10,7 @@ import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
 import { displayPhone, toWaDigits } from "@/lib/phone";
 import { AREAS, getSinergi, isSinergiMember, type Area, type MatchCard } from "@/lib/sinergi.server";
 import { NeedsForm } from "./needs-form";
+import { setHiddenRuleAction } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -20,10 +21,10 @@ const LIMIT = 50;
 
 export default async function SinergiPage({ params, searchParams }: {
   params: Promise<{ tenant: string }>;
-  searchParams: Promise<{ area?: string }>;
+  searchParams: Promise<{ area?: string; sekitar?: string }>;
 }) {
   const { tenant: slug } = await params;
-  const { area: rawArea } = await searchParams;
+  const { area: rawArea, sekitar } = await searchParams;
   const baseUrl = await resolveBaseUrl(slug);
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) redirect(`${baseUrl}/login?redirect=${baseUrl}/akun/sinergi`);
@@ -43,7 +44,12 @@ export default async function SinergiPage({ params, searchParams }: {
     getEkosistemModuleLabels(tenantClient),
   ]);
   const area = AREAS.includes(rawArea as Area) ? (rawArea as Area) : "all";
-  const data = await getSinergi(identity.memberId, modules, area);
+  const culinaryOnly = sekitar === "kuliner";
+  const data = await getSinergi(identity.memberId, modules, area, culinaryOnly);
+  const href = (nextArea: Area, culinary: boolean) => {
+    const query = new URLSearchParams({ ...(nextArea !== "all" && { area: nextArea }), ...(culinary && { sekitar: "kuliner" }) }).toString();
+    return `${baseUrl}/akun/sinergi${query ? `?${query}` : ""}`;
+  };
   const sourceLabel = (s: MatchCard["source"]) =>
     s === "pribadi" ? "Anggota" : resolveEkosistemModuleLabel(s, labels);
 
@@ -62,7 +68,7 @@ export default async function SinergiPage({ params, searchParams }: {
 
       <div className="flex flex-wrap gap-2">
         {AREAS.map((a) => data.available[a] ? (
-          <a key={a} href={`${baseUrl}/akun/sinergi${a === "all" ? "" : `?area=${a}`}`}
+          <a key={a} href={href(a, culinaryOnly)}
             className={`btn btn-sm ${a === area ? "btn-outline-primary" : "btn-ghost"}`}>
             {AREA_LABEL[a]}
           </a>
@@ -84,6 +90,49 @@ export default async function SinergiPage({ params, searchParams }: {
         empty={data.allNeeds.length === 0
           ? <>Isi kebutuhan Anda di atas untuk melihat penyedianya.</>
           : <>Belum ada penyedia untuk {data.allNeeds.slice(0, 3).join(", ")} dalam saringan ini.</>} />
+
+      {(data.suggestions.length > 0 || data.hiddenCount > 0) && (
+        <section className="space-y-4">
+          <h2 className="font-semibold">Saran untuk Anda</h2>
+          {data.suggestions.map((s) => (
+            <div key={s.key} className="space-y-2 rounded-xl border border-border bg-muted/30 p-3">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-sm font-semibold">{s.title}</p>
+                  <p className="text-xs text-muted-foreground">{s.reason} {s.total} penyedia ditemukan.</p>
+                </div>
+                <form action={setHiddenRuleAction.bind(null, s.key)}>
+                  <button type="submit" className="btn btn-ghost btn-xs">Sembunyikan</button>
+                </form>
+              </div>
+              {s.cards.map((c) => <Card key={c.key} card={c} verb="Menyediakan" sourceLabel={sourceLabel} />)}
+            </div>
+          ))}
+          {data.hiddenCount > 0 && (
+            <form action={setHiddenRuleAction.bind(null, null)}>
+              <button type="submit" className="btn btn-ghost btn-xs">Tampilkan lagi {data.hiddenCount} saran tersembunyi</button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {modules.usaha && (
+        <section className="space-y-3">
+          <h2 className="font-semibold">Di sekitar Anda</h2>
+          <div className="flex gap-2">
+            <a href={href(area, false)} className={`btn btn-sm ${culinaryOnly ? "btn-ghost" : "btn-outline-primary"}`}>Semua usaha</a>
+            <a href={href(area, true)} className={`btn btn-sm ${culinaryOnly ? "btn-outline-primary" : "btn-ghost"}`}>Kuliner &amp; kafe</a>
+          </div>
+          {data.nearby.length === 0 && (
+            <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">
+              {data.available.regency
+                ? "Belum ada usaha anggota yang tercatat di daerah Anda."
+                : <>Isi alamat di <a className="underline" href={`${baseUrl}/akun/lengkapi`}>Edit Profil</a> untuk melihat usaha di sekitar Anda.</>}
+            </p>
+          )}
+          {data.nearby.map((c) => <Card key={c.key} card={c} verb="Bidang" sourceLabel={sourceLabel} />)}
+        </section>
+      )}
     </div>
   );
 }
@@ -96,8 +145,15 @@ function MatchList({ title, verb, cards, empty, sourceLabel }: {
     <section className="space-y-3">
       <h2 className="font-semibold">{title}{cards.length > 0 && <span className="ml-1 text-muted-foreground">({cards.length})</span>}</h2>
       {cards.length === 0 && <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">{empty}</p>}
-      {cards.slice(0, LIMIT).map((c) => (
-        <article key={c.key} className="space-y-2 rounded-xl border border-border p-4">
+      {cards.slice(0, LIMIT).map((c) => <Card key={c.key} card={c} verb={verb} sourceLabel={sourceLabel} />)}
+      {cards.length > LIMIT && <p className="text-xs text-muted-foreground">Menampilkan {LIMIT} terdekat. Persempit dengan saringan.</p>}
+    </section>
+  );
+}
+
+function Card({ card: c, verb, sourceLabel }: { card: MatchCard; verb: string; sourceLabel: (s: MatchCard["source"]) => string }) {
+  return (
+        <article className="space-y-2 rounded-xl border border-border bg-background p-4">
           <div>
             <p className="font-medium">{c.title}</p>
             <p className="text-xs text-muted-foreground">
@@ -107,10 +163,10 @@ function MatchList({ title, verb, cards, empty, sourceLabel }: {
             </p>
             {c.place && <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{c.place}</p>}
           </div>
-          <p className="text-sm">
+          {c.terms.length > 0 && <p className="text-sm">
             {verb}: <span className="font-medium">{c.terms.join(", ")}</span>
-            {c.fromFieldOnly && <span className="text-xs text-muted-foreground"> (dari bidang/profesi)</span>}
-          </p>
+            {c.fromFieldOnly && verb !== "Bidang" && <span className="text-xs text-muted-foreground"> (dari bidang/profesi)</span>}
+          </p>}
           <div className="flex flex-wrap gap-2">
             {c.whatsapp && (
               <a className="btn btn-outline-primary btn-xs" target="_blank" rel="noopener noreferrer"
@@ -123,8 +179,5 @@ function MatchList({ title, verb, cards, empty, sourceLabel }: {
             {!c.whatsapp && !c.phone && !c.email && <span className="text-xs text-muted-foreground">Kontaknya belum dibuka untuk umum.</span>}
           </div>
         </article>
-      ))}
-      {cards.length > LIMIT && <p className="text-xs text-muted-foreground">Menampilkan {LIMIT} terdekat. Persempit dengan saringan.</p>}
-    </section>
   );
 }

@@ -38,6 +38,18 @@ try {
   const off = await getSinergi(pembeli, { ...all, usaha: false }, "all");
   check("modul dimatikan tidak tampil", !off.haveMine.some((c) => c.title === "TES Konveksi"));
   check("syarat anggota", (await isSinergiMember(penjual)) && !(await isSinergiMember(luar)));
+  await db.insert(memberBusinesses).values([
+    { memberId: pembeli, name: "TES Toko", category: "Trading", legality: "Belum Memiliki Legalitas", businessFields: ["Tekstil, Konveksi & Fashion"] },
+    { memberId: penjual, name: "TES Pabrik", category: "Produsen", businessFields: ["Tekstil"] },
+    { memberId: penjual, name: "TES Kantor Notaris", businessFields: ["Notaris"] },
+  ]);
+  const rec = await getSinergi(pembeli, all, "all");
+  const keys = rec.suggestions.map((s) => s.key);
+  check("saran notaris + produsen (sinonim bidang)", keys.includes("legalitas") && keys.includes("produsen"));
+  check("saran tanpa penyedia tidak tampil", !keys.includes("website"));
+  await db.update(memberNeeds).set({ hiddenRules: ["legalitas"] }).where(eq(memberNeeds.memberId, pembeli));
+  const after = await getSinergi(pembeli, all, "all");
+  check("saran bisa disembunyikan", !after.suggestions.some((s) => s.key === "legalitas") && after.hiddenCount === 1);
 } finally {
   await db.delete(members).where(inArray(members.id, ids));   // usaha & kebutuhan ikut terhapus (cascade)
   await db.delete(contacts).where(eq(contacts.id, hidden.id));

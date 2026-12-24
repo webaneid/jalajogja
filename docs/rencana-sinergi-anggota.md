@@ -150,3 +150,22 @@ Data produksi: 47 nilai bidang usaha di luar kamus. "Tekstil" (109) + "Konveksi 
 sinonim (data usaha tidak diubah). Sengaja tidak dipetakan karena terlalu umum/tidak jelas: Industri Kreatif,
 Industri Pendidikan & Pelatihan, Pangan & Kehutanan, Industri Pengobatan, Kesehatan & Kecantikan,
 Profesi Konsultan Publik, Profesional, Produsen, dan sisanya. Urutan deploy: 0103 lalu 0104, baru build.
+
+## 9. Tahap 3 — rincian
+
+"Bidang usaha sebagai tawaran" sudah masuk di tahap 2. Sisanya:
+- **Saran untuk Anda** (aturan tetap di `lib/sinergi-rules.ts`, bukan AI), tiap saran menyebut alasan, menampilkan
+  maks. 5 penyedia terdekat (mengikuti saringan), bisa disembunyikan:
+  usaha belum berbadan hukum → Notaris/Legal; usaha tanpa website → Web Design; kategori Trading/Distributor →
+  Produsen di bidang yang sama; punya pesantren → pengadaan pokok, pengajar, legalitas, pengembangan (pilihan user).
+  Saran tanpa penyedia tidak ditampilkan. Istilah yang Anda sendiri sediakan tidak disarankan.
+- **Di sekitar Anda:** usaha anggota lain sekecamatan lalu sekabupaten, dengan pilihan "Kuliner & kafe".
+- Yang disembunyikan disimpan di `member_needs.hidden_rules` (migration 0105).
+- Penyimpangan dari rancangan 3.4: aturan belum bisa diubah admin platform (belum ada layarnya).
+- Ditunda (permintaan user 2026-12-24): halaman khusus pendukung pesantren per tenant.
+
+### 9.1 Hasil tahap 3 (2026-12-24) — selesai kode, belum push/deploy
+Cek: type-check, build, `smoke-sinergi.ts` lulus; halaman dirender di server lokal dengan akun uji (HTTP 200, semua
+bagian tampil). Tampilan belum dilihat di browser/HP. Keamanan (tinjauan sendiri): aksi sembunyikan butuh sesi anggota,
+kunci aturan dari daftar tetap; data penyedia lewat penyaring kontak yang sama.
+**Deploy:** migration 0103, 0104, 0105 berurutan, baru build. Termasuk perbaikan tautan berbahaya dan import.
