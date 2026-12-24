@@ -15,6 +15,14 @@
 
 ---
 
+## [2026-11-21] Image GOWA `:latest` kedaluwarsa → "Client outdated (405)", QR gagal 502; update image mengganti nama env auth
+**Gejala:** Scan QR di `/settings/notifications` → "Gagal ambil QR dari GOWA" (502). Log GOWA: `Client outdated (405) connect failure` + `QR channel closed without receiving image`. Semua tenant terdampak, bukan hanya satu.
+**Root cause:** container GOWA berumur 4 minggu; WhatsApp menolak versi protokol klien lama. Setelah `docker compose pull gowa`, container versi baru menolak start (`APP_BASIC_AUTH is empty`) karena env auth diganti namanya dari `BASIC_AUTH_CREDENTIAL` → `APP_BASIC_AUTH`; Nginx lalu membalas 502 HTML dan aksi connect menampilkan "Gagal membuat device".
+**Fix:** `docker-compose.yml` set `APP_BASIC_AUTH` (nama lama dipertahankan untuk kompatibilitas). Volume `gowa_data` tidak disentuh, sesi/device tetap ada.
+**Pencegahan:** image `:latest` bisa berubah perilaku/env tanpa peringatan — setelah `pull`, selalu cek `docker compose logs gowa` dan `ps` (healthy) sebelum menganggap selesai. Update image GOWA berkala (WA mewajibkan klien terbaru); gejala "QR gagal + 500 QR channel closed" = cek dulu log GOWA untuk `Client outdated`.
+
+---
+
 ## [2026-11-04] Heredoc multi-baris (`<<'SQL'`) rusak saat ditempel ke terminal user — beri perintah SATU BARIS pendek
 **Gejala:** perintah `docker compose exec ... psql <<'SQL' ... SQL` yang ditempel ke SSH user terpotong (penutup menjadi `SQ`), terminal menunggu input tak berujung dan diagnosis gagal.
 **Akar masalah:** menempel blok multi-baris ke terminal SSH tidak andal (terpotong/wrap, indentasi masuk ke heredoc).

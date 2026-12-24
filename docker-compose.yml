@@ -47,6 +47,9 @@ services:
     volumes:
       - gowa_data:/app/storages   # sesi WA persisten; tidak perlu scan ulang setelah restart
     environment:
+      # Image GOWA terbaru mengganti nama env ini jadi APP_BASIC_AUTH (kosong → container
+      # menolak start). BASIC_AUTH_CREDENTIAL dipertahankan untuk image versi lama.
+      - APP_BASIC_AUTH=${WHATSAPP_API_USER:?err}:${WHATSAPP_API_PASS:?err}
       - BASIC_AUTH_CREDENTIAL=${WHATSAPP_API_USER:?err}:${WHATSAPP_API_PASS:?err}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]

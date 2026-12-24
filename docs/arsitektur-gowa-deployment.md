@@ -116,6 +116,8 @@ services:
     volumes:
       - gowa_data:/app/storages   # session WA tersimpan permanen di sini
     environment:
+      # Image terbaru memakai APP_BASIC_AUTH (kosong → container menolak start); nama lama untuk image lama
+      - APP_BASIC_AUTH=${WHATSAPP_API_USER}:${WHATSAPP_API_PASS}
       - BASIC_AUTH_CREDENTIAL=${WHATSAPP_API_USER}:${WHATSAPP_API_PASS}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/health"]
@@ -378,7 +380,7 @@ bukan fitur yang bisa dikonfigurasi via dashboard. Yang perlu Webane pantau:
 | SSL gowa.jalakarta.com | Certbot auto-renew | Otomatis |
 
 **Indikator ada masalah:**
-- Tenant lapor "tidak bisa scan QR" → GOWA down atau SSL expire
+- Tenant lapor "tidak bisa scan QR" → GOWA down, SSL expire, atau image kedaluwarsa (log: `Client outdated (405)` → `docker compose pull gowa && docker compose up -d gowa`; lihat lessons-learned 2026-11-21)
 - Tenant lapor "notif tidak terkirim" → cek `docker compose logs gowa`, cek session masih aktif
 - Nomor WA kena ban WhatsApp → GOWA tidak bisa dipakai lagi untuk device tersebut, tenant harus scan ulang dengan nomor lain
 
