@@ -1,5 +1,7 @@
 "use server";
 
+import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
+import { mayAttachLogin, LOGIN_CREATE_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, db, members, tenantMemberships, contacts, user as authUserTable } from "@jalajogja/db";
@@ -202,6 +204,7 @@ export async function createOfficerWithAccountAction(
   if (data.activate) {
     // Role selalu wajib, terlepas dari apakah member sudah punya akun atau belum
     if (!data.activationRole) return { success: false, error: "Role wajib dipilih." };
+    if (!isAssignableRole(data.activationRole)) return { success: false, error: INVALID_ROLE_MESSAGE };
     if (data.activationRole === "custom" && !data.activationCustomRoleId)
       return { success: false, error: "Role kustom wajib dipilih." };
     // Email + password divalidasi nanti di dalam cabang "belum punya akun front-end"
@@ -224,6 +227,9 @@ export async function createOfficerWithAccountAction(
 
   // ── Aktivasi akun dashboard ───────────────────────────────────────────────
   if (data.activate) {
+    if (!(await mayAttachLogin(access.tenant.id, data.memberId, access.userId)))
+      return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
+
     // Cek member belum jadi user di tenant ini
     const [existingByMember] = await tenantDb
       .select({ id: schema.users.id })

@@ -2,10 +2,12 @@
 
 import { eq, or } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { db, profiles, user as authUser } from "@jalajogja/db";
+import { db, profiles, members, contacts, user as authUser } from "@jalajogja/db";
 import { auth } from "@/lib/auth";
 import { getTenantAccess } from "@/lib/tenant";
 import { normalizePhone } from "@/lib/phone";
+import { hasFullAccess } from "@/lib/permissions";
+import { checkProfileDeletion } from "@/lib/member-access.server";
 
 // ─── createProfileAction ──────────────────────────────────────────────────────
 // Admin tambah akun publik baru dari dashboard tenant.
@@ -29,7 +31,7 @@ export async function createProfileAction(
   data: CreateProfileData
 ): Promise<{ success: true; profileId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
-  if (!access) return { success: false, error: "Akses ditolak." };
+  if (!access || !hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   const name  = data.name.trim();
   const email = data.email.trim().toLowerCase();
@@ -47,6 +49,15 @@ export async function createProfileAction(
     const field = existing.email === email ? "Email" : "Nomor HP";
     return { success: false, error: `${field} sudah dipakai akun lain.` };
   }
+
+  // Login OTP mendahulukan akun publik — nomor anggota tidak boleh dipakai ulang di sini
+  const [memberPhone] = await db
+    .select({ id: members.id })
+    .from(members)
+    .innerJoin(contacts, eq(contacts.id, members.contactId))
+    .where(or(eq(contacts.phone, phone), eq(contacts.whatsapp, phone)))
+    .limit(1);
+  if (memberPhone) return { success: false, error: "Nomor HP ini milik anggota IKPM. Tidak bisa dibuatkan akun publik." };
 
   // Jika password diisi → buat Better Auth user sekaligus
   let betterAuthUserId: string | undefined;
@@ -107,17 +118,14 @@ export async function deleteProfileAction(
   profileId: string
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
-  if (!access) return { success: false, error: "Akses ditolak." };
+  if (!access || !hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
-  const existing = await db.query.profiles.findFirst({
-    where:   eq(profiles.id, profileId),
-    columns: { id: true, betterAuthUserId: true },
-  });
-  if (!existing) return { success: false, error: "Akun tidak ditemukan." };
+  const check = await checkProfileDeletion(access.tenant.id, profileId);
+  if (!check.ok) return { success: false, error: check.error };
 
   await db.transaction(async (tx) => {
-    if (existing.betterAuthUserId) {
-      await tx.delete(authUser).where(eq(authUser.id, existing.betterAuthUserId));
+    if (check.deleteAuthUserId) {
+      await tx.delete(authUser).where(eq(authUser.id, check.deleteAuthUserId));
     }
     await tx.delete(profiles).where(eq(profiles.id, profileId));
   });

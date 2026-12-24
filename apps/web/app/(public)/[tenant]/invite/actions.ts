@@ -1,5 +1,7 @@
 "use server";
 
+import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
+import { mayAttachLogin, LOGIN_CREATE_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { eq, and, isNull } from "drizzle-orm";
 import { createTenantDb, db, tenants, members, user as authUser } from "@jalajogja/db";
 import { getCurrentSession } from "@/lib/tenant";
@@ -39,6 +41,7 @@ export async function acceptInviteAction(
 
   if (!invite) return { success: false, error: "Link undangan tidak valid." };
   if (invite.acceptedAt) return { success: false, error: "Undangan ini sudah digunakan." };
+  if (!isAssignableRole(invite.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
   if (new Date(invite.expiresAt) < new Date()) {
     return { success: false, error: "Undangan sudah kadaluarsa. Minta link baru dari admin." };
   }
@@ -52,6 +55,9 @@ export async function acceptInviteAction(
 
   if (existing) {
     return { success: false, error: "Anda sudah memiliki akses ke dashboard ini." };
+  }
+  if (invite.memberId && !(await mayAttachLogin(tenant.id, invite.memberId, session.user.id))) {
+    return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
   }
 
   // Set better_auth_user_id di public.members jika invite ini untuk anggota IKPM
@@ -109,8 +115,13 @@ export async function registerAndAcceptAction(
 
   if (!invite) return { success: false, error: "Link undangan tidak valid." };
   if (invite.acceptedAt) return { success: false, error: "Undangan ini sudah digunakan." };
+  if (!isAssignableRole(invite.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
   if (new Date(invite.expiresAt) < new Date()) {
     return { success: false, error: "Undangan sudah kadaluarsa." };
+  }
+
+  if (invite.memberId && !(await mayAttachLogin(tenant.id, invite.memberId, ""))) {
+    return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
   }
 
   // Cek email sudah terdaftar

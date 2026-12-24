@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { getTenantAccess } from "@/lib/tenant";
+import { hasFullAccess } from "@/lib/permissions";
 import { ChevronLeft } from "lucide-react";
 import { eq, asc } from "drizzle-orm";
 import { db, refProfessions, refIkpmCabang, tenants } from "@jalajogja/db";
@@ -10,6 +13,10 @@ export default async function NewMemberPage({
   params: Promise<{ tenant: string }>;
 }) {
   const { tenant: slug } = await params;
+
+  const access = await getTenantAccess(slug);
+  if (!access) redirect("/dashboard-redirect");
+  if (!hasFullAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
   // Fetch tenant + professions + cabang resmi secara paralel — semuanya statis/jarang berubah
   const [tenantRow, professions, cabangList] = await Promise.all([

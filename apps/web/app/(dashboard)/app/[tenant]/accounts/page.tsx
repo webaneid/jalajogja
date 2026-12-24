@@ -4,6 +4,7 @@ import { desc, eq, ilike, or, and, isNotNull, inArray } from "drizzle-orm";
 import { Eye, Plus } from "lucide-react";
 import { db, profiles, createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { hasReadAccess } from "@/lib/permissions";
 import { displayPhone } from "@/lib/phone";
 
 const PAGE_SIZE = 20;
@@ -21,6 +22,7 @@ export default async function AkunPage({
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
+  if (!hasReadAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
   const tenantId    = access.tenant.id;
   const currentPage = Math.max(1, parseInt(page));

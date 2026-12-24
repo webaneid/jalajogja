@@ -1,0 +1,172 @@
+# Upgrade Modul Anggota — Audit & Rencana
+
+Ditulis 2026-12-24. Status: **Fase 0 selesai kode (2026-12-24), belum commit/deploy/uji browser.** Fase 1–4 rencana.
+
+Sumber temuan: pembacaan kode (bukan uji jalan/eksploit). Yang belum dibaca penuh ditandai di § 5.
+
+## 1. Permintaan
+
+1. Evaluasi total menu Anggota: bug, keamanan, inkonsistensi.
+2. Submenu: Dashboard, Data Anggota, Anggota Pending (daftar lewat URL tenant, belum lengkap/belum sesuai standar).
+3. Data sesuai standar tenant (mis. Usaha, Pesantren, Profesional) bisa ditambah, diubah, dihapus dari admin.
+4. UI detail anggota diperbaiki.
+5. Semua yang bisa diisi anggota di front-end juga bisa diisi admin.
+
+## 2. Temuan
+
+### 2.1 Keamanan
+
+| # | Tingkat | Temuan | Lokasi |
+|---|---|---|---|
+| K1 | Critical | `changeUserPasswordAction` tidak mengecek anggota milik tenant. Admin tenant mana pun (izin anggota penuh) bisa mengganti password anggota mana pun bila tahu ID-nya, termasuk orang yang menjadi pengurus tenant lain. ID anggota tampil di direktori publik. | `members/actions.ts` |
+| K2 | Critical | `activateMemberAccountAction` juga tanpa cek tenant: bisa memasang email + password sendiri ke anggota yang belum punya akun. | `members/actions.ts` |
+| K3 | Critical | `createProfileAction` dan `deleteProfileAction` tanpa cek izin dan tanpa cek tenant. Pengguna dashboard mana pun bisa menghapus permanen akun publik mana pun beserta login-nya. | `accounts/actions.ts` |
+| K4 | High | Halaman detail dan edit anggota tidak mengecek izin. Peran tanpa akses anggota (mis. bendahara) tetap bisa membuka NIK dan kontak lewat URL. | `members/[id]`, `[id]/edit` |
+| K5 | High | `/api/ref/tenant-members` hanya mengecek keanggotaan dashboard, mengembalikan NIK terdekripsi, HP, email. | `api/ref/tenant-members` |
+| K6 | High | Bahkan setelah K1 ditutup: anggota bersifat lintas tenant, jadi admin satu tenant tetap bisa mengambil alih anggota bersama. Perlu keputusan (§ 4 P2). | desain |
+| K7 | Medium | Halaman `accounts/[id]` mengambil profil hanya berdasarkan ID, tanpa batas tenant yang terlihat di query utama. | `accounts/[id]` |
+
+### 2.2 Kehilangan data
+
+| # | Temuan |
+|---|---|
+| D1 | Simpan Usaha = hapus semua lalu buat ulang (admin **dan** `/akun/usaha`). ID berubah: URL `/usaha/{id}` putus, tautan produsen (`source_id`) menggantung. Menurut skema, `mitras` dan `mitra_applications` ber-`ON DELETE CASCADE` ke usaha, jadi data mitra ikut terhapus. |
+| D2 | Pola sama untuk Pesantren dan Profesional (ID berubah). |
+| D3 | Penyimpanan tidak dalam transaksi (admin usaha/pesantren/pendidikan, `/akun` pesantren/profesional/pendidikan). Gagal di tengah = data lama hilang. Baris kontak/alamat/sosmed lama jadi yatim. |
+| D4 | Dialog "Kelola Usaha/Pesantren" di halaman detail mengisi wilayah dan negara kosong: simpan = provinsi/kabupaten/kecamatan/negara terhapus. |
+| D5 | Dialog Pesantren mengisi "HP/WA publik" = tidak; kontak usaha dari admin disimpan tanpa flag publik. Pilihan privasi anggota ter-reset. |
+| D6 | Edit "Kontak & Alamat" tidak memuat flag publik dan negara: flag ter-reset, alamat luar negeri hilang. |
+| D7 | Edit kontak menimpa `domicile_tenant_id` dengan tenant yang sedang mengedit. |
+| D8 | Mengosongkan seluruh kontak/sosmed tidak tersimpan (nilai lama tetap). |
+
+### 2.3 Fitur tidak setara admin vs front-end
+
+| Data | Front-end | Admin |
+|---|---|---|
+| Profesional | ada | **tidak ada** (tidak tampil, tidak bisa diisi) |
+| Pesantren | ada | hanya lewat dialog di detail; tidak ada di Edit maupun Tambah |
+| Foto anggota | ada | tidak ada |
+| Tambah anggota | — | hanya 2 langkah (identitas, kontak) |
+
+Perbandingan per field (termasuk alamat tersimpan `/akun/alamat`, media, mitra) belum selesai; dikerjakan sebagai langkah pertama Fase 3.
+
+### 2.4 Inkonsistensi & UX
+
+- Daftar anggota tanpa jumlah total; tombol "Selanjutnya" muncul tiap kali baris pas 20; `page` tidak valid tidak ditangani.
+- Label "Data Belum Lengkap" di daftar dihitung satu query per baris dan tidak bisa difilter.
+- Forum memakai `forum_status`, cabang/marhalah memakai `status`; form edit tetap menampilkan `status` untuk forum.
+- Daftar mandiri di cabang/marhalah langsung berstatus `active` tanpa data lengkap dan tanpa persetujuan.
+- Detail: satu kolom sempit berisi baris label-nilai, tanpa foto, tanpa Profesional, nilai mentah (`registered_via`).
+- Menu "Akun" (akun publik) berdiri terpisah dari "Anggota".
+
+## 2.5 Arsitektur aman (target)
+
+**Empat jenis data, hak tulis berbeda**
+
+| Jenis | Contoh | Admin tenant boleh |
+|---|---|---|
+| Kredensial | email login, password | **tidak pernah mengisi**; hanya kirim undangan/reset ke kontak yang SUDAH tercatat |
+| Identitas global | nama, NIK, tanggal lahir, angkatan | ubah bila anggota milik tenant (lingkup: P3) |
+| Direktori | usaha, pesantren, profesional | tambah/ubah/hapus per entri, sesuai modul aktif |
+| Keanggotaan tenant | status, nomor forum, tanggal gabung | penuh, hanya untuk tenant sendiri |
+
+**Lapisan**
+
+1. Guard tunggal: `requireTenant(slug, "anggota", level)` lalu `requireMemberInTenant(access, memberId)`.
+   Dipakai halaman, action, dan API. Gagal = tolak (fail-closed).
+2. Satu lapisan layanan `lib/member-data/*.server.ts` dipakai admin **dan** `/api/akun/*`: validasi,
+   normalisasi telepon, enkripsi NIK, transaksi, update berdasarkan ID, cek entri milik anggota itu,
+   flag privasi tidak berubah bila tidak dikirim. Satu aturan = satu tempat; kesetaraan admin/front-end
+   terjadi secara struktural.
+3. NIK: tersamar secara default; utuh hanya untuk izin `anggota:full`. `/api/ref/tenant-members` berhenti
+   mengirim NIK kecuali mail merge memang memakainya (`bulk-recipient-picker` membaca field itu — cek dulu).
+4. Jejak perubahan (`public.member_audit_logs`: pelaku, tenant, anggota, aksi, nama field — tanpa nilai
+   sensitif). Butuh migration; keputusan P4.
+
+**Skrip regresi wajib** (`apps/web/scripts/smoke-member-access.ts`, DB lokal): admin tenant B tidak bisa
+membaca/mengubah/mengganti kredensial anggota tenant A; peran tanpa izin anggota ditolak; simpan usaha
+mempertahankan ID, mitra, dan flag publik; gagal di tengah simpan tidak menghilangkan data.
+
+**Proses:** tiap fase mengikuti `docs/SOP.md`. Retrofit keamanan lintas modul:
+`docs/rencana-retrofit-keamanan.md`.
+
+- **P4 — Jejak perubahan anggota** (1 migration): usul saya ya.
+
+## 3. Rencana bertahap
+
+| Fase | Isi | Migration |
+|---|---|---|
+| 0 | Tutup K1–K5, K7 | tidak |
+| 1 | Simpan per entri (update berdasarkan ID, transaksi) untuk Usaha/Pesantren/Profesional/Pendidikan, admin + `/akun`; perbaiki D4–D8 | tidak |
+| 2 | Submenu (pola layout Toko): Dashboard, Data Anggota, Anggota Pending | tidak (lihat P1) |
+| 3 | Kesetaraan data: tab Profesional, Pesantren, Foto di Tambah/Edit, mengikuti modul ekosistem yang aktif per tenant; komponen form dipakai bersama dengan `/akun` bila memungkinkan | tidak |
+| 4 | UI detail baru: header dengan foto/status/kelengkapan, tab, daftar kekurangan data, Tambah/Ubah/Hapus per entri | tidak |
+
+Urutan ini disengaja: Fase 3–4 menambah tombol simpan, jadi D1–D3 harus beres dulu.
+
+Dashboard Anggota (usulan isi): total, aktif, pending, belum klaim akun, anggota baru 30 hari, kelengkapan data, sebaran angkatan, jumlah Usaha/Pesantren/Profesional sesuai modul aktif.
+
+## 4. Keputusan yang dibutuhkan
+
+- **P1 — Isi "Anggota Pending".** Usulan: forum = `pending` (menunggu persetujuan) + daftar mandiri yang datanya belum lengkap; cabang/marhalah = daftar mandiri (`registered_via='self'`) yang belum lolos standar kelengkapan. Keluar otomatis begitu lengkap (dihitung, tanpa kolom baru). Data hasil import/input admin yang belum lengkap tetap di Data Anggota dengan label. Sub-pertanyaan: apakah pending disembunyikan dari Data Anggota?
+- **P2 — Password & akun anggota dari admin.** Usulan: hapus "set password" oleh admin, ganti "kirim tautan reset" ke email/WA anggota; aktivasi akun = kirim undangan. Alternatif: pertahankan, batasi ke anggota yang hanya terdaftar di tenant ini dan bukan pengurus di mana pun.
+- **P3 — Edit data bersama.** Identitas/usaha anggota berlaku di semua tenant. Apakah semua tenant tempat ia terdaftar boleh mengubah (perilaku sekarang), atau hanya cabang utamanya?
+
+## 5. Belum diperiksa
+
+`members/import` (hanya sebagian), isi wizard step 3–5 per field, halaman `/akun/{usaha,pesantren,profesional,lengkapi}` per field, `accounts/page`, dan uji di browser. Audit keamanan formal (`jalakarta-security-review`) dijalankan setelah Fase 0.
+
+## 6. Fase 0 — aturan yang diterapkan
+
+`lib/member-access.server.ts`. Admin boleh mengendalikan identitas login anggota (password, aktivasi, HP/WA/email)
+hanya bila anggota ada di tenant ini, akunnya bukan pengurus/produsen (kecuali milik sendiri), dan:
+- tenant ini membuatnya lewat admin, keanggotaan lain hanya `auto_*`; atau
+- belum punya akun, dan (hanya terdaftar di sini, atau DIBUAT import tenant ini dengan keanggotaan lain hanya `auto_*`).
+
+"Dibuat import" dibaca dari `import_batch_rows` (`data.existingMemberId` kosong), bukan dari `registeredVia`.
+Undangan/aktivasi pengurus untuk anggota tanpa akun mengikuti aturan yang sama.
+
+Halaman dan action anggota/akun memeriksa izin modul; akun publik dibatasi ke tenant.
+
+## Audit Keamanan (2026-12-24, `security-auditor`)
+
+Putaran 1: 2 Critical, 3 High, 4 Medium, 2 Low. Diperbaiki: undangan/aktivasi tanpa akun (Critical),
+`customer-search` lintas tenant (Critical), akun produsen (High), akun publik memakai nomor anggota (Medium),
+email kontak (Medium).
+
+Putaran 2 (periksa ulang): perbaikan tidak bisa dilewati; ditemukan anggota hasil Import terkunci karena
+semua anggota otomatis masuk IKPM Pusat (`auto_pusat`) — sudah diperbaiki dan diuji. Perbaikan terakhir ini
+belum diaudit ulang oleh subagent. Sisa Medium-Low: pemegang `toko:full`+`anggota:full` bisa mencabut login
+produsen lalu mereset password. Register publik belum memverifikasi nomor HP.
+
+Belum (menunggu keputusan / di luar cakupan):
+| Tingkat | Temuan |
+|---|---|
+| High | Import menautkan anggota asing → admin bisa baca NIK dan ubah data globalnya (P3) |
+| Medium | `pengurus:full` (sekretaris) masih bisa memberi role `ketua`. Role `owner` sudah ditolak di semua jalur |
+| Medium | Anggota buatan admin yang kemudian klaim sendiri masih bisa di-reset admin pembuatnya (P2) |
+| Medium | `/api/ref/tenant-members` memberi HP/email/alamat ke peran surat/keuangan/event (disengaja untuk picker?) |
+| Low | NIK utuh untuk `anggota:read`; smoke hanya menguji helper, bukan action/halaman |
+
+## 7. Keputusan user (2026-12-24) dan rancangan lanjutan — BELUM dikerjakan
+
+1. Admin tenant tertaut berhak mengedit data anggotanya, tetapi perubahan harus sepengetahuan anggota.
+2. Owner hanya satu; tidak bisa diberikan lewat undangan/aktivasi/ubah role (sudah diterapkan).
+3. Reset password oleh admin diganti mekanisme aktivasi (acuan: `~/sites/smartai` ADR-0015): admin tidak pernah
+   mengisi password; pengguna membuka URL, memasukkan kode sekali pakai, lalu password baru.
+
+### 7.1 Kode aktivasi / reset
+- Kode acak, disimpan sebagai hash, sekali pakai, ada masa berlaku dan batas percobaan, pesan gagal seragam.
+- Dua cara antar: kirim ke email/WA milik anggota, atau tampilkan sekali kepada admin.
+- **Batas penting:** kode yang terlihat admin bisa dipakai admin sendiri. Maka tampilan kode hanya untuk akun yang
+  lolos `canControlMemberIdentity`; selebihnya (pengurus, anggota bersama) hanya kirim ke kontak anggota.
+- Menggantikan `changeUserPasswordAction` dan `activateMemberAccountAction`. Butuh 1 migration + ADR.
+
+### 7.2 Persetujuan perubahan data (usulan, perlu konfirmasi)
+- Anggota punya akun: perubahan admin atas data global disimpan sebagai **permintaan**, anggota menerima tautan
+  (email/WA), berlaku setelah disetujui; kedaluwarsa 7 hari.
+- Anggota belum punya akun: langsung berlaku, dicatat, diberi tahu bila ada kontak.
+- Data keanggotaan milik tenant (status, nomor, tanggal gabung): tanpa persetujuan.
+- Butuh tabel permintaan + jejak perubahan (menggantikan P4).
+
+Urutan: Fase 1 (simpan per entri) → 7.1 → 7.2 → Fase 2–4. Persetujuan dibangun di atas simpan per entri.

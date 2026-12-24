@@ -11,6 +11,7 @@ import {
 import { eq, and, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getTenantAccess } from "@/lib/tenant";
+import { getPermission, hasFullAccess, hasReadAccess } from "@/lib/permissions";
 
 const PAGE_SIZE = 30;
 
@@ -34,6 +35,18 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  // Dipakai picker Surat, Keuangan, Event, Website — tiap kolom sensitif dibuka
+  // hanya untuk yang memang membutuhkannya.
+  const user = access.tenantUser;
+  const uses = (m: "surat" | "keuangan" | "event" | "website") => getPermission(user, m) !== "none";
+  const seeMembers = hasReadAccess(user, "anggota");
+  if (!seeMembers && !uses("surat") && !uses("keuangan") && !uses("event") && !uses("website")) {
+    return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
+  }
+  const seeContact = seeMembers || uses("surat") || uses("keuangan") || uses("event");
+  const seeAddress = seeMembers || uses("surat");
+  const seeNik     = seeMembers || hasFullAccess(user, "surat");
+
   const tenantId = access.tenant.id;
 
   // Filter status keanggotaan
@@ -51,7 +64,7 @@ export async function GET(request: NextRequest) {
     ? or(
         ilike(members.name,         `%${search.trim()}%`),
         ilike(members.memberNumber, `%${search.trim()}%`),
-        eq(members.nikHash,         hashPiiForLookup(search.trim()) ?? "")
+        seeNik ? eq(members.nikHash, hashPiiForLookup(search.trim()) ?? "") : undefined
       )
     : undefined;
 
@@ -107,10 +120,10 @@ export async function GET(request: NextRequest) {
         id:           r.id,
         name:         r.name,
         memberNumber: r.memberNumber ?? null,
-        nik:          decryptPii(r.nik) ?? null,
-        phone:        r.phone        ?? null,
-        email:        r.email        ?? null,
-        address:      addrParts.length > 0 ? addrParts.join(", ") : null,
+        nik:          seeNik ? (decryptPii(r.nik) ?? null) : null,
+        phone:        seeContact ? (r.phone ?? null) : null,
+        email:        seeContact ? (r.email ?? null) : null,
+        address:      seeAddress && addrParts.length > 0 ? addrParts.join(", ") : null,
         status:       r.status,
       };
     }),

@@ -7,6 +7,7 @@ import {
   importBatches, importBatchRows, generateMemberNumber, forumMembershipSequences,
   syncAutoTenantMemberships, createTenantDb, getSetting,
 } from "@jalajogja/db";
+import { canControlMemberIdentity } from "@/lib/member-access.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { hasFullAccess } from "@/lib/permissions";
 import { parseXlsxBuffer, buildPreviewRow, computeMemberMergeCandidate } from "@/lib/import-anggota.server";
@@ -318,6 +319,16 @@ export async function commitImportAction(
           );
           if (Object.keys(candidate.memberPatch).length > 0) {
             await tx.update(members).set(candidate.memberPatch).where(eq(members.id, preview.existingMemberId));
+          }
+          // Import tidak boleh memasang nomor HP/WA/email (identitas login) ke anggota yang
+          // tidak dikendalikan tenant ini — termasuk yang baru akan ditautkan.
+          if (
+            (candidate.contactPatch.phone || candidate.contactPatch.whatsapp || candidate.contactPatch.email) &&
+            !(await canControlMemberIdentity(access.tenant.id, preview.existingMemberId, access.userId))
+          ) {
+            delete candidate.contactPatch.phone;
+            delete candidate.contactPatch.whatsapp;
+            delete candidate.contactPatch.email;
           }
           if (candidate.contactId && Object.keys(candidate.contactPatch).length > 0) {
             await tx.update(contacts).set(candidate.contactPatch).where(eq(contacts.id, candidate.contactId));

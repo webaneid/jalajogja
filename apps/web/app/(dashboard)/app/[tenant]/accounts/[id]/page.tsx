@@ -4,6 +4,8 @@ import { eq, desc } from "drizzle-orm";
 import { ChevronLeft } from "lucide-react";
 import { db, profiles, createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { hasReadAccess } from "@/lib/permissions";
+import { isProfileVisibleToTenant } from "@/lib/member-access.server";
 import { displayPhone } from "@/lib/phone";
 import { DeleteAccountButton } from "./delete-account-button";
 
@@ -69,6 +71,9 @@ export default async function AkunDetailPage({
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
+  if (!hasReadAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
+
+  if (!(await isProfileVisibleToTenant(access.tenant, profileId))) notFound();
 
   // ── Fetch profile ─────────────────────────────────────────────────────────
   const profile = await db.query.profiles.findFirst({

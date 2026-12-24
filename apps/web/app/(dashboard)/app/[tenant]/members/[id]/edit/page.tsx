@@ -19,6 +19,7 @@ import {
   decryptPii,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { hasFullAccess } from "@/lib/permissions";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { getTaxonomyOverrides } from "@/lib/taxonomy-overrides.server";
 import { MemberEditShell } from "@/components/members/member-edit-shell";
@@ -37,6 +38,7 @@ export default async function EditMemberPage({
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
+  if (!hasFullAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
   // Ambil semua data anggota secara paralel
   const [memberRow, professions, cabangList, educations, businesses, tenantRow, enabledModules, taxonomyOverrides, moduleLabels] = await Promise.all([

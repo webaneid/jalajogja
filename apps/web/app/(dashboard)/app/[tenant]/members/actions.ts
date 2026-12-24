@@ -23,6 +23,7 @@ import {
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { hasFullAccess }   from "@/lib/permissions";
+import { canControlMemberIdentity, IDENTITY_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { normalizePhone }  from "@/lib/phone";
 import { hashPassword }    from "better-auth/crypto";
 import { hasPaymentRequirement } from "@/lib/membership-config";
@@ -371,6 +372,23 @@ export async function upsertMemberContactAction(
     // ── Upsert contacts ──────────────────────────────────────────────────────
     const hasContact = data.phone || data.whatsapp || data.email;
     let finalContactId = member.contactId;
+
+    // HP/WA/email = identitas login & kanal OTP (login, klaim, checkout): perubahan dibatasi
+    if (hasContact) {
+      const [current] = member.contactId
+        ? await db
+            .select({ phone: contacts.phone, whatsapp: contacts.whatsapp, email: contacts.email })
+            .from(contacts)
+            .where(eq(contacts.id, member.contactId))
+            .limit(1)
+        : [];
+      const changed =
+        normalizePhone(data.phone)    !== normalizePhone(current?.phone) ||
+        normalizePhone(data.whatsapp) !== normalizePhone(current?.whatsapp) ||
+        (data.email?.trim().toLowerCase() || "") !== (current?.email?.trim().toLowerCase() || "");
+      if (changed && !(await canControlMemberIdentity(access.tenant.id, memberId, access.userId)))
+        return { success: false, error: IDENTITY_DENIED_MESSAGE };
+    }
 
     if (hasContact) {
       const contactPayload = {
@@ -927,6 +945,9 @@ export async function changeUserPasswordAction(
     return { success: false, error: "Password minimal 8 karakter." };
 
   try {
+    if (!(await canControlMemberIdentity(access.tenant.id, memberId, access.userId)))
+      return { success: false, error: IDENTITY_DENIED_MESSAGE };
+
     // Cari betterAuthUserId dari member
     const [member] = await db
       .select({ betterAuthUserId: members.betterAuthUserId })
@@ -983,6 +1004,9 @@ export async function activateMemberAccountAction(
   }
 
   try {
+    if (!(await canControlMemberIdentity(access.tenant.id, memberId, access.userId)))
+      return { success: false, error: IDENTITY_DENIED_MESSAGE };
+
     const [member] = await db
       .select({
         id: members.id,

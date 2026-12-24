@@ -170,3 +170,12 @@ export const isDashboardBlocked = (u: TenantUserForPermission): boolean =>
 /** User bisa manage users dan roles (Settings → Users, Settings → Roles) */
 export const canManageUsers = (u: TenantUserForPermission): boolean =>
   ["owner", "ketua"].includes(u.role);
+
+/**
+ * Role yang boleh diberikan lewat undangan/aktivasi/ubah role. "owner" hanya satu per tenant
+ * dan hanya dibuat platform admin. Tipe TypeScript tidak berlaku saat runtime — wajib dicek di server.
+ */
+export const isAssignableRole = (role: unknown): boolean =>
+  typeof role === "string" && ["ketua", "sekretaris", "bendahara", "custom"].includes(role);
+
+export const INVALID_ROLE_MESSAGE = "Role tidak valid. Owner hanya satu dan tidak bisa diberikan dari sini.";

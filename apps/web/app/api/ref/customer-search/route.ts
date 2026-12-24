@@ -1,15 +1,16 @@
 export const dynamic = "force-dynamic";
 // GET /api/ref/customer-search?slug=&q=
 // Cari pelanggan gabungan dari 2 sumber: public.members (anggota tenant ini, scoped via
-// tenant_memberships persis pola /api/ref/tenant-members) + public.profiles (akun publik,
-// TIDAK tenant-scoped — publik bisa transaksi lintas tenant, sama seperti member).
+// tenant_memberships persis pola /api/ref/tenant-members) + public.profiles (akun publik
+// yang didaftarkan di tenant ini atau pernah bertransaksi di sini).
 // Dipakai admin untuk autocomplete "Informasi Pelanggan" saat buat pesanan manual
 // (/toko/pesanan/new) — search "seperti di invoice" tapi mencakup akun publik juga.
 
 import { NextRequest, NextResponse } from "next/server";
-import { db, members, tenantMemberships, contacts, profiles } from "@jalajogja/db";
-import { eq, and, ilike, or, isNull } from "drizzle-orm";
+import { db, members, tenantMemberships, contacts, profiles, createTenantDb } from "@jalajogja/db";
+import { eq, and, ilike, or, isNull, isNotNull, inArray } from "drizzle-orm";
 import { getTenantAccess } from "@/lib/tenant";
+import { getPermission, hasReadAccess } from "@/lib/permissions";
 
 export type CustomerSearchResult = {
   type:         "member" | "profile";
@@ -36,6 +37,18 @@ export async function GET(request: NextRequest) {
   if (!access) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+
+  if (getPermission(access.tenantUser, "toko") === "none" && !hasReadAccess(access.tenantUser, "anggota")) {
+    return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
+  }
+
+  // Akun publik "milik" tenant ini: didaftarkan di sini atau pernah bertransaksi di sini
+  const { db: tenantDb, schema } = createTenantDb(slug);
+  const invoiced = await tenantDb
+    .selectDistinct({ profileId: schema.invoices.profileId })
+    .from(schema.invoices)
+    .where(isNotNull(schema.invoices.profileId));
+  const invoicedIds = invoiced.map((r) => r.profileId).filter((id): id is string => id !== null);
 
   const [memberRows, profileRows] = await Promise.all([
     db
@@ -67,6 +80,10 @@ export async function GET(request: NextRequest) {
       .from(profiles)
       .where(and(
         isNull(profiles.deletedAt),
+        or(
+          eq(profiles.registeredAtTenant, access.tenant.id),
+          invoicedIds.length ? inArray(profiles.id, invoicedIds) : undefined,
+        ),
         or(
           ilike(profiles.name, `%${q}%`),
           ilike(profiles.phone, `%${q}%`),

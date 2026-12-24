@@ -1,5 +1,7 @@
 "use server";
 
+import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
+import { mayAttachLogin, LOGIN_CREATE_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageUsers } from "@/lib/permissions";
 import { createTenantDb, db, tenants, members, tenantMemberships, contacts, refProvinces, refRegencies, refDistricts, refVillages } from "@jalajogja/db";
@@ -761,6 +763,7 @@ export async function createInviteAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canManageUsers(access.tenantUser)) return { success: false, error: "Hanya owner/ketua yang bisa mengundang." };
+  if (!isAssignableRole(data.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -777,6 +780,8 @@ export async function createInviteAction(
     .limit(1);
 
   if (!membership) return { success: false, error: "Anggota tidak ditemukan di cabang ini." };
+  if (!(await mayAttachLogin(access.tenant.id, data.memberId, access.userId)))
+    return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
 
   // Cek member belum jadi user aktif di tenant ini
   const [existingUser] = await tenantDb
@@ -950,6 +955,7 @@ export async function updateUserRoleAction(
 
   if (!target) return { success: false, error: "Pengguna tidak ditemukan." };
   if (target.role === "owner") return { success: false, error: "Role owner tidak bisa diubah." };
+  if (!isAssignableRole(role)) return { success: false, error: INVALID_ROLE_MESSAGE };
 
   if (role === "custom" && !customRoleId) {
     return { success: false, error: "Role kustom wajib dipilih." };
@@ -1159,6 +1165,7 @@ export async function activateUserDirectAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canManageUsers(access.tenantUser)) return { success: false, error: "Hanya owner/ketua yang bisa mengaktifkan pengguna." };
+  if (!isAssignableRole(data.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
 
   if (!data.email.trim())       return { success: false, error: "Email wajib diisi." };
   if (data.password.length < 8) return { success: false, error: "Password minimal 8 karakter." };
@@ -1182,6 +1189,8 @@ export async function activateUserDirectAction(
     .limit(1);
 
   if (!membership) return { success: false, error: "Anggota tidak ditemukan di cabang ini." };
+  if (!(await mayAttachLogin(access.tenant.id, data.memberId, access.userId)))
+    return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
 
   // Cek member belum jadi user tenant ini
   const [existingByMember] = await tenantDb

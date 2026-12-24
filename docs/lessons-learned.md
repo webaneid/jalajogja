@@ -964,3 +964,9 @@
 **Masalah:** baris crontab `stock-check` (`>> /var/log/jalajogja-cron.log 2>&1`) tidak pernah menghasilkan apa pun: user `webane` tidak boleh membuat file di `/var/log` (`touch` → Permission denied). Shell membuka file redirect SEBELUM menjalankan perintah; gagal buka → curl tidak dijalankan sama sekali, tanpa pesan error. Akibatnya cron stok (`/api/cron/stock-check`, `docs/arsitektur-stok.md`) kemungkinan besar tidak berjalan di produksi sampai 2026-10-11.
 **Fix:** `sudo touch /var/log/jalajogja-cron.log && sudo chown webane:webane ...`.
 **Pencegahan:** setiap kali memasang cron baru: (1) uji `touch` file lognya sebagai user cron; (2) JANGAN buang output ke `/dev/null` (kegagalan tak terlihat); (3) cek `tail` log setelah menit 0 pertama; (4) placeholder di instruksi (mis. `ISI_NILAI_CRON_SECRET`) harus jelas diganti — user hampir menyimpannya apa adanya; (5) `$CRON_SECRET` di crontab hanya ada bila didefinisikan di crontab itu sendiri, tidak otomatis dari `.env.local`.
+
+## [2026-12-24] "Milik tenant ini" bukan bukti boleh mengubah identitas login anggota
+
+- Anggota bersifat lintas tenant, dan Import bisa menautkan anggota tenant lain. Cek `tenant_memberships` saja tidak cukup.
+- HP/WA/email kontak = kredensial (login OTP, klaim akun, OTP checkout). Perlakukan seperti password.
+- Semua jalur yang membuat login (ubah password, aktivasi, undangan, aktivasi pengurus, import) harus lewat `lib/member-access.server.ts`. Memperbaiki satu jalur tanpa mencari jalur saudaranya meninggalkan celah yang sama terbuka.
