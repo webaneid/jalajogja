@@ -1,6 +1,6 @@
 "use server";
 
-import { isAssignableRole, INVALID_ROLE_MESSAGE, canInviteOfficer } from "@/lib/permissions";
+import { isAssignableRole, INVALID_ROLE_MESSAGE, canManageMembership } from "@/lib/permissions";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageUsers } from "@/lib/permissions";
@@ -762,7 +762,7 @@ export async function createInviteAction(
 ): Promise<InviteResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canInviteOfficer(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
+  if (!canManageMembership(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
   if (!isAssignableRole(data.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
 
   if (!(await isOfficerEligible(access.tenant, data.memberId)))
@@ -818,7 +818,7 @@ export async function revokeInviteAction(
 ): Promise<StrictActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canInviteOfficer(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
+  if (!canManageMembership(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
   await tenantDb
@@ -835,7 +835,7 @@ export async function removeUserAction(
 ): Promise<StrictActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canManageUsers(access.tenantUser)) return { success: false, error: "Akses ditolak." };
+  if (!canManageMembership(access.tenantUser)) return { success: false, error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -868,7 +868,7 @@ export async function updateUserRoleAction(
 ): Promise<StrictActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canManageUsers(access.tenantUser)) return { success: false, error: "Akses ditolak." };
+  if (!canManageMembership(access.tenantUser)) return { success: false, error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -1019,7 +1019,7 @@ export async function addExistingAccountAction(
 ): Promise<ActivateResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canInviteOfficer(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
+  if (!canManageMembership(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
 
   if (data.role === "custom" && !data.customRoleId) {
     return { success: false, error: "Role kustom wajib dipilih." };
@@ -1164,6 +1164,7 @@ export async function saveMembershipConfigAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
+  if (!canManageMembership(access.tenantUser)) return { error: "Akses ditolak." };
   if (access.tenant.tenantType !== "forum") return { error: "Hanya untuk tenant forum." };
 
   const tenantDb = createTenantDb(slug);
@@ -1197,7 +1198,7 @@ export async function saveMembershipConfigAction(
 export async function saveWhatsappGroupUrlAction(slug: string, url: string): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!canManageUsers(access.tenantUser)) return { error: "Akses ditolak." };
+  if (!canManageMembership(access.tenantUser)) return { error: "Akses ditolak." };
 
   const trimmed = url.trim();
   if (trimmed && !isValidWhatsappGroupUrl(trimmed)) {

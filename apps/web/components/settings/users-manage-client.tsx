@@ -81,7 +81,6 @@ type Props = {
   availableMembers: AvailableMember[];
   customRoles:      CustomRole[];
   appUrl:           string;
-  canRemove:        boolean;
 };
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -112,7 +111,6 @@ export function UsersManageClient({
   availableMembers,
   customRoles,
   appUrl,
-  canRemove,
 }: Props) {
   const [users, setUsers] = useState(initialUsers);
   const [invites, setInvites] = useState(initialInvites);
@@ -202,7 +200,7 @@ export function UsersManageClient({
                     : (ROLE_LABELS[u.role] ?? u.role)}
                 </span>
 
-                {canRemove && u.role !== "owner" && !u.isCurrentUser && (
+                {u.role !== "owner" && !u.isCurrentUser && (
                   <button
                     onClick={() => handleRemoveUser(u.id)}
                     disabled={isPending}

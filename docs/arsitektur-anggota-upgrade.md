@@ -267,3 +267,7 @@ Forum: punya nomor anggota forum di tenant itu. Tipe lain: punya nomor anggota I
 
 ### 7.8 Siapa yang boleh mengundang pengurus (2026-12-24, keputusan user)
 Owner, ketua, sekretaris (`canInviteOfficer`): undang, beri akses, batalkan undangan. Hapus akses & kelola role tetap owner/ketua.
+
+### 7.9 Sekretaris setara ketua untuk Pengguna & Keanggotaan (2026-12-24, keputusan user; menggantikan 7.8)
+`canManageMembership` (owner, ketua, sekretaris): undang, beri/hapus akses, ubah peran, Pengaturan → Keanggotaan.
+Membuat/mengubah peran kustom tetap owner/ketua. `saveMembershipConfigAction` sebelumnya tanpa cek peran — ditutup.

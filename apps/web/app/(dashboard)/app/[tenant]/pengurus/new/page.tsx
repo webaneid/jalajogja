@@ -1,6 +1,6 @@
 import { createTenantDb, db, members, tenantMemberships, contacts } from "@jalajogja/db";
 import { getOfficerEligibleIds } from "@/lib/officer-eligibility.server";
-import { canInviteOfficer } from "@/lib/permissions";
+import { canManageMembership } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
@@ -90,7 +90,7 @@ export default async function PengurusNewPage({
         members={allMembers}
         divisions={divisions.map((d) => ({ ...d, code: d.code ?? null }))}
         customRoles={customRoles}
-        canActivate={canInviteOfficer(access.tenantUser)}
+        canActivate={canManageMembership(access.tenantUser)}
       />
     </div>
   );

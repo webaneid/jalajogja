@@ -171,8 +171,8 @@ export const isDashboardBlocked = (u: TenantUserForPermission): boolean =>
 export const canManageUsers = (u: TenantUserForPermission): boolean =>
   ["owner", "ketua"].includes(u.role);
 
-/** Yang berhak mengundang / memberi akses dashboard kepada pengurus (keputusan user 2026-12-24). */
-export const canInviteOfficer = (u: TenantUserForPermission): boolean =>
+/** Kelola keanggotaan & pengguna dashboard: sekretaris setara ketua (keputusan user 2026-12-24). */
+export const canManageMembership = (u: TenantUserForPermission): boolean =>
   ["owner", "ketua", "sekretaris"].includes(u.role);
 
 /**
