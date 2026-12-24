@@ -6,6 +6,7 @@ import { db, members, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { hasReadAccess } from "@/lib/permissions";
+import { membersHref, parsePage } from "@/lib/members-list-url";
 import { getIncompleteMemberIds } from "@/lib/member-incomplete.server";
 import { getPendingMembers } from "@/lib/member-pending.server";
 import { resolveForumStatusBadge, shouldShowAccountBadge, type ForumStatus } from "@/lib/forum-status-badge";
@@ -58,7 +59,7 @@ export default async function MembersPage({
   // Label "Data Belum Lengkap" hanya ada untuk anggota aktif di luar forum
   const incompleteOnly = incomplete === "1" && !isForumTenant && (status === "" || status === "active");
 
-  const currentPage = Math.max(1, parseInt(page));
+  const currentPage = parsePage(page);
   const offset = (currentPage - 1) * PAGE_SIZE;
 
   // Query anggota cabang ini saja — JOIN tenant_memberships
@@ -116,11 +117,14 @@ export default async function MembersPage({
     );
   }
 
-  const rows = await query
+  const fetched = await query
     .where(conditions.length ? and(...conditions) : undefined)
-    .limit(PAGE_SIZE)
+    .limit(PAGE_SIZE + 1) // satu lebih: penanda masih ada halaman berikutnya
     .offset(offset)
     .orderBy(members.name);
+  const rows = fetched.slice(0, PAGE_SIZE);
+  const hasNext = fetched.length > PAGE_SIZE;
+  const filter = { q, status, unclaimed: unclaimedOnly, incomplete: incompleteOnly };
 
   // "Data Belum Lengkap" (§ 8 docs/arsitektur-gabung-forum.md) — murni label tampilan.
   const incompleteSet = new Set(incompleteIds);
@@ -200,7 +204,7 @@ export default async function MembersPage({
           {statusFilters.map((f) => (
             <Link
               key={f.value}
-              href={`/app/${slug}/members?status=${f.value}${q ? `&q=${q}` : ""}${unclaimedOnly ? "&unclaimed=1" : ""}${incompleteOnly && (f.value === "" || f.value === "active") ? "&incomplete=1" : ""}`}
+              href={membersHref(slug, { ...filter, status: f.value, incomplete: incompleteOnly && (f.value === "" || f.value === "active") })}
               className={`h-9 rounded-md px-3 text-sm font-medium transition-colors flex items-center
                 ${status === f.value
                   ? "bg-primary text-primary-foreground"
@@ -214,7 +218,7 @@ export default async function MembersPage({
 
         {/* Filter klaim akun — universal semua tipe tenant */}
         <Link
-          href={`/app/${slug}/members?${status ? `status=${status}&` : ""}${q ? `q=${q}&` : ""}unclaimed=${unclaimedOnly ? "0" : "1"}${incompleteOnly ? "&incomplete=1" : ""}`}
+          href={membersHref(slug, { ...filter, unclaimed: !unclaimedOnly })}
           className={`h-9 rounded-md px-3 text-sm font-medium transition-colors flex items-center gap-1.5
             ${unclaimedOnly
               ? "bg-primary text-primary-foreground"
@@ -226,7 +230,7 @@ export default async function MembersPage({
 
         {!isForumTenant && (
           <Link
-            href={`/app/${slug}/members?${status === "active" ? "status=active&" : ""}${q ? `q=${encodeURIComponent(q)}&` : ""}${unclaimedOnly ? "unclaimed=1&" : ""}incomplete=${incompleteOnly ? "0" : "1"}`}
+            href={membersHref(slug, { ...filter, status: status === "active" ? status : "", incomplete: !incompleteOnly })}
             className={`h-9 rounded-md px-3 text-sm font-medium transition-colors flex items-center gap-1.5
               ${incompleteOnly
                 ? "bg-primary text-primary-foreground"
@@ -330,22 +334,24 @@ export default async function MembersPage({
       </div>
 
       {/* Pagination */}
-      {rows.length === PAGE_SIZE && (
+      {(currentPage > 1 || hasNext) && (
         <div className="mt-4 flex justify-end gap-2">
           {currentPage > 1 && (
             <Link
-              href={`/app/${slug}/members?page=${currentPage - 1}${q ? `&q=${q}` : ""}${status ? `&status=${status}` : ""}${unclaimedOnly ? "&unclaimed=1" : ""}${incompleteOnly ? "&incomplete=1" : ""}`}
+              href={membersHref(slug, { ...filter, page: currentPage - 1 })}
               className="rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-accent"
             >
               ← Sebelumnya
             </Link>
           )}
-          <Link
-            href={`/app/${slug}/members?page=${currentPage + 1}${q ? `&q=${q}` : ""}${status ? `&status=${status}` : ""}${unclaimedOnly ? "&unclaimed=1" : ""}${incompleteOnly ? "&incomplete=1" : ""}`}
-            className="rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-accent"
-          >
-            Selanjutnya →
-          </Link>
+          {hasNext && (
+            <Link
+              href={membersHref(slug, { ...filter, page: currentPage + 1 })}
+              className="rounded-md border bg-background px-3 py-1.5 text-sm hover:bg-accent"
+            >
+              Selanjutnya →
+            </Link>
+          )}
         </div>
       )}
     </div>

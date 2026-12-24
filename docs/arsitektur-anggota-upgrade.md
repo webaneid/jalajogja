@@ -395,3 +395,7 @@ type-check + build bersih; smoke lulus. `security-auditor`: 0 Critical/High/Medi
 `q` tanpa encoding di tautan baru) — diperbaiki. Temuan LAMA, belum dikerjakan: `?page=abc` menghasilkan offset NaN;
 tautan filter lain di `members/page.tsx` tidak meng-encode `q`; tombol "Sebelumnya" hilang di halaman terakhir (pagination).
 Penjaga "hanya localhost" pada smoke script lain belum diperiksa (DB produksi juga localhost).
+
+**Perbaikan lanjutan (2026-12-25, diminta user):** tiga temuan lama di atas (offset NaN, `q` tanpa encoding, tombol
+"Sebelumnya" hilang) SUDAH diperbaiki lewat `lib/members-list-url.ts` (uji `scripts/smoke-members-url.ts`); tombol
+"Selanjutnya" hanya tampil bila memang ada data lagi.
