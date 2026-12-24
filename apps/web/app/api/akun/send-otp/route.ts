@@ -191,8 +191,8 @@ export async function POST(request: NextRequest) {
 
     // Verifikasi WA dikonfigurasi sebelum kirim (kecuali untuk login — boleh kirim meski belum verified)
     const waCfg = notifCfg["whatsapp_config"] as WaNotifConfig | undefined;
-    // Login, reset, dan klaim punya cadangan email — tidak ditolak di sini
-    if (validType === "register" && !claimMemberId && (!waCfg?.device_id || !waCfg.verified)) {
+    // Klaim akun tetap jalan lewat email bila WhatsApp tenant tidak aktif
+    if (validType !== "checkout_verify" && !claimMemberId && (!waCfg?.device_id || !waCfg.verified)) {
       return NextResponse.json({ error: gatewayDownMessage(validType, "WhatsApp Gateway belum dikonfigurasi oleh admin."), ...foundExtra }, { status: 503 });
     }
 

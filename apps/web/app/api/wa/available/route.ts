@@ -9,7 +9,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, getSettings, db, tenants } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
 import type { WaNotifConfig } from "@/lib/whatsapp";
-import { isPlatformMailConfigured } from "@/lib/mail";
 
 export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("slug");
@@ -26,10 +25,8 @@ export async function GET(request: NextRequest) {
 
     const available     = !!(config?.device_id && config.verified);
     const registerOtp   = available && !!(config?.notifications?.otp_register);
-    // Login & reset tetap ditawarkan bila WhatsApp mati: kodenya dikirim ke email
-    const emailFallback = isPlatformMailConfigured();
-    const resetOtp      = emailFallback || (available && !!(config?.notifications?.otp_reset_password));
-    const loginOtp      = emailFallback || (available && !!(config?.notifications?.otp_login));
+    const resetOtp      = available && !!(config?.notifications?.otp_reset_password);
+    const loginOtp       = available && !!(config?.notifications?.otp_login);
 
     return NextResponse.json({ available, registerOtp, resetOtp, loginOtp });
   } catch {

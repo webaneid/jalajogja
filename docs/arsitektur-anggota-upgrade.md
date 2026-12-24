@@ -363,4 +363,6 @@ Belum: import tidak mengirim pemberitahuan.
 Diterapkan: OTP login, reset, klaim akun (cadangan email PLATFORM ke alamat tercatat; `lib/account-otp.server.ts`), pemberitahuan
 persetujuan/perubahan data. Batas percobaan `login-via-otp`. Tidak berubah: pendaftaran baru (email ketikan tak membuktikan nomor),
 undangan pengurus (manual, perintah user sebelumnya), checkout (sudah berjenjang), `channel_mode` notifikasi pelanggan.
-**Masih terbuka (Critical):** OTP login/reset tetap keluar dari gateway WA tenant — menunggu keputusan nomor pengirim.
+**Keputusan user (2026-12-24):** pengirim tetap nomor WA tenant masing-masing; tidak ada nomor platform. WA tenant tidak aktif →
+login OTP & reset lewat WA tidak ditawarkan (pakai email). WA aktif tapi gagal kirim → kode ke email. Klaim akun → email.
+**Risiko yang diketahui:** pemegang HP gateway tenant bisa membaca kode login/reset, termasuk untuk akun di luar tenantnya.
