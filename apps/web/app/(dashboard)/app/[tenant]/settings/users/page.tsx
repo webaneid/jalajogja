@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
-import { eq, inArray } from "drizzle-orm";
+import { inviteEmailChanged } from "@/lib/officer-invite.server";
+import { eq, inArray, and } from "drizzle-orm";
 import { createTenantDb, db, members, tenantMemberships, user as authUser, contacts } from "@jalajogja/db";
 // contacts dipakai untuk fetch email anggota yang tersedia
 import { getOfficerEligibleIds } from "@/lib/officer-eligibility.server";
@@ -89,18 +90,22 @@ export default async function SettingsUsersPage({
   const inviteMemberIds = inviteRows.map((i) => i.memberId).filter(Boolean) as string[];
   const inviteMembers = inviteMemberIds.length > 0
     ? await db
-        .select({ id: members.id, name: members.name, phone: contacts.phone, whatsapp: contacts.whatsapp })
+        .select({ id: members.id, name: members.name, phone: contacts.phone, whatsapp: contacts.whatsapp, email: contacts.email })
         .from(members)
+        .innerJoin(tenantMemberships, and(eq(tenantMemberships.memberId, members.id), eq(tenantMemberships.tenantId, access.tenant.id)))
         .leftJoin(contacts, eq(contacts.id, members.contactId))
         .where(inArray(members.id, inviteMemberIds))
     : [];
   const invitePhoneMap = new Map(inviteMembers.map((m) => [m.id, m.whatsapp || m.phone]));
+  const inviteEmailMap = new Map(inviteMembers.map((m) => [m.id, m.email]));
   const inviteMemberMap = new Map(inviteMembers.map((m) => [m.id, m.name]));
 
   const invites = inviteRows.map((i) => ({
     id:            i.id,
     memberName:    i.memberId ? (inviteMemberMap.get(i.memberId) ?? "—") : "—",
     email:         i.email,
+    newEmail:      i.memberId && inviteEmailMap.has(i.memberId) && !i.acceptedAt && i.expiresAt > new Date() && inviteEmailChanged(i.email, inviteEmailMap.get(i.memberId) ?? null)
+      ? (inviteEmailMap.get(i.memberId) || "(dikosongkan)") : null,
     phone:         i.memberId ? (invitePhoneMap.get(i.memberId) ?? null) : null,
     role:          i.role,
     customRoleName: i.customRoleId ? (customRoleMap.get(i.customRoleId) ?? null) : null,

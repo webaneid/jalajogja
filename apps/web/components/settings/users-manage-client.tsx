@@ -29,6 +29,7 @@ import {
 import {
   createInviteAction,
   revokeInviteAction,
+  resendInviteAction,
   removeUserAction,
   addExistingAccountAction,
 } from "@/app/(dashboard)/app/[tenant]/settings/actions";
@@ -51,6 +52,7 @@ type InviteRow = {
   id:             string;
   memberName:     string;
   email:          string | null;
+  newEmail?:      string | null; // email kontak sekarang, bila beda dari `email`
   phone:          string | null;
   role:           string;
   customRoleName: string | null;
@@ -136,6 +138,19 @@ export function UsersManageClient({
       if (res.success) {
         setInvites((prev) => prev.filter((i) => i.id !== inviteId));
       }
+    });
+  }
+
+  function handleResend(inviteId: string) {
+    startTransition(async () => {
+      const res = await resendInviteAction(slug, inviteId);
+      if (!res.success) return alert(res.error);
+      setInvites((prev) => prev.map((i) => i.id !== inviteId ? i : {
+        ...i, token: res.token, email: res.emailedTo ?? null, newEmail: null, phone: res.phone,
+        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      }));
+      setActivatedName(null);
+      setNewInvite({ url: buildInviteLink(res.token), phone: res.phone, emailedTo: res.emailedTo ?? null });
     });
   }
 
@@ -250,6 +265,15 @@ export function UsersManageClient({
                         : (ROLE_LABELS[invite.role] ?? invite.role)}
                     </span>
                   </div>
+
+                  {invite.newEmail && (
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-amber-700">
+                      <span>Email anggota sekarang {invite.newEmail}, berbeda dari saat undangan dibuat.</span>
+                      <button onClick={() => handleResend(invite.id)} disabled={isPending} className="font-medium underline">
+                        Kirim ulang (link lama tidak berlaku)
+                      </button>
+                    </div>
+                  )}
 
                   <div className="flex items-end gap-2">
                     <div className="flex-1 min-w-0"><InviteShare url={link} phone={invite.phone} /></div>

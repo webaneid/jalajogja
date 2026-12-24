@@ -7,6 +7,8 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { createTenantDb, db, members, contacts } from "@jalajogja/db";
+import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
+import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
 
 export type OfficerInvite = {
   inviteId: string; token: string; url: string; phone: string | null; emailedTo?: string;
@@ -19,6 +21,7 @@ export async function createOfficerInvite(p: {
   customRoleId: string | null;
   createdBy: string;
   deliveryMethod: "email" | "manual";
+  inviteId?: string; // kirim ulang: perbarui baris ini persis
 }): Promise<OfficerInvite> {
   const tenantClient = createTenantDb(p.slug);
   const { db: tenantDb, schema } = tenantClient;
@@ -40,7 +43,7 @@ export async function createOfficerInvite(p: {
   const [existing] = await tenantDb
     .select({ id: schema.tenantInvites.id })
     .from(schema.tenantInvites)
-    .where(eq(schema.tenantInvites.memberId, p.memberId))
+    .where(p.inviteId ? eq(schema.tenantInvites.id, p.inviteId) : eq(schema.tenantInvites.memberId, p.memberId))
     .limit(1);
   let inviteId: string;
   if (existing) {
@@ -79,4 +82,39 @@ export async function createOfficerInvite(p: {
   }
 
   return { inviteId, token, url, phone: member?.whatsapp || member?.phone || null, emailedTo };
+}
+
+/** Email kontak sekarang beda dari alamat yang dipakai saat undangan dibuat (§ 16). */
+export function inviteEmailChanged(sentTo: string | null, current: string | null): boolean {
+  const n = (v: string | null) => v?.trim().toLowerCase() || "";
+  return n(sentTo) !== n(current);
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Token baru (link lama mati) untuk undangan yang belum diterima. PEMANGGIL wajib sudah memeriksa izin. */
+export async function resendOfficerInvite(p: {
+  tenant: { id: string; slug: string; tenantType: string };
+  inviteId: string;
+  createdBy: string;
+}): Promise<({ success: true } & OfficerInvite) | { success: false; error: string }> {
+  const notFound = { success: false as const, error: "Undangan tidak ditemukan atau sudah diterima." };
+  if (!UUID_RE.test(p.inviteId)) return notFound;
+  const { db: tenantDb, schema } = createTenantDb(p.tenant.slug);
+  const [invite] = await tenantDb.select().from(schema.tenantInvites)
+    .where(eq(schema.tenantInvites.id, p.inviteId)).limit(1);
+  if (!invite?.memberId || invite.acceptedAt) return notFound;
+  if (!isAssignableRole(invite.role) || (invite.role === "custom" && !invite.customRoleId))
+    return { success: false, error: INVALID_ROLE_MESSAGE };
+  if (!(await isOfficerEligible(p.tenant, invite.memberId)))
+    return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
+  const [aktif] = await tenantDb.select({ id: schema.users.id }).from(schema.users)
+    .where(eq(schema.users.memberId, invite.memberId)).limit(1);
+  if (aktif) return { success: false, error: "Anggota ini sudah memiliki akses dashboard." };
+
+  const result = await createOfficerInvite({
+    slug: p.tenant.slug, memberId: invite.memberId, role: invite.role, customRoleId: invite.customRoleId,
+    createdBy: p.createdBy, deliveryMethod: invite.deliveryMethod, inviteId: invite.id,
+  });
+  return { success: true, ...result };
 }

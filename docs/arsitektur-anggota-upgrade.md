@@ -427,3 +427,26 @@ menambah plugin auth.
 Diuji: type-check, build, login/sesi, halaman utama, urai WXR → Tiptap, kirim email (SMTP palsu), sharp, smoke scripts.
 9 smoke script gagal SAMA seperti sebelum pembaruan (cron-auth, labels, producer-*, voucher-owner) — belum diperiksa sebabnya.
 VPS butuh Node ≥ 20.
+
+## 16. Undangan pengurus tertunda saat email anggota berubah (2026-12-25)
+
+**Masalah:** `tenant_invites.email` adalah salinan saat undangan dibuat. Bila email kontak anggota diganti, link sudah
+terkirim ke alamat lama, anggota tidak menerimanya, dan daftar tetap menampilkan email lama. Bukan celah akses:
+penerimaan tetap hanya oleh akun anggota itu.
+
+**Desain:** dihitung saat halaman Pengguna dibuka (tidak mengait semua jalur ubah email, tanpa migration):
+undangan tertunda yang emailnya beda dari kontak sekarang diberi peringatan + tombol **Kirim ulang**. Kirim ulang =
+token baru (link lama mati), berlaku 7 hari lagi, email ke alamat sekarang bila ada; peran sama.
+
+| Aksi | Siapa | Syarat di server |
+|---|---|---|
+| `resendInviteAction` | `canManageMembership` | undangan milik tenant ini, belum diterima, anggota masih memenuhi syarat pengurus dan belum punya akses |
+
+**Tidak dikerjakan:** kirim otomatis, pemberitahuan ke alamat lama, perubahan undangan yang sudah diterima.
+**Uji:** `scripts/smoke-invite-resend.ts` (DB lokal).
+
+### Audit Keamanan (§ 16)
+`security-auditor`: 0 Critical/High/Medium, 2 Low — keduanya DIPERBAIKI: (1) data kontak di daftar undangan kini hanya
+untuk yang masih anggota tenant (join `tenant_memberships`); (2) kirim ulang memperbarui baris undangan yang diklik,
+bukan baris pertama milik anggota. Uji: smoke-invite-resend, permissions, member-access, member-change, can-save;
+type-check + build. Belum diuji di browser.

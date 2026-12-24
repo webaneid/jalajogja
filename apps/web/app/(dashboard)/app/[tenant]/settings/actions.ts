@@ -10,7 +10,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { Level, Module } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
-import { createOfficerInvite, type OfficerInvite } from "@/lib/officer-invite.server";
+import { createOfficerInvite, resendOfficerInvite, type OfficerInvite } from "@/lib/officer-invite.server";
 import { isValidEmailAddress } from "@/lib/mail";
 import { FORUM_MEMBERSHIP_NUMBER_FORMATS, type ForumMembershipNumberFormat } from "@/lib/forum-membership-number";
 import { isValidWhatsappGroupUrl, WHATSAPP_GROUP_SETTING_KEY } from "@/lib/whatsapp-group";
@@ -811,6 +811,16 @@ export async function createInviteAction(
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true, ...invite };
+}
+
+export async function resendInviteAction(slug: string, inviteId: string): Promise<InviteResult> {
+  const access = await getTenantAccess(slug);
+  if (!access) return { success: false, error: "Akses ditolak." };
+  if (!canManageMembership(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
+
+  const res = await resendOfficerInvite({ tenant: access.tenant, inviteId, createdBy: access.tenantUser.id });
+  if (res.success) revalidatePath(`/app/${slug}/settings/users`);
+  return res;
 }
 
 export async function revokeInviteAction(
