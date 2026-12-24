@@ -1,5 +1,5 @@
 import {
-  pgTable, uuid, text, integer, timestamp, index, jsonb,
+  pgTable, uuid, text, integer, timestamp, index, jsonb, boolean,
 } from "drizzle-orm/pg-core";
 import { members }     from "./members";
 import { addresses }   from "./addresses";
@@ -63,6 +63,7 @@ export const memberOwnedPesantren = pgTable("member_owned_pesantren", {
   // ── Helper FKs (kondisional, null jika kosong) ────────────────────────────
   contactId:     uuid("contact_id")
                    .references(() => contacts.id,     { onDelete: "set null" }),
+  showMap: boolean("show_map").notNull().default(false),
   addressId:     uuid("address_id")
                    .references(() => addresses.id,    { onDelete: "set null" }),
   socialMediaId: uuid("social_media_id")

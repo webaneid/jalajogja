@@ -1,5 +1,6 @@
 "use client";
 
+import { LocationPicker } from "@/components/maps/location-picker";
 import { EditLockGate, getEditToken, releaseEditLock, takeEditLock } from "@/components/members/edit-lock";
 import * as React from "react";
 import {
@@ -57,6 +58,7 @@ type Entry = {
   addressProvinceName: string; addressRegencyName: string;
   addressDistrictName: string; addressVillageName: string;
   addressDetail: string; addressPostalCode: string;
+  latitude: number | null; longitude: number | null; showMap: boolean;
   // Sosmed
   instagram: string; facebook: string; linkedin: string;
   twitter: string; youtube: string; tiktok: string; website: string;
@@ -89,6 +91,7 @@ type ApiRow = {
   addressProvinceName?: string | null; addressRegencyName?: string | null;
   addressDistrictName?: string | null; addressVillageName?: string | null;
   addressDetail?: string | null; addressPostalCode?: string | null;
+  latitude?: number | null; longitude?: number | null; showMap?: boolean;
   instagram?: string | null; facebook?: string | null; linkedin?: string | null;
   twitter?: string | null; youtube?: string | null; tiktok?: string | null;
   website?: string | null;
@@ -146,6 +149,7 @@ function newEntry(): Entry {
     addressProvinceName: "", addressRegencyName: "",
     addressDistrictName: "", addressVillageName: "",
     addressDetail: "", addressPostalCode: "",
+    latitude: null, longitude: null, showMap: false,
     instagram: "", facebook: "", linkedin: "",
     twitter: "", youtube: "", tiktok: "", website: "",
     coverUrl: null,
@@ -190,6 +194,7 @@ function apiRowToEntry(e: ApiRow): Entry {
     addressVillageName:  e.addressVillageName  ?? "",
     addressDetail:     e.addressDetail     ?? "",
     addressPostalCode: e.addressPostalCode ?? "",
+    latitude: e.latitude ?? null, longitude: e.longitude ?? null, showMap: e.showMap ?? false,
     instagram: e.instagram ?? "",
     facebook:  e.facebook  ?? "",
     linkedin:  e.linkedin  ?? "",
@@ -232,6 +237,7 @@ function buildPayload(e: Entry) {
     addressVillageId:  e._addressMode === "indonesia" ? (e.addressVillageId  ?? undefined) : undefined,
     addressDetail:     t(e.addressDetail)    || undefined,
     addressPostalCode: t(e.addressPostalCode) || undefined,
+    latitude: e.latitude, longitude: e.longitude, showMap: e.showMap,
     instagram: t(e.instagram) || undefined,
     facebook:  t(e.facebook)  || undefined,
     linkedin:  t(e.linkedin)  || undefined,
@@ -697,6 +703,11 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug }: {
               placeholder="55283" maxLength={10} inputMode="numeric" />
           </Field>
         </div>
+        <LocationPicker
+          value={{ latitude: entry.latitude, longitude: entry.longitude, showMap: entry.showMap }}
+          regencyId={entry.addressRegencyId} disabled={disabled}
+          onChange={onUpdate}
+        />
       </div>
 
       {/* ── 7. Sosial Media ── */}

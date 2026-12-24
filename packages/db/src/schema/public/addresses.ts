@@ -1,4 +1,4 @@
-import { pgTable, uuid, text, integer, bigint, timestamp, index } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, integer, bigint, timestamp, index, doublePrecision } from "drizzle-orm/pg-core";
 import { refProvinces } from "./ref-provinces";
 import { refRegencies } from "./ref-regencies";
 import { refDistricts } from "./ref-districts";
@@ -16,6 +16,9 @@ export const addresses = pgTable("addresses", {
   districtId: integer("district_id").references(() => refDistricts.id),
   villageId: bigint("village_id", { mode: "number" }).references(() => refVillages.id),
   postalCode: text("postal_code"), // Override manual jika berbeda dari data village
+  // Pin peta (0108); tampil publik diatur show_map di pemiliknya
+  latitude:   doublePrecision("latitude"),
+  longitude:  doublePrecision("longitude"),
   // NULL = Indonesia (gunakan wilayah fields). Diisi = nama negara untuk alamat luar negeri.
   country: text("country"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

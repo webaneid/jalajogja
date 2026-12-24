@@ -64,6 +64,9 @@ export type BizRow = {
   bizVillageId: number | null
   bizAddrDetail: string | null
   bizAddrPostal: string | null
+  latitude: number | null
+  longitude: number | null
+  showMap: boolean
   bizDistrictName: string | null
   bizRegencyName: string | null
   bizProvinceName: string | null
@@ -225,6 +228,9 @@ export function BusinessSection({
     villageId: b.bizVillageId,
     addressDetail: b.bizAddrDetail ?? "",
     postalCode: b.bizAddrPostal ?? "",
+    latitude: b.latitude,
+    longitude: b.longitude,
+    showMap: b.showMap,
     phone: b.bizPhone ?? "",
     whatsapp: b.bizWhatsapp ?? "",
     email: b.bizEmail ?? "",

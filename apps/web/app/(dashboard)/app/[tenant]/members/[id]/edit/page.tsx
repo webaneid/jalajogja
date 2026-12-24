@@ -1,3 +1,4 @@
+import { ShowMapLock } from "@/components/maps/location-picker";
 import { getPendingForTenant } from "@/lib/member-change.server";
 import { waAppUrl } from "@/lib/wa-notify";
 import { PendingChangeNotice } from "@/components/members/pending-change-notice";
@@ -174,6 +175,9 @@ export default async function EditMemberPage({
         bizVillageId: addresses.villageId,
         bizAddrDetail: addresses.detail,
         bizPostalCode: addresses.postalCode,
+        latitude: addresses.latitude,
+        longitude: addresses.longitude,
+        showMap: memberBusinesses.showMap,
         // Sosial media usaha
         bizInstagram: socialMedias.instagram,
         bizFacebook: socialMedias.facebook,
@@ -296,6 +300,9 @@ export default async function EditMemberPage({
     villageId: b.bizVillageId ?? null,
     addressDetail: b.bizAddrDetail ?? "",
     postalCode: b.bizPostalCode ?? "",
+    latitude: b.latitude,
+    longitude: b.longitude,
+    showMap: b.showMap,
     phone: b.bizPhone ?? "",
     whatsapp: b.bizWhatsapp ?? "",
     email: b.bizEmail ?? "",
@@ -326,6 +333,7 @@ export default async function EditMemberPage({
       )}
 
       <EditLockGate slug={slug} memberId={memberId} baseVersion={lockVersion}>
+      <ShowMapLock locked={!!memberRow.betterAuthUserId}>
       <MemberEditShell
         memberId={memberId}
         slug={slug}
@@ -345,6 +353,7 @@ export default async function EditMemberPage({
         taxonomyOverrides={taxonomyOverrides}
         moduleLabels={moduleLabels}
       />
+      </ShowMapLock>
       </EditLockGate>
 
       <div className="mt-8">

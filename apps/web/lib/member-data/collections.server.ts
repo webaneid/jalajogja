@@ -24,6 +24,8 @@ type Addressish = {
   addressCountry?: string | null; addressProvinceId?: number | null; addressRegencyId?: number | null;
   addressDistrictId?: number | null; addressVillageId?: number | null;
   addressDetail?: string | null; addressPostalCode?: string | null;
+  // Pin peta: undefined = tidak diubah, null = dihapus
+  latitude?: number | null; longitude?: number | null;
 };
 type Socialish = {
   instagram?: string | null; facebook?: string | null; linkedin?: string | null; twitter?: string | null;
@@ -34,13 +36,13 @@ type Entry = { id?: string | null };
 export type BusinessInput = Entry & Contactish & Addressish & Socialish & {
   name?: string; brand?: string; description?: string; category?: string; sector?: string;
   businessFields?: string[]; offeredTags?: string[]; neededTags?: string[]; legality?: string; position?: string;
-  employees?: string; branches?: string; revenue?: string; coverUrl?: string; logoUrl?: string;
+  employees?: string; branches?: string; revenue?: string; coverUrl?: string; logoUrl?: string; showMap?: boolean;
 };
 export type PesantrenInput = Entry & Contactish & Addressish & Socialish & {
   name?: string; tahunBerdiri?: number | null; luasArea?: string; namaPimpinan?: string; hpPimpinan?: string;
   kurikulum?: string; jenisPondok?: string; modelPendidikan?: string; kategoriSantri?: string;
   santriPutra?: number | null; santriPutri?: number | null; asatidz?: number | null; asatidzah?: number | null;
-  offeredTags?: string[]; neededTags?: string[]; coverUrl?: string;
+  offeredTags?: string[]; neededTags?: string[]; coverUrl?: string; showMap?: boolean;
 };
 export type ProfessionalInput = Entry & Contactish & Addressish & Socialish & {
   title?: string; professionCategory?: string; professionType?: string; specialization?: string;
@@ -73,6 +75,29 @@ async function saveContact(tx: Tx, id: string | null, e: Contactish): Promise<st
   return row.id;
 }
 
+/** Koordinat tak sah dianggap "tidak dikirim": pin lama tidak boleh rusak karena input buruk. */
+function pinValues(e: Addressish): { latitude?: number | null; longitude?: number | null } {
+  if (e.latitude === null && e.longitude === null) return { latitude: null, longitude: null };
+  const ok = (v: unknown, max: number): v is number => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= max;
+  if (!ok(e.latitude, 90) || !ok(e.longitude, 180)) return {};
+  return { latitude: Number(e.latitude.toFixed(6)), longitude: Number(e.longitude.toFixed(6)) };
+}
+
+/** Pin yang dikirim beda dari yang tersimpan? Dipanggil SEBELUM alamat diubah. */
+async function pinMoved(tx: Tx, addressId: string | null, e: Addressish): Promise<boolean> {
+  const next = pinValues(e);
+  if (next.latitude === undefined || !addressId) return false;
+  const [old] = await tx.select({ lat: addresses.latitude, lng: addresses.longitude })
+    .from(addresses).where(eq(addresses.id, addressId)).limit(1);
+  return (old?.lat ?? null) !== next.latitude || (old?.lng ?? null) !== (next.longitude ?? null);
+}
+
+/** Saklar "tampilkan peta": hanya diubah bila dikirim; pin dihapus → ikut mati. */
+function showMapValue(e: Addressish & { showMap?: boolean }): { showMap?: boolean } {
+  if (e.latitude === null) return { showMap: false };
+  return typeof e.showMap === "boolean" ? { showMap: e.showMap } : {};
+}
+
 async function saveAddress(tx: Tx, id: string | null, e: Addressish, label: "usaha" | "profesional"): Promise<string | null> {
   const country = text(e.addressCountry);
   const values = {
@@ -83,6 +108,7 @@ async function saveAddress(tx: Tx, id: string | null, e: Addressish, label: "usa
     villageId:  country ? null : (e.addressVillageId  ?? null),
     detail:     text(e.addressDetail),
     postalCode: text(e.addressPostalCode),
+    ...pinValues(e),
   };
   if (id) {
     await tx.update(addresses).set({ ...values, updatedAt: new Date() }).where(eq(addresses.id, id));
@@ -148,12 +174,15 @@ async function syncLinked<E extends Entry>(
       const old = e.id && !keep.has(e.id) ? existing.get(e.id) : undefined;
       if (old) keep.add(old.id);
       if (!isValid(e)) { ids.push(old?.id ?? null); continue; }
+      const moved = !!(e as { hideMapIfMoved?: boolean }).hideMapIfMoved
+        && (await pinMoved(tx, old?.addressId ?? null, e as Addressish));
 
       const values = {
         ...columns(e),
         contactId:     await saveContact(tx, old?.contactId ?? null, e as Contactish),
         addressId:     await saveAddress(tx, old?.addressId ?? null, e as Addressish, label),
         socialMediaId: await saveSocial(tx, old?.socialMediaId ?? null, e as Socialish),
+        ...(moved ? { showMap: false } : {}),
       };
       if (old) {
         await tx.update(table).set({ ...values, updatedAt: new Date() } as never).where(eq(table.id, old.id));
@@ -183,6 +212,7 @@ export async function saveBusinesses(memberId: string, input: BusinessInput[]) {
       legality: e.legality || null, position: e.position || null, employees: e.employees || null,
       branches: e.branches || null, revenue: e.revenue || null,
       coverUrl: safeLinkInput(e.coverUrl), logoUrl: safeLinkInput(e.logoUrl),
+      ...showMapValue(e),
     }),
   );
 }
@@ -200,6 +230,7 @@ export async function savePesantren(memberId: string, input: PesantrenInput[]) {
       santriPutra: e.santriPutra ?? null, santriPutri: e.santriPutri ?? null,
       asatidz: e.asatidz ?? null, asatidzah: e.asatidzah ?? null,
       offeredTags: e.offeredTags ?? [], neededTags: e.neededTags ?? [], coverUrl: safeLinkInput(e.coverUrl),
+      ...showMapValue(e),
     }),
   );
 }

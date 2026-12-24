@@ -25,6 +25,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { LocationPicker } from "@/components/maps/location-picker"
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select"
 import { SocialMediaInput, type SocialMediaValue } from "@/components/ui/social-media-input"
 import { PhoneInput } from "@/components/ui/phone-input"
@@ -83,6 +84,9 @@ export interface OwnedPesantrenEntry {
   villageId: number | null
   addressDetail: string
   postalCode: string
+  latitude: number | null
+  longitude: number | null
+  showMap: boolean
   // Sosmed
   instagram: string
   facebook: string
@@ -132,6 +136,7 @@ function newEntry(): OwnedPesantrenEntry {
     addressCountry: "",
     provinceId: null, regencyId: null, districtId: null, villageId: null,
     addressDetail: "", postalCode: "",
+    latitude: null, longitude: null, showMap: false,
     instagram: "", facebook: "", linkedin: "",
     twitter: "", youtube: "", tiktok: "", website: "",
     coverUrl: "",
@@ -714,6 +719,11 @@ function PesantrenCard({
             />
           </div>
         </div>
+        <LocationPicker
+          value={{ latitude: entry.latitude, longitude: entry.longitude, showMap: entry.showMap }}
+          regencyId={entry.regencyId} disabled={disabled}
+          onChange={(v) => { onChange("latitude", v.latitude); onChange("longitude", v.longitude); onChange("showMap", v.showMap) }}
+        />
       </div>
 
       {/* ── Section 7: Sosial Media ── */}
@@ -824,6 +834,7 @@ export function Step5Pesantren({ memberId, slug, onSuccess, defaultEntries, modu
         addressVillageId:  e.villageId  ?? undefined,
         addressDetail:     e.addressDetail  || undefined,
         addressPostalCode: e.postalCode     || undefined,
+        latitude: e.latitude, longitude: e.longitude, showMap: e.showMap,
         instagram: e.instagram || undefined,
         facebook:  e.facebook  || undefined,
         linkedin:  e.linkedin  || undefined,

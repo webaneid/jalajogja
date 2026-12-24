@@ -92,6 +92,7 @@ export const memberBusinesses = pgTable("member_businesses", {
   logoUrl:  text("logo_url"),    // URL logo persegi (brand mark), terpisah dari cover
 
   // ── Relasi ke helper tables ───────────────────────────────────────────────────
+  showMap: boolean("show_map").notNull().default(false),
   addressId: uuid("address_id").references(() => addresses.id, { onDelete: "set null" }),
   contactId: uuid("contact_id").references(() => contacts.id, { onDelete: "set null" }),
   socialMediaId: uuid("social_media_id").references(() => socialMedias.id, { onDelete: "set null" }),

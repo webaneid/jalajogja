@@ -38,6 +38,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover"
+import { LocationPicker } from "@/components/maps/location-picker"
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select"
 import { SocialMediaInput, type SocialMediaValue } from "@/components/ui/social-media-input"
 import { PhoneInput } from "@/components/ui/phone-input"
@@ -98,6 +99,9 @@ export interface BusinessEntry {
   villageId: number | null
   addressDetail: string
   postalCode: string
+  latitude: number | null
+  longitude: number | null
+  showMap: boolean
   // Kontak
   phone: string
   whatsapp: string
@@ -131,6 +135,7 @@ function newEntry(): BusinessEntry {
     addressCountry: "",
     provinceId: null, regencyId: null, districtId: null, villageId: null,
     addressDetail: "", postalCode: "",
+    latitude: null, longitude: null, showMap: false,
     phone: "", whatsapp: "", email: "",
     instagram: "", facebook: "", linkedin: "",
     twitter: "", youtube: "", tiktok: "", website: "",
@@ -617,6 +622,11 @@ function BusinessCard({
             />
           </div>
         </div>
+        <LocationPicker
+          value={{ latitude: entry.latitude, longitude: entry.longitude, showMap: entry.showMap }}
+          regencyId={entry.regencyId} disabled={disabled}
+          onChange={(v) => { onChange("latitude", v.latitude); onChange("longitude", v.longitude); onChange("showMap", v.showMap) }}
+        />
       </div>
 
       {/* ── Section 5: Kontak Usaha ── */}
@@ -802,6 +812,7 @@ export function Step4Business({
       addressVillageId:  e.villageId  ?? undefined,
       addressDetail:    e.addressDetail || undefined,
       addressPostalCode: e.postalCode   || undefined,
+      latitude: e.latitude, longitude: e.longitude, showMap: e.showMap,
       phone:    e.phone    || undefined,
       whatsapp: e.whatsapp || undefined,
       email:    e.email    || undefined,

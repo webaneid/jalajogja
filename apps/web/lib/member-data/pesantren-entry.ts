@@ -32,6 +32,9 @@ export type PesantrenRow = {
   pesIsWhatsappPublic: boolean | null
   pesAddrDetail: string | null
   pesAddrPostal: string | null
+  latitude: number | null
+  longitude: number | null
+  showMap: boolean
   pesProvinceName: string | null
   pesRegencyName: string | null
   pesDistrictName: string | null
@@ -77,6 +80,9 @@ export function toPesantrenEntry(p: PesantrenRow): OwnedPesantrenEntry {
     villageId: p.pesVillageId,
     addressDetail: p.pesAddrDetail ?? "",
     postalCode: p.pesAddrPostal ?? "",
+    latitude: p.latitude,
+    longitude: p.longitude,
+    showMap: p.showMap,
     instagram: p.pesInstagram ?? "",
     facebook: p.pesFacebook ?? "",
     linkedin: p.pesLinkedin ?? "",

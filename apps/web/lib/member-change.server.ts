@@ -60,6 +60,8 @@ export function stripPublicFlags<T extends object>(entries: T[]): T[] {
   return entries.map((e) => {
     const copy = { ...e } as Record<string, unknown>;
     delete copy.isPhonePublic; delete copy.isWhatsappPublic; delete copy.isEmailPublic;
+    delete copy.showMap; // saklar peta juga milik anggota
+    copy.hideMapIfMoved = true; // pin dipindah orang lain → tidak boleh langsung tampil (§ 7 rencana-peta)
     return copy as T;
   });
 }

@@ -1,3 +1,4 @@
+import { ShowMapLock } from "@/components/maps/location-picker";
 import { getPendingForTenant } from "@/lib/member-change.server";
 import { waAppUrl } from "@/lib/wa-notify";
 import { PendingChangeNotice } from "@/components/members/pending-change-notice";
@@ -226,6 +227,9 @@ export default async function MemberDetailPage({
         bizVillageId: bizAddresses.villageId,
         bizAddrDetail:    bizAddresses.detail,
         bizAddrPostal:    bizAddresses.postalCode,
+        latitude: bizAddresses.latitude,
+        longitude: bizAddresses.longitude,
+        showMap: memberBusinesses.showMap,
         bizDistrictName:  bizDistricts.name,
         bizRegencyName:   bizRegencies.name,
         bizProvinceName:  bizProvinces.name,
@@ -506,24 +510,24 @@ export default async function MemberDetailPage({
 
         {enabledModules.usaha && (
           <TabsContent value="usaha">
-            <BusinessSection lockVersion={lockVersion}
+            <ShowMapLock locked={hasAccount}><BusinessSection lockVersion={lockVersion}
               memberId={memberId}
               slug={slug}
               businesses={businesses as BizRow[]}
               taxonomyOverrides={taxonomyOverrides}
               moduleLabel={resolveEkosistemModuleLabel("usaha", moduleLabels)}
-            />
+            /></ShowMapLock>
           </TabsContent>
         )}
 
         {enabledModules.pesantren && (
           <TabsContent value="pesantren">
-            <PesantrenSection lockVersion={lockVersion}
+            <ShowMapLock locked={hasAccount}><PesantrenSection lockVersion={lockVersion}
               memberId={memberId}
               slug={slug}
               pesantrenList={pesantrenList}
               moduleLabel={resolveEkosistemModuleLabel("pesantren", moduleLabels)}
-            />
+            /></ShowMapLock>
           </TabsContent>
         )}
 

@@ -60,6 +60,9 @@ export async function GET(req: NextRequest) {
       addressVillageId:  addresses.villageId,
       addressDetail:     addresses.detail,
       addressPostalCode: addresses.postalCode,
+      latitude: addresses.latitude,
+      longitude: addresses.longitude,
+      showMap: memberOwnedPesantren.showMap,
       // Nama wilayah (resolved dari ref tables)
       addressProvinceName: refProvinces.name,
       addressRegencyName:  refRegencies.name,

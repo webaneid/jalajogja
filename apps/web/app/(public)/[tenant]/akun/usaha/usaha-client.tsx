@@ -33,6 +33,7 @@ function thumbUrl(url: string | null | undefined): string {
   return url.replace(/_(ori|lg|md|th|sq|sql|pf)\.webp$/, "_th.webp");
 }
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
+import { LocationPicker } from "@/components/maps/location-picker";
 import { SocialMediaInput, type SocialMediaValue } from "@/components/ui/social-media-input";
 import { CoverImageField } from "@/components/media/member-media-picker";
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
@@ -58,6 +59,7 @@ type Entry = {
   addressVillageName:  string;
   addressDetail:      string;
   addressPostalCode:  string;
+  latitude: number | null; longitude: number | null; showMap: boolean;
   phone: string; whatsapp: string; email: string;
   instagram: string; facebook: string; linkedin: string;
   twitter: string; youtube: string; tiktok: string; website: string;
@@ -81,6 +83,7 @@ type ApiRow = {
   addressProvinceName?: string | null; addressRegencyName?: string | null;
   addressDistrictName?: string | null; addressVillageName?: string | null;
   addressDetail?: string; addressPostalCode?: string;
+  latitude?: number | null; longitude?: number | null; showMap?: boolean;
   phone?: string; whatsapp?: string; email?: string;
   isPhonePublic?: boolean; isWhatsappPublic?: boolean;
   instagram?: string; facebook?: string; linkedin?: string;
@@ -108,6 +111,7 @@ function newEntry(): Entry {
     addressProvinceName: "", addressRegencyName: "",
     addressDistrictName: "", addressVillageName: "",
     addressDetail: "", addressPostalCode: "",
+    latitude: null, longitude: null, showMap: false,
     phone: "", whatsapp: "", email: "",
     instagram: "", facebook: "", linkedin: "", twitter: "", youtube: "", tiktok: "", website: "",
     isPhonePublic: false, isWhatsappPublic: false, _sameAsPhone: false,
@@ -149,6 +153,7 @@ function apiRowToEntry(e: ApiRow): Entry {
     addressVillageName:  e.addressVillageName  ?? "",
     addressDetail:     e.addressDetail     ?? "",
     addressPostalCode: e.addressPostalCode ?? "",
+    latitude: e.latitude ?? null, longitude: e.longitude ?? null, showMap: e.showMap ?? false,
     phone, whatsapp,
     email:            e.email       ?? "",
     instagram:        e.instagram   ?? "",
@@ -189,6 +194,7 @@ function buildPayload(e: Entry) {
     addressVillageId:  e._addressMode === "indonesia" ? (e.addressVillageId  ?? undefined) : undefined,
     addressDetail:     trim(e.addressDetail)    || undefined,
     addressPostalCode: trim(e.addressPostalCode) || undefined,
+    latitude: e.latitude, longitude: e.longitude, showMap: e.showMap,
     phone:             trim(e.phone)    || undefined,
     whatsapp:          e._sameAsPhone ? (trim(e.phone) || undefined) : (trim(e.whatsapp) || undefined),
     email:             trim(e.email)   || undefined,
@@ -587,6 +593,11 @@ function EntryEditForm({ entry, taxonomyOverrides, onUpdate, onWilayah, disabled
               placeholder="55283" maxLength={10} inputMode="numeric" />
           </Field>
         </div>
+        <LocationPicker
+          value={{ latitude: entry.latitude, longitude: entry.longitude, showMap: entry.showMap }}
+          regencyId={entry.addressRegencyId} disabled={disabled}
+          onChange={onUpdate}
+        />
       </div>
 
       {/* ── Kontak ── */}

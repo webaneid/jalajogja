@@ -1,3 +1,5 @@
+import { PinMap } from "@/components/maps/pin-map";
+import { publicPin, type Pin } from "@/lib/map-pin";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { notFound }   from "next/navigation";
 import { eq, and, inArray } from "drizzle-orm";
@@ -110,6 +112,7 @@ export default async function UsahaDetailPage({ params }: { params: Params }) {
       contactId:   memberBusinesses.contactId,
       socialMediaId: memberBusinesses.socialMediaId,
       memberId:    memberBusinesses.memberId,
+      showMap: memberBusinesses.showMap,
       ownerName:   members.name,
       ownerPhoto:  members.photoUrl,
     })
@@ -142,6 +145,15 @@ export default async function UsahaDetailPage({ params }: { params: Params }) {
       const [reg] = await db.select({ name: refRegencies.name }).from(refRegencies).where(eq(refRegencies.id, addr.regencyId)).limit(1);
       regencyName = reg?.name ?? null;
     }
+  }
+
+  // Pin peta: koordinat hanya dibaca bila pemiliknya menyalakan "tampilkan peta"
+  const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
+  let pin: Pin | null = null;
+  if (mapsKey && row.showMap && row.addressId) {
+    const [p] = await db.select({ lat: addresses.latitude, lng: addresses.longitude })
+      .from(addresses).where(eq(addresses.id, row.addressId)).limit(1);
+    pin = publicPin(row.showMap, p?.lat, p?.lng);
   }
 
   // Kontak (hanya yang publik)
@@ -466,6 +478,8 @@ export default async function UsahaDetailPage({ params }: { params: Params }) {
               neededTags={row.neededTags}
               enabledModules={enabledModules}
             />
+
+            {pin && mapsKey && <PinMap pin={pin} apiKey={mapsKey} mapId={process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"} />}
 
           </div>
 

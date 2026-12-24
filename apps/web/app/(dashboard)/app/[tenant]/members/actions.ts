@@ -596,6 +596,7 @@ export type OwnedPesantrenEntryData = {
   addressVillageId?: number;
   addressDetail?: string;
   addressPostalCode?: string;
+  latitude?: number | null; longitude?: number | null; showMap?: boolean;
   instagram?: string;
   facebook?: string;
   linkedin?: string;
@@ -757,6 +758,7 @@ export type BusinessEntryData = {
   addressVillageId?: number;
   addressDetail?: string;
   addressPostalCode?: string;
+  latitude?: number | null; longitude?: number | null; showMap?: boolean;
   // Kontak usaha
   phone?: string;
   whatsapp?: string;

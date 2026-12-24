@@ -49,3 +49,40 @@ biasa (`tenant_memberships.tenant_id`) sudah cukup. Tidak perlu pengecualian ADR
 - Deploy: migration `0106` WAJIB sebelum build (skema Drizzle sudah membaca kolom baru).
 - Cek keamanan: halaman publik, payload hanya agregat; tidak ada route/action baru.
 - Belum: penggabungan per provinsi saat peta dilihat dari jauh (bulatan Jawa akan bertumpuk di IKPM Pusat).
+
+## 7. Tahap 2 — rancangan rinci (2026-12-25, sebelum kode)
+
+**Data — migration `0108` (WAJIB sebelum build):**
+- `addresses.latitude`, `addresses.longitude` `double precision NULL`; CHECK: keduanya kosong atau keduanya terisi dan dalam rentang.
+- `member_businesses.show_map`, `member_owned_pesantren.show_map` `boolean NOT NULL DEFAULT false`.
+
+**Simpan — satu jalur `lib/member-data/collections.server.ts`** (dipakai form anggota dan admin):
+- Koordinat hanya diubah bila dikirim (import/klien lama tidak menghapus pin). `null` = hapus pin, `show_map` ikut mati.
+- Divalidasi di server (angka berhingga, rentang benar), dibulatkan 6 desimal.
+- Admin yang mengisi untuk anggota **berakun** tidak bisa menyalakan `show_map` — aturan sama dengan saklar tampil
+  telepon (`stripPublicFlags`, ADR-0007). Saklar milik anggota.
+
+**Tampil publik** (`/usaha/{id}`, `/pesantren/{id}`): peta kecil + "Petunjuk arah", hanya bila `show_map` menyala DAN
+pin ada. Penyaringan di server: saat mati, koordinat tidak masuk HTML, payload komponen, maupun API publik.
+Peta sebaran `/statistik` tidak berubah (tetap hanya jumlah per kabupaten).
+
+**Isi pin:** satu komponen `LocationPicker` bersama (form usaha/pesantren anggota dan admin): peta dibuka di kabupaten
+alamat (koordinat 0106), ketuk/geser pin, "Pakai lokasi saya", "Hapus pin", saklar "Tampilkan peta di profil".
+Tanpa key Maps: bagian ini tidak tampil, data pin lama tidak tersentuh.
+
+**Pencarian nama tempat (keputusan user 2026-12-25): seperti ACF** — Places API (New); pilih hasil → pin langsung terpasang,
+bisa digeser. Catatan yang sudah disampaikan dan diterima user: syarat Google membatasi penyimpanan koordinat hasil mereka.
+
+**Uji:** `smoke-peta-pin.ts` (simpan, hapus, tidak terhapus bila tak dikirim, saklar admin, penyaringan publik),
+type-check, build, audit `security-auditor` (lokasi = data pribadi).
+
+## 8. Status & Audit Keamanan Tahap 2 (2026-12-25)
+Selesai kode, belum push/deploy. Diuji: `smoke-peta-pin.ts`, type-check, build, halaman publik (koordinat tidak ada di
+HTML saat saklar mati), pencarian tempat + geser pin di browser (halaman uji sementara). BELUM diuji: form anggota/admin
+dalam keadaan login, "Pakai lokasi saya".
+
+`security-auditor`: 0 Critical/High, 1 Medium, 1 Low — keduanya DIPERBAIKI:
+- admin bisa memindahkan pin yang sedang tampil → kini memindahkan pin anggota berakun mematikan `show_map`;
+- `/api/ref/maps-config` kini wajib login.
+Di Google Cloud (tidak bisa dicek dari kode): Places API (New) masuk daftar API key, pembatasan domain, kuota harian.
+**Deploy:** migration `0108` DULU, baru `bun install && build`.

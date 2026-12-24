@@ -450,3 +450,9 @@ token baru (link lama mati), berlaku 7 hari lagi, email ke alamat sekarang bila 
 untuk yang masih anggota tenant (join `tenant_memberships`); (2) kirim ulang memperbarui baris undangan yang diklik,
 bukan baris pertama milik anggota. Uji: smoke-invite-resend, permissions, member-access, member-change, can-save;
 type-check + build. Belum diuji di browser.
+
+## 17. DITUNDA: verifikasi nomor HP pendaftar mandiri (dicatat 2026-12-25)
+User menunda karena masih ada rencana lanjutan — **tanyakan rencana itu dulu sebelum mengerjakan**.
+Usulan awal (belum disetujui): pendaftar mandiri memasukkan OTP yang dikirim lewat WA tenant ke nomornya; bila WA tenant
+tidak aktif, OTP ke email (mengikuti § 12.2). Catatan: jalur email hanya membuktikan email, bukan nomor HP.
+Saat ini OTP hanya dipakai untuk klaim akun anggota yang sudah ada.
