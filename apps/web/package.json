@@ -41,6 +41,7 @@
     "@tiptap/react": "^3.30.5",
     "@tiptap/starter-kit": "^3.30.5",
     "@types/bcryptjs": "^3.0.0",
+    "@vis.gl/react-google-maps": "^1.10.2",
     "bcryptjs": "^3.0.3",
     "better-auth": "~1.6.31",
     "bwip-js": "^4.11.4",

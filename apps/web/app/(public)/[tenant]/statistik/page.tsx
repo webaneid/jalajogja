@@ -9,6 +9,8 @@ import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekos
 import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
 import { computeMemberStatistics } from "@/lib/member-statistics.server";
 import { StatistikSections } from "@/components/statistik/statistik-sections";
+import { PetaSebaran } from "@/components/statistik/peta-sebaran";
+import { computePetaSebaran } from "@/lib/peta-sebaran.server";
 import { isActiveTenant } from "@/lib/tenant-active";
 
 export const revalidate = 300;
@@ -51,7 +53,13 @@ export default async function StatistikPage({ params }: { params: Params }) {
     getEkosistemModuleLabels(tenantClient),
   ]);
 
-  const data = await computeMemberStatistics(tenant.id);
+  // Peta hanya kalau key tersedia. Key peta memang terlihat di browser — pengamannya pembatasan
+  // domain + API + kuota harian di Google Cloud (docs/rencana-peta.md § 4).
+  const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
+  const [data, petaLayers] = await Promise.all([
+    computeMemberStatistics(tenant.id),
+    mapsKey ? computePetaSebaran(tenant.id, enabledModules, moduleLabels) : [],
+  ]);
 
   const subtitleModuleLabels = (["pesantren", "usaha", "profesional"] as const)
     .map((m) => resolveEkosistemModuleLabel(m, moduleLabels).toLowerCase());
@@ -69,6 +77,10 @@ export default async function StatistikPage({ params }: { params: Params }) {
             Data statistik anggota, {subtitleModules} {tenant.name}
           </p>
         </div>
+
+        {mapsKey && petaLayers.length > 0 && (
+          <PetaSebaran layers={petaLayers} apiKey={mapsKey} mapId={process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"} />
+        )}
 
         <StatistikSections data={data} enabledModules={enabledModules} moduleLabels={moduleLabels} />
       </div>

@@ -1,6 +1,6 @@
 # Rencana Peta (Google Maps)
 
-> Status: **RENCANA 2026-12-24, belum ada kode.** Menunggu persetujuan user.
+> Status: **Tahap 1 kode selesai 2026-12-24** (rencana disetujui user). Belum push/deploy, peta belum dilihat dengan key asli. Tahap 2 belum.
 
 ## 1. Keputusan user (2026-12-24)
 1. Pakai **Google Maps** (user sudah membuat API key).
@@ -39,3 +39,13 @@ biasa (`tenant_memberships.tenant_id`) sudah cukup. Tidak perlu pengecualian ADR
 - Halaman publik bisa dimuat bot: kuota harian wajib dipasang sebelum deploy.
 - Kabupaten dengan 1 usaha: angkanya bisa dicocokkan dengan direktori publik (yang memang sudah menampilkan kabupaten),
   jadi tidak membuka informasi baru.
+
+## 6. Status Tahap 1 (2026-12-24)
+- Berkas: `lib/peta-sebaran.ts` + `.server.ts`, `components/statistik/peta-sebaran.tsx` (`@vis.gl/react-google-maps`),
+  `statistik/page.tsx`, migration `0106_ref_regencies_coordinates.sql`, uji `scripts/smoke-peta.ts` (DB lokal).
+- Koordinat: [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) (MIT), 514/514 kabupaten.
+  Instalasi baru: jalankan ulang `0106` SETELAH `ref_regencies` terisi.
+- Tanpa `GOOGLE_MAPS_API_KEY` bagian peta tidak tampil. `GOOGLE_MAPS_MAP_ID` kosong memakai `DEMO_MAP_ID` (hanya untuk uji).
+- Deploy: migration `0106` WAJIB sebelum build (skema Drizzle sudah membaca kolom baru).
+- Cek keamanan: halaman publik, payload hanya agregat; tidak ada route/action baru.
+- Belum: penggabungan per provinsi saat peta dilihat dari jauh (bulatan Jawa akan bertumpuk di IKPM Pusat).
