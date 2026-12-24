@@ -1,5 +1,6 @@
 "use server";
 
+import { hasAccount } from "@/lib/member-change.server";
 import { eq, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import {
@@ -320,6 +321,12 @@ export async function commitImportAction(
             },
             preview.contact, preview.membershipNumber,
           );
+          // Anggota yang sudah punya akun mengisi sendiri data sensitifnya (ADR-0007)
+          if ((await hasAccount([preview.existingMemberId])).size) {
+            const patch = candidate.memberPatch as Record<string, unknown>;
+            for (const k of ["nik", "nikHash", "birthDate", "graduationYear", "graduationPeriod"]) delete patch[k];
+            candidate.contactPatch = {};
+          }
           if (Object.keys(candidate.memberPatch).length > 0) {
             await tx.update(members).set(candidate.memberPatch).where(eq(members.id, preview.existingMemberId));
           }

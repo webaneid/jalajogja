@@ -6,9 +6,9 @@ import { Check, Copy, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toWaDigits } from "@/lib/phone";
 
-export function InviteShare({ url, phone }: { url: string; phone?: string | null }) {
+export function InviteShare({ url, phone, message }: { url: string; phone?: string | null; message?: string }) {
   const [copied, setCopied] = useState(false);
-  const text = encodeURIComponent(`Assalamu'alaikum, Anda diundang sebagai pengurus. Buka link ini untuk verifikasi akun lalu menerima (berlaku 7 hari): ${url}`);
+  const text = encodeURIComponent(message ? `${message} ${url}` : `Assalamu'alaikum, Anda diundang sebagai pengurus. Buka link ini untuk verifikasi akun lalu menerima (berlaku 7 hari): ${url}`);
   const to = phone ? `phone=${toWaDigits(phone)}&` : "";
 
   return (

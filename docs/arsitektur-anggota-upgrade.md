@@ -328,3 +328,33 @@ admin bisa menyalakan flag publik kontak (diselesaikan bersama persetujuan anggo
 Header (foto, status, nomor, aksi), daftar data yang kurang (cabang/marhalah), tab Ringkasan · Pendidikan · Usaha ·
 Pesantren · Profesional (mengikuti modul aktif). Tombol ubah hanya untuk yang berhak; NIK tersamar tanpa `canEdit(anggota)`.
 Halaman Edit menerima `?tab=`.
+
+## 12. Persetujuan anggota (keputusan user 2026-12-24: pilihan A) — ADR-0007
+
+| Perubahan admin | Anggota punya akun | Belum punya akun |
+|---|---|---|
+| Nama, NIK, tanggal lahir, angkatan (tahun+periode), HP/WA/email utama + flag publiknya | menunggu persetujuan | langsung berlaku |
+| Data lain (alamat, sosmed, pendidikan, usaha, pesantren, profesional, foto) | langsung, anggota diberi tahu | langsung |
+| Flag publik kontak pada entri usaha/pesantren/profesional | admin tidak bisa mengubah; anggota sendiri | seperti biasa |
+| Status, nomor, tanggal gabung (milik tenant) | tanpa persetujuan | tanpa persetujuan |
+
+- Admin yang mengubah datanya sendiri: langsung.
+- Persetujuan di `/{slug}/akun/persetujuan`, **wajib login sebagai anggota itu** — tidak ada tautan bertoken.
+- Tautan dikirim email ke alamat login; admin juga bisa menyalin / membuka WhatsApp manual. Tidak lewat gateway WA.
+- Satu permintaan menunggu per anggota per tenant (perubahan berikutnya digabung); kedaluwarsa 7 hari; admin bisa membatalkan.
+- Saat disetujui: bila nilai sekarang sudah beda dari saat diajukan → ditolak sebagai kedaluwarsa (tidak menimpa).
+- Import: tidak mengisi kolom sensitif milik anggota yang sudah punya akun.
+- Tabel `public.member_change_requests` (migration **0100**, wajib sebelum kode). Email pemberitahuan dibatasi 1 per jam per anggota per tenant.
+
+### 12.1 Hasil dan audit (2026-12-24) — selesai kode, belum push/deploy/uji browser
+Cek: type-check, build, `smoke-member-change.ts` + smoke anggota lain lulus. **Deploy: migration 0100 DULU.**
+Audit: 1 High (isi permintaan bisa berubah setelah dilihat) dan 1 Medium (usulan tak bisa ditarik) diperbaiki; kode aktivasi
+anggota berakun kini hanya lewat email platform ke email login (tanpa WA/SMTP tenant). Untuk anggota berakun, usulan
+HP/WA/email tidak lagi ditolak pembatasan identitas — persetujuan yang jadi pengaman. Perbaikan ini belum diaudit ulang.
+Belum: import tidak mengirim pemberitahuan.
+
+**Terbuka — celah LAMA yang membuat persetujuan bisa dilewati (butuh keputusan user):**
+| Tingkat | Celah |
+|---|---|
+| Critical | OTP login/reset dikirim lewat gateway WA tenant mana pun (`slug` dari body) → admin tenant bisa membaca kode dan masuk sebagai anggota/pengurus lain (`api/akun/send-otp`, `login-via-otp`) |
+| High/Medium | `api/akun/login-via-otp` tanpa rate limit |

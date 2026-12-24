@@ -1190,8 +1190,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
 - **2026-12-24 — Upgrade modul Anggota.** Sudah deploy: celah akses, simpan per entri, kunci edit, submenu, reset lewat kode aktivasi (migration 0098+0099).
-  **Selesai kode, BELUM push/deploy (tanpa migration), belum uji browser:** undangan pengurus (ganti password buatan admin), peran kustom level Edit/Hapus,
-  admin isi Pesantren/Profesional/Foto, tampilan detail anggota baru. Menunggu keputusan: persetujuan anggota atas perubahan admin (§ 7.2).
+  **Selesai kode, BELUM push/deploy, belum uji browser:** undangan pengurus (ganti password buatan admin), peran kustom level Edit/Hapus,
+  admin isi Pesantren/Profesional/Foto, tampilan detail anggota baru, persetujuan anggota atas perubahan data sensitif (ADR-0007, **migration 0100 wajib sebelum kode**).
+  **Terbuka CRITICAL (celah lama, § 12.1): OTP login dikirim lewat gateway WA tenant — pengurus bisa masuk sebagai anggota.**
   Aturan: semua jalur yang menyentuh login anggota wajib lewat `lib/member-access.server.ts`; cek izin pakai `canEdit`/`canDelete`/`canWrite`. SOP wajib: `docs/SOP.md`.
   Detail: `docs/arsitektur-anggota-upgrade.md`; retrofit: `docs/rencana-retrofit-keamanan.md`.
 - **HANDOFF SESI TERAKHIR — 2026-11-04 (BACA INI DULU saat sesi baru).** Seluruh modul **Produsen** (portal, produk, voucher, bagi hasil, pencairan, dashboard) KODE SELESAI. Status git: `main` bersih & ter-push sampai `e53eaa9` (dashboard). **DEPLOYED & dikonfirmasi user di VPS:** produk/voucher produsen (migration 0093+0094), refaktor form bersama + gratis ongkir produsen (K31–K40), **pencairan (migration 0095, 0096, 0097)**, cron `producer-settlement` terverifikasi (`{"completed":0,"blocked":{}}`). **Belum dikonfirmasi user:** deploy `e53eaa9` (Dashboard Produsen, tanpa migration) dan apakah 2 baris crontab (`producer-settlement` 03:40, `producer-balance-reminder` 03:50) sudah dipasang di `crontab -e` VPS (format sama dengan baris `cleanup-pengajuan-produsen`).

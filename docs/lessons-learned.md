@@ -985,3 +985,7 @@
 - Anggota bersifat lintas tenant, dan Import bisa menautkan anggota tenant lain. Cek `tenant_memberships` saja tidak cukup.
 - HP/WA/email kontak = kredensial (login OTP, klaim akun, OTP checkout). Perlakukan seperti password.
 - Semua jalur yang membuat login (ubah password, aktivasi, undangan, aktivasi pengurus, import) harus lewat `lib/member-access.server.ts`. Memperbaiki satu jalur tanpa mencari jalur saudaranya meninggalkan celah yang sama terbuka.
+
+## [2026-12-24] Persetujuan yang isinya bisa berubah setelah dilihat
+Permintaan pending di-update di baris yang sama (ID tetap) → tombol "Setujui" di layar lama menyetujui isi baru.
+Aturan: objek yang menunggu persetujuan bersifat immutable — perubahan isi = baris baru ber-ID baru, yang lama ditutup.

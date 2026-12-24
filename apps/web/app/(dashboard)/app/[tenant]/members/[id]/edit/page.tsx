@@ -1,3 +1,6 @@
+import { getPendingForTenant } from "@/lib/member-change.server";
+import { waAppUrl } from "@/lib/wa-notify";
+import { PendingChangeNotice } from "@/components/members/pending-change-notice";
 import Link from "next/link";
 import { EditLockGate } from "@/components/members/edit-lock";
 import { getEditVersion } from "@/lib/member-lock.server";
@@ -209,6 +212,9 @@ export default async function EditMemberPage({
 
   if (!memberRow) notFound();
 
+  const changeRequest = await getPendingForTenant(access.tenant.id, memberId);
+  const approvalUrl = changeRequest ? await waAppUrl(slug, "/akun/persetujuan") : "";
+
   // ── Bangun defaultValues untuk masing-masing step ──────────────────────────
 
   const defaultStep1: Step1DefaultValues = {
@@ -313,6 +319,11 @@ export default async function EditMemberPage({
 
       <h1 className="mb-1 text-2xl font-bold">Edit Anggota</h1>
       <p className="mb-6 text-sm text-muted-foreground">{memberRow.name}</p>
+
+      {changeRequest && (
+        <PendingChangeNotice slug={slug} memberId={memberId} request={changeRequest} url={approvalUrl}
+          phone={memberRow.whatsapp || memberRow.phone} canCancel />
+      )}
 
       <EditLockGate slug={slug} memberId={memberId} baseVersion={lockVersion}>
       <MemberEditShell

@@ -1,3 +1,4 @@
+import { getPendingForUser } from "@/lib/member-change.server";
 import { redirect }   from "next/navigation";
 import { headers }    from "next/headers";
 import { createHash } from "crypto";
@@ -85,6 +86,14 @@ export default async function AkunLayout({ children, params }: Props) {
     memberVerified   = branding.verified;
   }
 
+  const waiting = isMember ? (await getPendingForUser(session.user.id)).length : 0;
+  const waitingBanner = waiting > 0 && (
+    <a href={`${baseUrl}/akun/persetujuan`}
+      className="mb-4 block rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 hover:bg-amber-100">
+      Ada perubahan data Anda yang menunggu persetujuan →
+    </a>
+  );
+
   return (
     <>
       {/* ── Desktop (≥md) — TIDAK diubah ── */}
@@ -123,6 +132,7 @@ export default async function AkunLayout({ children, params }: Props) {
 
           {/* ── Konten ── */}
           <div className="flex-1 min-w-0">
+            {waitingBanner}
             {children}
           </div>
         </div>
@@ -140,6 +150,7 @@ export default async function AkunLayout({ children, params }: Props) {
           badgeLabel={isMember ? memberBadgeLabel : "Akun Publik"}
         />
         <div className="px-4 py-4">
+          {waitingBanner}
           {children}
         </div>
         <AkunBottomNav slug={slug} baseUrl={baseUrl} isMember={isMember} enabledModules={enabledModules} moduleLabels={moduleLabels} producerPortalHref={producerPortalHref} />

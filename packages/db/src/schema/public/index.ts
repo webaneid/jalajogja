@@ -64,3 +64,4 @@ export * from "./member-edit-locks";
 
 // ── Kode aktivasi / reset akun anggota (ADR-0006) ──
 export * from "./account-activation-codes";
+export * from "./member-change-requests";

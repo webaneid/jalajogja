@@ -1,3 +1,6 @@
+import { getPendingForTenant } from "@/lib/member-change.server";
+import { waAppUrl } from "@/lib/wa-notify";
+import { PendingChangeNotice } from "@/components/members/pending-change-notice";
 import { getPesantrenRows, getProfessionalRows } from "@/lib/member-data/queries.server";
 import { isSafeExternalUrl } from "@/lib/safe-url";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -344,6 +347,8 @@ export default async function MemberDetailPage({
   ].filter((s) => s.value);
 
   const canChange = canEdit(access.tenantUser, "anggota");
+  const changeRequest = await getPendingForTenant(access.tenant.id, memberId);
+  const approvalUrl = changeRequest ? await waAppUrl(slug, "/akun/persetujuan") : "";
   // NIK utuh hanya untuk yang boleh mengubah data anggota
   const nik = decryptPii(row.nik);
   const nikShown = nik && !canChange ? `••••••••••••${nik.slice(-4)}` : nik;
@@ -412,6 +417,11 @@ export default async function MemberDetailPage({
           </Can>
         </div>
       </div>
+
+      {changeRequest && (
+        <PendingChangeNotice slug={slug} memberId={memberId} request={changeRequest} url={approvalUrl}
+          phone={row.whatsapp || row.phone} canCancel={canChange} />
+      )}
 
       {missing.length > 0 && (
         <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">

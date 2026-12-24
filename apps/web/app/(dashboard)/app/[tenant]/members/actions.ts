@@ -1,5 +1,7 @@
 "use server";
 
+import { after } from "next/server";
+import { needsApproval, requestChange, notifyDirectChange, stripPublicFlags, cancelRequest } from "@/lib/member-change.server";
 import { isSafeExternalUrl } from "@/lib/safe-url";
 import { notifyMembershipActivated } from "@/lib/membership-activated.server";
 import { eq, and, sql } from "drizzle-orm";
@@ -95,6 +97,20 @@ function sanitize(data: MemberFormData) {
     waliSantri:       data.waliSantri ?? null,
     primaryCabangRefId: data.primaryCabangRefId ?? null,
   };
+}
+
+/** Buang kolom yang harus lewat persetujuan anggota. */
+function withoutSensitive(v: ReturnType<typeof sanitize>) {
+  const { name, nik, nikHash, birthDate, graduationYear, graduationPeriod, ...rest } = v;
+  return rest;
+}
+
+export async function cancelMemberChangeAction(slug: string, memberId: string, requestId: string): Promise<{ success: boolean; error?: string }> {
+  const access = await getTenantAccess(slug);
+  if (!access || !canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  await cancelRequest(access.tenant.id, requestId);
+  revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
+  return { success: true };
 }
 
 // ─── CREATE ─────────────────────────────────────────────────────────────────
@@ -236,6 +252,16 @@ export async function updateMemberAction(
   if (graduationYearError) return { success: false, error: graduationYearError };
 
   try {
+    // Anggota punya akun: identitas sensitif tidak ditulis sekarang, menunggu persetujuannya (ADR-0007)
+    const wait = await needsApproval(memberId, access.userId);
+    const pending = wait && await requestChange({
+      slug, tenantId: access.tenant.id, memberId, actorUserId: access.userId,
+      incoming: {
+        name: data.name, nik: data.nik ?? "", birthDate: data.birthDate ?? "",
+        graduationYear: data.graduationYear ?? null,
+        graduationPeriod: data.graduationYear === 1999 ? (data.graduationPeriod ?? null) : null,
+      },
+    });
     // Anggota yang dibuat via jalur lain (self-service register, buat owner pertama dari
     // platform admin, import massal) bisa saja belum punya No. Anggota — sengaja ditunda
     // sampai tanggal lahir benar-benar diketahui, sama seperti pattern di
@@ -244,18 +270,19 @@ export async function updateMemberAction(
     // admin melengkapi tanggal lahir lewat form edit ini, No. Anggota wajib ikut ter-generate
     // di titik yang sama — bug ditemukan dari testing user 2026-07-25.
     const [existingMember] = await db
-      .select({ memberNumber: members.memberNumber })
+      .select({ memberNumber: members.memberNumber, graduationYear: members.graduationYear, graduationPeriod: members.graduationPeriod, birthDate: members.birthDate })
       .from(members)
       .where(eq(members.id, memberId))
       .limit(1);
-    const memberNumberPatch = existingMember && !existingMember.memberNumber
-      ? { memberNumber: await generateMemberNumber(db, data.birthDate ?? null) }
+    const numberBirthDate = wait ? existingMember?.birthDate : data.birthDate;
+    const memberNumberPatch = existingMember && !existingMember.memberNumber && (!wait || numberBirthDate)
+      ? { memberNumber: await generateMemberNumber(db, numberBirthDate ?? null) }
       : {};
 
     // Update data identitas global
     await db
       .update(members)
-      .set({ ...sanitize(data), ...memberNumberPatch, updatedAt: new Date() })
+      .set({ ...(wait ? withoutSensitive(sanitize(data)) : sanitize(data)), ...memberNumberPatch, updatedAt: new Date() })
       .where(eq(members.id, memberId));
 
     // Update status keanggotaan di cabang ini
@@ -278,12 +305,13 @@ export async function updateMemberAction(
       db,
       memberId,
       data.primaryCabangRefId,
-      data.graduationYear,
-      data.graduationPeriod,
+      wait ? existingMember?.graduationYear ?? undefined : data.graduationYear,
+      wait ? (existingMember?.graduationPeriod as "awal" | "akhir" | null) ?? undefined : data.graduationPeriod,
     );
+    if (!pending) after(() => notifyDirectChange({ slug, tenantId: access.tenant.id, memberId, actorUserId: access.userId, section: "identitas" }));
 
     revalidatePath(`/app/${slug}/members`);
-    revalidatePath(`/app/${slug}/members/${memberId}`);
+    revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
     return { success: true, memberId };
 
   } catch (err) {
@@ -365,6 +393,9 @@ export async function upsertMemberContactAction(
   }
 
   try {
+    // Anggota punya akun: HP/WA/email + flag publiknya menunggu persetujuan (ADR-0007)
+    const wait = await needsApproval(memberId, access.userId);
+
     // Ambil ID helper tables yang sudah ada di member ini
     const [member] = await db
       .select({
@@ -394,11 +425,20 @@ export async function upsertMemberContactAction(
         normalizePhone(data.phone)    !== normalizePhone(current?.phone) ||
         normalizePhone(data.whatsapp) !== normalizePhone(current?.whatsapp) ||
         (data.email?.trim().toLowerCase() || "") !== (current?.email?.trim().toLowerCase() || "");
-      if (changed && !(await canControlMemberIdentity(access.tenant.id, memberId, access.userId)))
+      // Berakun: persetujuan anggota yang jadi pengaman. Tanpa akun: pembatasan lama tetap
+      if (changed && !wait && !(await canControlMemberIdentity(access.tenant.id, memberId, access.userId)))
         return { success: false, error: IDENTITY_DENIED_MESSAGE };
     }
 
-    if (hasContact || member.contactId) {
+    const pending = wait && await requestChange({
+      slug, tenantId: access.tenant.id, memberId, actorUserId: access.userId,
+      incoming: {
+        phone: data.phone ?? "", whatsapp: data.whatsapp ?? "", email: data.email ?? "",
+        isPhonePublic: data.isPhonePublic, isWhatsappPublic: data.isWhatsappPublic, isEmailPublic: data.isEmailPublic,
+      },
+    });
+
+    if (!wait && (hasContact || member.contactId)) {
       const contactPayload = {
         phone:            normalizePhone(data.phone),
         whatsapp:         normalizePhone(data.whatsapp),
@@ -503,7 +543,8 @@ export async function upsertMemberContactAction(
       })
       .where(eq(members.id, memberId));
 
-    revalidatePath(`/app/${slug}/members/${memberId}`);
+    if (!pending) after(() => notifyDirectChange({ slug, tenantId: access.tenant.id, memberId, actorUserId: access.userId, section: "kontak & alamat" }));
+    revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
     return { success: true };
 
   } catch (err) {
@@ -593,6 +634,7 @@ export async function saveMemberEducationsAction(
 
   try {
     const ids = await saveEducations(memberId, entries);
+    after(() => notifyDirectChange({ slug, tenantId: access.tenant.id, memberId, actorUserId: access.userId, section: "pendidikan" }));
     revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
     return { success: true, ids };
   } catch (err) {
@@ -623,7 +665,8 @@ export async function saveMemberOwnedPesantrenAction(
     return { success: false, error: LOCK_LOST_MESSAGE };
 
   try {
-    const ids = await savePesantren(memberId, entries);
+    const ids = await savePesantren(memberId, (await needsApproval(memberId, access.userId)) ? stripPublicFlags(entries) : entries);
+    after(() => notifyDirectChange({ slug, tenantId: access.tenant.id, memberId, actorUserId: access.userId, section: "pesantren" }));
     revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
     return { success: true, ids };
   } catch (err) {
@@ -657,8 +700,10 @@ export async function saveMemberProfessionalsAction(
   if (!Array.isArray(entries) || entries.length > 50) return { success: false, error: "Data tidak valid." };
   const denied = await guardMemberEdit(slug, memberId, editToken);
   if (denied) return { success: false, error: denied };
+  const access = (await getTenantAccess(slug))!;
   try {
-    const ids = await saveProfessionals(memberId, entries);
+    const ids = await saveProfessionals(memberId, (await needsApproval(memberId, access.userId)) ? stripPublicFlags(entries) : entries);
+    after(() => notifyDirectChange({ slug, tenantId: access.tenant.id, memberId, actorUserId: access.userId, section: "profesional" }));
     revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
     return { success: true, ids };
   } catch (err) {
@@ -677,7 +722,9 @@ export async function saveMemberPhotoAction(
   if (url && !isSafeExternalUrl(url)) return { success: false, error: "URL foto tidak valid." };
   const denied = await guardMemberEdit(slug, memberId, editToken);
   if (denied) return { success: false, error: denied };
+  const access = (await getTenantAccess(slug))!;
   await db.update(members).set({ photoUrl: url, updatedAt: new Date() }).where(eq(members.id, memberId));
+  after(() => notifyDirectChange({ slug, tenantId: access.tenant.id, memberId, actorUserId: access.userId, section: "foto" }));
   revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
   return { success: true };
 }
@@ -753,7 +800,8 @@ export async function saveMemberBusinessesAction(
     return { success: false, error: LOCK_LOST_MESSAGE };
 
   try {
-    const ids = await saveBusinesses(memberId, entries);
+    const ids = await saveBusinesses(memberId, (await needsApproval(memberId, access.userId)) ? stripPublicFlags(entries) : entries);
+    after(() => notifyDirectChange({ slug, tenantId: access.tenant.id, memberId, actorUserId: access.userId, section: "usaha" }));
     revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
     return { success: true, ids };
   } catch (err) {
@@ -822,11 +870,13 @@ export async function issueActivationCodeAction(
       return { success: false, error: "Kode hanya bisa dikirim langsung ke anggota ini. Gunakan “Kirim ke anggota”." };
 
     // Selain itu kode hanya lewat email PLATFORM: SMTP, WhatsApp, dan domain milik tenant bisa dibaca pengurus
-    const phone = controllable ? member.whatsapp || member.phone : null;
+    // Anggota berakun juga: kode di HP gateway/SMTP tenant = pengurus bisa masuk dan menyetujui atas namanya
+    const tenantChannel = controllable && !member.userId;
+    const phone = tenantChannel ? member.whatsapp || member.phone : null;
     // Sudah punya akun → hanya ke email LOGIN; email kontak bisa berisi alamat yang diisi pengurus
     const email = member.loginEmail ?? member.contactEmail;
     if (delivery === "send" && !email && !phone)
-      return { success: false, error: controllable
+      return { success: false, error: tenantChannel
         ? "Anggota ini belum punya email atau nomor WhatsApp."
         : "Untuk anggota ini kode hanya bisa dikirim ke emailnya, dan emailnya belum ada." };
 
@@ -834,7 +884,7 @@ export async function issueActivationCodeAction(
       || !checkRateLimit(`aktivasi-admin:${access.userId}`, 30, 60 * 60_000).allowed)
       return { success: false, error: "Terlalu sering membuat kode. Coba lagi beberapa menit lagi." };
     const { code, linkId } = await issueActivationCode(memberId, access.userId);
-    const url = controllable
+    const url = tenantChannel
       ? await waAppUrl(slug, `/aktivasi?k=${linkId}`)
       : `${(process.env.BETTER_AUTH_URL ?? "").replace(/\/$/, "")}/${slug}/aktivasi?k=${linkId}`;
     if (delivery === "show") return { success: true, code, url };
@@ -843,7 +893,7 @@ export async function issueActivationCodeAction(
     const sent: string[] = [];
     if (email) {
       const mail = { to: email, subject: "Kode Aktivasi Akun", html: waTextToEmailHtml(message) };
-      const r = controllable ? await sendMailForTenant(createTenantDb(slug), mail) : await sendPlatformMail(mail);
+      const r = tenantChannel ? await sendMailForTenant(createTenantDb(slug), mail) : await sendPlatformMail(mail);
       if (r.ok) sent.push("email");
     }
     if (phone) {
