@@ -35,8 +35,10 @@ import type { Step2DefaultValues } from "@/components/members/wizard/step2-conta
 
 export default async function EditMemberPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenant: string; id: string }>;
+  searchParams: Promise<{ tab?: string }>;
 }) {
   const { tenant: slug, id: memberId } = await params;
 
@@ -327,6 +329,7 @@ export default async function EditMemberPage({
         defaultPesantren={pesantrenRows.map(toPesantrenEntry)}
         professionalRows={professionalRows}
         photoUrl={memberRow.photoUrl ?? ""}
+        initialTab={(await searchParams).tab}
         enabledModules={enabledModules}
         taxonomyOverrides={taxonomyOverrides}
         moduleLabels={moduleLabels}

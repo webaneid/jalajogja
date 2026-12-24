@@ -1,5 +1,6 @@
 "use client"
 
+import { Can } from "@/components/dashboard/permission-context"
 import { EditLockGate } from "@/components/members/edit-lock"
 import * as React from "react"
 import { useRouter } from "next/navigation"
@@ -86,9 +87,11 @@ function SectionHeader({ icon: Icon, title, onAdd }: {
       <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
         <Icon className="size-4" /> {title}
       </h2>
-      <Button type="button" variant="outline" size="sm" onClick={onAdd} className="gap-1.5">
-        <PlusIcon className="size-3.5" /> Tambah
-      </Button>
+      <Can action="write" module="anggota">
+        <Button type="button" variant="outline" size="sm" onClick={onAdd} className="gap-1.5">
+          <PlusIcon className="size-3.5" /> Tambah
+        </Button>
+      </Can>
     </div>
   )
 }

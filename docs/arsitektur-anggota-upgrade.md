@@ -323,3 +323,8 @@ Selesai kode. Type-check, build, smoke (data, akses, kunci, pending, izin) lulus
 Belum uji browser — khususnya: tambah entri Profesional, pindah tab, kembali, simpan lagi.
 **Terbuka (lama):** URL sampul/website/sosmed usaha-pesantren-profesional dan `photoUrl` dari `/akun` belum divalidasi server;
 admin bisa menyalakan flag publik kontak (diselesaikan bersama persetujuan anggota, § 7.2).
+
+## 11. Fase 4 — tampilan detail anggota (2026-12-24, selesai kode, belum uji browser)
+Header (foto, status, nomor, aksi), daftar data yang kurang (cabang/marhalah), tab Ringkasan · Pendidikan · Usaha ·
+Pesantren · Profesional (mengikuti modul aktif). Tombol ubah hanya untuk yang berhak; NIK tersamar tanpa `canEdit(anggota)`.
+Halaman Edit menerima `?tab=`.

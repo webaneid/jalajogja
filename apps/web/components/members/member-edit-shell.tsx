@@ -31,6 +31,7 @@ interface MemberEditShellProps {
   defaultPesantren: OwnedPesantrenEntry[]
   professionalRows: ProfessionalRow[]
   photoUrl: string
+  initialTab?: string
   // Modul ekosistem aktif tenant ini — tab "Data Usaha" hilang kalau modul Usaha dimatikan
   // admin (lib/ekosistem-modules.ts). Opsional: kalau tidak dikirim, semua tab tampil
   // (perilaku lama).
@@ -72,11 +73,14 @@ export function MemberEditShell({
   defaultPesantren,
   professionalRows,
   photoUrl,
+  initialTab,
   enabledModules,
   taxonomyOverrides,
   moduleLabels,
 }: MemberEditShellProps) {
-  const [activeTab, setActiveTab] = React.useState<TabId>("identitas")
+  const [activeTab, setActiveTab] = React.useState<TabId>(
+    () => TABS.find((t) => t.id === initialTab && (!enabledModules || !(t.id in enabledModules) || enabledModules[t.id as keyof EkosistemModulesConfig]))?.id ?? "identitas"
+  )
   const [savedTabs, setSavedTabs] = React.useState<Set<TabId>>(new Set())
   const [savingTab, setSavingTab] = React.useState<TabId | null>(null)
 

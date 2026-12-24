@@ -1,4 +1,6 @@
-import { getPesantrenRows } from "@/lib/member-data/queries.server";
+import { getPesantrenRows, getProfessionalRows } from "@/lib/member-data/queries.server";
+import { isSafeExternalUrl } from "@/lib/safe-url";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
 import { getEditVersion } from "@/lib/member-lock.server";
@@ -24,12 +26,12 @@ import {
   decryptPii,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasReadAccess } from "@/lib/permissions";
+import { canEdit, hasReadAccess } from "@/lib/permissions";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
 import { getTaxonomyOverrides } from "@/lib/taxonomy-overrides.server";
 import { displayPhone }   from "@/lib/phone";
-import { checkMemberEligibility } from "@/lib/member-eligibility";
+import { MEMBER_ELIGIBILITY_LABELS, checkMemberEligibility } from "@/lib/member-eligibility";
 import { resolveForumStatusBadge, shouldShowAccountBadge, type ForumStatus } from "@/lib/forum-status-badge";
 import { ForumStatusActions } from "@/components/members/forum-status-actions";
 import { DeleteMemberButton } from "./delete-button";
@@ -68,6 +70,10 @@ const STATUS_COLOR: Record<string, string> = {
 const GENDER_LABEL: Record<string, string> = {
   male: "Laki-laki",
   female: "Perempuan",
+};
+const VIA_LABEL: Record<string, string> = {
+  admin: "Ditambahkan admin", self: "Daftar sendiri", import: "Import", invite: "Undangan",
+  auto_marhalah: "Otomatis (angkatan)", auto_cabang: "Otomatis (cabang)", auto_pusat: "Otomatis (pusat)",
 };
 const DOMICILE_LABEL: Record<string, string> = {
   permanent: "Permanen",
@@ -113,7 +119,7 @@ export default async function MemberDetailPage({
   // Dibaca sebelum datanya: dipakai mendeteksi layar basi saat mulai edit
   const lockVersion = await getEditVersion(memberId);
 
-  const [row, educations, businesses, pesantrenList, enabledModules, taxonomyOverrides, moduleLabels] = await Promise.all([
+  const [row, educations, businesses, pesantrenList, enabledModules, taxonomyOverrides, moduleLabels, professionals] = await Promise.all([
     // Identitas + kontak + alamat + sosmed + profesi + kelahiran
     db
       .select({
@@ -154,6 +160,7 @@ export default async function MemberDetailPage({
         forumStatus:   tenantMemberships.forumStatus,
         membershipNumber: tenantMemberships.membershipNumber,
         betterAuthUserId: members.betterAuthUserId,
+        photoUrl:      members.photoUrl,
         joinedAt:      tenantMemberships.joinedAt,
         registeredVia: tenantMemberships.registeredVia,
       })
@@ -248,6 +255,8 @@ export default async function MemberDetailPage({
 
     // Label custom nama modul "Usaha"/"Pesantren" (2026-08-07, /ekosistem/pengaturan)
     getEkosistemModuleLabels(createTenantDb(slug)),
+
+    getProfessionalRows(memberId),
   ]);
 
   if (!row) notFound();
@@ -259,11 +268,12 @@ export default async function MemberDetailPage({
 
   // "Data Belum Lengkap" (§ 8 docs/arsitektur-gabung-forum.md) — cabang/marhalah, murni label,
   // sama kondisi dengan yang dipakai /members (list).
-  let showIncompleteBadge = false;
+  let missing: string[] = [];
   if (!isForumTenant && row.status === "active") {
     const eligibility = await checkMemberEligibility(memberId, []);
-    showIncompleteBadge = !eligibility.eligible;
+    missing = eligibility.missing.map((f) => MEMBER_ELIGIBILITY_LABELS[f]);
   }
+  const showIncompleteBadge = missing.length > 0;
 
   let headerBadgeLabel: string;
   let headerBadgeColor: string;
@@ -333,8 +343,22 @@ export default async function MemberDetailPage({
     { label: "Website",   value: row.website },
   ].filter((s) => s.value);
 
+  const canChange = canEdit(access.tenantUser, "anggota");
+  // NIK utuh hanya untuk yang boleh mengubah data anggota
+  const nik = decryptPii(row.nik);
+  const nikShown = nik && !canChange ? `••••••••••••${nik.slice(-4)}` : nik;
+  const editHref = (tab: string) => `/app/${slug}/members/${memberId}/edit?tab=${tab}`;
+  const profesionalLabel = resolveEkosistemModuleLabel("profesional", moduleLabels);
+  const tabs = [
+    { id: "ringkasan", label: "Ringkasan" },
+    { id: "pendidikan", label: `Pendidikan (${educations.length})` },
+    enabledModules.usaha && { id: "usaha", label: `${resolveEkosistemModuleLabel("usaha", moduleLabels)} (${businesses.length})` },
+    enabledModules.pesantren && { id: "pesantren", label: `${resolveEkosistemModuleLabel("pesantren", moduleLabels)} (${pesantrenList.length})` },
+    enabledModules.profesional && { id: "profesional", label: `${profesionalLabel} (${professionals.length})` },
+  ].filter((x): x is { id: string; label: string } => !!x);
+
   return (
-    <div className="p-6 max-w-2xl mx-auto">
+    <div className="p-6 max-w-5xl mx-auto">
       {/* Breadcrumb */}
       <Link
         href={`/app/${slug}/members`}
@@ -344,13 +368,19 @@ export default async function MemberDetailPage({
       </Link>
 
       {/* Header */}
-      <div className="mb-6 flex items-start justify-between gap-4">
-        <div>
+      <div className="mb-4 flex flex-wrap items-center gap-4 rounded-xl border border-border bg-card p-5">
+        {row.photoUrl && isSafeExternalUrl(row.photoUrl) ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={row.photoUrl} alt={row.name} className="h-20 w-20 shrink-0 rounded-full border border-border object-cover" />
+        ) : (
+          <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-muted text-2xl font-semibold text-muted-foreground">
+            {row.name.trim().charAt(0).toUpperCase()}
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold">{row.name}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${headerBadgeColor}`}
-            >
+            <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${headerBadgeColor}`}>
               {headerBadgeLabel}
             </span>
             {showAccountBadge && (
@@ -358,116 +388,162 @@ export default async function MemberDetailPage({
                 Belum Klaim Akun
               </span>
             )}
-            {row.memberNumber && (
+            {(isForumTenant ? row.membershipNumber : row.memberNumber) && (
               <span className="font-mono text-xs text-muted-foreground">
-                {row.memberNumber}
+                {isForumTenant ? row.membershipNumber : row.memberNumber}
               </span>
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          {isForumTenant && (
+        <div className="flex flex-wrap items-center gap-2">
+          {isForumTenant && canChange && (
             <ForumStatusActions slug={slug} memberId={memberId} forumStatus={forumStatus} />
           )}
-          <Link
-            href={`/app/${slug}/members/${memberId}/edit`}
-            className="flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm font-medium hover:bg-accent transition-colors"
-          >
-            <Pencil className="h-4 w-4" /> Edit
-          </Link>
+          {canChange && (
+            <Link
+              href={`/app/${slug}/members/${memberId}/edit`}
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm font-medium hover:bg-accent transition-colors"
+            >
+              <Pencil className="h-4 w-4" /> Edit
+            </Link>
+          )}
           <Can action="delete" module="anggota">
             <DeleteMemberButton slug={slug} memberId={memberId} memberName={row.name} />
           </Can>
         </div>
       </div>
 
-      {/* ── Identitas Pribadi ── */}
-      <Section title="Identitas Pribadi">
-        <dl>
-          <Row label="Nomor Stambuk" value={row.stambukNumber} />
-          <Row label="NIK"           value={decryptPii(row.nik)} />
-          <Row label="Jenis Kelamin" value={row.gender ? GENDER_LABEL[row.gender] : null} />
-          <Row label="Tempat Lahir"  value={birthPlace} />
-          <Row label="Tanggal Lahir" value={birthDateFormatted} />
-          <Row label="Tahun Lulus Gontor" value={row.graduationYear?.toString()} />
-          <Row label="Profesi"       value={row.professionName} />
-          <Row label="PC IKPM Cabang" value={row.primaryCabangNama} />
-        </dl>
-      </Section>
+      {missing.length > 0 && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          <span className="font-medium">Data belum lengkap:</span> {missing.join(", ")}
+        </div>
+      )}
 
-      {/* ── Keanggotaan ── */}
-      <Section title="Keanggotaan">
-        <dl>
-          <Row label="Status" value={headerBadgeLabel} />
-          {isForumTenant && (
-            <Row label="No. ID Forum" value={row.membershipNumber} />
-          )}
-          <Row label="Bergabung"     value={joinedAtFormatted} />
-          <Row label="Didaftarkan via" value={row.registeredVia ?? undefined} />
-        </dl>
-      </Section>
+      <Tabs defaultValue="ringkasan">
+        <TabsList className="h-auto flex-wrap justify-start">
+          {tabs.map((tab) => <TabsTrigger key={tab.id} value={tab.id}>{tab.label}</TabsTrigger>)}
+        </TabsList>
 
-      {/* ── Kontak ── */}
-      {(row.phone || row.whatsapp || row.contactEmail || row.domicileStatus) && (
-        <Section title="Kontak">
+        <TabsContent value="ringkasan" className="grid items-start gap-4 md:grid-cols-2 [&>section]:mb-0">
+        {/* ── Identitas Pribadi ── */}
+        <Section title="Identitas Pribadi">
           <dl>
-            <Row label="Telepon"  value={displayPhone(row.phone)} />
-            <Row label="WhatsApp" value={displayPhone(row.whatsapp)} />
-            <Row label="Email"    value={row.contactEmail} />
-            {row.domicileStatus && (
-              <Row label="Status Domisili" value={DOMICILE_LABEL[row.domicileStatus]} />
+            <Row label="Nomor Stambuk" value={row.stambukNumber} />
+            <Row label="NIK"           value={nikShown} />
+            <Row label="Jenis Kelamin" value={row.gender ? GENDER_LABEL[row.gender] : null} />
+            <Row label="Tempat Lahir"  value={birthPlace} />
+            <Row label="Tanggal Lahir" value={birthDateFormatted} />
+            <Row label="Tahun Lulus Gontor" value={row.graduationYear?.toString()} />
+            <Row label="Profesi"       value={row.professionName} />
+            <Row label="PC IKPM Cabang" value={row.primaryCabangNama} />
+          </dl>
+        </Section>
+
+        {/* ── Keanggotaan ── */}
+        <Section title="Keanggotaan">
+          <dl>
+            <Row label="Status" value={headerBadgeLabel} />
+            {isForumTenant && (
+              <Row label="No. ID Forum" value={row.membershipNumber} />
             )}
+            <Row label="Bergabung"     value={joinedAtFormatted} />
+            <Row label="Didaftarkan via" value={row.registeredVia ? (VIA_LABEL[row.registeredVia] ?? row.registeredVia) : null} />
           </dl>
         </Section>
-      )}
 
-      {/* ── Alamat Rumah ── */}
-      {(row.addrProvinceName || row.addrRegencyName || row.addrDetail || row.addrPostalCode) && (
-        <Section title="Alamat Rumah">
-          <dl>
-            <Row label="Detail Alamat"  value={row.addrDetail} />
-            {row.addrDistrictName && <Row label="Kecamatan"      value={row.addrDistrictName} />}
-            {row.addrRegencyName  && <Row label="Kabupaten / Kota" value={row.addrRegencyName} />}
-            {row.addrProvinceName && <Row label="Provinsi"        value={row.addrProvinceName} />}
-            <Row label="Kode Pos"       value={row.addrPostalCode} />
-          </dl>
-        </Section>
-      )}
+        {/* ── Kontak ── */}
+        {(row.phone || row.whatsapp || row.contactEmail || row.domicileStatus) && (
+          <Section title="Kontak">
+            <dl>
+              <Row label="Telepon"  value={displayPhone(row.phone)} />
+              <Row label="WhatsApp" value={displayPhone(row.whatsapp)} />
+              <Row label="Email"    value={row.contactEmail} />
+              {row.domicileStatus && (
+                <Row label="Status Domisili" value={DOMICILE_LABEL[row.domicileStatus]} />
+              )}
+            </dl>
+          </Section>
+        )}
 
-      {/* ── Sosial Media ── */}
-      {socialLinks.length > 0 && (
-        <Section title="Sosial Media">
-          <dl>
-            {socialLinks.map((s) => (
-              <Row key={s.label} label={s.label} value={s.value} />
-            ))}
-          </dl>
-        </Section>
-      )}
+        {/* ── Alamat Rumah ── */}
+        {(row.addrProvinceName || row.addrRegencyName || row.addrDetail || row.addrPostalCode) && (
+          <Section title="Alamat Rumah">
+            <dl>
+              <Row label="Detail Alamat"  value={row.addrDetail} />
+              {row.addrDistrictName && <Row label="Kecamatan"      value={row.addrDistrictName} />}
+              {row.addrRegencyName  && <Row label="Kabupaten / Kota" value={row.addrRegencyName} />}
+              {row.addrProvinceName && <Row label="Provinsi"        value={row.addrProvinceName} />}
+              <Row label="Kode Pos"       value={row.addrPostalCode} />
+            </dl>
+          </Section>
+        )}
 
-      {/* ── Riwayat Pendidikan (interaktif) ── */}
-      <EducationSection lockVersion={lockVersion} memberId={memberId} slug={slug} educations={educations} />
+        {/* ── Sosial Media ── */}
+        {socialLinks.length > 0 && (
+          <Section title="Sosial Media">
+            <dl>
+              {socialLinks.map((s) => (
+                <Row key={s.label} label={s.label} value={s.value} />
+              ))}
+            </dl>
+          </Section>
+        )}
+        </TabsContent>
 
-      {/* ── Data Usaha (interaktif) — hilang kalau modul Usaha dimatikan admin ── */}
-      {enabledModules.usaha && (
-        <BusinessSection lockVersion={lockVersion}
-          memberId={memberId}
-          slug={slug}
-          businesses={businesses as BizRow[]}
-          taxonomyOverrides={taxonomyOverrides}
-          moduleLabel={resolveEkosistemModuleLabel("usaha", moduleLabels)}
-        />
-      )}
+        <TabsContent value="pendidikan">
+          <EducationSection lockVersion={lockVersion} memberId={memberId} slug={slug} educations={educations} />
+        </TabsContent>
 
-      {/* ── Pesantren (interaktif) — hilang kalau modul Pesantren dimatikan admin ── */}
-      {enabledModules.pesantren && (
-        <PesantrenSection lockVersion={lockVersion}
-          memberId={memberId}
-          slug={slug}
-          pesantrenList={pesantrenList}
-          moduleLabel={resolveEkosistemModuleLabel("pesantren", moduleLabels)}
-        />
-      )}
+        {enabledModules.usaha && (
+          <TabsContent value="usaha">
+            <BusinessSection lockVersion={lockVersion}
+              memberId={memberId}
+              slug={slug}
+              businesses={businesses as BizRow[]}
+              taxonomyOverrides={taxonomyOverrides}
+              moduleLabel={resolveEkosistemModuleLabel("usaha", moduleLabels)}
+            />
+          </TabsContent>
+        )}
+
+        {enabledModules.pesantren && (
+          <TabsContent value="pesantren">
+            <PesantrenSection lockVersion={lockVersion}
+              memberId={memberId}
+              slug={slug}
+              pesantrenList={pesantrenList}
+              moduleLabel={resolveEkosistemModuleLabel("pesantren", moduleLabels)}
+            />
+          </TabsContent>
+        )}
+
+        {enabledModules.profesional && (
+          <TabsContent value="profesional">
+            <Section title={`Data ${profesionalLabel}`}>
+              {professionals.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Belum ada data {profesionalLabel.toLowerCase()}.</p>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {professionals.map((p) => (
+                    <li key={p.id} className="py-3">
+                      <p className="text-sm font-semibold">{[p.title, p.professionType].filter(Boolean).join(" ")}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {[p.professionCategory, p.specialization, p.institution, p.addressRegencyName ?? p.addressCountry].filter(Boolean).join(" · ")}
+                      </p>
+                      {p.description && <p className="mt-1 text-sm">{p.description}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {canChange && (
+                <Link href={editHref("profesional")} className="mt-3 inline-block text-sm font-medium text-primary hover:underline">
+                  Tambah / ubah data {profesionalLabel.toLowerCase()}
+                </Link>
+              )}
+            </Section>
+          </TabsContent>
+        )}
+      </Tabs>
     </div>
   );
 }
