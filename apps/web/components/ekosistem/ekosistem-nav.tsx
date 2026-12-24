@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { Settings2, Tags } from "lucide-react";
+import { Handshake, Settings2, Tags } from "lucide-react";
 
 // Sub-nav modul Ekosistem. Pola PERSIS TokoNav (components/toko/toko-nav.tsx) — tambah entry
 // baru di sini kalau ada ide config lanjutan (docs/arsitektur-ekosistem.md § 9.5/9.6).
 const NAV_ITEMS = [
+  { label: "Sinergi",        icon: Handshake, path: "/sinergi" },
   { label: "Pengaturan",     icon: Settings2, path: "/pengaturan" },
   { label: "Taksonomi Usaha", icon: Tags,      path: "/taksonomi" },
 ] as const;

@@ -1,3 +1,5 @@
+import { countNew } from "@/lib/need-board.server";
+import { getBoardTenant } from "@/lib/need-board-tenant.server";
 import { getPendingForUser } from "@/lib/member-change.server";
 import { redirect }   from "next/navigation";
 import { headers }    from "next/headers";
@@ -86,6 +88,20 @@ export default async function AkunLayout({ children, params }: Props) {
     memberVerified   = branding.verified;
   }
 
+  // Tanda "baru" di menu Sinergi — gagal menghitung tidak boleh mematikan dashboard akun
+  let navBadges: Record<string, number> = {};
+  if (isMember && identity.memberId) {
+    try {
+      const boardTenant = await getBoardTenant(slug);
+      if (boardTenant) {
+        const n = await countNew(boardTenant.id, identity.memberId);
+        navBadges = { "/sinergi": n.board + n.match };
+      }
+    } catch (err) {
+      console.error("[akun layout] tanda sinergi", err);
+    }
+  }
+
   const waiting = isMember ? (await getPendingForUser(session.user.id)).length : 0;
   const waitingBanner = waiting > 0 && (
     <a href={`${baseUrl}/akun/persetujuan`}
@@ -127,7 +143,7 @@ export default async function AkunLayout({ children, params }: Props) {
             </div>
 
             {/* Nav */}
-            <AkunNav slug={slug} isMember={isMember} baseUrl={baseUrl} enabledModules={enabledModules} moduleLabels={moduleLabels} producerPortalHref={producerPortalHref} />
+            <AkunNav slug={slug} isMember={isMember} baseUrl={baseUrl} enabledModules={enabledModules} moduleLabels={moduleLabels} producerPortalHref={producerPortalHref} badges={navBadges} />
           </aside>
 
           {/* ── Konten ── */}
@@ -153,7 +169,7 @@ export default async function AkunLayout({ children, params }: Props) {
           {waitingBanner}
           {children}
         </div>
-        <AkunBottomNav slug={slug} baseUrl={baseUrl} isMember={isMember} enabledModules={enabledModules} moduleLabels={moduleLabels} producerPortalHref={producerPortalHref} />
+        <AkunBottomNav slug={slug} baseUrl={baseUrl} isMember={isMember} enabledModules={enabledModules} moduleLabels={moduleLabels} producerPortalHref={producerPortalHref} badges={navBadges} />
       </div>
     </>
   );

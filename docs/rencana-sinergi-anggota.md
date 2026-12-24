@@ -175,3 +175,33 @@ Import lama memisah di koma, sehingga "Tekstil, Konveksi & Fashion" menjadi "Tek
 "Kerajinan, Mebel & Dekorasi"). Import sekarang sudah menjaga nama resmi (`splitBusinessFields`). 0107 menyatukan hanya
 dua nama itu; nilai asli disimpan di `public._backup_0107_business_fields`. Varian ejaan lain tidak diubah
 (masih dikenali lewat sinonim 0104). Hanya data, tanpa perubahan kode; jalankan kapan saja.
+
+## 11. Tahap 4 — rincian (2026-12-25)
+Keputusan user: pemberitahuan **tanda di akun saja** (tanpa email/WA) · papan **per tenant** · kiriman **langsung tayang** ·
+ringkasan pengurus **dikerjakan sekarang**.
+
+### 11.1 Papan kebutuhan — `/akun/sinergi/papan`
+- Boleh lihat dan kirim: anggota login yang di tenant itu berstatus `active`/`inactive` (forum: `forum_status` kosong/`active`).
+  Kiriman hanya terlihat di tenant tempat dikirim; hilang bila pemiliknya tak lagi anggota.
+- Kiriman: judul (≤80), istilah kamus (1–3), keterangan (≤500, teks biasa), berlaku 30 hari; pemilik bisa tutup/perpanjang.
+  Maks. 5 aktif dan 10 kiriman baru per 24 jam.
+- Kontak: pemilik memilih WhatsApp/telepon/email (minimal satu) saat mengirim; nilainya dibaca dari data anggota.
+- Laporkan: satu kali per anggota. Tidak otomatis menurunkan.
+
+### 11.2 Tanda "baru"
+Angka di menu Sinergi = kiriman papan baru yang cocok dengan yang saya sediakan + penyedia baru untuk yang saya cari.
+"Baru" = dibuat setelah terakhir membuka halaman masing-masing (belum pernah: 14 hari terakhir).
+
+### 11.3 Pengurus — `/app/{slug}/ekosistem/sinergi`
+Lihat: izin baca `anggota`. Turunkan kiriman: izin Edit `anggota`. Isi: kebutuhan terbanyak beserta jumlah penyedia di
+organisasi (hanya angka), dan daftar kiriman aktif (yang dilaporkan di atas).
+
+### 11.4 Data — migration `0109`
+`public.need_posts`, `public.need_post_reports`, `public.member_sinergi_seen`.
+
+### 11.5 Status & Audit Keamanan (2026-12-25)
+Selesai kode, belum push/deploy. Diuji: `smoke-need-board.ts` (terbukti gagal saat aturan keanggotaan dirusak),
+type-check, build, halaman papan + ringkasan dirender dengan akun uji. Tampilan belum dilihat di browser/HP.
+`security-auditor`: 0 Critical/High, 1 Medium, 2 Low — DIPERBAIKI: kamus global tak bisa di-spam lewat papan;
+kiriman yang diturunkan tak bisa hidup lagi karena balapan; angka papan hanya untuk anggota tenant.
+**Deploy:** migration `0109` DULU, baru build.

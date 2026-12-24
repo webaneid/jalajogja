@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { createTenantDb } from "@jalajogja/db";
 import { auth } from "@/lib/auth";
@@ -9,6 +10,8 @@ import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekos
 import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
 import { displayPhone, toWaDigits } from "@/lib/phone";
 import { AREAS, getSinergi, isSinergiMember, type Area, type MatchCard } from "@/lib/sinergi.server";
+import { getBoardTenant } from "@/lib/need-board-tenant.server";
+import { countNew, isBoardMember, markSeen } from "@/lib/need-board.server";
 import { NeedsForm } from "./needs-form";
 import { setHiddenRuleAction } from "./actions";
 
@@ -46,6 +49,18 @@ export default async function SinergiPage({ params, searchParams }: {
   const area = AREAS.includes(rawArea as Area) ? (rawArea as Area) : "all";
   const culinaryOnly = sekitar === "kuliner";
   const data = await getSinergi(identity.memberId, modules, area, culinaryOnly);
+  // Papan per tenant; gagal di sini tidak boleh mematikan halaman Sinergi
+  const boardTenant = await getBoardTenant(slug);
+  const memberId = identity.memberId;
+  let papanBaru: number | null = null;
+  try {
+    if (boardTenant && (await isBoardMember(boardTenant.id, memberId))) {
+      papanBaru = (await countNew(boardTenant.id, memberId)).board;
+    }
+    if (boardTenant) after(() => markSeen(boardTenant.id, memberId, "match").catch((err) => console.error("[sinergi] markSeen", err)));
+  } catch (err) {
+    console.error("[sinergi] papan", err);
+  }
   const href = (nextArea: Area, culinary: boolean) => {
     const query = new URLSearchParams({ ...(nextArea !== "all" && { area: nextArea }), ...(culinary && { sekitar: "kuliner" }) }).toString();
     return `${baseUrl}/akun/sinergi${query ? `?${query}` : ""}`;
@@ -61,6 +76,12 @@ export default async function SinergiPage({ params, searchParams }: {
           Temukan anggota yang membutuhkan yang Anda sediakan, dan yang menyediakan yang Anda cari.
         </p>
       </div>
+
+      {papanBaru !== null && (
+        <a href={`${baseUrl}/akun/sinergi/papan`} className="btn btn-outline-primary btn-md">
+          Papan Kebutuhan{papanBaru > 0 && ` (${papanBaru} baru)`}
+        </a>
+      )}
 
       <section className="rounded-xl border border-border p-4">
         <NeedsForm initial={data.myNeeds} />

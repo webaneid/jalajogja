@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { LayoutDashboard, Receipt, User, Menu, X, LogOut } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import {
-  MEMBER_NAV_ITEMS, PUBLIC_NAV_ITEMS, filterNavItemsByModules, resolveNavItemLabel, type NavItem,
+  MEMBER_NAV_ITEMS, PUBLIC_NAV_ITEMS, filterNavItemsByModules, resolveNavItemLabel, NavBadge, type NavItem,
 } from "@/components/akun/akun-nav";
 import type { EkosistemModulesConfig, EkosistemModuleLabels } from "@/lib/ekosistem-modules";
 
@@ -29,9 +29,10 @@ type Props = {
   enabledModules?: EkosistemModulesConfig;
   moduleLabels?:   EkosistemModuleLabels;
   producerPortalHref?: string | null;
+  badges?: Record<string, number>;
 };
 
-export function AkunBottomNav({ baseUrl, isMember, enabledModules, moduleLabels, producerPortalHref }: Props) {
+export function AkunBottomNav({ baseUrl, isMember, enabledModules, moduleLabels, producerPortalHref, badges }: Props) {
   const pathname    = usePathname();
   const [open, setOpen] = useState(false);
   const base         = `${baseUrl}/akun`;
@@ -39,6 +40,8 @@ export function AkunBottomNav({ baseUrl, isMember, enabledModules, moduleLabels,
   const items: NavItem[] = filterNavItemsByModules(isMember ? MEMBER_NAV_ITEMS : PUBLIC_NAV_ITEMS, enabledModules, producerPortalHref);
   const mainItems    = items.filter((i) => MAIN_HREFS.has(i.href));
   const extraItems   = items.filter((i) => !MAIN_HREFS.has(i.href));
+
+  const extraNew = extraItems.reduce((sum, i) => sum + (badges?.[i.href] ?? 0), 0);
 
   function isActive(href: string) {
     const fullHref = `${base}${href}`;
@@ -73,7 +76,7 @@ export function AkunBottomNav({ baseUrl, isMember, enabledModules, moduleLabels,
               className="flex flex-col items-center gap-1 px-3 py-1 text-muted-foreground hover:text-foreground transition-colors"
             >
               <Menu className="h-5 w-5" />
-              <span className="text-[10px] leading-tight">Lainnya</span>
+              <span className="text-[10px] leading-tight">Lainnya{extraNew > 0 && " •"}</span>
             </button>
           )}
         </div>
@@ -99,6 +102,7 @@ export function AkunBottomNav({ baseUrl, isMember, enabledModules, moduleLabels,
                 >
                   <item.icon className="h-4 w-4 shrink-0" />
                   {resolveNavItemLabel(item, moduleLabels)}
+                  <NavBadge n={badges?.[item.href]} />
                 </a>
               ))}
               <button

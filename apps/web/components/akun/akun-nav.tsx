@@ -82,9 +82,20 @@ type Props = {
   enabledModules?: EkosistemModulesConfig;
   moduleLabels?:   EkosistemModuleLabels;
   producerPortalHref?: string | null;
+  badges?: Record<string, number>;
 };
 
-export function AkunNav({ slug, isMember, baseUrl, enabledModules, moduleLabels, producerPortalHref }: Props) {
+export function NavBadge({ n }: { n?: number }) {
+  if (!n) return null;
+  return (
+    <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground ring-1 ring-background"
+      aria-label={`${n} baru`}>
+      {n > 9 ? "9+" : n}
+    </span>
+  );
+}
+
+export function AkunNav({ slug, isMember, baseUrl, enabledModules, moduleLabels, producerPortalHref, badges }: Props) {
   const pathname = usePathname();
   const base     = `${baseUrl}/akun`;
 
@@ -112,6 +123,7 @@ export function AkunNav({ slug, isMember, baseUrl, enabledModules, moduleLabels,
           >
             <Icon className="h-4 w-4 shrink-0" />
             {label}
+            <NavBadge n={badges?.[href]} />
           </a>
         );
       })}
