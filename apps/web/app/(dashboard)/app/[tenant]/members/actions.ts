@@ -4,6 +4,7 @@ import { notifyMembershipActivated } from "@/lib/membership-activated.server";
 import { eq, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import {
+  user,
   db,
   members,
   tenantMemberships,
@@ -11,7 +12,6 @@ import {
   addresses,
   socialMedias,
   generateMemberNumber,
-  account,
   syncAutoTenantMemberships,
   encryptPii,
   hashPiiForLookup,
@@ -19,12 +19,18 @@ import {
   getSetting,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { bumpEditVersion, claimEditLock, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
+import { claimEditLock, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { saveBusinesses, saveEducations, savePesantren } from "@/lib/member-data/collections.server";
 import { hasFullAccess }   from "@/lib/permissions";
 import { canControlMemberIdentity, IDENTITY_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { normalizePhone }  from "@/lib/phone";
-import { hashPassword }    from "better-auth/crypto";
+import { issueActivationCode, CODE_HOURS } from "@/lib/activation-code.server";
+import { waAppUrl } from "@/lib/wa-notify";
+import { sendWaNotification } from "@/lib/whatsapp";
+import { sendMailForTenant } from "@/lib/mail-dispatch.server";
+import { sendPlatformMail } from "@/lib/mail";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { waTextToEmailHtml } from "@/lib/wa-notify";
 import { hasPaymentRequirement } from "@/lib/membership-config";
 import { generateForumMembershipNumber } from "@/lib/forum-membership-number.server";
 import type { MembershipConfigData } from "../settings/actions";
@@ -734,155 +740,67 @@ export async function removeMemberFromTenantAction(
   }
 }
 
-// ─── Ubah Password User ──────────────────────────────────────────────────────
+// ─── Kode Aktivasi / Reset Akun (ADR-0006) — admin tidak pernah mengisi password ────
 
-export async function changeUserPasswordAction(
-  slug:     string,
+export async function issueActivationCodeAction(
+  slug: string,
   memberId: string,
-  newPassword: string,
-): Promise<{ success: boolean; error?: string }> {
+  delivery: "send" | "show",
+): Promise<{ success: boolean; error?: string; code?: string; url?: string; sentTo?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota"))
-    return { success: false, error: "Akses ditolak." };
-
-  if (!newPassword || newPassword.length < 8)
-    return { success: false, error: "Password minimal 8 karakter." };
+  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   try {
-    if (!(await canControlMemberIdentity(access.tenant.id, memberId, access.userId)))
-      return { success: false, error: IDENTITY_DENIED_MESSAGE };
-
-    // Cari betterAuthUserId dari member
     const [member] = await db
-      .select({ betterAuthUserId: members.betterAuthUserId })
-      .from(members)
-      .where(eq(members.id, memberId))
+      .select({ name: members.name, phone: contacts.phone, whatsapp: contacts.whatsapp, contactEmail: contacts.email, loginEmail: user.email })
+      .from(tenantMemberships)
+      .innerJoin(members, eq(members.id, tenantMemberships.memberId))
+      .leftJoin(contacts, eq(contacts.id, members.contactId))
+      .leftJoin(user, eq(user.id, members.betterAuthUserId))
+      .where(and(eq(tenantMemberships.tenantId, access.tenant.id), eq(tenantMemberships.memberId, memberId)))
       .limit(1);
+    if (!member) return { success: false, error: "Anggota tidak ditemukan." };
 
-    if (!member?.betterAuthUserId)
-      return { success: false, error: "Anggota ini belum punya akun login." };
+    // Kode yang terlihat admin bisa dipakai admin sendiri → hanya bila tenant ini mengendalikan identitasnya
+    const controllable = await canControlMemberIdentity(access.tenant.id, memberId, access.userId);
+    if (delivery === "show" && !controllable)
+      return { success: false, error: "Kode hanya bisa dikirim langsung ke anggota ini. Gunakan “Kirim ke anggota”." };
 
-    const hashed = await hashPassword(newPassword);
+    // Selain itu kode hanya lewat email PLATFORM: SMTP, WhatsApp, dan domain milik tenant bisa dibaca pengurus
+    const phone = controllable ? member.whatsapp || member.phone : null;
+    // Sudah punya akun → hanya ke email LOGIN; email kontak bisa berisi alamat yang diisi pengurus
+    const email = member.loginEmail ?? member.contactEmail;
+    if (delivery === "send" && !email && !phone)
+      return { success: false, error: controllable
+        ? "Anggota ini belum punya email atau nomor WhatsApp."
+        : "Untuk anggota ini kode hanya bisa dikirim ke emailnya, dan emailnya belum ada." };
 
-    // Update di tabel account (providerId = 'credential')
-    const result = await db
-      .update(account)
-      .set({ password: hashed, updatedAt: new Date() })
-      .where(
-        and(
-          eq(account.userId, member.betterAuthUserId),
-          eq(account.providerId, "credential"),
-        )
-      );
+    if (!checkRateLimit(`aktivasi-terbit:${memberId}`, 3, 15 * 60_000).allowed
+      || !checkRateLimit(`aktivasi-admin:${access.userId}`, 30, 60 * 60_000).allowed)
+      return { success: false, error: "Terlalu sering membuat kode. Coba lagi beberapa menit lagi." };
+    const { code, linkId } = await issueActivationCode(memberId, access.userId);
+    const url = controllable
+      ? await waAppUrl(slug, `/aktivasi?k=${linkId}`)
+      : `${(process.env.BETTER_AUTH_URL ?? "").replace(/\/$/, "")}/${slug}/aktivasi?k=${linkId}`;
+    if (delivery === "show") return { success: true, code, url };
 
-    if ((result as unknown as { count: number }).count === 0)
-      return { success: false, error: "Akun credential tidak ditemukan." };
-
-    return { success: true };
+    const message = `Kode aktivasi akun ${access.tenant.name}: ${code}\nBuka ${url} lalu masukkan kode dan password baru. Berlaku ${CODE_HOURS} jam. Abaikan bila Anda tidak memintanya.`;
+    const sent: string[] = [];
+    if (email) {
+      const mail = { to: email, subject: "Kode Aktivasi Akun", html: waTextToEmailHtml(message) };
+      const r = controllable ? await sendMailForTenant(createTenantDb(slug), mail) : await sendPlatformMail(mail);
+      if (r.ok) sent.push("email");
+    }
+    if (phone) {
+      const r = await sendWaNotification({ slug, event: "otp_reset_password", to: phone, message, skipEventToggle: true });
+      if (r.ok) sent.push("WhatsApp");
+    }
+    if (!sent.length) return { success: false, error: "Kode gagal terkirim. Periksa pengaturan email/WhatsApp." };
+    return { success: true, sentTo: sent.join(" dan ") };
   } catch (err) {
-    console.error("[changeUserPasswordAction]", err);
-    return { success: false, error: "Gagal mengubah password." };
-  }
-}
-
-// ─── Aktifkan Akun Login Anggota ─────────────────────────────────────────────
-
-export async function activateMemberAccountAction(
-  slug:     string,
-  memberId: string,
-  email:    string,
-  password: string,
-): Promise<{ success: boolean; error?: string }> {
-  const access = await getTenantAccess(slug);
-  if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota"))
-    return { success: false, error: "Akses ditolak." };
-
-  const normalizedEmail = email.toLowerCase().trim();
-  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
-    return { success: false, error: "Format email tidak valid." };
-  }
-
-  if (!password || password.length < 8) {
-    return { success: false, error: "Password minimal 8 karakter." };
-  }
-
-  try {
-    if (!(await canControlMemberIdentity(access.tenant.id, memberId, access.userId)))
-      return { success: false, error: IDENTITY_DENIED_MESSAGE };
-
-    const [member] = await db
-      .select({
-        id: members.id,
-        name: members.name,
-        betterAuthUserId: members.betterAuthUserId,
-        contactId: members.contactId,
-      })
-      .from(members)
-      .where(eq(members.id, memberId))
-      .limit(1);
-
-    if (!member) {
-      return { success: false, error: "Anggota tidak ditemukan." };
-    }
-
-    if (member.betterAuthUserId) {
-      return { success: false, error: "Anggota ini sudah memiliki akun login." };
-    }
-
-    if (!(await bumpEditVersion(memberId, access.userId)))
-      return { success: false, error: "Data anggota sedang diedit. Coba lagi setelah selesai." };
-
-    // Buat akun baru via Better Auth server API
-    const { auth } = await import("@/lib/auth");
-    const signUpResult = await auth.api.signUpEmail({
-      body: {
-        name: member.name.trim(),
-        email: normalizedEmail,
-        password,
-      },
-    });
-
-    if (!signUpResult?.user?.id) {
-      return {
-        success: false,
-        error: "Gagal membuat akun login. Email mungkin sudah terdaftar di sistem.",
-      };
-    }
-
-    const authUserId = signUpResult.user.id;
-
-    // Link akun Better Auth ke public.members
-    await db
-      .update(members)
-      .set({ betterAuthUserId: authUserId, updatedAt: new Date() })
-      .where(eq(members.id, memberId));
-
-    // Update/create contact email agar konsisten
-    if (member.contactId) {
-      await db
-        .update(contacts)
-        .set({ email: normalizedEmail, updatedAt: new Date() })
-        .where(eq(contacts.id, member.contactId));
-    } else {
-      const [newContact] = await db
-        .insert(contacts)
-        .values({ email: normalizedEmail })
-        .returning({ id: contacts.id });
-      await db
-        .update(members)
-        .set({ contactId: newContact.id })
-        .where(eq(members.id, memberId));
-    }
-
-    revalidatePath(`/app/${slug}/members/${memberId}`);
-    revalidatePath(`/app/${slug}/members/${memberId}/edit`);
-    return { success: true };
-  } catch (err) {
-    console.error("[activateMemberAccountAction]", err);
-    const msg = err instanceof Error ? err.message : "Gagal mengaktifkan akun.";
-    return { success: false, error: msg };
+    console.error("[issueActivationCodeAction]", err);
+    return { success: false, error: "Gagal membuat kode." };
   }
 }
 

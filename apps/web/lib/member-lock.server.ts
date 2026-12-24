@@ -84,14 +84,14 @@ export async function getEditVersion(memberId: string): Promise<number> {
  * Untuk penulis yang bukan form berkunci (import, ubah nama, aktivasi akun): naikkan versi dan
  * batalkan kunci lama supaya form yang sudah terbuka tidak menimpa. false = sedang diedit orang lain.
  */
-export async function bumpEditVersion(memberId: string, actorUserId: string): Promise<boolean> {
+export async function bumpEditVersion(memberId: string, actorUserId: string, force = false): Promise<boolean> {
   const voided = { token: "", userId: "", savedToken: null, expiresAt: sql`now() - interval '1 second'` };
   const rows = await db.insert(locks)
     .values({ memberId, ...voided, version: 1 })
     .onConflictDoUpdate({
       target: locks.memberId,
       set: { ...voided, version: sql`${locks.version} + 1` },
-      setWhere: sql`${locks.expiresAt} < now() OR ${locks.userId} = ${actorUserId}`,
+      setWhere: force ? undefined : sql`${locks.expiresAt} < now() OR ${locks.userId} = ${actorUserId}`,
     })
     .returning({ id: locks.memberId });
   return rows.length > 0;

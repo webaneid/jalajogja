@@ -114,7 +114,7 @@ function escapeHtml(s: string): string {
 
 // Teks template WA (format *tebal*) → HTML email. Seluruh teks di-escape DULU (vars berisi input pengguna,
 // mis. nama), baru URL dijadikan tautan — pola sama pj-notification.
-function waTextToEmailHtml(text: string): string {
+export function waTextToEmailHtml(text: string): string {
   const safe = escapeHtml(text.replace(/\*/g, ""))
     .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>');
   return `<div style="font-family:sans-serif;font-size:14px;line-height:1.6;white-space:pre-wrap">${safe}</div>`;

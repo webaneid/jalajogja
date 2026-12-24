@@ -232,3 +232,19 @@ Urutan: submenu → § 7.1 (kode aktivasi) → push & deploy sekaligus.
 Selesai kode, belum push/deploy/uji browser. `lib/member-pending.server.ts`, `lib/member-dashboard.server.ts`, `members/{layout,dashboard,pending}`.
 Cek: type-check + build lulus; `smoke-member-pending.ts` (DB lokal) lulus; security review tanpa temuan.
 Catatan: di cabang/marhalah, kelengkapan pendaftar mandiri dihitung tiap buka halaman Anggota — bila jumlahnya ribuan perlu disimpan/di-cache.
+
+### 7.3 Rancangan implementasi 7.1 (2026-12-24)
+- `public.account_activation_codes` (migration 0099): satu kode aktif per anggota; hash HMAC, berlaku 24 jam, 5 percobaan, sekali pakai.
+- Admin: "Kirim ke anggota" (email/WA anggota) atau "Tampilkan kode" (hanya yang lolos `canControlMemberIdentity`). Admin tidak pernah mengisi password.
+- Anggota: `/{slug}/aktivasi?k={memberId}` → kode + password baru. Belum punya akun → akun dibuat (email dari kontak; bila kosong, diisi di form).
+  Sudah punya akun → password diganti, semua sesi dicabut.
+- Action lama set-password dan aktivasi dihapus. Keputusan: ADR-0006.
+
+### 7.4 Hasil (2026-12-24)
+Selesai kode, belum push/deploy/uji browser. Dari audit: punya akun → kirim ke email **login**; tautan memakai `link_id` acak (bukan member_id);
+kode batal bila akun berubah; penerbitan dibatasi; anggota tak terkendali hanya lewat email/URL platform.
+Cek: type-check + build lulus; `smoke-activation.ts` (DB lokal) lulus. **Deploy:** migration 0099 dulu.
+
+**Menunggu keputusan user:**
+- High: "Tampilkan kode" masih bisa dipakai admin pada akun yang sudah diklaim anggota (bila hanya terdaftar di tenant itu). Usul: tampilkan hanya untuk yang belum punya akun.
+- Medium: aktivasi pengurus (`settings`, `pengurus`) dan akun publik (`accounts`) masih membuat admin mengisi password.

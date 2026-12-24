@@ -25,7 +25,7 @@ import { hasFullAccess } from "@/lib/permissions";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { getTaxonomyOverrides } from "@/lib/taxonomy-overrides.server";
 import { MemberEditShell } from "@/components/members/member-edit-shell";
-import { ChangePasswordSection } from "@/components/members/change-password-section";
+import { ActivationSection } from "@/components/members/activation-section";
 import type { EducationEntry } from "@/components/members/wizard/step3-education";
 import type { BusinessEntry } from "@/components/members/wizard/step4-business";
 import type { Step1DefaultValues } from "@/components/members/wizard/step1-identity";
@@ -325,11 +325,10 @@ export default async function EditMemberPage({
       </EditLockGate>
 
       <div className="mt-8">
-        <ChangePasswordSection
+        <ActivationSection
           slug={slug}
           memberId={memberId}
           hasAccount={!!memberRow.betterAuthUserId}
-          initialEmail={memberRow.contactEmail ?? ""}
         />
       </div>
     </div>

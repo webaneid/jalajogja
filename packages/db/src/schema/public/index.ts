@@ -61,3 +61,6 @@ export * from "./address-book";
 
 // ── Kunci edit data anggota (docs/arsitektur-anggota-upgrade.md § 9) ──
 export * from "./member-edit-locks";
+
+// ── Kode aktivasi / reset akun anggota (ADR-0006) ──
+export * from "./account-activation-codes";
