@@ -58,6 +58,7 @@ import {
   EyeOff,
   Save,
 } from "lucide-react";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -970,19 +971,19 @@ export function ProductForm({
             {error    && <p className="text-xs text-destructive">{error}</p>}
             {saveMsg  && <p className="text-xs text-green-600">{saveMsg}</p>}
 
-            <Button
+            <CanSave module="toko"><Button
               className="w-full"
               onClick={handleSave}
               disabled={isPending}
             >
               <Save className="h-4 w-4 mr-2" />
               {isPending ? "Menyimpan..." : saveLabel}
-            </Button>
+            </Button></CanSave>
 
             {productId && (!isProducer || producer?.onDelete) && (
               <>
                 {!isProducer && (
-                  <Button
+                  <CanSave module="toko"><Button
                     variant={toggleBtn.variant}
                     className="w-full"
                     onClick={handleToggleStatus}
@@ -990,7 +991,7 @@ export function ProductForm({
                   >
                     <ToggleIcon className="h-4 w-4 mr-2" />
                     {isToggling ? "Memproses..." : toggleBtn.label}
-                  </Button>
+                  </Button></CanSave>
                 )}
 
                 <Can action="delete" module="toko">

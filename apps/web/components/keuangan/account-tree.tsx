@@ -9,6 +9,7 @@ import {
   toggleAccountActiveAction,
   type AccountData,
 } from "@/app/(dashboard)/app/[tenant]/finance/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -111,13 +112,13 @@ function AccountForm({ slug, parentId, parentType, initial, onClose }: AccountFo
       </div>
       {error && <p className="text-xs text-destructive">{error}</p>}
       <div className="flex gap-2">
-        <button
+        <CanSave module="keuangan"><button
           type="submit"
           disabled={pending}
           className="rounded bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {pending ? "Menyimpan..." : "Simpan"}
-        </button>
+        </button></CanSave>
         <button type="button" onClick={onClose} className="rounded px-3 py-1 text-xs text-muted-foreground hover:text-foreground">
           Batal
         </button>

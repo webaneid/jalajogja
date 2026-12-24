@@ -6,6 +6,7 @@ import { Loader2, Eye, EyeOff } from "lucide-react";
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { createProfileAction } from "../actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 export function AkunFormClient({ slug }: { slug: string }) {
   const router = useRouter();
@@ -212,14 +213,14 @@ export function AkunFormClient({ slug }: { slug: string }) {
       )}
 
       <div className="flex gap-3 pt-1">
-        <button
+        <CanSave module="anggota"><button
           type="submit"
           disabled={loading}
           className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50 transition-colors"
         >
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
           Simpan Akun
-        </button>
+        </button></CanSave>
         <a
           href={`/app/${slug}/accounts`}
           className="rounded-md border border-border px-4 py-2 text-sm text-muted-foreground hover:text-foreground transition-colors"

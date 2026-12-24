@@ -17,6 +17,7 @@ import {
 } from "@/app/(dashboard)/app/[tenant]/dokumen/actions";
 import { Plus, Pencil, Trash2, Check, ChevronsUpDown, FolderOpen, Folder } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -227,9 +228,9 @@ export function DokumenCategoryClient({
         </div>
         {error && <p className="text-xs text-destructive">{error}</p>}
         <div className="flex gap-2">
-          <Button size="sm" onClick={handleSubmit} disabled={isPending}>
+          <CanSave module="dokumen"><Button size="sm" onClick={handleSubmit} disabled={isPending}>
             {editId ? "Simpan" : "Tambah"}
-          </Button>
+          </Button></CanSave>
           <Button size="sm" variant="outline" onClick={cancelEdit}>
             Batal
           </Button>

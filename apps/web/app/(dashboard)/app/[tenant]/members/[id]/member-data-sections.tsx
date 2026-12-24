@@ -22,6 +22,7 @@ import { Step3Education, type EducationEntry } from "@/components/members/wizard
 import { Step4Business, type BusinessEntry } from "@/components/members/wizard/step4-business"
 import { Step5Pesantren } from "@/components/members/wizard/step5-pesantren"
 import { toPesantrenEntry, type PesantrenRow } from "@/lib/member-data/pesantren-entry"
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types untuk props (data dari server) ────────────────────────────────────
 
@@ -184,7 +185,7 @@ export function EducationSection({
           </EditLockGate>
           <DialogFooter className="pt-2 border-t">
             <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
-            <Button type="submit" form="wizard-step-3-form">Simpan</Button>
+            <CanSave module="anggota"><Button type="submit" form="wizard-step-3-form">Simpan</Button></CanSave>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -341,7 +342,7 @@ export function BusinessSection({
           </EditLockGate>
           <DialogFooter className="pt-2 border-t">
             <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
-            <Button type="submit" form="wizard-step-4-form">Simpan</Button>
+            <CanSave module="anggota"><Button type="submit" form="wizard-step-4-form">Simpan</Button></CanSave>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -448,7 +449,7 @@ export function PesantrenSection({
           </EditLockGate>
           <DialogFooter className="pt-2 border-t">
             <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
-            <Button type="submit" form="wizard-step-5-form">Simpan</Button>
+            <CanSave module="anggota"><Button type="submit" form="wizard-step-5-form">Simpan</Button></CanSave>
           </DialogFooter>
         </DialogContent>
       </Dialog>

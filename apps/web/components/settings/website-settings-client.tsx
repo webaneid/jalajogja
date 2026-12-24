@@ -42,6 +42,7 @@ import {
   saveWebsiteSettingsAction,
   saveDesignSettingsAction,
 } from "@/app/(dashboard)/app/[tenant]/settings/website/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type PageOption = { slug: string; title: string };
 
@@ -333,9 +334,9 @@ export function WebsiteSettingsClient({
         </Button>
       </div>
 
-      <Button onClick={handleSave} disabled={isPending} className="w-full max-w-sm">
+      <CanSave module="website"><Button onClick={handleSave} disabled={isPending} className="w-full max-w-sm">
         {isPending ? "Menyimpan..." : saved ? "✓ Tersimpan" : "Simpan Pengaturan Website"}
-      </Button>
+      </Button></CanSave>
 
       {/* ── Desain Header ── */}
       <div className="space-y-3 pt-2 border-t border-border">
@@ -381,9 +382,9 @@ export function WebsiteSettingsClient({
         </div>
       </div>
 
-      <Button onClick={handleDesignSave} disabled={isDesignPend} className="w-full max-w-sm">
+      <CanSave module="website"><Button onClick={handleDesignSave} disabled={isDesignPend} className="w-full max-w-sm">
         {isDesignPend ? "Menyimpan..." : designSaved ? "✓ Tersimpan" : "Simpan Desain"}
-      </Button>
+      </Button></CanSave>
     </div>
   );
 }

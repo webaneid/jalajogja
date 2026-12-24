@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { CheckIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Konfigurasi tiap step ────────────────────────────────────────────────────
 
@@ -136,9 +137,9 @@ function WizardNav({
         <Button type="button" variant="ghost" onClick={onSkip}>
           {isLastStep ? "Lewati" : "Lewati →"}
         </Button>
-        <Button type="submit" form={submitFormId}>
+        <CanSave module="anggota"><Button type="submit" form={submitFormId}>
           {isLastStep ? "Simpan & Selesai" : "Simpan & Lanjut →"}
-        </Button>
+        </Button></CanSave>
       </div>
     </div>
   )

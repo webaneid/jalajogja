@@ -23,6 +23,7 @@ import {
   ChevronLeft, ChevronsUpDown, Check, FileText, X, Globe, Lock,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -188,13 +189,13 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
           {isEdit ? "Detail" : "Dokumen"}
         </Link>
         <div className="flex items-center gap-2">
-          <Button
+          <CanSave module="dokumen"><Button
             size="sm"
             onClick={handleSave}
             disabled={isPending}
           >
             {isPending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Dokumen"}
-          </Button>
+          </Button></CanSave>
         </div>
       </div>
 

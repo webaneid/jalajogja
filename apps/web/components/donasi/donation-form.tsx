@@ -27,6 +27,7 @@ import {
   createDonationAction,
   type DonationData,
 } from "@/app/(dashboard)/app/[tenant]/donasi/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -372,9 +373,9 @@ export function DonationForm({ slug, campaigns, defaultCampaignId }: DonationFor
         </div>
       </div>
 
-      <Button onClick={handleSubmit} disabled={isPending} className="w-full">
+      <CanSave module="donasi"><Button onClick={handleSubmit} disabled={isPending} className="w-full">
         {isPending ? "Menyimpan..." : "Simpan Donasi"}
-      </Button>
+      </Button></CanSave>
     </div>
   );
 }

@@ -399,3 +399,21 @@ Penjaga "hanya localhost" pada smoke script lain belum diperiksa (DB produksi ju
 **Perbaikan lanjutan (2026-12-25, diminta user):** tiga temuan lama di atas (offset NaN, `q` tanpa encoding, tombol
 "Sebelumnya" hilang) SUDAH diperbaiki lewat `lib/members-list-url.ts` (uji `scripts/smoke-members-url.ts`); tombol
 "Selanjutnya" hanya tampil bila memang ada data lagi.
+
+## 14. Tombol Simpan/Publish disembunyikan untuk level "Lihat" (2026-12-25)
+
+- Komponen `CanSave` (`permission-context.tsx`): menyembunyikan isinya HANYA bila ada konteks izin DAN user tak punya hak tulis
+  di modul mana pun yang disebut. Tanpa konteks (portal produsen memakai form yang sama) tetap tampil.
+- Modul per tombol mengikuti izin server action-nya (mis. resi/fulfillment: toko ATAU keuangan).
+- Hanya tombol simpan/publish/draf. Penjaga sebenarnya tetap server; ini tampilan. Tidak ada action/route baru.
+- Tidak termasuk: halaman Pengaturan, Ekosistem, Peran (bukan bagian matriks modul), tombol konfirmasi pembayaran sumber
+  (toko/event, izinnya `canConfirmPayment`), portal produsen.
+- Uji: `scripts/smoke-can-save.tsx` (render sebenarnya, per peran).
+
+**Status 2026-12-25: selesai kode, belum push, belum uji browser.** `website-settings-client` ikut (izin `website`).
+
+## Audit Keamanan (§ 14)
+type-check + build bersih; smoke lulus. `security-auditor`: satu tombol salah tersembunyi (metadata media, server memakai
+`canWriteAny`) — diperbaiki (`module="any"`). Portal produsen tidak terdampak.
+LAMA, belum dikerjakan: Pengaturan Toko dll. dijaga `canManageUsers`, sehingga peran kustom Edit/Full melihat tombol lalu
+ditolak. `bun audit`: 2 critical, 19 high (dependensi, bukan dari perubahan ini) — perlu ditinjau terpisah.

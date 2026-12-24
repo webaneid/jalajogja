@@ -11,6 +11,7 @@ import {
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { displayPhone } from "@/lib/phone";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type Contact = {
   id:           string;
@@ -292,7 +293,7 @@ export function LetterContactManageClient({ slug, initialContacts }: Props) {
             >
               Batal
             </button>
-            <button
+            <CanSave module="surat"><button
               type="button"
               onClick={handleSave}
               disabled={pending}
@@ -300,7 +301,7 @@ export function LetterContactManageClient({ slug, initialContacts }: Props) {
             >
               <Check className="h-3.5 w-3.5" />
               {editId ? "Simpan Perubahan" : "Tambah Kontak"}
-            </button>
+            </button></CanSave>
           </div>
         </div>
       )}

@@ -8,6 +8,7 @@ import {
   updateEventCategoryAction,
   deleteEventCategoryAction,
 } from "@/app/(dashboard)/app/[tenant]/event/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 function toSlug(text: string): string {
   return text
@@ -218,13 +219,13 @@ export function EventCategoryManageClient({ slug, initialCategories }: Props) {
               className="flex-1 h-9 rounded-md border border-border bg-background px-3 text-sm"
             />
             {error && <span className="text-xs text-destructive">{error}</span>}
-            <button
+            <CanSave module="event"><button
               type="submit"
               disabled={pending}
               className="h-9 px-3 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:opacity-90 disabled:opacity-50"
             >
               Simpan
-            </button>
+            </button></CanSave>
             <button
               type="button"
               onClick={() => { setShowForm(false); setName(""); setMetaTitle(""); setMetaDesc(""); setError(""); }}

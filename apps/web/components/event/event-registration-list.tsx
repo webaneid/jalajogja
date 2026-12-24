@@ -24,6 +24,7 @@ import {
 import type { CustomFormField } from "@/lib/event-custom-form";
 import { EventCertificateButton } from "./event-certificate-button";
 import { MemberNameAutocomplete, type SelectedMember } from "@/components/keuangan/member-name-autocomplete";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -752,10 +753,10 @@ function EditRegistrationDialog({
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <CanSave module="event"><Button onClick={handleSave} disabled={saving}>
             {saving && <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />}
             Simpan
-          </Button>
+          </Button></CanSave>
         </DialogFooter>
       </DialogContent>
     </Dialog>

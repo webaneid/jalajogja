@@ -9,6 +9,7 @@ import {
   addPaymentToOrderAction,
 } from "@/app/(dashboard)/app/[tenant]/toko/actions";
 import { CheckCircle2, XCircle, Truck, PackageCheck, CreditCard } from "lucide-react";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type Props = {
   slug:    string;
@@ -129,13 +130,13 @@ function AddPaymentForm({
       {error && <p className="text-xs text-destructive">{error}</p>}
 
       <div className="flex gap-2">
-        <button
+        <CanSave module="toko"><button
           type="submit"
           disabled={pending}
           className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {pending ? "Menyimpan..." : "Simpan Pembayaran"}
-        </button>
+        </button></CanSave>
         <button type="button" onClick={() => setShow(false)} className="text-sm text-muted-foreground hover:text-foreground">
           Batal
         </button>

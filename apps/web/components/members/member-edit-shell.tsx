@@ -14,6 +14,7 @@ import type { RefProfession } from "@jalajogja/db"
 import type { EkosistemModulesConfig, EkosistemModuleLabels } from "@/lib/ekosistem-modules"
 import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules"
 import type { TaxonomyOverrides } from "@/lib/taxonomy-overrides"
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -220,7 +221,7 @@ export function MemberEditShell({
             )
           })}
         </div>
-        <button
+        <CanSave module="anggota"><button
           type="button"
           onClick={handleSaveClick}
           disabled={savingTab === activeTab}
@@ -231,7 +232,7 @@ export function MemberEditShell({
           )}
         >
           {savingTab === activeTab ? "Menyimpan..." : "Simpan Perubahan"}
-        </button>
+        </button></CanSave>
       </div>
       )}
     </div>

@@ -28,6 +28,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { ProofUploadField } from "@/components/keuangan/proof-upload-field";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type Props = {
   slug:     string;
@@ -924,14 +925,14 @@ export function InvoiceDetailClient({ slug, invoice, timezone }: Props) {
                     </div>
 
                     <div className="flex gap-2">
-                      <button
+                      <CanSave module="keuangan"><button
                         type="button"
                         onClick={() => handleSaveEdit(p)}
                         disabled={editPending || editUploadingProof}
                         className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors"
                       >
                         {editPending ? "Menyimpan..." : "Simpan"}
-                      </button>
+                      </button></CanSave>
                       <button
                         type="button"
                         onClick={() => setEditingId(null)}
@@ -1154,13 +1155,13 @@ export function InvoiceDetailClient({ slug, invoice, timezone }: Props) {
                 >
                   Batal
                 </button>
-                <button
+                <CanSave module="keuangan"><button
                   type="submit"
                   disabled={pending}
                   className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                 >
                   {pending ? "Menyimpan..." : "Konfirmasi Pembayaran"}
-                </button>
+                </button></CanSave>
               </div>
             </form>
           </DialogContent>
@@ -1259,14 +1260,14 @@ export function InvoiceDetailClient({ slug, invoice, timezone }: Props) {
                       placeholder="Nomor resi pengiriman"
                       className="flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
                     />
-                    <button
+                    <CanSave module={["toko", "keuangan"]}><button
                       type="button"
                       onClick={() => handleSaveResi(sl.id)}
                       disabled={pending || savingResi === sl.id}
                       className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                     >
                       {savingResi === sl.id ? "Menyimpan..." : "Simpan Resi"}
-                    </button>
+                    </button></CanSave>
                   </div>
                 )}
 

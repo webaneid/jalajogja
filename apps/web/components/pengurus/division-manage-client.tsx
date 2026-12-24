@@ -9,6 +9,7 @@ import {
   deleteDivisionAction,
   type DivisionData,
 } from "@/app/(dashboard)/app/[tenant]/pengurus/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type Division = {
   id:          string;
@@ -205,14 +206,14 @@ export function DivisionManageClient({ slug, initialDivisions }: Props) {
           {error && <p className="text-xs text-destructive">{error}</p>}
 
           <div className="flex gap-2">
-            <button
+            <CanSave module="pengurus"><button
               type="submit"
               disabled={pending}
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
             >
               <Check className="h-3.5 w-3.5" />
               {pending ? "Menyimpan..." : "Simpan"}
-            </button>
+            </button></CanSave>
             <button
               type="button"
               onClick={closeForm}

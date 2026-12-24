@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { addShipmentsToBatchAction, markPackedAction, removeShipmentFromBatchAction } from "@/app/(producer)/app/[tenant]/portal-produsen/pengiriman/actions";
 import { compressImage } from "@/lib/client-image-compress";
 import { OrderPicker, type PickerOrder } from "./order-picker";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 function useAct() {
   const router = useRouter();
@@ -118,7 +119,7 @@ export function ResiForm({ slug, batchId, lineId, edit, initialResi, canChangePh
       )}
       {error && <p className="text-xs text-red-700">{error}</p>}
       <div className="flex gap-1">
-        <button disabled={busy || !changed} onClick={submit} className="rounded bg-primary px-2 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50">{busy ? "Menyimpan…" : edit ? "Simpan" : "Kirim"}</button>
+        <CanSave module={["toko", "keuangan"]}><button disabled={busy || !changed} onClick={submit} className="rounded bg-primary px-2 py-1 text-xs font-medium text-primary-foreground disabled:opacity-50">{busy ? "Menyimpan…" : edit ? "Simpan" : "Kirim"}</button></CanSave>
         <button disabled={busy} onClick={onClose} className="rounded border border-border px-2 py-1 text-xs hover:bg-muted">Batal</button>
       </div>
     </div>

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Combobox } from "@/components/ui/combobox";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type PermalinkOption = { id: string; label: string; example: string };
 
@@ -51,14 +52,14 @@ export function PermalinkStructureForm({ current, options, onSave }: Props) {
         </p>
       )}
 
-      <button
+      <CanSave module="website"><button
         type="button"
         onClick={handleSave}
         disabled={isPending || value === current}
         className="text-sm px-3 py-1.5 rounded-md bg-primary text-primary-foreground disabled:opacity-50"
       >
         {isPending ? "Menyimpan..." : "Simpan"}
-      </button>
+      </button></CanSave>
     </div>
   );
 }

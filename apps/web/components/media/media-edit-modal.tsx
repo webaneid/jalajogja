@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { MediaItem } from "./media-picker";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 interface MediaEditModalProps {
   media: MediaItem;
@@ -174,9 +175,9 @@ export function MediaEditModal({
           <Button variant="outline" onClick={onClose} disabled={saving}>
             Batal
           </Button>
-          <Button onClick={handleSave} disabled={saving}>
+          <CanSave module="any"><Button onClick={handleSave} disabled={saving}>
             {saving ? "Menyimpan..." : "Simpan"}
-          </Button>
+          </Button></CanSave>
         </DialogFooter>
       </DialogContent>
     </Dialog>

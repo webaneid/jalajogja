@@ -13,6 +13,7 @@ import { TiptapEditor } from "@/components/editor/tiptap-editor";
 import { RecipientCombobox, type ContactOption, type RecipientSelection } from "./recipient-combobox";
 import { SIGNATURE_LAYOUTS, SIGNATURE_LAYOUT_KEYS, type SignatureLayout, type SignatureSlot } from "@/lib/letter-signature-layout";
 import { SignatureSlotManager, type AvailableOfficer } from "@/components/letters/signature-slot-manager";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type LetterType = { id: string; name: string; code: string | null; defaultCategory: string };
 type Template   = { id: string; name: string; type: string; subject: string | null; body: string | null };
@@ -419,14 +420,14 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
         <div className="space-y-2">
           {form.status === "draft" && (
             <>
-              <button
+              <CanSave module="surat"><button
                 type="button"
                 onClick={() => handleSave("draft")}
                 disabled={pending}
                 className="w-full rounded-md border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted/40 disabled:opacity-60"
               >
                 {pending ? "Menyimpan..." : "Simpan Draft"}
-              </button>
+              </button></CanSave>
               <button
                 type="button"
                 onClick={() => handleSave("sent")}
@@ -439,34 +440,34 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
           )}
           {form.status === "sent" && (
             <>
-              <button
+              <CanSave module="surat"><button
                 type="button"
                 onClick={() => handleSave("sent")}
                 disabled={pending}
                 className="w-full rounded-md border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted/40 disabled:opacity-60"
               >
                 {pending ? "Menyimpan..." : "Simpan Perubahan"}
-              </button>
-              <button
+              </button></CanSave>
+              <CanSave module="surat"><button
                 type="button"
                 onClick={() => handleSave("draft")}
                 disabled={pending}
                 className="w-full rounded-md border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted/40 disabled:opacity-60"
               >
                 {pending ? "Memproses..." : "Jadikan Draft"}
-              </button>
+              </button></CanSave>
             </>
           )}
           {form.status === "archived" && (
             <>
-              <button
+              <CanSave module="surat"><button
                 type="button"
                 onClick={() => handleSave("archived")}
                 disabled={pending}
                 className="w-full rounded-md border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted/40 disabled:opacity-60"
               >
                 {pending ? "Menyimpan..." : "Simpan Perubahan"}
-              </button>
+              </button></CanSave>
               <button
                 type="button"
                 onClick={() => handleSave("sent")}

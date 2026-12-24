@@ -42,6 +42,7 @@ import {
   ImageIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -256,13 +257,13 @@ export function CampaignForm({ slug, campaignId, categories, initialData, qurban
           </select>
         </div>
         <div className="flex items-center gap-2">
-          <Button
+          <CanSave module="donasi"><Button
             size="sm"
             onClick={handleSave}
             disabled={isSaving}
           >
             {isSaving ? "Menyimpan..." : campaignId ? "Simpan" : "Buat Campaign"}
-          </Button>
+          </Button></CanSave>
         </div>
       </div>
 

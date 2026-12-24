@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RAJAONGKIR_COURIER_OPTIONS } from "@/lib/rajaongkir-couriers";
 import { Button } from "@/components/ui/button";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type Result = { success: boolean; error?: string };
 
@@ -45,9 +46,9 @@ export function CourierForm({ initial, onSave, onDone }: {
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button size="sm" disabled={pending || selected.length === 0} onClick={() => submit(selected)}>
+        <CanSave module="toko"><Button size="sm" disabled={pending || selected.length === 0} onClick={() => submit(selected)}>
           {pending ? "Menyimpan…" : "Simpan Kurir"}
-        </Button>
+        </Button></CanSave>
         <Button size="sm" variant="outline" disabled={pending || initial === null} onClick={() => submit(null)}>
           Ikuti pengaturan admin
         </Button>

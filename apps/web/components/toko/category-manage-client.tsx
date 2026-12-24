@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Plus, X, Check } from "lucide-react";
 import { createProductCategoryAction } from "@/app/(dashboard)/app/[tenant]/toko/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 function toSlug(text: string): string {
   return text
@@ -134,14 +135,14 @@ export function CategoryManageClient({ slug, initialCategories }: Props) {
 {error && <p className="text-xs text-destructive">{error}</p>}
 
           <div className="flex gap-2">
-            <button
+            <CanSave module="toko"><button
               type="submit"
               disabled={pending}
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
             >
               <Check className="h-3.5 w-3.5" />
               {pending ? "Menyimpan..." : "Simpan"}
-            </button>
+            </button></CanSave>
             <button
               type="button"
               onClick={() => { setShowForm(false); setName(""); setError(""); }}

@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 export function SharePercentForm({ initial, onSave, onDone }: {
   initial: string | null;
@@ -38,7 +39,7 @@ export function SharePercentForm({ initial, onSave, onDone }: {
       </div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <div className="flex gap-2">
-        <Button disabled={pending} onClick={save}>{pending ? "Menyimpan…" : "Simpan"}</Button>
+        <CanSave module="toko"><Button disabled={pending} onClick={save}>{pending ? "Menyimpan…" : "Simpan"}</Button></CanSave>
         <Button variant="ghost" disabled={pending} onClick={onDone}>Batal</Button>
       </div>
     </div>

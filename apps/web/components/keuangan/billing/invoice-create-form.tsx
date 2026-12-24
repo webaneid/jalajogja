@@ -14,6 +14,7 @@ import {
   searchBillingCampaignsAction,
   type InvoiceItemInput,
 } from "@/app/(dashboard)/app/[tenant]/finance/billing/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type Props = { slug: string };
 
@@ -712,13 +713,13 @@ export function InvoiceCreateForm({ slug }: Props) {
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="flex gap-3">
-        <button
+        <CanSave module="keuangan"><button
           type="submit"
           disabled={pending}
           className="rounded-md bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {pending ? "Menyimpan..." : "Buat Invoice"}
-        </button>
+        </button></CanSave>
         <button
           type="button"
           onClick={() => router.back()}

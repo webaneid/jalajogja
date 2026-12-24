@@ -28,6 +28,7 @@ import { LandingBuilder } from "./landing-builder";
 import { ContactPageEditor } from "./contact-page-editor";
 import { LinktreeEditor } from "./linktree-editor";
 import type { PageTemplate } from "@/lib/page-templates";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -379,7 +380,7 @@ export function PageForm({ slug, pageId, initialData }: PageFormProps) {
 
           {/* Tombol aksi */}
           <div className="p-4 border-t border-border space-y-2 bg-background">
-            <Button
+            <CanSave module="website"><Button
               className="w-full gap-1.5"
               onClick={handleSave}
               disabled={isPending}
@@ -387,8 +388,8 @@ export function PageForm({ slug, pageId, initialData }: PageFormProps) {
             >
               {saveIcon}
               {saveLabel}
-            </Button>
-            <Button
+            </Button></CanSave>
+            <CanSave module="website"><Button
               className="w-full gap-1.5"
               onClick={() => handleChangeStatus(actionConfig.target)}
               disabled={isPending}
@@ -398,7 +399,7 @@ export function PageForm({ slug, pageId, initialData }: PageFormProps) {
                 ? <><Globe className="h-4 w-4" /> {actionConfig.label}</>
                 : <><EyeOff className="h-4 w-4" /> {actionConfig.label}</>
               }
-            </Button>
+            </Button></CanSave>
           </div>
         </div>
       </div>

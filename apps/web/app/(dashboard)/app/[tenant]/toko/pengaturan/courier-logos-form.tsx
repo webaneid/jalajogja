@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { MediaPicker, type MediaItem } from "@/components/media/media-picker";
 import { saveCourierLogosAction } from "./actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 export function CourierLogosForm({ slug, couriers, initialLogos, canEdit }: {
   slug: string; couriers: { code: string; label: string }[]; initialLogos: Record<string, string>; canEdit: boolean;
@@ -66,10 +67,10 @@ export function CourierLogosForm({ slug, couriers, initialLogos, canEdit }: {
       {error && <p className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
       {saved && <p className="rounded-md bg-green-50 px-3 py-2 text-sm text-green-700">Logo kurir tersimpan.</p>}
       {canEdit ? (
-        <button type="button" onClick={save} disabled={pending}
+        <CanSave module="toko"><button type="button" onClick={save} disabled={pending}
           className="h-9 rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground disabled:opacity-50">
           {pending ? "Menyimpan…" : "Simpan Logo Kurir"}
-        </button>
+        </button></CanSave>
       ) : <p className="text-xs text-muted-foreground">Hanya pengguna dengan akses penuh modul Toko yang bisa mengubah logo kurir.</p>}
 
       <MediaPicker slug={slug} open={pickFor !== null} accept={["image/"]} onClose={() => setPickFor(null)}

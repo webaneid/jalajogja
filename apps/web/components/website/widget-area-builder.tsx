@@ -29,6 +29,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import type { SidebarSection, SidebarSectionFilter } from "@/lib/widget-areas";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type CategoryOption = { id: string; name: string };
 type TagOption     = { id: string; name: string };
@@ -128,10 +129,10 @@ export function WidgetAreaBuilder({ areaId, initial, categories, tags, onSave }:
           <Plus className="h-4 w-4 mr-1" />
           Tambah Section
         </Button>
-        <Button size="sm" onClick={handleSave} disabled={isPending} type="button">
+        <CanSave module="website"><Button size="sm" onClick={handleSave} disabled={isPending} type="button">
           {isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : null}
           {saved && !isPending ? "✓ Tersimpan" : "Simpan"}
-        </Button>
+        </Button></CanSave>
       </div>
     </div>
   );

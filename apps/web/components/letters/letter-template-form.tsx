@@ -14,6 +14,7 @@ import {
   SIGNATURE_LAYOUTS,
   SIGNATURE_LAYOUT_KEYS,
 } from "@/lib/letter-signature-layout";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ── Variabel merge fields yang tersedia di template surat ──────────────────
 
@@ -300,13 +301,13 @@ export function LetterTemplateForm({ slug, templateId, defaultValues }: Props) {
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="flex gap-3 pt-2">
-        <button
+        <CanSave module="surat"><button
           type="submit"
           disabled={pending}
           className="rounded-md bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {pending ? "Menyimpan..." : templateId ? "Simpan Perubahan" : "Buat Template"}
-        </button>
+        </button></CanSave>
         <button
           type="button"
           onClick={() => router.back()}

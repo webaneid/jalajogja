@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { PhotoPickerField } from "@/components/members/wizard/step5-pesantren"
 import { getEditToken } from "@/components/members/edit-lock"
 import { saveMemberPhotoAction } from "@/app/(dashboard)/app/[tenant]/members/actions"
+import { CanSave } from "@/components/dashboard/permission-context";
 
 export function MemberPhotoTab({ slug, memberId, photoUrl }: { slug: string; memberId: string; photoUrl: string }) {
   const router = useRouter()
@@ -26,9 +27,9 @@ export function MemberPhotoTab({ slug, memberId, photoUrl }: { slug: string; mem
     <div className="space-y-3">
       <PhotoPickerField slug={slug} label="Foto Profil" value={value} onChange={setValue} disabled={pending} />
       {msg && <p className="text-sm text-muted-foreground">{msg}</p>}
-      <Button type="button" onClick={save} disabled={pending || value === photoUrl}>
+      <CanSave module="anggota"><Button type="button" onClick={save} disabled={pending || value === photoUrl}>
         {pending ? "Menyimpan..." : "Simpan Foto"}
-      </Button>
+      </Button></CanSave>
     </div>
   )
 }

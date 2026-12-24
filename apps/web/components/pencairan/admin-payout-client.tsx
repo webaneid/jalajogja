@@ -15,6 +15,7 @@ import {
   approvePayoutAction, rejectPayoutAction, markPayoutPaidAction, recordRefundAction, recordRepaymentAction, setHoldAction, savePayoutSettingsAction,
 } from "@/app/(dashboard)/app/[tenant]/toko/pencairan/actions";
 import { rupiah } from "@/lib/rupiah";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 function useAction() {
   const router = useRouter();
@@ -223,9 +224,9 @@ export function PayoutSettingsForm({ slug, initial }: { slug: string; initial: {
         {field("feeSameBank", "Biaya transfer sesama bank", "Dipotong dari produsen bila bank tenant = bank produsen.", "Rp")}
         {field("feeOtherBank", "Biaya transfer beda bank", "Dipotong dari produsen bila beda bank (mis. BRI → BCA).", "Rp")}
       </div>
-      <Button disabled={isPending} onClick={() => run(() => savePayoutSettingsAction(slug, { minAmount: Number(v.minAmount), feeSameBank: Number(v.feeSameBank), feeOtherBank: Number(v.feeOtherBank), slaDays: Number(v.slaDays) }))}>
+      <CanSave module="keuangan"><Button disabled={isPending} onClick={() => run(() => savePayoutSettingsAction(slug, { minAmount: Number(v.minAmount), feeSameBank: Number(v.feeSameBank), feeOtherBank: Number(v.feeOtherBank), slaDays: Number(v.slaDays) }))}>
         {isPending ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Settings2 className="mr-1.5 h-4 w-4" />} Simpan pengaturan
-      </Button>
+      </Button></CanSave>
     </div>
   );
 }

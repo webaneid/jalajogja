@@ -7,6 +7,7 @@
 import { useState, useEffect, useRef, useTransition } from "react";
 import { Plus, X, Check, Loader2, UserRound, BookUser } from "lucide-react";
 import { createLetterContactAction } from "@/app/(dashboard)/app/[tenant]/letters/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -334,7 +335,7 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
             >
               Batal
             </button>
-            <button
+            <CanSave module="surat"><button
               type="button"
               onClick={handleSaveContact}
               disabled={addPending}
@@ -342,7 +343,7 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
             >
               <Check className="h-3 w-3" />
               {addPending ? "Menyimpan..." : "Simpan & Pilih"}
-            </button>
+            </button></CanSave>
           </div>
         </div>
       )}

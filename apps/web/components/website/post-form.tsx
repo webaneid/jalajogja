@@ -48,6 +48,7 @@ import {
   Globe, Save, Eye, EyeOff, ImagePlus, X, RefreshCw, Archive,
   ChevronsUpDown, Check, Plus,
 } from "lucide-react";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -825,7 +826,7 @@ export function PostForm({
 
           {/* Tombol aksi — sticky bottom */}
           <div className="p-4 border-t border-border space-y-2 bg-background">
-            <Button
+            <CanSave module="website"><Button
               className="w-full gap-1.5"
               onClick={handleSave}
               disabled={isPending}
@@ -833,8 +834,8 @@ export function PostForm({
             >
               {saveIcon}
               {saveLabel}
-            </Button>
-            <Button
+            </Button></CanSave>
+            <CanSave module="website"><Button
               className="w-full gap-1.5"
               onClick={() => handleChangeStatus(actionConfig.target)}
               disabled={isPending}
@@ -844,7 +845,7 @@ export function PostForm({
                 ? <><Globe className="h-4 w-4" /> {actionConfig.label}</>
                 : <><EyeOff className="h-4 w-4" /> {actionConfig.label}</>
               }
-            </Button>
+            </Button></CanSave>
           </div>
         </div>
       </div>

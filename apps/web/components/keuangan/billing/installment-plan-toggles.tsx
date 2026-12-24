@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toggleInstallmentPlanAction } from "@/app/(dashboard)/app/[tenant]/finance/billing/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type Props = {
   slug:        string;
@@ -37,7 +38,7 @@ export function InstallmentPlanToggles({ slug, planId, isActive, isPublished }: 
       >
         {isActive ? "✓ Aktif" : "Aktifkan"}
       </button>
-      <button
+      <CanSave module="keuangan"><button
         type="button"
         disabled={pendingField === "isPublished"}
         onClick={() => handleToggle("isPublished")}
@@ -46,7 +47,7 @@ export function InstallmentPlanToggles({ slug, planId, isActive, isPublished }: 
         }`}
       >
         {isPublished ? "✓ Tampil di Publik" : "Publish ke Publik"}
-      </button>
+      </button></CanSave>
       {!isActive && (
         <p className="text-xs text-muted-foreground self-center">
           Belum aktif — tidak bisa didaftar meski sudah publish.

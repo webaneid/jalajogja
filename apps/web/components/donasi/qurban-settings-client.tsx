@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveQurbanConfigAction, type QurbanConfig } from "@/app/(dashboard)/app/[tenant]/donasi/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 const ANIMALS = [
   { key: "domba",   label: "Domba"   },
@@ -74,14 +75,14 @@ export function QurbanSettingsClient({ slug, config }: Props) {
       {error && <p className="text-sm text-destructive">{error}</p>}
       {saved && <p className="text-sm text-green-600">Biaya penyembelihan berhasil disimpan.</p>}
 
-      <button
+      <CanSave module="donasi"><button
         type="button"
         onClick={handleSave}
         disabled={pending}
         className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors"
       >
         {pending ? "Menyimpan..." : "Simpan"}
-      </button>
+      </button></CanSave>
     </div>
   );
 }

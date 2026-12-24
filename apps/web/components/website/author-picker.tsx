@@ -23,6 +23,7 @@ import {
   getPostAuthorAction,
   type PostAuthorData,
 } from "@/app/(dashboard)/app/[tenant]/website/post-authors-actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type MemberResult = { id: string; name: string; memberNumber: string | null };
 type GuestResult  = PostAuthorData;
@@ -267,9 +268,9 @@ export function AuthorPicker({ slug, label, value, onChange, emptyHint }: Props)
             )}
           </div>
           <div className="flex gap-1.5 pt-1">
-            <Button type="button" size="sm" className="flex-1 h-7 text-xs" onClick={() => { void handleSaveEdit(); }} disabled={pending}>
+            <CanSave module="website"><Button type="button" size="sm" className="flex-1 h-7 text-xs" onClick={() => { void handleSaveEdit(); }} disabled={pending}>
               Simpan
-            </Button>
+            </Button></CanSave>
             <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setEditOpen(false)}>
               Batal
             </Button>

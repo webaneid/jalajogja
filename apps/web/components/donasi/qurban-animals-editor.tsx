@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveQurbanAnimalsAction, type QurbanAnimalInput } from "@/app/(dashboard)/app/[tenant]/donasi/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 const ANIMALS: { type: QurbanAnimalInput["animalType"]; label: string; emoji: string }[] = [
   { type: "domba",   label: "Domba",   emoji: "🐑" },
@@ -141,14 +142,14 @@ export function QurbanAnimalsEditor({ slug, campaignId, initialData }: Props) {
       {error && <p className="text-sm text-destructive">{error}</p>}
       {saved && <p className="text-sm text-green-600">Tersimpan.</p>}
 
-      <button
+      <CanSave module="donasi"><button
         type="button"
         onClick={handleSave}
         disabled={pending}
         className="w-full rounded-lg border border-border bg-muted/50 py-1.5 text-sm font-medium hover:bg-muted/80 disabled:opacity-60 transition-colors"
       >
         {pending ? "Menyimpan..." : "Simpan Konfigurasi Hewan"}
-      </button>
+      </button></CanSave>
     </div>
   );
 }

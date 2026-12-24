@@ -7,6 +7,7 @@ import {
   createJournalAction,
   type JournalEntryInput,
 } from "@/app/(dashboard)/app/[tenant]/finance/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type AccountOption = {
   id: string;
@@ -274,13 +275,13 @@ export function JournalForm({ slug, accounts }: Props) {
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="flex gap-3 pt-2">
-        <button
+        <CanSave module="keuangan"><button
           type="submit"
           disabled={pending || !isBalanced}
           className="rounded-md bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {pending ? "Menyimpan..." : "Simpan Jurnal"}
-        </button>
+        </button></CanSave>
         <button
           type="button"
           onClick={() => router.back()}

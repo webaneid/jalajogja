@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import {
   saveProducerTermDraftAction, discardProducerTermDraftAction, publishProducerTermAction,
 } from "./producer-terms-actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 export type TermActive = { version: number; title: string; publishedAt: string; html: string };
 export type TermDraft  = { id: string; title: string; body: string };
@@ -151,25 +152,25 @@ export function ProducerTermsForm({ slug, active, activeBody, draft, signers, ca
                 Lanjutkan?
               </p>
               <div className="flex gap-2">
-                <button type="button" disabled={pending} onClick={publish}
+                <CanSave module="toko"><button type="button" disabled={pending} onClick={publish}
                   className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50">
                   {pending ? "Menerbitkan..." : "Ya, Terbitkan"}
-                </button>
+                </button></CanSave>
                 <button type="button" disabled={pending} onClick={() => setConfirmPublish(false)}
                   className="rounded-md border border-border px-3 py-1.5 text-xs">Batal</button>
               </div>
             </div>
           ) : (
             <div className="flex flex-wrap gap-2">
-              <button type="button" disabled={pending} onClick={save}
+              <CanSave module="toko"><button type="button" disabled={pending} onClick={save}
                 className="rounded-md border border-border px-3 py-1.5 text-xs font-medium disabled:opacity-50">
                 {pending ? "Menyimpan..." : "Simpan Draf"}
-              </button>
-              <button type="button" disabled={pending || leftovers.length > 0} onClick={() => { setError(""); setConfirmPublish(true); }}
+              </button></CanSave>
+              <CanSave module="toko"><button type="button" disabled={pending || leftovers.length > 0} onClick={() => { setError(""); setConfirmPublish(true); }}
                 title={leftovers.length > 0 ? "Masih ada penanda yang belum diisi" : undefined}
                 className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-50">
                 Terbitkan
-              </button>
+              </button></CanSave>
               <button type="button" disabled={pending} onClick={discard}
                 className="rounded-md px-3 py-1.5 text-xs text-destructive disabled:opacity-50">
                 {draft ? "Buang Draf" : "Batal"}

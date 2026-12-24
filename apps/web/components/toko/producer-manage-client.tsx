@@ -23,6 +23,7 @@ import {
   createMemberProducerAction, createCustomProducerAction, updateProducerAction,
   toggleProducerActiveAction, deleteProducerAction, grantProducerLoginAction, revokeProducerLoginAction, setProducerCouriersAction, setProducerProductLimitAction, setProducerSharePercentAction, type CustomProducerInput,
 } from "@/app/(dashboard)/app/[tenant]/toko/produsen/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 export type ProducerItem = {
   view: ProducerView;
@@ -67,9 +68,9 @@ function CustomForm({ slug, initial, onSubmit, pending, error }: {
       <div><Label>Catatan</Label><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} /></div>
       {error && <p className="text-sm text-destructive">{error}</p>}
       <DialogFooter>
-        <Button disabled={pending} onClick={() => onSubmit({ name, whatsapp: wa, addressDetail: detail, provinceId: wil.provinceId, regencyId: wil.regencyId, districtId: wil.districtId, villageId: wil.villageId, postalCode: postal, notes })}>
+        <CanSave module="toko"><Button disabled={pending} onClick={() => onSubmit({ name, whatsapp: wa, addressDetail: detail, provinceId: wil.provinceId, regencyId: wil.regencyId, districtId: wil.districtId, villageId: wil.villageId, postalCode: postal, notes })}>
           {pending ? "Menyimpan…" : "Simpan"}
-        </Button>
+        </Button></CanSave>
       </DialogFooter>
     </div>
   );
@@ -201,9 +202,9 @@ export function ProducerManageClient({ slug, internal, internalProductCount, ite
               <div><Label>Catatan</Label><Textarea value={memberNotes} onChange={(e) => setMemberNotes(e.target.value)} rows={2} /></div>
               {error && <p className="text-sm text-destructive">{error}</p>}
               <DialogFooter>
-                <Button disabled={pending || !sourceId} onClick={() => run(() => createMemberProducerAction(slug, { sourceType, sourceId, notes: memberNotes }), () => setAddOpen(false))}>
+                <CanSave module="toko"><Button disabled={pending || !sourceId} onClick={() => run(() => createMemberProducerAction(slug, { sourceType, sourceId, notes: memberNotes }), () => setAddOpen(false))}>
                   {pending ? "Menyimpan…" : "Simpan"}
-                </Button>
+                </Button></CanSave>
               </DialogFooter>
             </TabsContent>
             <TabsContent value="custom" className="pt-3">
@@ -309,7 +310,7 @@ function MemberNotesForm({ initial, onSubmit, pending, error }: { initial: strin
     <div className="space-y-3">
       <div><Label>Catatan</Label><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} /></div>
       {error && <p className="text-sm text-destructive">{error}</p>}
-      <DialogFooter><Button disabled={pending} onClick={() => onSubmit(notes)}>{pending ? "Menyimpan…" : "Simpan"}</Button></DialogFooter>
+      <DialogFooter><CanSave module="toko"><Button disabled={pending} onClick={() => onSubmit(notes)}>{pending ? "Menyimpan…" : "Simpan"}</Button></CanSave></DialogFooter>
     </div>
   );
 }

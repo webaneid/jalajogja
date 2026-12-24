@@ -9,6 +9,7 @@ import {
   updateFulfillmentStatusAction,
   updateAdminShippingTrackingAction,
 } from "@/app/(dashboard)/app/[tenant]/finance/billing/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -231,7 +232,7 @@ function ResiSaveButton({ slug, lineId, resi }: { slug: string; lineId: string; 
   const [saved, setSaved] = useState(false);
 
   return (
-    <button
+    <CanSave module={["toko", "keuangan"]}><button
       onClick={() => {
         setSaved(false);
         startTransition(async () => {
@@ -243,7 +244,7 @@ function ResiSaveButton({ slug, lineId, resi }: { slug: string; lineId: string; 
       className="rounded-md border border-border px-3 py-2 text-xs text-muted-foreground hover:bg-muted/40 disabled:opacity-50 transition-colors"
     >
       {isPending ? "..." : saved ? "✓" : "Simpan"}
-    </button>
+    </button></CanSave>
   );
 }
 

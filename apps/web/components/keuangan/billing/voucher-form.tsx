@@ -7,6 +7,7 @@ import { VoucherTargetPicker } from "@/components/keuangan/billing/voucher-targe
 import {
   createVoucherAction, updateVoucherAction, type VoucherFormData,
 } from "@/app/(dashboard)/app/[tenant]/finance/billing/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type InitialValues = {
   code:                   string;
@@ -229,13 +230,13 @@ export function VoucherForm({ slug, voucherId, initialValues }: Props) {
         </div>
       </div>
 
-      <button
+      <CanSave module="keuangan"><button
         type="submit"
         disabled={pending}
         className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
       >
         {pending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Voucher"}
-      </button>
+      </button></CanSave>
     </form>
   );
 }

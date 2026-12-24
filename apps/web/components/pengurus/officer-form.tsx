@@ -26,6 +26,7 @@ import {
   toggleOfficerActiveAction,
   type OfficerData,
 } from "@/app/(dashboard)/app/[tenant]/pengurus/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 export type MemberOption = {
   id:           string;
@@ -506,7 +507,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <div className="flex items-center gap-3">
-          <button
+          <CanSave module="pengurus"><button
             type="submit"
             disabled={pending}
             className="rounded-md bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
@@ -516,7 +517,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
               : isEdit
                 ? "Simpan Perubahan"
                 : activate ? "Tambah Pengurus & Beri Akses" : "Tambah Pengurus"}
-          </button>
+          </button></CanSave>
 
           <button
             type="button"

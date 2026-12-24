@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ImageIcon, X } from "lucide-react";
 import { saveLetterConfigAction, type LetterConfig } from "@/app/(dashboard)/app/[tenant]/letters/actions";
 import { MediaPicker, type MediaItem } from "@/components/media/media-picker";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // Times New Roman, Georgia, Arial: system fonts — butuh fonts-liberation di VPS
 // Lora, Open Sans, Philosopher: Google Fonts — di-load via CDN, selalu tersedia di PDF
@@ -400,14 +401,14 @@ export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity }
         {saved && <p className="text-sm text-green-600">Pengaturan berhasil disimpan.</p>}
 
         {isAdmin && (
-          <button
+          <CanSave module="surat"><button
             type="button"
             onClick={handleSave}
             disabled={pending}
             className="rounded-md bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
           >
             {pending ? "Menyimpan..." : "Simpan Pengaturan"}
-          </button>
+          </button></CanSave>
         )}
       </div>
     </>

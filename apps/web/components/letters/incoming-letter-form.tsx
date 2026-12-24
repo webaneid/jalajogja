@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createIncomingLetterAction } from "@/app/(dashboard)/app/[tenant]/letters/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type LetterType = { id: string; name: string; code: string | null };
 
@@ -152,13 +153,13 @@ export function IncomingLetterForm({ slug, letterTypes }: Props) {
       {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="flex gap-3 pt-2">
-        <button
+        <CanSave module="surat"><button
           type="submit"
           disabled={pending}
           className="rounded-md bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {pending ? "Menyimpan..." : "Catat Surat Masuk"}
-        </button>
+        </button></CanSave>
         <button
           type="button"
           onClick={() => router.back()}

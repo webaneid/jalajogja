@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { saveAccountMappingsAction } from "@/app/(dashboard)/app/[tenant]/finance/actions";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type AccountOption = {
   id:   string;
@@ -91,13 +92,13 @@ export function AccountMappingsForm({ slug, accounts, initialMappings }: Props) 
       {saved  && <p className="text-sm text-green-600">Mapping berhasil disimpan.</p>}
 
       <div className="pt-1">
-        <button
+        <CanSave module="keuangan"><button
           type="submit"
           disabled={pending}
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {pending ? "Menyimpan..." : "Simpan Mapping"}
-        </button>
+        </button></CanSave>
       </div>
     </form>
   );

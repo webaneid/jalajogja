@@ -32,6 +32,7 @@ import {
   Pencil, GripVertical,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -308,14 +309,14 @@ function CustomFieldBuilder({
             <Button type="button" variant="ghost" size="sm" onClick={() => setEditing(null)}>
               Batal
             </Button>
-            <Button
+            <CanSave module="event"><Button
               type="button"
               size="sm"
               onClick={handleSave}
               disabled={!editing.label.trim()}
             >
               {editing.mode === "add" ? "Tambahkan" : "Simpan"}
-            </Button>
+            </Button></CanSave>
           </div>
         </div>
       ) : (
@@ -599,31 +600,31 @@ export function EventForm({ slug, eventId, categories, activeCampaigns, activePr
             </Button>
           )}
           {(status === "cancelled" || status === "completed") && (
-            <Button
+            <CanSave module="event"><Button
               variant="outline"
               size="sm"
               onClick={() => handleSave("draft")}
               disabled={isSaving}
             >
               Jadikan Draft
-            </Button>
+            </Button></CanSave>
           )}
-          <Button
+          <CanSave module="event"><Button
             variant="outline"
             size="sm"
             onClick={() => handleSave()}
             disabled={isSaving || isDeleting}
           >
             {saveLabel}
-          </Button>
+          </Button></CanSave>
           {status !== "cancelled" && status !== "completed" && (
-            <Button
+            <CanSave module="event"><Button
               size="sm"
               onClick={() => handleSave(pubStatus)}
               disabled={isSaving || isDeleting}
             >
               {pubLabel}
-            </Button>
+            </Button></CanSave>
           )}
         </div>
       </div>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { X, Plus } from "lucide-react";
 import { saveDonationSettingsAction } from "@/app/(dashboard)/app/[tenant]/donasi/actions";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 function formatRupiah(n: number): string {
   return `Rp ${n.toLocaleString("id-ID")}`;
@@ -109,14 +110,14 @@ export function DonationSettingsClient({
       {error && <p className="text-sm text-destructive">{error}</p>}
       {saved && <p className="text-sm text-green-600">Pengaturan berhasil disimpan.</p>}
 
-      <button
+      <CanSave module="donasi"><button
         type="button"
         onClick={handleSave}
         disabled={pending}
         className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors"
       >
         {pending ? "Menyimpan..." : "Simpan Pengaturan"}
-      </button>
+      </button></CanSave>
     </div>
   );
 }

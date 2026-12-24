@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { saveTokoSettingsAction } from "./actions";
 import type { TokoSettings } from "@/lib/toko-settings";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 type Props = {
   slug:            string;
@@ -317,9 +318,9 @@ export function TokoSettingsForm({ slug, initialSettings }: Props) {
 
       {/* ── Simpan ────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-4 pt-2">
-        <Button type="submit" disabled={saving}>
+        <CanSave module="toko"><Button type="submit" disabled={saving}>
           {saving ? "Menyimpan..." : "Simpan Pengaturan"}
-        </Button>
+        </Button></CanSave>
         {message && (
           <p className={`text-sm ${message.type === "success" ? "text-green-600" : "text-destructive"}`}>
             {message.text}

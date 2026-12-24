@@ -8,6 +8,7 @@ import {
   PRODUCT_ARCHIVE_CARD_DESIGNS,
   type ProductArchiveCardDesignId,
 } from "@/lib/product-archive-card-designs";
+import { CanSave } from "@/components/dashboard/permission-context";
 
 export function ProductArchiveDesignForm({
   slug,
@@ -80,14 +81,14 @@ export function ProductArchiveDesignForm({
       {error && <p className="text-sm text-destructive">{error}</p>}
       {saved && <p className="text-sm text-green-600">Pengaturan berhasil disimpan.</p>}
 
-      <button
+      <CanSave module="toko"><button
         type="button"
         onClick={handleSave}
         disabled={pending}
         className="rounded-md bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60 transition-colors"
       >
         {pending ? "Menyimpan..." : "Simpan Pengaturan"}
-      </button>
+      </button></CanSave>
     </div>
   );
 }
