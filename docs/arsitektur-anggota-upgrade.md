@@ -271,3 +271,18 @@ Owner, ketua, sekretaris (`canInviteOfficer`): undang, beri akses, batalkan unda
 ### 7.9 Sekretaris setara ketua untuk Pengguna & Keanggotaan (2026-12-24, keputusan user; menggantikan 7.8)
 `canManageMembership` (owner, ketua, sekretaris): undang, beri/hapus akses, ubah peran, Pengaturan → Keanggotaan.
 Membuat/mengubah peran kustom tetap owner/ketua. `saveMembershipConfigAction` sebelumnya tanpa cek peran — ditutup.
+
+### 7.10 Peran kustom — hasil cek 2026-12-24 (BELUM dikerjakan, menunggu persetujuan)
+Permintaan user: peran kustom benar-benar berfungsi per modul: lihat, edit, atau juga hapus. **Jangan sampai terlupa.**
+
+Kondisi: matriks 10 modul tersimpan dan terbaca (`getPermission`), level hanya Tidak / Sendiri / Lihat / Full.
+- Tidak ada pemisahan edit dan hapus.
+- Aksi tanpa cek izin modul (cukup punya akses dashboard): `letters/actions.ts` (hampir semua, termasuk hapus & TTD),
+  `settings/website`, `updateFulfillmentStatusAction`/resi, laporan `finance`, `toko/mitra` (baca), `website/pesan`,
+  route `media/*`, `wa/*`, `instagram/oauth/*`, `documents/[id]/file`, `letters/[id]/generate-pdf`, sertifikat event.
+  Sebagian mungkin sengaja publik/terbuka — periksa satu per satu.
+- Undang pengurus & Pengaturan tidak bisa diberikan ke peran kustom (bukan bagian matriks).
+
+Rencana: (1) tutup aksi tanpa cek; (2) level baru "edit" di antara Lihat dan Full — `hasFullAccess` berarti boleh
+tambah/ubah, `canDelete` baru untuk hapus (= Full); peran sistem tidak berubah; (3) sembunyikan tombol sesuai level;
+(4) uji matriks peran × aksi.
