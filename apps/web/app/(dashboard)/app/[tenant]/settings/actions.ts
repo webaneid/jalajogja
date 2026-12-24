@@ -1,6 +1,6 @@
 "use server";
 
-import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
+import { isAssignableRole, INVALID_ROLE_MESSAGE, canInviteOfficer } from "@/lib/permissions";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageUsers } from "@/lib/permissions";
@@ -762,7 +762,7 @@ export async function createInviteAction(
 ): Promise<InviteResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canManageUsers(access.tenantUser)) return { success: false, error: "Hanya owner/ketua yang bisa mengundang." };
+  if (!canInviteOfficer(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
   if (!isAssignableRole(data.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
 
   if (!(await isOfficerEligible(access.tenant, data.memberId)))
@@ -818,7 +818,7 @@ export async function revokeInviteAction(
 ): Promise<StrictActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canManageUsers(access.tenantUser)) return { success: false, error: "Akses ditolak." };
+  if (!canInviteOfficer(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
   await tenantDb
@@ -1019,7 +1019,7 @@ export async function addExistingAccountAction(
 ): Promise<ActivateResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canManageUsers(access.tenantUser)) return { success: false, error: "Hanya owner/ketua yang bisa menambah pengguna." };
+  if (!canInviteOfficer(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
 
   if (data.role === "custom" && !data.customRoleId) {
     return { success: false, error: "Role kustom wajib dipilih." };

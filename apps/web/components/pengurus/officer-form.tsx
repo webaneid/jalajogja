@@ -53,6 +53,7 @@ const SYSTEM_ROLES = [
 ] as const;
 
 type Props = {
+  canActivate?: boolean;
   slug:         string;
   officerId?:   string;
   members:      MemberOption[];
@@ -63,7 +64,9 @@ type Props = {
 
 const inputCls = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring";
 
-export function OfficerForm({ slug, officerId, members, divisions, customRoles, defaultValues }: Props) {
+export function OfficerForm({ slug, officerId, members, divisions, customRoles, defaultValues,
+  canActivate = false,
+}: Props) {
   const router  = useRouter();
   const isEdit  = !!officerId;
 
@@ -369,7 +372,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
       </div>
 
       {/* ── Aktivasi Akun Dashboard (hanya mode baru) ── */}
-      {!isEdit && (
+      {!isEdit && canActivate && (
         <div className="rounded-xl border border-border bg-muted/30 p-5 space-y-4">
           {/* Toggle header */}
           <label className="flex items-center gap-3 cursor-pointer">

@@ -4,7 +4,7 @@ import { createTenantDb, db, members, tenantMemberships, user as authUser, conta
 // contacts dipakai untuk fetch email anggota yang tersedia
 import { getOfficerEligibleIds } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
-import { canManageUsers } from "@/lib/permissions";
+import { canManageUsers, canInviteOfficer } from "@/lib/permissions";
 import { UsersManageClient } from "@/components/settings/users-manage-client";
 
 export default async function SettingsUsersPage({
@@ -17,8 +17,8 @@ export default async function SettingsUsersPage({
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
 
-  // Hanya owner/ketua yang bisa akses halaman ini
-  if (!canManageUsers(access.tenantUser)) {
+  // Owner/ketua/sekretaris; hapus akses pengguna tetap hanya owner/ketua
+  if (!canInviteOfficer(access.tenantUser)) {
     redirect(`/app/${slug}/settings/general`);
   }
 
@@ -183,6 +183,7 @@ export default async function SettingsUsersPage({
         availableMembers={availableMembers}
         customRoles={customRoles}
         appUrl={appUrl}
+        canRemove={canManageUsers(access.tenantUser)}
       />
     </div>
   );

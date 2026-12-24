@@ -171,6 +171,10 @@ export const isDashboardBlocked = (u: TenantUserForPermission): boolean =>
 export const canManageUsers = (u: TenantUserForPermission): boolean =>
   ["owner", "ketua"].includes(u.role);
 
+/** Yang berhak mengundang / memberi akses dashboard kepada pengurus (keputusan user 2026-12-24). */
+export const canInviteOfficer = (u: TenantUserForPermission): boolean =>
+  ["owner", "ketua", "sekretaris"].includes(u.role);
+
 /**
  * Role yang boleh diberikan lewat undangan/aktivasi/ubah role. "owner" hanya satu per tenant
  * dan hanya dibuat platform admin. Tipe TypeScript tidak berlaku saat runtime — wajib dicek di server.

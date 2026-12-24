@@ -1,6 +1,6 @@
 "use server";
 
-import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
+import { isAssignableRole, INVALID_ROLE_MESSAGE, canInviteOfficer } from "@/lib/permissions";
 import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, db, members, tenantMemberships, contacts, user as authUserTable } from "@jalajogja/db";
@@ -202,6 +202,8 @@ export async function createOfficerWithAccountAction(
   if (!data.periodStart)      return { success: false, error: "Tanggal mulai wajib diisi." };
 
   if (data.activate) {
+    if (!canInviteOfficer(access.tenantUser))
+      return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa memberi akses dashboard." };
     // Role selalu wajib, terlepas dari apakah member sudah punya akun atau belum
     if (!data.activationRole) return { success: false, error: "Role wajib dipilih." };
     if (!isAssignableRole(data.activationRole)) return { success: false, error: INVALID_ROLE_MESSAGE };

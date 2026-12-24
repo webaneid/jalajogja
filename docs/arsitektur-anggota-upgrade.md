@@ -264,3 +264,6 @@ Forum: punya nomor anggota forum di tenant itu. Tipe lain: punya nomor anggota I
 - Undangan HANYA bisa diterima oleh akun anggota itu sendiri. Belum punya akun → klaim & verifikasi dulu (`/{slug}/register`,
   OTP ke nomor terdaftar; atau kode aktivasi), lalu buka link lagi. Halaman undangan tidak lagi membuat akun.
 - Pembatasan `mayAttachLogin` dihapus karena undangan tidak lagi bisa membuat akun. Menggantikan butir terkait di 7.5.
+
+### 7.8 Siapa yang boleh mengundang pengurus (2026-12-24, keputusan user)
+Owner, ketua, sekretaris (`canInviteOfficer`): undang, beri akses, batalkan undangan. Hapus akses & kelola role tetap owner/ketua.
