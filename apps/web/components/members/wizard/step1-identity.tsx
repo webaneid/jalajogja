@@ -1,5 +1,6 @@
 "use client"
 
+import { getEditToken } from "@/components/members/edit-lock"
 import * as React from "react"
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -380,7 +381,7 @@ export function Step1Identity({ slug, professions, cabangList, onSuccess, member
 
     // Mode edit: pakai updateMemberAction; mode create: pakai createMemberAction
     const result = editMemberId
-      ? await updateMemberAction(slug, editMemberId, data)
+      ? await updateMemberAction(slug, editMemberId, data, getEditToken())
       : await createMemberAction(slug, data)
 
     if (result.success) {

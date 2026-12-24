@@ -1,5 +1,6 @@
 "use client"
 
+import { EditLockGate } from "@/components/members/edit-lock"
 import { MemberWizard } from "./member-wizard"
 import { Step1Identity } from "./step1-identity"
 import { Step2Contact } from "./step2-contact"
@@ -33,6 +34,7 @@ export function MemberWizardShell({
             />
           )}
           {currentStep === 2 && memberId && (
+            <EditLockGate slug={slug} memberId={memberId} baseVersion={0}>
             <Step2Contact
               memberId={memberId}
               slug={slug}
@@ -40,6 +42,7 @@ export function MemberWizardShell({
               tenantName={tenantName}
               onSuccess={onStepSuccess}
             />
+            </EditLockGate>
           )}
         </>
       )}

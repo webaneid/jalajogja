@@ -1,5 +1,6 @@
 "use client"
 
+import { getEditToken } from "@/components/members/edit-lock"
 import * as React from "react"
 import { CheckIcon, ChevronsUpDownIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -345,7 +346,7 @@ export function Step2Contact({ memberId, slug, tenantName, tenantId, onSuccess, 
       website:   social.website   || undefined,
     }
 
-    const result = await upsertMemberContactAction(slug, memberId, data)
+    const result = await upsertMemberContactAction(slug, memberId, data, getEditToken())
 
     if (result.success) {
       onSuccess()

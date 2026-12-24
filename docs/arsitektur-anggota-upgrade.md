@@ -194,3 +194,25 @@ Belum: uji browser, deploy.
 - Low: admin tenant mana pun tempat anggota terdaftar bisa menyalakan flag publik kontak (perlu keputusan, terkait § 7.2).
 - Low (lama): URL website/sosmed/gambar belum divalidasi skema; `slug` di `member-education` tidak divalidasi keanggotaan.
 - Simpan kontak anggota (`upsertMemberContactAction`) belum dalam transaksi.
+
+## 9. Kunci edit data anggota (disetujui user 2026-12-24)
+
+Satu anggota = satu kunci; hanya satu orang/form yang boleh mengedit. Berlaku admin (semua tenant) dan `/akun`.
+
+- Tabel `public.member_edit_locks` (migration 0098): `member_id` PK, `token` (per form), `user_id`, `holder_name`, `holder_tenant_id`,
+  `expires_at`, `version`, `saved_token`.
+- Ambil kunci saat form edit dibuka. Detak 30 detik, kedaluwarsa 2 menit; diam 15 menit = detak berhenti. Lepas saat form ditutup.
+- Orang yang sama (tab lain/muat ulang) boleh mengambil alih kuncinya sendiri.
+- Data basi: layar membawa `version` saat data dimuat; bila sudah berubah oleh form lain → ditolak, harus muat ulang.
+- Semua simpan wajib memegang kunci (dicek + versi dinaikkan dalam satu UPDATE).
+- Popup: admin tenant yang sama melihat nama; lainnya "pengurus lain" / "anggota ybs"; anggota melihat "Pengurus".
+- Import Excel: anggota yang sedang terkunci dilewati dan dicatat.
+- Deploy: migration 0098 DULU, baru kode.
+
+### 9.1 Hasil (2026-12-24)
+
+Selesai kode. Tambahan dari audit: detak tidak mengambil alih (tab lain → popup "Edit di sini"); import, ubah nama, dan aktivasi akun
+menaikkan versi (`bumpEditVersion`); menutup popup tidak membuang ketikan.
+Cek: type-check + build lulus; `smoke-member-lock.ts` (DB lokal) lulus; security-auditor 0 Critical/High. Belum: uji browser, deploy.
+**Deploy:** migration 0098 DULU — halaman detail/edit anggota membaca tabel itu.
+**Terbuka:** orang berizin bisa memegang kunci terus selama form dibuka dan dipakai (belum ada batas lama / lepas paksa).

@@ -1,5 +1,6 @@
 "use client";
 
+import { EditLockGate, getEditToken, releaseEditLock, takeEditLock } from "@/components/members/edit-lock";
 import * as React from "react";
 import {
   Loader2, Plus, X, CheckCircle2,
@@ -752,11 +753,13 @@ export function PesantrenClient({ slug, baseUrl, moduleLabel }: { slug: string; 
   const [detailKey,    setDetailKey]    = React.useState<string | null>(null);
 
   const [loadFailed, setLoadFailed] = React.useState(false);
+  const [lockVersion, setLockVersion] = React.useState(0);
 
   React.useEffect(() => {
     fetch("/api/akun/member-pesantren")
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then((d: { data?: ApiRow[] }) => {
+      .then((d: { data?: ApiRow[]; lockVersion?: number }) => {
+        setLockVersion(d.lockVersion ?? 0);
         if (d.data && d.data.length > 0) setEntries(d.data.map(apiRowToEntry));
       })
       .catch(() => setLoadFailed(true))
@@ -806,7 +809,7 @@ export function PesantrenClient({ slug, baseUrl, moduleLabel }: { slug: string; 
     try {
       const res = await fetch("/api/akun/member-pesantren", {
         method:  "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
         body:    JSON.stringify({ entries: updated.map(buildPayload) }),
       });
       const json = await res.json() as { error?: string; ids?: (string | null)[] };
@@ -825,17 +828,20 @@ export function PesantrenClient({ slug, baseUrl, moduleLabel }: { slug: string; 
   async function deleteEntry(key: string) {
     if (!confirm("Hapus data pesantren ini?")) return;
     const updated = entries.filter(e => e._key !== key);
+    const denied = await takeEditLock(lockVersion);
+    if (denied) { alert(denied); return; }
     setSaving(true);
     try {
       const res = await fetch("/api/akun/member-pesantren", {
         method:  "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
         body:    JSON.stringify({ entries: updated.map(buildPayload) }),
       });
       if (!res.ok) { setError("Gagal menghapus."); return; }
       setEntries(updated);
       if (detailKey === key) setDetailKey(null);
     } finally {
+      releaseEditLock();
       setSaving(false);
     }
   }
@@ -852,6 +858,7 @@ export function PesantrenClient({ slug, baseUrl, moduleLabel }: { slug: string; 
 
   if (editingEntry) {
     return (
+      <EditLockGate baseVersion={lockVersion} onClose={cancelEdit}>
       <div className="space-y-6">
         <div className="flex items-center gap-2 text-sm">
           <button onClick={cancelEdit}
@@ -894,6 +901,7 @@ export function PesantrenClient({ slug, baseUrl, moduleLabel }: { slug: string; 
           </button>
         </div>
       </div>
+      </EditLockGate>
     );
   }
 

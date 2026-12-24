@@ -1,5 +1,6 @@
 "use client"
 
+import { getEditToken } from "@/components/members/edit-lock"
 import * as React from "react"
 import { CheckIcon, ChevronsUpDownIcon, PlusIcon, XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -367,7 +368,7 @@ export function Step3Education({ memberId, slug, onSuccess, defaultEntries }: St
         gontorCampus: e.isGontor && e.gontorCampus ? e.gontorCampus : undefined,
       }))
 
-    const result = await saveMemberEducationsAction(slug, memberId, payload)
+    const result = await saveMemberEducationsAction(slug, memberId, payload, getEditToken())
 
     if (result.success) {
       // Pakai id dari server supaya simpan berikutnya mengubah entri yang sama

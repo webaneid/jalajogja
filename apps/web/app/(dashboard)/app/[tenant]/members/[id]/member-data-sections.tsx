@@ -1,5 +1,6 @@
 "use client"
 
+import { EditLockGate } from "@/components/members/edit-lock"
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { PlusIcon, BookOpen, Briefcase, School } from "lucide-react"
@@ -153,8 +154,8 @@ function EmptyState({ label }: { label: string }) {
 // ─── Section: Riwayat Pendidikan ──────────────────────────────────────────────
 
 export function EducationSection({
-  memberId, slug, educations,
-}: { memberId: string; slug: string; educations: EduRow[] }) {
+  memberId, slug, lockVersion, educations,
+}: { memberId: string; slug: string; lockVersion: number; educations: EduRow[] }) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
 
@@ -212,12 +213,14 @@ export function EducationSection({
           <DialogHeader>
             <DialogTitle>Kelola Riwayat Pendidikan</DialogTitle>
           </DialogHeader>
+          <EditLockGate slug={slug} memberId={memberId} baseVersion={lockVersion} onClose={() => setOpen(false)}>
           <Step3Education
             memberId={memberId}
             slug={slug}
             onSuccess={handleSuccess}
             defaultEntries={defaultEntries}
           />
+          </EditLockGate>
           <DialogFooter className="pt-2 border-t">
             <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
             <Button type="submit" form="wizard-step-3-form">Simpan</Button>
@@ -231,8 +234,8 @@ export function EducationSection({
 // ─── Section: Data Usaha ──────────────────────────────────────────────────────
 
 export function BusinessSection({
-  memberId, slug, businesses, taxonomyOverrides, moduleLabel = "Usaha",
-}: { memberId: string; slug: string; businesses: BizRow[]; taxonomyOverrides: TaxonomyOverrides; moduleLabel?: string }) {
+  memberId, slug, lockVersion, businesses, taxonomyOverrides, moduleLabel = "Usaha",
+}: { memberId: string; slug: string; lockVersion: number; businesses: BizRow[]; taxonomyOverrides: TaxonomyOverrides; moduleLabel?: string }) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
 
@@ -365,6 +368,7 @@ export function BusinessSection({
           <DialogHeader>
             <DialogTitle>Kelola Data {moduleLabel}</DialogTitle>
           </DialogHeader>
+          <EditLockGate slug={slug} memberId={memberId} baseVersion={lockVersion} onClose={() => setOpen(false)}>
           <Step4Business
             memberId={memberId}
             slug={slug}
@@ -373,6 +377,7 @@ export function BusinessSection({
             taxonomyOverrides={taxonomyOverrides}
             moduleLabel={moduleLabel}
           />
+          </EditLockGate>
           <DialogFooter className="pt-2 border-t">
             <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
             <Button type="submit" form="wizard-step-4-form">Simpan</Button>
@@ -386,8 +391,8 @@ export function BusinessSection({
 // ─── Section: Data Pesantren ──────────────────────────────────────────────────
 
 export function PesantrenSection({
-  memberId, slug, pesantrenList, moduleLabel = "Pesantren",
-}: { memberId: string; slug: string; pesantrenList: PesantrenRow[]; moduleLabel?: string }) {
+  memberId, slug, lockVersion, pesantrenList, moduleLabel = "Pesantren",
+}: { memberId: string; slug: string; lockVersion: number; pesantrenList: PesantrenRow[]; moduleLabel?: string }) {
   const router = useRouter()
   const [open, setOpen] = React.useState(false)
 
@@ -509,6 +514,7 @@ export function PesantrenSection({
           <DialogHeader>
             <DialogTitle>Kelola Data {moduleLabel}</DialogTitle>
           </DialogHeader>
+          <EditLockGate slug={slug} memberId={memberId} baseVersion={lockVersion} onClose={() => setOpen(false)}>
           <Step5Pesantren
             memberId={memberId}
             slug={slug}
@@ -516,6 +522,7 @@ export function PesantrenSection({
             defaultEntries={defaultEntries}
             moduleLabel={moduleLabel}
           />
+          </EditLockGate>
           <DialogFooter className="pt-2 border-t">
             <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
             <Button type="submit" form="wizard-step-5-form">Simpan</Button>

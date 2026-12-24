@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { claimFromRequest, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { NextRequest, NextResponse } from "next/server";
 import { eq }                        from "drizzle-orm";
 import {
@@ -76,6 +77,9 @@ export async function PATCH(req: NextRequest) {
       { status: 400 }
     );
   }
+
+  if (!(await claimFromRequest(req, member.id)))
+    return NextResponse.json({ error: LOCK_LOST_MESSAGE }, { status: 423 });
 
   try {
     // ── Upsert contacts ────────────────────────────────────────────────────────

@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { claimFromRequest, getEditVersion, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { NextRequest, NextResponse }           from "next/server";
 import { eq, and }                             from "drizzle-orm";
 import {
@@ -41,6 +42,7 @@ async function getSessionMember(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const { error, status, member } = await getSessionMember(req);
   if (error || !member) return NextResponse.json({ error }, { status });
+  const lockVersion = await getEditVersion(member.id);   // sebelum membaca data
 
   // Pre-fill provinsi dari setting tenant jika member belum punya alamat
   const slug = req.nextUrl.searchParams.get("slug")?.trim();
@@ -123,6 +125,7 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({
     success: true,
+    lockVersion,
     data: {
       // Identitas
       id:            member.id,
@@ -220,6 +223,9 @@ export async function PATCH(req: NextRequest) {
   if (body.waliSantri          !== undefined) updateData.waliSantri         = body.waliSantri         ?? null;
   if (body.photoUrl            !== undefined) updateData.photoUrl           = body.photoUrl?.trim()    || null;
   if (body.primaryCabangRefId  !== undefined) updateData.primaryCabangRefId = body.primaryCabangRefId  ?? null;
+
+  if (!(await claimFromRequest(req, member.id)))
+    return NextResponse.json({ error: LOCK_LOST_MESSAGE }, { status: 423 });
 
   // Auto-generate No. Anggota saat birthDate diisi dan member belum punya nomor
   if (!member.memberNumber) {

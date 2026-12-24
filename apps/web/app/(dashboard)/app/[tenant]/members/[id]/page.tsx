@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getEditVersion } from "@/lib/member-lock.server";
 import { notFound, redirect } from "next/navigation";
 import { eq, and } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -114,6 +115,9 @@ export default async function MemberDetailPage({
   if (!hasReadAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
   // Ambil semua data anggota secara paralel
+  // Dibaca sebelum datanya: dipakai mendeteksi layar basi saat mulai edit
+  const lockVersion = await getEditVersion(memberId);
+
   const [row, educations, businesses, pesantrenList, enabledModules, taxonomyOverrides, moduleLabels] = await Promise.all([
     // Identitas + kontak + alamat + sosmed + profesi + kelahiran
     db
@@ -495,11 +499,11 @@ export default async function MemberDetailPage({
       )}
 
       {/* ── Riwayat Pendidikan (interaktif) ── */}
-      <EducationSection memberId={memberId} slug={slug} educations={educations} />
+      <EducationSection lockVersion={lockVersion} memberId={memberId} slug={slug} educations={educations} />
 
       {/* ── Data Usaha (interaktif) — hilang kalau modul Usaha dimatikan admin ── */}
       {enabledModules.usaha && (
-        <BusinessSection
+        <BusinessSection lockVersion={lockVersion}
           memberId={memberId}
           slug={slug}
           businesses={businesses as BizRow[]}
@@ -510,7 +514,7 @@ export default async function MemberDetailPage({
 
       {/* ── Pesantren (interaktif) — hilang kalau modul Pesantren dimatikan admin ── */}
       {enabledModules.pesantren && (
-        <PesantrenSection
+        <PesantrenSection lockVersion={lockVersion}
           memberId={memberId}
           slug={slug}
           pesantrenList={pesantrenList}

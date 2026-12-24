@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { bumpEditVersion } from "@/lib/member-lock.server";
 import { NextRequest, NextResponse } from "next/server";
 import { eq }                        from "drizzle-orm";
 import { db, profiles, members } from "@jalajogja/db";
@@ -80,6 +81,8 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Nama tidak boleh kosong." }, { status: 400 });
 
   if (identity.isMember) {
+    if (!(await bumpEditVersion(identity.member.id, session.user.id)))
+      return NextResponse.json({ error: "Data Anda sedang diedit pengurus. Coba lagi setelah selesai." }, { status: 423 });
     await db.update(members).set({ name: name.trim(), updatedAt: new Date() })
       .where(eq(members.id, identity.member.id));
     return NextResponse.json({ success: true });

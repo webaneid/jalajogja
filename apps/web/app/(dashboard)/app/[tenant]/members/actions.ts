@@ -19,6 +19,7 @@ import {
   getSetting,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { bumpEditVersion, claimEditLock, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { saveBusinesses, saveEducations, savePesantren } from "@/lib/member-data/collections.server";
 import { hasFullAccess }   from "@/lib/permissions";
 import { canControlMemberIdentity, IDENTITY_DENIED_MESSAGE } from "@/lib/member-access.server";
@@ -191,7 +192,8 @@ export async function createMemberAction(
 export async function updateMemberAction(
   slug: string,
   memberId: string,
-  data: MemberFormData
+  data: MemberFormData,
+  editToken?: string
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
@@ -210,6 +212,8 @@ export async function updateMemberAction(
     .limit(1);
 
   if (!membership) return { success: false, error: "Anggota tidak ditemukan." };
+  if (!(await claimEditLock(memberId, editToken, access.userId)))
+    return { success: false, error: LOCK_LOST_MESSAGE };
 
   if (!data.name?.trim()) {
     return { success: false, error: "Nama anggota wajib diisi." };
@@ -320,7 +324,8 @@ export type Step2ContactData = {
 export async function upsertMemberContactAction(
   slug: string,
   memberId: string,
-  data: Step2ContactData
+  data: Step2ContactData,
+  editToken?: string
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
@@ -338,6 +343,8 @@ export async function upsertMemberContactAction(
     )
     .limit(1);
   if (!membership) return { success: false, error: "Anggota tidak ditemukan." };
+  if (!(await claimEditLock(memberId, editToken, access.userId)))
+    return { success: false, error: LOCK_LOST_MESSAGE };
 
   if (data.addressCountry?.trim()) {
     // Overseas
@@ -555,7 +562,8 @@ export type OwnedPesantrenEntryData = {
 export async function saveMemberEducationsAction(
   slug: string,
   memberId: string,
-  entries: EducationEntryData[]
+  entries: EducationEntryData[],
+  editToken?: string
 ): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
@@ -573,6 +581,8 @@ export async function saveMemberEducationsAction(
     )
     .limit(1);
   if (!membership) return { success: false, error: "Anggota tidak ditemukan." };
+  if (!(await claimEditLock(memberId, editToken, access.userId)))
+    return { success: false, error: LOCK_LOST_MESSAGE };
 
   try {
     const ids = await saveEducations(memberId, entries);
@@ -589,7 +599,8 @@ export async function saveMemberEducationsAction(
 export async function saveMemberOwnedPesantrenAction(
   slug: string,
   memberId: string,
-  entries: OwnedPesantrenEntryData[]
+  entries: OwnedPesantrenEntryData[],
+  editToken?: string
 ): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
@@ -601,6 +612,8 @@ export async function saveMemberOwnedPesantrenAction(
     .where(and(eq(tenantMemberships.tenantId, access.tenant.id), eq(tenantMemberships.memberId, memberId)))
     .limit(1);
   if (!membership) return { success: false, error: "Anggota tidak ditemukan." };
+  if (!(await claimEditLock(memberId, editToken, access.userId)))
+    return { success: false, error: LOCK_LOST_MESSAGE };
 
   try {
     const ids = await savePesantren(memberId, entries);
@@ -660,7 +673,8 @@ export type BusinessEntryData = {
 export async function saveMemberBusinessesAction(
   slug: string,
   memberId: string,
-  entries: BusinessEntryData[]
+  entries: BusinessEntryData[],
+  editToken?: string
 ): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
@@ -678,6 +692,8 @@ export async function saveMemberBusinessesAction(
     )
     .limit(1);
   if (!membership) return { success: false, error: "Anggota tidak ditemukan." };
+  if (!(await claimEditLock(memberId, editToken, access.userId)))
+    return { success: false, error: LOCK_LOST_MESSAGE };
 
   try {
     const ids = await saveBusinesses(memberId, entries);
@@ -814,6 +830,9 @@ export async function activateMemberAccountAction(
     if (member.betterAuthUserId) {
       return { success: false, error: "Anggota ini sudah memiliki akun login." };
     }
+
+    if (!(await bumpEditVersion(memberId, access.userId)))
+      return { success: false, error: "Data anggota sedang diedit. Coba lagi setelah selesai." };
 
     // Buat akun baru via Better Auth server API
     const { auth } = await import("@/lib/auth");

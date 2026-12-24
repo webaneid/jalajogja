@@ -1,5 +1,6 @@
 "use client"
 
+import { getEditToken } from "@/components/members/edit-lock"
 import * as React from "react"
 import {
   CheckIcon,
@@ -859,7 +860,7 @@ export function Step5Pesantren({ memberId, slug, onSuccess, defaultEntries, modu
         coverUrl:  e.coverUrl  || undefined,
       }))
 
-    const result = await saveMemberOwnedPesantrenAction(slug, memberId, payload)
+    const result = await saveMemberOwnedPesantrenAction(slug, memberId, payload, getEditToken())
 
     if (result.success) {
       // Pakai id dari server supaya simpan berikutnya mengubah entri yang sama

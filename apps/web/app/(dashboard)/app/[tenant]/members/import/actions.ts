@@ -9,6 +9,7 @@ import {
 } from "@jalajogja/db";
 import { canControlMemberIdentity } from "@/lib/member-access.server";
 import { getTenantAccess } from "@/lib/tenant";
+import { bumpEditVersion } from "@/lib/member-lock.server";
 import { hasFullAccess } from "@/lib/permissions";
 import { parseXlsxBuffer, buildPreviewRow, computeMemberMergeCandidate } from "@/lib/import-anggota.server";
 import { extractSeqFromMembershipNumber, type ImportRowPreview } from "@/lib/import-anggota-mapping";
@@ -296,6 +297,8 @@ export async function commitImportAction(
         // TIDAK PERNAH menimpa field yang di database sudah terisi — cuma isi yang kosong.
         let existingTenantMembershipId: string | null = null;
         if (preview.existingMemberId) {
+          if (!(await bumpEditVersion(preview.existingMemberId, access.userId)))
+            throw new Error("Data anggota sedang diedit. Impor baris ini lagi nanti.");
           // PENTING: JANGAN kirim `preview.member` apa adanya — objek itu punya field
           // `fullName` yang BUKAN bagian MemberFieldPatch (kolom DB-nya `name`, sudah pasti
           // terisi, tidak pernah "dilengkapi"). `fillEmpty()` men-scan SEMUA key yang ADA di

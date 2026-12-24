@@ -1,5 +1,6 @@
 "use client";
 
+import { EditLockGate, getEditToken } from "@/components/members/edit-lock";
 import * as React       from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -326,6 +327,7 @@ export default function LengkapiPage() {
   }
 
   const [loadFailed, setLoadFailed] = React.useState(false);
+  const [lockVersion, setLockVersion] = React.useState(0);
   const [eduEntries, setEduEntries] = React.useState<EduEntry[]>([]);
 
   function updateEdu(key: string, patch: Partial<EduEntry>) {
@@ -353,7 +355,8 @@ export default function LengkapiPage() {
         }
         if (!dataRes.ok) throw new Error("Gagal memuat data.");
 
-        const { data }: { data: MemberData } = await dataRes.json();
+        const { data, lockVersion: loadedVersion }: { data: MemberData; lockVersion?: number } = await dataRes.json();
+        setLockVersion(loadedVersion ?? 0);
 
         // Isi Step 1
         setPhotoUrl(data.photoUrl ?? null);
@@ -482,7 +485,7 @@ export default function LengkapiPage() {
     try {
       const res = await fetch("/api/akun/member-data", {
         method:  "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
         body:    JSON.stringify({
           name: name.trim(),
           photoUrl: photoUrl || null,
@@ -534,7 +537,7 @@ export default function LengkapiPage() {
     try {
       const res = await fetch("/api/akun/member-contact", {
         method:  "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
         body:    JSON.stringify({
           phone:    phone.trim()    || null,
           whatsapp: effectiveWa             || null,
@@ -574,7 +577,7 @@ export default function LengkapiPage() {
     try {
       const res = await fetch("/api/akun/member-education", {
         method:  "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
         body:    JSON.stringify({
           slug: slug,
           entries: eduEntries
@@ -613,6 +616,7 @@ export default function LengkapiPage() {
   }
 
   return (
+    <EditLockGate baseVersion={lockVersion}>
     <div>
 
       {/* Header */}
@@ -1150,5 +1154,6 @@ export default function LengkapiPage() {
         </div>
       )}
     </div>
+    </EditLockGate>
   );
 }

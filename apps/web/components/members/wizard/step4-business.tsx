@@ -1,5 +1,6 @@
 "use client"
 
+import { getEditToken } from "@/components/members/edit-lock"
 import * as React from "react"
 import {
   CheckIcon,
@@ -836,7 +837,7 @@ export function Step4Business({
       logoUrl:   e.logoUrl   || undefined,
     }))
 
-    const result = await saveMemberBusinessesAction(slug, memberId, payload)
+    const result = await saveMemberBusinessesAction(slug, memberId, payload, getEditToken())
 
     if (result.success) {
       // Pakai id dari server supaya simpan berikutnya mengubah entri yang sama

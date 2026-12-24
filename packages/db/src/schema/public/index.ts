@@ -58,3 +58,6 @@ export * from "./content-import";
 export * from "./pj-verification";
 export * from "./ro-destinations";
 export * from "./address-book";
+
+// ── Kunci edit data anggota (docs/arsitektur-anggota-upgrade.md § 9) ──
+export * from "./member-edit-locks";

@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { claimFromRequest, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { NextRequest, NextResponse } from "next/server";
 import { eq }                        from "drizzle-orm";
 import { db, members, memberEducations, contacts, createTenantDb } from "@jalajogja/db";
@@ -61,6 +62,9 @@ export async function POST(req: NextRequest) {
 
   if (!Array.isArray(body.entries) || body.entries.length > 50)
     return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
+
+  if (!(await claimFromRequest(req, member.id)))
+    return NextResponse.json({ error: LOCK_LOST_MESSAGE }, { status: 423 });
 
   try {
     const ids = await saveEducations(member.id, body.entries);

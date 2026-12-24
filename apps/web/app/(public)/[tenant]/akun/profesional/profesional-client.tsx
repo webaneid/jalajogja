@@ -1,5 +1,6 @@
 "use client";
 
+import { EditLockGate, getEditToken, releaseEditLock, takeEditLock } from "@/components/members/edit-lock";
 import * as React from "react";
 import Image from "next/image";
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
@@ -669,11 +670,13 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
   const [detailKey,    setDetailKey]    = React.useState<string | null>(null);
 
   const [loadFailed, setLoadFailed] = React.useState(false);
+  const [lockVersion, setLockVersion] = React.useState(0);
 
   React.useEffect(() => {
     fetch("/api/akun/member-professional")
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
-      .then((d: { data?: ApiRow[] }) => {
+      .then((d: { data?: ApiRow[]; lockVersion?: number }) => {
+        setLockVersion(d.lockVersion ?? 0);
         if (d.data && d.data.length > 0) {
           setEntries(d.data.map(apiRowToEntry));
         }
@@ -735,7 +738,7 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
     try {
       const res = await fetch("/api/akun/member-professional", {
         method:  "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
         body:    JSON.stringify({ entries: updatedEntries.map(buildPayload) }),
       });
       const json = await res.json() as { error?: string; ids?: (string | null)[] };
@@ -754,17 +757,20 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
   async function deleteEntry(key: string) {
     if (!confirm("Hapus data profesional ini?")) return;
     const updated = entries.filter(e => e._key !== key);
+    const denied = await takeEditLock(lockVersion);
+    if (denied) { alert(denied); return; }
     setSaving(true);
     try {
       const res = await fetch("/api/akun/member-professional", {
         method:  "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
         body:    JSON.stringify({ entries: updated.map(buildPayload) }),
       });
       if (!res.ok) { setError("Gagal menghapus."); return; }
       setEntries(updated);
       if (detailKey === key) setDetailKey(null);
     } finally {
+      releaseEditLock();
       setSaving(false);
     }
   }
@@ -784,6 +790,7 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
   if (editingEntry) {
     const displayLabel = [editingEntry.title, editingEntry.professionType].filter(Boolean).join(" ") || `Data ${moduleLabel}`;
     return (
+      <EditLockGate baseVersion={lockVersion} onClose={cancelEdit}>
       <div className="space-y-6">
         {/* Breadcrumb-style back */}
         <div className="flex items-center gap-2 text-sm">
@@ -828,6 +835,7 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
           </button>
         </div>
       </div>
+      </EditLockGate>
     );
   }
 

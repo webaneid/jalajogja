@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { EditLockGate } from "@/components/members/edit-lock";
+import { getEditVersion } from "@/lib/member-lock.server";
 import { notFound, redirect } from "next/navigation";
 import { eq, and, asc } from "drizzle-orm";
 import { ChevronLeft } from "lucide-react";
@@ -41,6 +43,9 @@ export default async function EditMemberPage({
   if (!hasFullAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
   // Ambil semua data anggota secara paralel
+  // Dibaca sebelum datanya: dipakai mendeteksi layar basi saat mulai edit
+  const lockVersion = await getEditVersion(memberId);
+
   const [memberRow, professions, cabangList, educations, businesses, tenantRow, enabledModules, taxonomyOverrides, moduleLabels] = await Promise.all([
     // Data identitas + kontak/alamat/sosmed
     db
@@ -301,6 +306,7 @@ export default async function EditMemberPage({
       <h1 className="mb-1 text-2xl font-bold">Edit Anggota</h1>
       <p className="mb-6 text-sm text-muted-foreground">{memberRow.name}</p>
 
+      <EditLockGate slug={slug} memberId={memberId} baseVersion={lockVersion}>
       <MemberEditShell
         memberId={memberId}
         slug={slug}
@@ -316,6 +322,7 @@ export default async function EditMemberPage({
         taxonomyOverrides={taxonomyOverrides}
         moduleLabels={moduleLabels}
       />
+      </EditLockGate>
 
       <div className="mt-8">
         <ChangePasswordSection

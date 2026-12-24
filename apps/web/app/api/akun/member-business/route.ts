@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { claimFromRequest, getEditVersion, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { NextRequest, NextResponse }                        from "next/server";
 import { eq }                                                from "drizzle-orm";
 import {
@@ -24,6 +25,7 @@ async function getSessionMember(req: NextRequest) {
 export async function GET(req: NextRequest) {
   const { error, status, member } = await getSessionMember(req);
   if (error || !member) return NextResponse.json({ error }, { status });
+  const lockVersion = await getEditVersion(member.id);   // sebelum membaca data
 
   const rows = await db
     .select({
@@ -80,7 +82,7 @@ export async function GET(req: NextRequest) {
     .leftJoin(refVillages,  eq(refVillages.id, addresses.villageId))
     .where(eq(memberBusinesses.memberId, member.id));
 
-  return NextResponse.json({ success: true, data: rows });
+  return NextResponse.json({ success: true, data: rows, lockVersion });
 }
 
 // ── POST /api/akun/member-business — replace-all ──────────────────────────────
@@ -92,6 +94,9 @@ export async function POST(req: NextRequest) {
 
   if (!Array.isArray(body.entries) || body.entries.length > 50)
     return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
+
+  if (!(await claimFromRequest(req, member.id)))
+    return NextResponse.json({ error: LOCK_LOST_MESSAGE }, { status: 423 });
 
   try {
     const ids = await saveBusinesses(member.id, body.entries);
