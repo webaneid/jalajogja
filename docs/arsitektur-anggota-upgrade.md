@@ -299,5 +299,5 @@ tambah/ubah, `canDelete` baru untuk hapus (= Full); peran sistem tidak berubah; 
 ### 7.12 Audit sebelum push (2026-12-24): 0 Critical, 2 High — diperbaiki
 Role sendiri tak bisa diubah; hapus media/asal kirim/TTD terbubuh butuh Full; PDF surat mengikuti lihat/pemilik;
 terima undangan cek ulang syarat; halaman Pembayaran hanya owner/ketua; versi dokumen diikat ke dokumennya.
-**Terbuka:** sekretaris dapat memberi role `ketua` ke akun lain (sesuai "setara ketua" — perlu konfirmasi user);
-ganti email anggota yang undangannya tertunda; slot TTD oleh level "Sendiri" gagal diam-diam; halaman settings lain belum diaudit bacanya.
+Keputusan user: sekretaris TETAP boleh memberi role `ketua` (yang mengurus sehari-hari owner & sekretaris).
+**Terbuka:** ganti email anggota yang undangannya tertunda; slot TTD oleh level "Sendiri" gagal diam-diam; halaman settings lain belum diaudit bacanya.
