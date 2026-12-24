@@ -246,5 +246,5 @@ kode batal bila akun berubah; penerbitan dibatasi; anggota tak terkendali hanya 
 Cek: type-check + build lulus; `smoke-activation.ts` (DB lokal) lulus. **Deploy:** migration 0099 dulu.
 
 **Menunggu keputusan user:**
-- High: "Tampilkan kode" masih bisa dipakai admin pada akun yang sudah diklaim anggota (bila hanya terdaftar di tenant itu). Usul: tampilkan hanya untuk yang belum punya akun.
-- Medium: aktivasi pengurus (`settings`, `pengurus`) dan akun publik (`accounts`) masih membuat admin mengisi password.
+- Diputuskan user 2026-12-24 (diterapkan): "Tampilkan kode" hanya untuk anggota yang BELUM punya akun; yang sudah punya akun hanya lewat "Kirim".
+- Disetujui user, dikerjakan SETELAH deploy ini: aktivasi pengurus (`settings`, `pengurus`) dan akun publik (`accounts`) pakai kode, bukan password isian admin.

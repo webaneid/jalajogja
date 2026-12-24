@@ -28,9 +28,11 @@ export function ActivationSection({ slug, memberId, hasAccount }: { slug: string
         <Button type="button" onClick={() => issue("send")} disabled={pending} className="gap-1.5">
           {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Kirim ke anggota
         </Button>
-        <Button type="button" variant="outline" onClick={() => issue("show")} disabled={pending} className="gap-1.5">
-          <Eye className="h-4 w-4" /> Tampilkan kode
-        </Button>
+        {!hasAccount && (
+          <Button type="button" variant="outline" onClick={() => issue("show")} disabled={pending} className="gap-1.5">
+            <Eye className="h-4 w-4" /> Tampilkan kode
+          </Button>
+        )}
       </div>
       {result?.error && <p className="mt-3 text-sm text-destructive">{result.error}</p>}
       {result?.sentTo && <p className="mt-3 text-sm text-green-700">Kode terkirim lewat {result.sentTo}.</p>}

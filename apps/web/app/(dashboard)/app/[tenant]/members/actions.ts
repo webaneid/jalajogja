@@ -753,7 +753,7 @@ export async function issueActivationCodeAction(
 
   try {
     const [member] = await db
-      .select({ name: members.name, phone: contacts.phone, whatsapp: contacts.whatsapp, contactEmail: contacts.email, loginEmail: user.email })
+      .select({ name: members.name, userId: members.betterAuthUserId, phone: contacts.phone, whatsapp: contacts.whatsapp, contactEmail: contacts.email, loginEmail: user.email })
       .from(tenantMemberships)
       .innerJoin(members, eq(members.id, tenantMemberships.memberId))
       .leftJoin(contacts, eq(contacts.id, members.contactId))
@@ -763,6 +763,9 @@ export async function issueActivationCodeAction(
     if (!member) return { success: false, error: "Anggota tidak ditemukan." };
 
     // Kode yang terlihat admin bisa dipakai admin sendiri → hanya bila tenant ini mengendalikan identitasnya
+    // Sudah punya akun → kode tidak pernah ditampilkan ke pengurus (bisa dipakai masuk sebagai anggota)
+    if (delivery === "show" && member.userId)
+      return { success: false, error: "Anggota ini sudah punya akun. Kode hanya bisa dikirim langsung ke anggota." };
     const controllable = await canControlMemberIdentity(access.tenant.id, memberId, access.userId);
     if (delivery === "show" && !controllable)
       return { success: false, error: "Kode hanya bisa dikirim langsung ke anggota ini. Gunakan “Kirim ke anggota”." };
