@@ -1,5 +1,5 @@
 import "server-only";
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import { createHash } from "crypto";
 
 // lib/mail.ts
@@ -31,7 +31,7 @@ function safeDisplayName(s: string): string {
 // Transport di-pool & di-cache per kredensial: cron pengingat bisa memicu ratusan email sekaligus —
 // tanpa pool tiap email membuka koneksi SMTP baru dan penyedia (Gmail dkk.) memblokir akun karena
 // lonjakan koneksi. Pool membatasi koneksi paralel + laju kirim; email lebih diantre, bukan dibuang.
-type PooledTransport = nodemailer.Transporter<unknown>;
+type PooledTransport = Transporter;
 const transportCache = new Map<string, PooledTransport>();
 const MAX_CACHED_TRANSPORTS = 50;
 

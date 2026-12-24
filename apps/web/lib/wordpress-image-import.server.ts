@@ -125,7 +125,11 @@ export async function rewriteInlineImages(
   html: string,
   importBatchId: string,
 ): Promise<string> {
-  const window = new Window();
+  // Hanya untuk parsing HTML impor (tak dipercaya): jangan eksekusi skrip atau muat sumber luar
+  const window = new Window({ settings: {
+    disableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true,
+    disableCSSFileLoading: true, disableIframePageLoading: true, handleDisabledFileLoadingAsSuccess: true,
+  } });
   const document = window.document;
   document.body.innerHTML = html;
 

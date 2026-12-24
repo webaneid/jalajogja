@@ -415,5 +415,15 @@ Penjaga "hanya localhost" pada smoke script lain belum diperiksa (DB produksi ju
 ## Audit Keamanan (§ 14)
 type-check + build bersih; smoke lulus. `security-auditor`: satu tombol salah tersembunyi (metadata media, server memakai
 `canWriteAny`) — diperbaiki (`module="any"`). Portal produsen tidak terdampak.
-LAMA, belum dikerjakan: Pengaturan Toko dll. dijaga `canManageUsers`, sehingga peran kustom Edit/Full melihat tombol lalu
-ditolak. `bun audit`: 2 critical, 19 high (dependensi, bukan dari perubahan ini) — perlu ditinjau terpisah.
+Pengaturan Toko (dijaga `canManageUsers`) kini memakai `CanSave module="manage"` — SUDAH diperbaiki. Dependensi: lihat § 15.
+
+## 15. Pembaruan library (2026-12-25, diminta user)
+`bun audit` 56 → 9. Dinaikkan: next 15.5.31 (celah RCE pemroses gambar), better-auth 1.6.35, nodemailer 10.6, happy-dom 21,
+fast-xml-parser 5.12, sanitize-html 2.19, sharp 0.35.6, plus `overrides` untuk dependensi turunan di `package.json` root.
+Impor WordPress: `happy-dom` kini tidak mengeksekusi skrip / memuat sumber luar.
+**Sisa 9:** `better-auth` <1.7.7 (termasuk 1 "critical") — semuanya butuh plugin OAuth/magic link/device/phone yang TIDAK dipakai;
+`esbuild` hanya alat dev. Naik ke better-auth 1.7 = pekerjaan tersendiri (uji login penuh). WAJIB ditinjau ulang bila kelak
+menambah plugin auth.
+Diuji: type-check, build, login/sesi, halaman utama, urai WXR → Tiptap, kirim email (SMTP palsu), sharp, smoke scripts.
+9 smoke script gagal SAMA seperti sebelum pembaruan (cron-auth, labels, producer-*, voucher-owner) — belum diperiksa sebabnya.
+VPS butuh Node ≥ 20.
