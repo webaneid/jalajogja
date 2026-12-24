@@ -2,7 +2,7 @@
 //   cd apps/web && bun run --preload ./scripts/stub-server-only.ts scripts/smoke-member-access.ts
 import { eq, inArray } from "drizzle-orm";
 import { db, members, profiles, tenants, tenantMemberships, user, producerLogins, importBatches, importBatchRows, createTenantDb } from "@jalajogja/db";
-import { canControlMemberIdentity, isProfileVisibleToTenant, checkProfileDeletion, mayAttachLogin } from "../lib/member-access.server";
+import { canControlMemberIdentity, isProfileVisibleToTenant, checkProfileDeletion } from "../lib/member-access.server";
 import { isAssignableRole } from "../lib/permissions";
 
 if (!/@(localhost|127\.0\.0\.1)/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya DB lokal.");
@@ -77,9 +77,6 @@ try {
   ok("akun pengurus DITOLAK untuk admin lain", !(await can(A, staff)));
   ok("pengurus boleh mengubah miliknya sendiri", await can(A, staff, actorIsSelf));
 
-  ok("undangan: anggota bersama tanpa akun DITOLAK", !(await mayAttachLogin(B.id, sharedNoAcc.id, "x")));
-  ok("undangan: anggota sendiri tanpa akun boleh", await mayAttachLogin(A.id, imported.id, "x"));
-  ok("undangan: anggota yang sudah punya akun boleh", await mayAttachLogin(B.id, linked.id, "x"));
 
   const seller = await newMember(true, [A, "admin"]);
   await db.insert(producerLogins).values({ userId: seller.betterAuthUserId, tenantId: A.id, producerId: crypto.randomUUID() });

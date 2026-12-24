@@ -90,21 +90,6 @@ export async function canControlMemberIdentity(
   return others.length === 0 || (onlyAutoElsewhere && (await createdByImport(tenantId, memberId)));
 }
 
-export const LOGIN_CREATE_DENIED_MESSAGE =
-  "Anggota ini belum punya akun dan tidak bisa dibuatkan oleh tenant ini. Minta ia mendaftar/klaim akun sendiri dulu.";
-
-/** Membuat login BARU untuk anggota (undangan / aktivasi pengurus). Sudah punya akun = tidak ada yang diambil alih. */
-export async function mayAttachLogin(tenantId: string, memberId: string, actorUserId: string): Promise<boolean> {
-  const [member] = await db
-    .select({ authUserId: members.betterAuthUserId })
-    .from(members)
-    .where(eq(members.id, memberId))
-    .limit(1);
-  if (!member) return false;
-  if (member.authUserId) return true;
-  return canControlMemberIdentity(tenantId, memberId, actorUserId);
-}
-
 /** Akun publik "milik" tenant: didaftarkan di sini atau pernah bertransaksi di sini. */
 export async function isProfileVisibleToTenant(
   tenant: { id: string; slug: string },

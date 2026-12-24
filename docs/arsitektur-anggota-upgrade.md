@@ -258,3 +258,9 @@ Cek: type-check + build lulus; `smoke-activation.ts` (DB lokal) lulus. **Deploy:
 ### 7.6 Syarat jadi pengurus (2026-12-24, keputusan user)
 Forum: punya nomor anggota forum di tenant itu. Tipe lain: punya nomor anggota IKPM. Berlaku untuk pilihan dan server
 (`lib/officer-eligibility.server.ts`). Pengurus yang sudah ada tidak diubah.
+
+### 7.7 Undangan wajib lewat verifikasi (2026-12-24, keputusan user)
+- Semua anggota bernomor bisa dipilih jadi pengurus, termasuk hasil import yang belum klaim.
+- Undangan HANYA bisa diterima oleh akun anggota itu sendiri. Belum punya akun → klaim & verifikasi dulu (`/{slug}/register`,
+  OTP ke nomor terdaftar; atau kode aktivasi), lalu buka link lagi. Halaman undangan tidak lagi membuat akun.
+- Pembatasan `mayAttachLogin` dihapus karena undangan tidak lagi bisa membuat akun. Menggantikan butir terkait di 7.5.

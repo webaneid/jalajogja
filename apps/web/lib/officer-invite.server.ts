@@ -2,7 +2,7 @@ import "server-only";
 
 // Undangan pengurus: buat/perbarui token + email otomatis. TIDAK memakai gateway WhatsApp
 // (hemat token) — admin menyalin link atau membuka WhatsApp miliknya sendiri.
-// PEMANGGIL wajib sudah memeriksa izin, keanggotaan, dan mayAttachLogin.
+// PEMANGGIL wajib sudah memeriksa izin, keanggotaan, dan syarat pengurus. Penerimaan hanya oleh akun anggota itu.
 
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
@@ -69,6 +69,7 @@ export async function createOfficerInvite(p: {
         html: `<p>Assalamu'alaikum ${esc(member?.name ?? "")},</p>
           <p>Anda diundang untuk ikut mengelola <strong>${esc(orgName)}</strong>.</p>
           <p><a href="${esc(url)}">Terima undangan</a></p>
+          <p>Bila belum pernah login, klaim dan verifikasi akun anggota Anda dulu (petunjuk ada di halaman undangan).</p>
           <p>Tautan berlaku 7 hari. Abaikan email ini bila Anda tidak merasa diundang.</p>`,
       });
       if (sent.ok) emailedTo = email;

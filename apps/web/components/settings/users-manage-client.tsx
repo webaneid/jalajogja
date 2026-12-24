@@ -621,7 +621,7 @@ function InviteDialog({
 
           {memberId && !memberHasAccount && (
             <p className="text-xs text-muted-foreground">
-              Link undangan berlaku 7 hari, dikirim ke email bila ada. Anggota sendiri yang membuat passwordnya.
+              Link undangan berlaku 7 hari, dikirim ke email bila ada. Anggota harus klaim dan verifikasi akunnya dulu, baru bisa menerima.
             </p>
           )}
 

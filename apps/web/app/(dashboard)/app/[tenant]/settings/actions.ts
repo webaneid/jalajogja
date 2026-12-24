@@ -1,7 +1,6 @@
 "use server";
 
 import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
-import { mayAttachLogin, LOGIN_CREATE_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageUsers } from "@/lib/permissions";
@@ -784,8 +783,6 @@ export async function createInviteAction(
     .limit(1);
 
   if (!membership) return { success: false, error: "Anggota tidak ditemukan di cabang ini." };
-  if (!(await mayAttachLogin(access.tenant.id, data.memberId, access.userId)))
-    return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
 
   // Cek member belum jadi user aktif di tenant ini
   const [existingUser] = await tenantDb

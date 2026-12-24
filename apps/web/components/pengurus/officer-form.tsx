@@ -404,7 +404,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
               ) : (
                 <p className="rounded-md border border-border bg-background px-3 py-2.5 text-sm text-muted-foreground">
                   Anggota ini belum punya akun. Setelah disimpan, link undangan dibuat{memberEmail ? ` dan dikirim ke ${memberEmail}` : ""};
-                  ia sendiri yang membuat passwordnya.
+                  ia harus klaim dan verifikasi akunnya dulu, baru bisa menerima.
                 </p>
               )}
 

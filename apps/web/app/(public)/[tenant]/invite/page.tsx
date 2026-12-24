@@ -56,14 +56,15 @@ export default async function InvitePage({
 
   // Fetch nama member yang diundang
   let memberName: string | null = null;
-  let memberEmail: string | null = invite?.email ?? null;
+  let memberUserId: string | null = null;
   if (invite?.memberId) {
     const [m] = await db
-      .select({ name: members.name })
+      .select({ name: members.name, userId: members.betterAuthUserId })
       .from(members)
       .where(eq(members.id, invite.memberId))
       .limit(1);
     memberName = m?.name ?? null;
+    memberUserId = m?.userId ?? null;
   }
 
   // Cek sesi login saat ini
@@ -178,11 +179,10 @@ export default async function InvitePage({
                 <InviteAcceptClient
                   slug={slug}
                   token={token}
-                  isLoggedIn={isLoggedIn}
+                  hasAccount={!!memberUserId}
+                  isOwnAccount={!!memberUserId && session?.user.id === memberUserId}
                   loggedInName={session?.user.name ?? null}
                   loggedInEmail={session?.user.email ?? null}
-                  prefillName={memberName}
-                  prefillEmail={memberEmail}
                 />
               )}
             </>

@@ -8,7 +8,7 @@ import { toWaDigits } from "@/lib/phone";
 
 export function InviteShare({ url, phone }: { url: string; phone?: string | null }) {
   const [copied, setCopied] = useState(false);
-  const text = encodeURIComponent(`Assalamu'alaikum, Anda diundang sebagai pengurus. Buka link ini untuk membuat password (berlaku 7 hari): ${url}`);
+  const text = encodeURIComponent(`Assalamu'alaikum, Anda diundang sebagai pengurus. Buka link ini untuk verifikasi akun lalu menerima (berlaku 7 hari): ${url}`);
   const to = phone ? `phone=${toWaDigits(phone)}&` : "";
 
   return (

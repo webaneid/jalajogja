@@ -1,7 +1,6 @@
 "use server";
 
 import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
-import { mayAttachLogin, LOGIN_CREATE_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, db, members, tenantMemberships, contacts, user as authUserTable } from "@jalajogja/db";
@@ -231,9 +230,6 @@ export async function createOfficerWithAccountAction(
 
   // ── Aktivasi akun dashboard ───────────────────────────────────────────────
   if (data.activate) {
-    if (!(await mayAttachLogin(access.tenant.id, data.memberId, access.userId)))
-      return { success: false, error: LOGIN_CREATE_DENIED_MESSAGE };
-
     // Cek member belum jadi user di tenant ini
     const [existingByMember] = await tenantDb
       .select({ id: schema.users.id })
@@ -260,7 +256,7 @@ export async function createOfficerWithAccountAction(
         .limit(1);
       if (existingByAuth) return { success: false, error: "Akun ini sudah terdaftar sebagai pengguna dashboard ini." };
     } else {
-      // Belum punya akun → undangan; anggota sendiri yang membuat password (ADR-0006)
+      // Belum punya akun → undangan; diterima setelah anggota mengklaim & memverifikasi akunnya
       needsInvite = true;
     }
 
