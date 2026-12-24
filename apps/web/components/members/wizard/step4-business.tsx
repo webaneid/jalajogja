@@ -584,7 +584,14 @@ function BusinessCard({
         </div>
 
         {addressMode === "indonesia" ? (
-          <WilayahSelect onChange={onWilayahChange} disabled={disabled} tenantSlug={tenantSlug} />
+          <WilayahSelect
+            defaultValue={{
+              provinceId: entry.provinceId ?? undefined,
+              regencyId:  entry.regencyId  ?? undefined,
+              districtId: entry.districtId ?? undefined,
+              villageId:  entry.villageId  ?? undefined,
+            }}
+            onChange={onWilayahChange} disabled={disabled} tenantSlug={tenantSlug} />
         ) : (
           <div className="flex flex-col gap-1.5">
             <span className="text-sm font-medium text-foreground">
@@ -725,7 +732,7 @@ export function Step4Business({
 
   function backToAll() {
     // Hapus entry yang masih kosong (belum diisi nama) sebelum kembali ke list
-    setEntries((prev) => prev.filter((e) => e.id !== focusedId || e.name.trim() !== ""))
+    setEntries((prev) => prev.filter((e) => e.id !== focusedId || e.name.trim() !== "" || !!defaultEntries?.some((d) => d.id === e.id)))
     setFocusedId(null)
   }
 
@@ -794,6 +801,7 @@ export function Step4Business({
     setLoading(true)
 
     const payload: BusinessEntryData[] = entries.map((e) => ({
+        id: e.id,
       name:        e.name,
       brand:       e.brand       || undefined,
       description: e.description || undefined,
@@ -831,6 +839,11 @@ export function Step4Business({
     const result = await saveMemberBusinessesAction(slug, memberId, payload)
 
     if (result.success) {
+      // Pakai id dari server supaya simpan berikutnya mengubah entri yang sama
+      const saved = new Map(entries.map((e, i) => [e.id, result.ids?.[i] ?? e.id]))
+      setEntries((prev) => prev.map((e) => ({ ...e, id: saved.get(e.id) ?? e.id })))
+      setFocusedId((id) => (id ? saved.get(id) ?? id : id))
+      setLoading(false)
       onSuccess()
     } else {
       setError(result.error ?? "Gagal menyimpan.")

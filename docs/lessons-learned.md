@@ -8,6 +8,13 @@
 
 ---
 
+## [2026-12-24] Simpan "hapus semua lalu sisipkan" mengganti ID dan menghapus data turunan
+**Gejala:** setiap simpan data usaha/pesantren/pendidikan mengganti ID (URL publik berubah, data mitra ikut terhapus CASCADE); gagal di tengah jalan menghilangkan data; gagal memuat lalu simpan mengosongkan semuanya.
+**Root cause:** pola replace-all tanpa transaksi, ID tidak ikut dikirim, dan `fetch` gagal diperlakukan sebagai daftar kosong.
+**Pencegahan:** koleksi milik anggota disimpan lewat `lib/member-data/collections.server.ts` (cocokkan per ID, satu transaksi); server mengembalikan ID dan form menyimpannya; form tidak boleh menyimpan bila data gagal dimuat.
+
+---
+
 ## [2026-11-04] Heredoc multi-baris (`<<'SQL'`) rusak saat ditempel ke terminal user — beri perintah SATU BARIS pendek
 **Gejala:** perintah `docker compose exec ... psql <<'SQL' ... SQL` yang ditempel ke SSH user terpotong (penutup menjadi `SQ`), terminal menunggu input tak berujung dan diagnosis gagal.
 **Akar masalah:** menempel blok multi-baris ke terminal SSH tidak andal (terpotong/wrap, indentasi masuk ke heredoc).

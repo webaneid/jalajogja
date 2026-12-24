@@ -302,6 +302,7 @@ export default function LengkapiPage() {
   // ── Step 3 state — pendidikan ─────────────────────────────────────────────
   type EduEntry = {
     _key: string;
+    id?: string;
     level: string;
     institutionName: string;
     major: string;
@@ -324,6 +325,7 @@ export default function LengkapiPage() {
     return { _key: crypto.randomUUID(), level:"SD", institutionName:"", major:"", startYear:"", endYear:"", isGontor:false, gontorCampus:"" };
   }
 
+  const [loadFailed, setLoadFailed] = React.useState(false);
   const [eduEntries, setEduEntries] = React.useState<EduEntry[]>([]);
 
   function updateEdu(key: string, patch: Partial<EduEntry>) {
@@ -424,11 +426,13 @@ export default function LengkapiPage() {
           const profData = await profRes.json();
           setProfessions(Array.isArray(profData) ? profData : (profData.data ?? []));
         }
+        if (!eduRes.ok) setLoadFailed(true);
         if (eduRes.ok) {
-          const eduData = await eduRes.json() as { data?: { level:string; institutionName:string; major:string|null; startYear:number|null; endYear:number|null; isGontor:boolean; gontorCampus:string|null }[] };
+          const eduData = await eduRes.json() as { data?: { id:string; level:string; institutionName:string; major:string|null; startYear:number|null; endYear:number|null; isGontor:boolean; gontorCampus:string|null }[] };
           if (eduData.data && eduData.data.length > 0) {
             setEduEntries(eduData.data.map(e => ({
               _key:            crypto.randomUUID(),
+              id:              e.id,
               level:           e.level,
               institutionName: e.institutionName,
               major:           e.major           ?? "",
@@ -441,6 +445,7 @@ export default function LengkapiPage() {
         }
       } catch (e) {
         console.error(e);
+        setLoadFailed(true);
         setError("Gagal memuat data. Coba refresh halaman.");
       } finally {
         setLoading(false);
@@ -573,8 +578,8 @@ export default function LengkapiPage() {
         body:    JSON.stringify({
           slug: slug,
           entries: eduEntries
-            .filter(e => e.institutionName.trim())
             .map(e => ({
+              id:              e.id,
               level:           e.level,
               institutionName: e.institutionName.trim(),
               major:           e.major.trim()  || null,
@@ -596,6 +601,8 @@ export default function LengkapiPage() {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
+
+  if (loadFailed) return <p className="py-10 text-center text-sm text-destructive">Gagal memuat data. Muat ulang halaman sebelum mengubah apa pun.</p>;
 
   if (loading) {
     return (

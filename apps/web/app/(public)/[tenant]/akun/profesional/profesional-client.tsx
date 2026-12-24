@@ -34,6 +34,7 @@ function thumbUrl(url: string | null | undefined): string {
 
 type Entry = {
   _key: string;
+  id?: string;       // id di database; kosong = entri baru
   title: string; professionCategory: string; professionType: string;
   specialization: string; description: string;
   offeredTags: string[]; neededTags: string[];
@@ -62,6 +63,7 @@ type Entry = {
 };
 
 type ApiRow = {
+  id?: string;
   title?: string; professionCategory?: string; professionType?: string;
   specialization?: string; description?: string;
   offeredTags?: string[]; neededTags?: string[];
@@ -114,6 +116,7 @@ function apiRowToEntry(e: ApiRow): Entry {
   const phone    = e.phone    ?? "";
   const whatsapp = e.whatsapp ?? "";
   return {
+    id: e.id,
     _key:               crypto.randomUUID(),
     title:              e.title              ?? "",
     professionCategory: e.professionCategory  ?? "",
@@ -158,6 +161,7 @@ function apiRowToEntry(e: ApiRow): Entry {
 
 function buildPayload(e: Entry) {
   return {
+    id: e.id,
     title:              trim(e.title) || undefined,
     professionCategory: e.professionCategory,
     professionType:     trim(e.professionType),
@@ -664,15 +668,17 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
   const [isNew,        setIsNew]        = React.useState(false);
   const [detailKey,    setDetailKey]    = React.useState<string | null>(null);
 
+  const [loadFailed, setLoadFailed] = React.useState(false);
+
   React.useEffect(() => {
     fetch("/api/akun/member-professional")
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then((d: { data?: ApiRow[] }) => {
         if (d.data && d.data.length > 0) {
           setEntries(d.data.map(apiRowToEntry));
         }
       })
-      .catch(() => {})
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -732,9 +738,10 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ entries: updatedEntries.map(buildPayload) }),
       });
-      const json = await res.json() as { error?: string };
+      const json = await res.json() as { error?: string; ids?: (string | null)[] };
       if (!res.ok) { setError(json.error ?? "Gagal menyimpan."); return; }
-      setEntries(updatedEntries);
+      // Simpan id dari server supaya penyimpanan berikutnya mengubah entri yang sama
+      setEntries(updatedEntries.map((en, i) => ({ ...en, id: json.ids?.[i] ?? en.id })));
       setEditingEntry(null);
       setIsNew(false);
       setSavedMsg(true);
@@ -763,6 +770,8 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel }: { slug: string
   }
 
   // ── Loading ──────────────────────────────────────────────────────────────────
+
+  if (loadFailed) return <p className="py-10 text-center text-sm text-destructive">Gagal memuat data. Muat ulang halaman sebelum mengubah apa pun.</p>;
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-[40vh]">

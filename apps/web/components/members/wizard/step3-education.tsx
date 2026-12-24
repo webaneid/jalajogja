@@ -356,8 +356,8 @@ export function Step3Education({ memberId, slug, onSuccess, defaultEntries }: St
     setLoading(true)
 
     const payload: EducationEntryData[] = entries
-      .filter((e) => e.institutionName.trim())
       .map((e) => ({
+        id: e.id,
         level: e.level,
         institutionName: e.institutionName,
         major: e.major || undefined,
@@ -370,6 +370,10 @@ export function Step3Education({ memberId, slug, onSuccess, defaultEntries }: St
     const result = await saveMemberEducationsAction(slug, memberId, payload)
 
     if (result.success) {
+      // Pakai id dari server supaya simpan berikutnya mengubah entri yang sama
+      const saved = new Map(entries.map((e, i) => [e.id, result.ids?.[i] ?? e.id]))
+      setEntries((prev) => prev.map((e) => ({ ...e, id: saved.get(e.id) ?? e.id })))
+      setLoading(false)
       onSuccess()
     } else {
       setError(result.error ?? "Gagal menyimpan.")

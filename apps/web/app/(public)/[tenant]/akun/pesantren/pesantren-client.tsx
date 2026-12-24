@@ -29,6 +29,7 @@ function thumbUrl(url: string | null | undefined): string {
 
 type Entry = {
   _key: string;
+  id?: string;       // id di database; kosong = entri baru
   name: string;
   tahunBerdiri: string;   // string untuk input, konversi ke number saat save
   luasArea: string;
@@ -155,6 +156,7 @@ function apiRowToEntry(e: ApiRow): Entry {
   const phone    = e.phone    ?? "";
   const whatsapp = e.whatsapp ?? "";
   return {
+    id: e.id as string | undefined,
     _key: crypto.randomUUID(),
     name:         e.name         ?? "",
     tahunBerdiri: e.tahunBerdiri != null ? String(e.tahunBerdiri) : "",
@@ -202,6 +204,7 @@ function apiRowToEntry(e: ApiRow): Entry {
 function buildPayload(e: Entry) {
   const num = (s: string) => s.trim() !== "" ? Number(s) : undefined;
   return {
+    id: e.id,
     name:         t(e.name),
     tahunBerdiri: num(e.tahunBerdiri),
     luasArea:     t(e.luasArea)     || undefined,
@@ -748,13 +751,15 @@ export function PesantrenClient({ slug, baseUrl, moduleLabel }: { slug: string; 
   const [isNew,        setIsNew]        = React.useState(false);
   const [detailKey,    setDetailKey]    = React.useState<string | null>(null);
 
+  const [loadFailed, setLoadFailed] = React.useState(false);
+
   React.useEffect(() => {
     fetch("/api/akun/member-pesantren")
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then((d: { data?: ApiRow[] }) => {
         if (d.data && d.data.length > 0) setEntries(d.data.map(apiRowToEntry));
       })
-      .catch(() => {})
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -804,9 +809,10 @@ export function PesantrenClient({ slug, baseUrl, moduleLabel }: { slug: string; 
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ entries: updated.map(buildPayload) }),
       });
-      const json = await res.json() as { error?: string };
+      const json = await res.json() as { error?: string; ids?: (string | null)[] };
       if (!res.ok) { setError(json.error ?? "Gagal menyimpan."); return; }
-      setEntries(updated);
+      // Simpan id dari server supaya penyimpanan berikutnya mengubah entri yang sama
+      setEntries(updated.map((en, i) => ({ ...en, id: json.ids?.[i] ?? en.id })));
       setEditingEntry(null);
       setIsNew(false);
       setSavedMsg(true);
@@ -833,6 +839,8 @@ export function PesantrenClient({ slug, baseUrl, moduleLabel }: { slug: string; 
       setSaving(false);
     }
   }
+
+  if (loadFailed) return <p className="py-10 text-center text-sm text-destructive">Gagal memuat data. Muat ulang halaman sebelum mengubah apa pun.</p>;
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-[40vh]">

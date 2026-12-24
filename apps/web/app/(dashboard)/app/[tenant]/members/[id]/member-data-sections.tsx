@@ -53,6 +53,11 @@ export type BizRow = {
   bizPhone: string | null
   bizWhatsapp: string | null
   bizEmail: string | null
+  bizCountry: string | null
+  bizProvinceId: number | null
+  bizRegencyId: number | null
+  bizDistrictId: number | null
+  bizVillageId: number | null
   bizAddrDetail: string | null
   bizAddrPostal: string | null
   bizDistrictName: string | null
@@ -90,6 +95,13 @@ export type PesantrenRow = {
   pesWhatsapp: string | null
   pesEmail: string | null
   // Alamat
+  pesCountry: string | null
+  pesProvinceId: number | null
+  pesRegencyId: number | null
+  pesDistrictId: number | null
+  pesVillageId: number | null
+  pesIsPhonePublic: boolean | null
+  pesIsWhatsappPublic: boolean | null
   pesAddrDetail: string | null
   pesAddrPostal: string | null
   pesProvinceName: string | null
@@ -241,11 +253,11 @@ export function BusinessSection({
     revenue: b.revenue ?? "",
     coverUrl: b.bizCoverUrl ?? "",
     logoUrl: b.bizLogoUrl ?? "",
-    addressCountry: "",
-    provinceId: null,
-    regencyId: null,
-    districtId: null,
-    villageId: null,
+    addressCountry: b.bizCountry ?? "",
+    provinceId: b.bizProvinceId,
+    regencyId: b.bizRegencyId,
+    districtId: b.bizDistrictId,
+    villageId: b.bizVillageId,
     addressDetail: b.bizAddrDetail ?? "",
     postalCode: b.bizAddrPostal ?? "",
     phone: b.bizPhone ?? "",
@@ -399,14 +411,14 @@ export function PesantrenSection({
     phone: p.pesPhone ?? "",
     whatsapp: p.pesWhatsapp ?? "",
     email: p.pesEmail ?? "",
-    isPhonePublic: false,
-    isWhatsappPublic: false,
-    addressMode: "indonesia",
-    addressCountry: "",
-    provinceId: null,
-    regencyId: null,
-    districtId: null,
-    villageId: null,
+    isPhonePublic: p.pesIsPhonePublic ?? false,
+    isWhatsappPublic: p.pesIsWhatsappPublic ?? false,
+    addressMode: p.pesCountry ? "overseas" : "indonesia",
+    addressCountry: p.pesCountry ?? "",
+    provinceId: p.pesProvinceId,
+    regencyId: p.pesRegencyId,
+    districtId: p.pesDistrictId,
+    villageId: p.pesVillageId,
     addressDetail: p.pesAddrDetail ?? "",
     postalCode: p.pesAddrPostal ?? "",
     instagram: p.pesInstagram ?? "",

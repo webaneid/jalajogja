@@ -10,9 +10,6 @@ import {
   contacts,
   addresses,
   socialMedias,
-  memberEducations,
-  memberBusinesses,
-  memberOwnedPesantren,
   generateMemberNumber,
   account,
   syncAutoTenantMemberships,
@@ -22,17 +19,13 @@ import {
   getSetting,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { saveBusinesses, saveEducations, savePesantren } from "@/lib/member-data/collections.server";
 import { hasFullAccess }   from "@/lib/permissions";
 import { canControlMemberIdentity, IDENTITY_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { normalizePhone }  from "@/lib/phone";
 import { hashPassword }    from "better-auth/crypto";
 import { hasPaymentRequirement } from "@/lib/membership-config";
 import { generateForumMembershipNumber } from "@/lib/forum-membership-number.server";
-import type { BusinessSector } from "@/lib/business-sectors";
-import type {
-  BusinessCategory, BusinessLegality, BusinessPosition,
-  BusinessEmployees, BusinessBranches, BusinessRevenue,
-} from "@/lib/business-form-options";
 import type { MembershipConfigData } from "../settings/actions";
 
 // ─── Types ─────────────────────────────────────────────────────────────────
@@ -364,6 +357,7 @@ export async function upsertMemberContactAction(
         contactId: members.contactId,
         homeAddressId: members.homeAddressId,
         socialMediaId: members.socialMediaId,
+        domicileTenantId: members.domicileTenantId,
       })
       .from(members)
       .where(eq(members.id, memberId))
@@ -374,7 +368,7 @@ export async function upsertMemberContactAction(
     let finalContactId = member.contactId;
 
     // HP/WA/email = identitas login & kanal OTP (login, klaim, checkout): perubahan dibatasi
-    if (hasContact) {
+    if (hasContact || member.contactId) {
       const [current] = member.contactId
         ? await db
             .select({ phone: contacts.phone, whatsapp: contacts.whatsapp, email: contacts.email })
@@ -390,14 +384,14 @@ export async function upsertMemberContactAction(
         return { success: false, error: IDENTITY_DENIED_MESSAGE };
     }
 
-    if (hasContact) {
+    if (hasContact || member.contactId) {
       const contactPayload = {
         phone:            normalizePhone(data.phone),
         whatsapp:         normalizePhone(data.whatsapp),
-        email:            data.email?.trim()    || null,
-        isPhonePublic:    data.isPhonePublic    ?? false,
-        isWhatsappPublic: data.isWhatsappPublic ?? false,
-        isEmailPublic:    data.isEmailPublic    ?? false,
+        email:            data.email?.trim().toLowerCase() || null,
+        ...(typeof data.isPhonePublic    === "boolean" && { isPhonePublic: data.isPhonePublic }),
+        ...(typeof data.isWhatsappPublic === "boolean" && { isWhatsappPublic: data.isWhatsappPublic }),
+        ...(typeof data.isEmailPublic    === "boolean" && { isEmailPublic: data.isEmailPublic }),
       };
       if (member.contactId) {
         await db
@@ -424,7 +418,7 @@ export async function upsertMemberContactAction(
       data.addressPostalCode;
     let finalAddressId = member.homeAddressId;
 
-    if (hasAddress) {
+    if (hasAddress || member.homeAddressId) {
       const isOverseas = !!data.addressCountry;
       const addressPayload = {
         label: "rumah" as const,
@@ -457,7 +451,7 @@ export async function upsertMemberContactAction(
       data.twitter || data.youtube || data.tiktok || data.website;
     let finalSocialMediaId = member.socialMediaId;
 
-    if (hasSocial) {
+    if (hasSocial || member.socialMediaId) {
       const socialPayload = {
         instagram: data.instagram?.trim() || null,
         facebook: data.facebook?.trim() || null,
@@ -489,7 +483,8 @@ export async function upsertMemberContactAction(
         homeAddressId: finalAddressId,
         socialMediaId: finalSocialMediaId,
         domicileStatus: data.domicileStatus ?? null,
-        domicileTenantId: data.domicileTenantId ?? null,
+        // Tenant domisili ditetapkan sekali; tidak pindah hanya karena tenant lain mengedit
+        domicileTenantId: member.domicileTenantId ?? access.tenant.id,
         updatedAt: new Date(),
       })
       .where(eq(members.id, memberId));
@@ -507,6 +502,7 @@ export async function upsertMemberContactAction(
 // ─── SAVE RIWAYAT PENDIDIKAN (Step 3 Wizard) ────────────────────────────────
 
 export type EducationEntryData = {
+  id?: string;          // id entri yang sudah ada — diubah di tempat
   level: string;
   institutionName: string;
   major?: string;
@@ -517,6 +513,7 @@ export type EducationEntryData = {
 };
 
 export type OwnedPesantrenEntryData = {
+  id?: string;          // id entri yang sudah ada — diubah di tempat
   name: string;
   tahunBerdiri?: number | null;
   luasArea?: string;
@@ -559,7 +556,7 @@ export async function saveMemberEducationsAction(
   slug: string,
   memberId: string,
   entries: EducationEntryData[]
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
@@ -577,39 +574,13 @@ export async function saveMemberEducationsAction(
     .limit(1);
   if (!membership) return { success: false, error: "Anggota tidak ditemukan." };
 
-  // Filter hanya entry yang punya nama institusi
-  const validEntries = entries.filter((e) => e.institutionName.trim());
-
   try {
-    // Hapus semua riwayat lama — replace full dengan data baru
-    await db
-      .delete(memberEducations)
-      .where(eq(memberEducations.memberId, memberId));
-
-    // Insert batch semua entry valid
-    if (validEntries.length > 0) {
-      await db.insert(memberEducations).values(
-        validEntries.map((e) => ({
-          memberId,
-          // Cast ke union type yang diexpect Drizzle — DB akan reject jika nilai tidak valid
-          level: e.level as "TK" | "SD" | "SMP" | "SMA" | "D3" | "S1" | "S2" | "S3" | "Non-Formal",
-          institutionName: e.institutionName.trim(),
-          major: e.major?.trim() || null,
-          startYear: e.startYear ?? null,
-          endYear: e.endYear ?? null,
-          isGontor: e.isGontor,
-          gontorCampus: e.isGontor ? (e.gontorCampus as "Gontor 1 (Putra)" | "Gontor 2 (Putra)" | "Gontor 3 (Putra)" | "Gontor 4 (Putra)" | "Gontor 5 (Putra)" | "Gontor 6 (Putra)" | "Gontor 7 (Putra)" | "Gontor 8 (Putra)" | "Gontor Putri 1" | "Gontor Putri 2" | "Gontor Putri 3" | "Gontor Putri 4" | "Gontor Putri 5" | "Gontor Putri 6" | null) ?? null : null,
-        }))
-      );
-    }
-
-    revalidatePath(`/app/${slug}/members/${memberId}`);
-    return { success: true };
-
+    const ids = await saveEducations(memberId, entries);
+    revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
+    return { success: true, ids };
   } catch (err) {
     console.error("[saveMemberEducationsAction]", err);
-    const msg = err instanceof Error ? err.message : "Gagal menyimpan.";
-    return { success: false, error: `Gagal: ${msg}` };
+    return { success: false, error: "Gagal menyimpan." };
   }
 }
 
@@ -619,7 +590,7 @@ export async function saveMemberOwnedPesantrenAction(
   slug: string,
   memberId: string,
   entries: OwnedPesantrenEntryData[]
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
@@ -631,105 +602,20 @@ export async function saveMemberOwnedPesantrenAction(
     .limit(1);
   if (!membership) return { success: false, error: "Anggota tidak ditemukan." };
 
-  const validEntries = entries.filter((e) => e.name?.trim());
-
   try {
-    await db.delete(memberOwnedPesantren).where(eq(memberOwnedPesantren.memberId, memberId));
-
-    for (const entry of validEntries) {
-      // ── Insert kontak pesantren ─────────────────────────────────────────────
-      let contactId: string | null = null;
-      if (entry.phone || entry.whatsapp || entry.email) {
-        const [c] = await db
-          .insert(contacts)
-          .values({
-            phone:            normalizePhone(entry.phone),
-            whatsapp:         normalizePhone(entry.whatsapp),
-            email:            entry.email?.trim().toLowerCase() || null,
-            isPhonePublic:    entry.isPhonePublic    ?? false,
-            isWhatsappPublic: entry.isWhatsappPublic ?? false,
-          })
-          .returning({ id: contacts.id });
-        contactId = c.id;
-      }
-
-      // ── Insert alamat pesantren ─────────────────────────────────────────────
-      let addressId: string | null = null;
-      if (entry.addressCountry || entry.addressProvinceId || entry.addressDetail) {
-        const isOverseas = !!entry.addressCountry;
-        const [a] = await db
-          .insert(addresses)
-          .values({
-            label:      "usaha" as const,
-            country:    entry.addressCountry?.trim()   || null,
-            provinceId: isOverseas ? null : (entry.addressProvinceId ?? null),
-            regencyId:  isOverseas ? null : (entry.addressRegencyId  ?? null),
-            districtId: isOverseas ? null : (entry.addressDistrictId ?? null),
-            villageId:  isOverseas ? null : (entry.addressVillageId  ?? null),
-            detail:     entry.addressDetail?.trim()    || null,
-            postalCode: entry.addressPostalCode?.trim() || null,
-          })
-          .returning({ id: addresses.id });
-        addressId = a.id;
-      }
-
-      // ── Insert sosial media pesantren ───────────────────────────────────────
-      let socialMediaId: string | null = null;
-      if (
-        entry.instagram || entry.facebook || entry.linkedin ||
-        entry.twitter   || entry.youtube  || entry.tiktok   || entry.website
-      ) {
-        const [s] = await db
-          .insert(socialMedias)
-          .values({
-            instagram: entry.instagram?.trim() || null,
-            facebook:  entry.facebook?.trim()  || null,
-            linkedin:  entry.linkedin?.trim()  || null,
-            twitter:   entry.twitter?.trim()   || null,
-            youtube:   entry.youtube?.trim()   || null,
-            tiktok:    entry.tiktok?.trim()    || null,
-            website:   entry.website?.trim()   || null,
-          })
-          .returning({ id: socialMedias.id });
-        socialMediaId = s.id;
-      }
-
-      // ── Insert member_owned_pesantren ───────────────────────────────────────
-      await db.insert(memberOwnedPesantren).values({
-        memberId,
-        name:         entry.name.trim(),
-        tahunBerdiri: entry.tahunBerdiri   ?? null,
-        luasArea:     entry.luasArea?.trim()     || null,
-        namaPimpinan: entry.namaPimpinan?.trim() || null,
-        hpPimpinan:   normalizePhone(entry.hpPimpinan),
-        kurikulum:       (entry.kurikulum       || null) as typeof memberOwnedPesantren.$inferInsert["kurikulum"],
-        jenisPondok:     (entry.jenisPondok     || null) as typeof memberOwnedPesantren.$inferInsert["jenisPondok"],
-        modelPendidikan: (entry.modelPendidikan || null) as typeof memberOwnedPesantren.$inferInsert["modelPendidikan"],
-        kategoriSantri:  (entry.kategoriSantri  || null) as typeof memberOwnedPesantren.$inferInsert["kategoriSantri"],
-        santriPutra:  entry.santriPutra  ?? null,
-        santriPutri:  entry.santriPutri  ?? null,
-        asatidz:      entry.asatidz      ?? null,
-        asatidzah:    entry.asatidzah    ?? null,
-        offeredTags:  entry.offeredTags ?? [],
-        neededTags:   entry.neededTags  ?? [],
-        coverUrl:     entry.coverUrl?.trim() || null,
-        contactId, addressId, socialMediaId,
-      });
-    }
-
-    revalidatePath(`/app/${slug}/members/${memberId}`);
-    return { success: true };
-
+    const ids = await savePesantren(memberId, entries);
+    revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
+    return { success: true, ids };
   } catch (err) {
     console.error("[saveMemberOwnedPesantrenAction]", err);
-    const msg = err instanceof Error ? err.message : "Gagal menyimpan.";
-    return { success: false, error: `Gagal: ${msg}` };
+    return { success: false, error: "Gagal menyimpan." };
   }
 }
 
 // ─── SAVE DATA USAHA (Step 4 Wizard) ─────────────────────────────────────────
 
 export type BusinessEntryData = {
+  id?: string;          // id entri yang sudah ada — diubah di tempat
   // Identitas
   name: string;
   brand?: string;
@@ -775,7 +661,7 @@ export async function saveMemberBusinessesAction(
   slug: string,
   memberId: string,
   entries: BusinessEntryData[]
-): Promise<{ success: boolean; error?: string }> {
+): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
@@ -793,110 +679,13 @@ export async function saveMemberBusinessesAction(
     .limit(1);
   if (!membership) return { success: false, error: "Anggota tidak ditemukan." };
 
-  // Hanya entry dengan name + category + sector yang valid
-  const validEntries = entries.filter(
-    (e) => e.name.trim() && e.category.trim() && e.sector.trim()
-  );
-
   try {
-    // Hapus semua usaha lama — replace penuh
-    await db
-      .delete(memberBusinesses)
-      .where(eq(memberBusinesses.memberId, memberId));
-
-    // Insert satu per satu karena tiap usaha perlu helper tables sendiri
-    for (const entry of validEntries) {
-      // ── Insert contact usaha ────────────────────────────────────────────────
-      let businessContactId: string | null = null;
-      if (entry.phone || entry.whatsapp || entry.email) {
-        const [c] = await db
-          .insert(contacts)
-          .values({
-            phone:    normalizePhone(entry.phone),
-            whatsapp: normalizePhone(entry.whatsapp),
-            email:    entry.email?.trim()    || null,
-          })
-          .returning({ id: contacts.id });
-        businessContactId = c.id;
-      }
-
-      // ── Insert address usaha ────────────────────────────────────────────────
-      let businessAddressId: string | null = null;
-      if (
-        entry.addressCountry  ||
-        entry.addressProvinceId || entry.addressRegencyId ||
-        entry.addressDistrictId || entry.addressVillageId ||
-        entry.addressDetail || entry.addressPostalCode
-      ) {
-        const isOverseas = !!entry.addressCountry;
-        const [a] = await db
-          .insert(addresses)
-          .values({
-            label:      "usaha",
-            country:    entry.addressCountry?.trim()  || null,
-            provinceId: isOverseas ? null : (entry.addressProvinceId ?? null),
-            regencyId:  isOverseas ? null : (entry.addressRegencyId  ?? null),
-            districtId: isOverseas ? null : (entry.addressDistrictId ?? null),
-            villageId:  isOverseas ? null : (entry.addressVillageId  ?? null),
-            detail:     entry.addressDetail?.trim()    || null,
-            postalCode: entry.addressPostalCode?.trim() || null,
-          })
-          .returning({ id: addresses.id });
-        businessAddressId = a.id;
-      }
-
-      // ── Insert social media usaha ───────────────────────────────────────────
-      let businessSocialId: string | null = null;
-      if (
-        entry.instagram || entry.facebook || entry.linkedin ||
-        entry.twitter   || entry.youtube  || entry.tiktok   || entry.website
-      ) {
-        const [s] = await db
-          .insert(socialMedias)
-          .values({
-            instagram: entry.instagram?.trim() || null,
-            facebook:  entry.facebook?.trim()  || null,
-            linkedin:  entry.linkedin?.trim()  || null,
-            twitter:   entry.twitter?.trim()   || null,
-            youtube:   entry.youtube?.trim()   || null,
-            tiktok:    entry.tiktok?.trim()    || null,
-            website:   entry.website?.trim()   || null,
-          })
-          .returning({ id: socialMedias.id });
-        businessSocialId = s.id;
-      }
-
-      // ── Insert member_business ──────────────────────────────────────────────
-      await db.insert(memberBusinesses).values({
-        memberId,
-        name:        entry.name.trim(),
-        brand:       entry.brand?.trim()       || null,
-        description: entry.description?.trim() || null,
-        category: entry.category as BusinessCategory,
-        sector:   entry.sector   as BusinessSector,
-        businessFields: entry.businessFields ?? [],
-        offeredTags: entry.offeredTags ?? [],
-        neededTags:  entry.neededTags  ?? [],
-        legality: (entry.legality  || null) as BusinessLegality  | null,
-        position: (entry.position  || null) as BusinessPosition  | null,
-        employees:(entry.employees || null) as BusinessEmployees | null,
-        branches: (entry.branches  || null) as BusinessBranches  | null,
-        revenue:  (entry.revenue   || null) as BusinessRevenue   | null,
-        coverUrl: entry.coverUrl?.trim() || null,
-        logoUrl:  entry.logoUrl?.trim()  || null,
-        contactId:     businessContactId,
-        addressId:     businessAddressId,
-        socialMediaId: businessSocialId,
-      });
-    }
-
-    revalidatePath(`/app/${slug}/members/${memberId}`);
-    return { success: true };
-
+    const ids = await saveBusinesses(memberId, entries);
+    revalidatePath(`/app/${slug}/members/${memberId}`, "layout");
+    return { success: true, ids };
   } catch (err) {
     console.error("[saveMemberBusinessesAction]", err);
-    const msg = err instanceof Error ? err.message : "Gagal menyimpan.";
-    return { success: false, error: `Gagal: ${msg}` };
+    return { success: false, error: "Gagal menyimpan." };
   }
 }
 

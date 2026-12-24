@@ -170,3 +170,27 @@ Belum (menunggu keputusan / di luar cakupan):
 - Butuh tabel permintaan + jejak perubahan (menggantikan P4).
 
 Urutan: Fase 1 (simpan per entri) → 7.1 → 7.2 → Fase 2–4. Persetujuan dibangun di atas simpan per entri.
+
+## 8. Fase 1 — rancangan simpan per entri (2026-12-24)
+
+`lib/member-data/collections.server.ts`, dipakai action admin dan `/api/akun/member-{business,pesantren,professional,education}`.
+
+- Entri yang `id`-nya milik anggota itu → **diubah di tempat** (kontak/alamat/sosmed ikut diubah, bukan dibuat baru).
+- Tanpa `id` atau `id` tidak dikenal → entri baru. `id` anggota lain tidak pernah tersentuh.
+- Entri lama yang tidak dikirim → dihapus (pengguna membuangnya). Mitra ikut terhapus lewat CASCADE, seperti sebelumnya.
+- Entri lama yang dikirim tapi tidak memenuhi syarat wajib → dibiarkan apa adanya.
+- Satu transaksi, baris anggota dikunci. Flag publik tidak berubah bila tidak dikirim.
+- Tanpa migration. Tidak dikerjakan: membersihkan baris kontak/alamat yatim lama.
+
+### 8.1 Hasil (2026-12-24)
+
+Selesai kode: D1–D8. Tambahan dari audit: action mengembalikan id (simpan kedua tidak membuat ulang), gagal muat di `/akun` memblokir simpan,
+body tanpa daftar `entries` ditolak (maks. 50), wilayah tersimpan tampil di form admin, email disimpan huruf kecil.
+Cek: type-check + build lulus; `smoke-member-data.ts` dan `smoke-member-access.ts` lulus; security-auditor 0 Critical/High.
+Belum: uji browser, deploy.
+
+**Audit — masih terbuka:**
+- Medium (lama): daftar basi (dua orang/tab mengedit) masih bisa menghapus entri yang baru ditambah pihak lain. Usul: hapus hanya lewat `deletedIds` eksplisit.
+- Low: admin tenant mana pun tempat anggota terdaftar bisa menyalakan flag publik kontak (perlu keputusan, terkait § 7.2).
+- Low (lama): URL website/sosmed/gambar belum divalidasi skema; `slug` di `member-education` tidak divalidasi keanggotaan.
+- Simpan kontak anggota (`upsertMemberContactAction`) belum dalam transaksi.

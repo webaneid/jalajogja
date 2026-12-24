@@ -8,12 +8,7 @@ import {
 } from "@jalajogja/db";
 import { auth }            from "@/lib/auth";
 import { getAkunIdentity }  from "@/lib/akun-identity";
-import { normalizePhone }   from "@/lib/phone";
-import { normalizeBusinessSector, type BusinessSector } from "@/lib/business-sectors";
-import type {
-  BusinessCategory, BusinessLegality, BusinessPosition,
-  BusinessEmployees, BusinessBranches, BusinessRevenue,
-} from "@/lib/business-form-options";
+import { saveBusinesses, type BusinessInput } from "@/lib/member-data/collections.server";
 
 async function getSessionMember(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers });
@@ -93,108 +88,14 @@ export async function POST(req: NextRequest) {
   const { error, status, member } = await getSessionMember(req);
   if (error || !member) return NextResponse.json({ error }, { status });
 
-  const body = await req.json() as {
-    entries: {
-      name: string; brand?: string; description?: string;
-      category: string; sector: string; businessFields?: string[];
-      offeredTags?: string[]; neededTags?: string[]; legality?: string;
-      position?: string; employees?: string; branches?: string; revenue?: string;
-      addressCountry?: string; addressProvinceId?: number; addressRegencyId?: number;
-      addressDistrictId?: number; addressVillageId?: number;
-      addressDetail?: string; addressPostalCode?: string;
-      phone?: string; whatsapp?: string; email?: string;
-      isPhonePublic?: boolean; isWhatsappPublic?: boolean;
-      instagram?: string; facebook?: string; linkedin?: string;
-      twitter?: string; youtube?: string; tiktok?: string; website?: string;
-      coverUrl?: string;
-      logoUrl?: string;
-    }[];
-  };
+  const body = await req.json() as { entries?: BusinessInput[] };
 
-  const rawEntries = body.entries ?? [];
-  const processed = rawEntries.map(e => ({
-    ...e,
-    sector: normalizeBusinessSector(e.sector) ?? e.sector,
-  }));
-  const valid = processed.filter(e => e.name?.trim() && e.category && e.sector);
+  if (!Array.isArray(body.entries) || body.entries.length > 50)
+    return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
 
   try {
-    await db.transaction(async (tx) => {
-      await tx.delete(memberBusinesses).where(eq(memberBusinesses.memberId, member.id));
-
-      for (const e of valid) {
-        let contactId:     string | null = null;
-        let addressId:     string | null = null;
-        let socialMediaId: string | null = null;
-
-        if (e.phone || e.whatsapp || e.email) {
-          const [c] = await tx.insert(contacts)
-            .values({
-              phone:            normalizePhone(e.phone),
-              whatsapp:         normalizePhone(e.whatsapp),
-              email:            e.email?.trim().toLowerCase() || null,
-              isPhonePublic:    e.isPhonePublic    ?? false,
-              isWhatsappPublic: e.isWhatsappPublic ?? false,
-            })
-            .returning({ id: contacts.id });
-          contactId = c.id;
-        }
-
-        if (e.addressCountry || e.addressProvinceId || e.addressDetail) {
-          const isOverseas = !!e.addressCountry;
-          const [a] = await tx.insert(addresses)
-            .values({
-              label:      "usaha" as const,
-              country:    e.addressCountry?.trim()  || null,
-              provinceId: isOverseas ? null : (e.addressProvinceId ?? null),
-              regencyId:  isOverseas ? null : (e.addressRegencyId  ?? null),
-              districtId: isOverseas ? null : (e.addressDistrictId ?? null),
-              villageId:  isOverseas ? null : (e.addressVillageId  ?? null),
-              detail:     e.addressDetail?.trim()    || null,
-              postalCode: e.addressPostalCode?.trim() || null,
-            })
-            .returning({ id: addresses.id });
-          addressId = a.id;
-        }
-
-        if (e.instagram || e.facebook || e.linkedin || e.twitter || e.youtube || e.tiktok || e.website) {
-          const [s] = await tx.insert(socialMedias)
-            .values({
-              instagram: e.instagram?.trim() || null,
-              facebook:  e.facebook?.trim()  || null,
-              linkedin:  e.linkedin?.trim()  || null,
-              twitter:   e.twitter?.trim()   || null,
-              youtube:   e.youtube?.trim()   || null,
-              tiktok:    e.tiktok?.trim()    || null,
-              website:   e.website?.trim()   || null,
-            })
-            .returning({ id: socialMedias.id });
-          socialMediaId = s.id;
-        }
-
-        await tx.insert(memberBusinesses).values({
-          memberId:    member.id,
-          name:        e.name.trim(),
-          brand:       e.brand?.trim()       || null,
-          description: e.description?.trim() || null,
-          category:    e.category as BusinessCategory,
-          sector:      e.sector   as BusinessSector,
-          businessFields: e.businessFields ?? [],
-          offeredTags: e.offeredTags ?? [],
-          neededTags:  e.neededTags  ?? [],
-          legality:    (e.legality  || null) as BusinessLegality  | null,
-          position:    (e.position  || null) as BusinessPosition  | null,
-          employees:   (e.employees || null) as BusinessEmployees | null,
-          branches:    (e.branches  || null) as BusinessBranches  | null,
-          revenue:     (e.revenue   || null) as BusinessRevenue   | null,
-          coverUrl:    e.coverUrl?.trim() || null,
-          logoUrl:     e.logoUrl?.trim() || null,
-          contactId, addressId, socialMediaId,
-        });
-      }
-    });
-
-    return NextResponse.json({ success: true });
+    const ids = await saveBusinesses(member.id, body.entries);
+    return NextResponse.json({ success: true, ids });
   } catch (err) {
     console.error("[POST /api/akun/member-business]", err);
     return NextResponse.json({ error: "Gagal menyimpan." }, { status: 500 });

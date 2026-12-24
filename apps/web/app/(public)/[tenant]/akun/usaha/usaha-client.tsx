@@ -40,6 +40,7 @@ import { ImageWithFallback } from "@/components/ui/image-with-fallback";
 
 type Entry = {
   _key: string;
+  id?: string;       // id di database; kosong = entri baru
   name: string; brand: string; description: string;
   category: string; sector: string; businessFields: string[]; legality: string;
   offeredTags: string[]; neededTags: string[];
@@ -67,6 +68,7 @@ type Entry = {
 };
 
 type ApiRow = {
+  id?: string;
   name?: string; brand?: string; description?: string;
   category?: string; sector?: string; businessFields?: string[];
   offeredTags?: string[]; neededTags?: string[];
@@ -119,6 +121,7 @@ function apiRowToEntry(e: ApiRow): Entry {
   const phone    = e.phone    ?? "";
   const whatsapp = e.whatsapp ?? "";
   return {
+    id: e.id,
     _key:              crypto.randomUUID(),
     name:              e.name        ?? "",
     brand:             e.brand       ?? "",
@@ -164,6 +167,7 @@ function apiRowToEntry(e: ApiRow): Entry {
 
 function buildPayload(e: Entry) {
   return {
+    id: e.id,
     name:              trim(e.name),
     brand:             trim(e.brand)        || undefined,
     description:       trim(e.description)  || undefined,
@@ -682,15 +686,17 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
   const [isNew,        setIsNew]        = React.useState(false);
   const [detailKey,    setDetailKey]    = React.useState<string | null>(null);
 
+  const [loadFailed, setLoadFailed] = React.useState(false);
+
   React.useEffect(() => {
     fetch("/api/akun/member-business")
-      .then(r => r.json())
+      .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then((d: { data?: ApiRow[] }) => {
         if (d.data && d.data.length > 0) {
           setEntries(d.data.map(apiRowToEntry));
         }
       })
-      .catch(() => {})
+      .catch(() => setLoadFailed(true))
       .finally(() => setLoading(false));
   }, []);
 
@@ -758,9 +764,10 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
         headers: { "Content-Type": "application/json" },
         body:    JSON.stringify({ entries: updatedEntries.map(buildPayload) }),
       });
-      const json = await res.json() as { error?: string };
+      const json = await res.json() as { error?: string; ids?: (string | null)[] };
       if (!res.ok) { setError(json.error ?? "Gagal menyimpan."); return; }
-      setEntries(updatedEntries);
+      // Simpan id dari server supaya penyimpanan berikutnya mengubah entri yang sama
+      setEntries(updatedEntries.map((en, i) => ({ ...en, id: json.ids?.[i] ?? en.id })));
       setEditingEntry(null);
       setIsNew(false);
       setSavedMsg(true);
@@ -789,6 +796,8 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
   }
 
   // ── Loading ──────────────────────────────────────────────────────────────────
+
+  if (loadFailed) return <p className="py-10 text-center text-sm text-destructive">Gagal memuat data. Muat ulang halaman sebelum mengubah apa pun.</p>;
 
   if (loading) return (
     <div className="flex items-center justify-center min-h-[40vh]">
