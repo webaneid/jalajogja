@@ -1,0 +1,89 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { Users, UserRoundSearch, UserX, UserPlus, PhoneOff, MapPinOff } from "lucide-react";
+import { createTenantDb } from "@jalajogja/db";
+import { getTenantAccess } from "@/lib/tenant";
+import { hasReadAccess } from "@/lib/permissions";
+import { getPendingMembers } from "@/lib/member-pending.server";
+import { getMemberDashboard } from "@/lib/member-dashboard.server";
+import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
+import { StatCard } from "@/components/dashboard/stat-card";
+
+export default async function AnggotaDashboardPage({ params }: { params: Promise<{ tenant: string }> }) {
+  const { tenant: slug } = await params;
+  const access = await getTenantAccess(slug);
+  if (!access) redirect("/dashboard-redirect");
+  if (!hasReadAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
+
+  const base = `/app/${slug}/members`;
+  const pending = await getPendingMembers(access.tenant.id, access.tenant.tenantType, slug);
+  const tenantDb = createTenantDb(slug);
+  const [modules, labels] = await Promise.all([getEnabledEkosistemModules(tenantDb), getEkosistemModuleLabels(tenantDb)]);
+
+  const { sum, angkatan, latest, directory } = await getMemberDashboard(access.tenant.id, pending.map((p) => p.id), modules);
+
+  const maxAngkatan = Math.max(1, ...angkatan.map((a) => a.n));
+  const num = (n: number) => n.toLocaleString("id-ID");
+
+  return (
+    <div className="p-6 space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold">Dashboard Anggota</h1>
+        <p className="mt-0.5 text-sm text-muted-foreground">Ringkasan anggota {access.tenant.name}</p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard label="Anggota" value={num(sum.total)} icon={Users} href={base} />
+        <StatCard label="Menunggu (Pending)" value={num(pending.length)} icon={UserRoundSearch} href={`${base}/pending`}
+          tone={pending.length ? "warning" : "neutral"} />
+        <StatCard label="Belum klaim akun" value={num(sum.unclaimed)} icon={UserX} href={`${base}?unclaimed=1`} />
+        <StatCard label="Masuk 30 hari terakhir" value={num(sum.recent)} icon={UserPlus} tone="positive" />
+        <StatCard label="Tanpa nomor HP" value={num(sum.noPhone)} icon={PhoneOff} />
+        <StatCard label="Tanpa alamat" value={num(sum.noAddress)} icon={MapPinOff} />
+      </div>
+
+      {directory.length > 0 && (
+        <div className="grid gap-3 sm:grid-cols-3">
+          {directory.map((d) => (
+            <div key={d.key} className="rounded-xl border border-border bg-card p-5">
+              <p className="text-xs text-muted-foreground">{labels[d.key]}</p>
+              <p className="text-xl font-bold">{num(d.n)}</p>
+              <p className="text-xs text-muted-foreground">milik {num(d.owners)} anggota</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-xl border border-border bg-card p-5">
+          <h2 className="mb-3 text-sm font-semibold">Sebaran angkatan</h2>
+          <ul className="max-h-80 space-y-1.5 overflow-y-auto">
+            {angkatan.map((a) => (
+              <li key={a.year ?? "kosong"} className="flex items-center gap-3 text-sm">
+                <span className="w-24 shrink-0 text-muted-foreground">{a.year ?? "Belum diisi"}</span>
+                <span className="h-2 flex-1 rounded-full bg-muted">
+                  <span className="block h-2 rounded-full bg-primary" style={{ width: `${(a.n / maxAngkatan) * 100}%` }} />
+                </span>
+                <span className="w-10 shrink-0 text-right tabular-nums">{num(a.n)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="rounded-xl border border-border bg-card p-5">
+          <h2 className="mb-3 text-sm font-semibold">Terbaru masuk</h2>
+          <ul className="divide-y divide-border">
+            {latest.map((m) => (
+              <li key={m.id} className="flex items-center justify-between py-2 text-sm">
+                <Link href={`${base}/${m.id}`} className="hover:text-primary hover:underline">{m.name}</Link>
+                <span className="text-xs text-muted-foreground">
+                  {m.createdAt?.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </div>
+  );
+}

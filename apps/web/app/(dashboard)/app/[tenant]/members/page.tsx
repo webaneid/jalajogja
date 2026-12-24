@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { eq, and, ilike, or, isNull, isNotNull } from "drizzle-orm";
+import { eq, and, ilike, or, isNull, isNotNull, notInArray } from "drizzle-orm";
 import { UserPlus, Search, Upload } from "lucide-react";
 import { db, members, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { hasReadAccess } from "@/lib/permissions";
 import { checkMemberEligibility } from "@/lib/member-eligibility";
+import { getPendingMembers } from "@/lib/member-pending.server";
 import { resolveForumStatusBadge, shouldShowAccountBadge, type ForumStatus } from "@/lib/forum-status-badge";
 import { ForumStatusActions } from "@/components/members/forum-status-actions";
 
@@ -92,6 +93,10 @@ export default async function MembersPage({
   } else if (status && ["active", "inactive", "alumni"].includes(status)) {
     conditions.push(eq(tenantMemberships.status, status as "active" | "inactive" | "alumni"));
   }
+  // Pendaftar mandiri yang belum resmi punya halaman sendiri (Anggota Pending)
+  const pendingIds = (await getPendingMembers(access.tenant.id, access.tenant.tenantType, slug)).map((p) => p.id);
+  if (pendingIds.length) conditions.push(notInArray(members.id, pendingIds));
+
   if (unclaimedOnly) conditions.push(isNull(members.betterAuthUserId));
   if (q) {
     conditions.push(
@@ -132,7 +137,7 @@ export default async function MembersPage({
       {/* Header */}
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Anggota</h1>
+          <h1 className="text-2xl font-bold">Data Anggota</h1>
           <p className="mt-0.5 text-sm text-muted-foreground">
             Data anggota {access.tenant.name}
           </p>

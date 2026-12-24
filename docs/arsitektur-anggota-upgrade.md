@@ -216,3 +216,19 @@ menaikkan versi (`bumpEditVersion`); menutup popup tidak membuang ketikan.
 Cek: type-check + build lulus; `smoke-member-lock.ts` (DB lokal) lulus; security-auditor 0 Critical/High. Belum: uji browser, deploy.
 **Deploy:** migration 0098 DULU — halaman detail/edit anggota membaca tabel itu.
 **Terbuka:** orang berizin bisa memegang kunci terus selama form dibuka dan dipakai (belum ada batas lama / lepas paksa).
+
+## 10. Fase 2 — submenu Anggota (keputusan user 2026-12-24)
+
+Urutan: submenu → § 7.1 (kode aktivasi) → push & deploy sekaligus.
+
+- Dashboard `/members/dashboard`, Data Anggota `/members` (tetap), Anggota Pending `/members/pending`.
+- **Pending = daftar sendiri (`registered_via='self'`) dan belum resmi.**
+  - Forum: tanpa nomor anggota dan status bukan aktif (menunggu / ditolak). Nomor saja tidak cukup: tenant tanpa format nomor punya anggota aktif tanpa nomor.
+  - Cabang/marhalah: belum lolos standar kelengkapan tenant (modul ekosistem aktif). Dihitung, tanpa kolom baru.
+- Import dan input admin = sudah anggota (pending klaim), selalu di Data Anggota walau belum lengkap.
+- Pending tidak tampil di Data Anggota; begitu memenuhi syarat pindah otomatis.
+
+### 10.1 Hasil (2026-12-24)
+Selesai kode, belum push/deploy/uji browser. `lib/member-pending.server.ts`, `lib/member-dashboard.server.ts`, `members/{layout,dashboard,pending}`.
+Cek: type-check + build lulus; `smoke-member-pending.ts` (DB lokal) lulus; security review tanpa temuan.
+Catatan: di cabang/marhalah, kelengkapan pendaftar mandiri dihitung tiap buka halaman Anggota — bila jumlahnya ribuan perlu disimpan/di-cache.
