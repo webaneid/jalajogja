@@ -143,3 +143,10 @@ halaman ini (lihat 8.1).
 Belum ada: isian kebutuhan pribadi versi admin. Bidang usaha lama di luar kamus belum cocok (disamakan lewat sinonim
 setelah daftar produksi dicek).
 **Deploy:** migration 0103 DULU, baru build.
+
+### 8.5 Bidang usaha lama (migration 0104)
+Data produksi: 47 nilai bidang usaha di luar kamus. "Tekstil" (109) + "Konveksi & Fashion" (102) dan
+"Kerajinan" + "Mebel & Dekorasi" tampak sebagai satu nama bidang yang terpotong di koma. Ditambahkan sebagai
+sinonim (data usaha tidak diubah). Sengaja tidak dipetakan karena terlalu umum/tidak jelas: Industri Kreatif,
+Industri Pendidikan & Pelatihan, Pangan & Kehutanan, Industri Pengobatan, Kesehatan & Kecantikan,
+Profesi Konsultan Publik, Profesional, Produsen, dan sisanya. Urutan deploy: 0103 lalu 0104, baru build.
