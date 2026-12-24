@@ -1,3 +1,4 @@
+import { canWrite } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { PageForm } from "@/components/website/page-form";
@@ -26,6 +27,7 @@ export default async function PagesNewPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canWrite(access.tenantUser, "website")) redirect(`/app/${slug}/dashboard`);
 
   return (
     <PageForm

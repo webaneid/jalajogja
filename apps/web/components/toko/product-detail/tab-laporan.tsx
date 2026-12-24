@@ -1,4 +1,4 @@
-// Tab "Laporan & Produsen" — KHUSUS ADMIN (hasFullAccess toko): kartu produsen + laporan keuntungan (memuat MODAL = rahasia
+// Tab "Laporan & Produsen" — KHUSUS ADMIN (canEdit toko): kartu produsen + laporan keuntungan (memuat MODAL = rahasia
 // bisnis). Tidak pernah dirender di Portal Produsen. Doc: docs/arsitektur-produsen.md, docs/arsitektur-product.md.
 import Link from "next/link";
 import { ProducerCard } from "@/components/toko/producer-card";

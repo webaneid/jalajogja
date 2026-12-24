@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { and, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { resolveProducers } from "@/lib/producer.server";
 import { ShipmentRowActions, RepaymentButton } from "@/components/pencairan/admin-payout-client";
 import { rupiah, fmtDate } from "@/lib/rupiah";
@@ -14,7 +14,7 @@ export default async function PencairanPengirimanPage({ params }: { params: Prom
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return <div className="p-6 text-sm text-muted-foreground">Halaman ini hanya untuk Bendahara/Ketua (akses penuh Keuangan).</div>;
+  if (!canEdit(access.tenantUser, "keuangan")) return <div className="p-6 text-sm text-muted-foreground">Halaman ini hanya untuk Bendahara/Ketua (akses penuh Keuangan).</div>;
 
   const tc = createTenantDb(slug);
   const { db, schema: s } = tc;

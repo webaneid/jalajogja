@@ -1,5 +1,5 @@
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess, hasReadAccess } from "@/lib/permissions";
+import { canEdit, hasReadAccess } from "@/lib/permissions";
 import { pgErrorCode } from "@/lib/pg-error";
 import { redirect } from "next/navigation";
 import { createTenantDb, getSettings, db as publicDb, tenantAddonInstallations, addons } from "@jalajogja/db";
@@ -63,7 +63,7 @@ export default async function TokoSettingsPage({
 
   // Syarat & Ketentuan Produsen (§ 28). Draf + daftar penanda tangan HANYA untuk akses penuh toko (data belum terbit / data produsen).
   // Tabel belum ada (migration 0090 belum jalan, SQLSTATE 42P01) → seksi tampil kosong, bukan 500.
-  const canEditTerms = hasFullAccess(access.tenantUser, "toko");
+  const canEditTerms = canEdit(access.tenantUser, "toko");
   let activeTerm: Awaited<ReturnType<typeof getActiveProducerTerm>> = null;
   let draftRow: { id: string; title: string; body: string } | undefined;
   let signers: Awaited<ReturnType<typeof listTermSigners>> = [];
@@ -97,7 +97,7 @@ export default async function TokoSettingsPage({
 
       <div className="border-t border-border" />
 
-      <CourierLogosForm slug={slug} couriers={courierOptions} initialLogos={logoMap} canEdit={hasFullAccess(access.tenantUser, "toko")} />
+      <CourierLogosForm slug={slug} couriers={courierOptions} initialLogos={logoMap} canEdit={canEdit(access.tenantUser, "toko")} />
 
       <div className="border-t border-border" />
 

@@ -585,6 +585,7 @@ export async function confirmWaConnectionAction(
 ): Promise<WaConnectResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canManageUsers(access.tenantUser))) return { success: false, error: "Akses ditolak." };
 
   const tenantClient = createTenantDb(slug);
   const { getSettings, upsertSettings: upsert } = await import("@jalajogja/db");

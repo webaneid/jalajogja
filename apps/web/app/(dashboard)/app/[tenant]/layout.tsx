@@ -1,3 +1,4 @@
+import { PermissionProvider } from "@/components/dashboard/permission-context";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getCurrentSession, getTenantAccess } from "@/lib/tenant";
@@ -105,7 +106,9 @@ export default async function TenantLayout({
 
         {/* Area konten scroll */}
         <main className="flex-1 overflow-y-auto">
-          {children}
+          <PermissionProvider user={{ role: tenantUser.role, customRole: tenantUser.customRole }}>
+            {children}
+          </PermissionProvider>
         </main>
       </div>
     </div>

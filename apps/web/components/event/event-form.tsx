@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -575,15 +576,17 @@ export function EventForm({ slug, eventId, categories, activeCampaigns, activePr
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           {eventId && (
-            <Button
-              variant="outline"
-              size="sm"
-              className="text-destructive hover:text-destructive"
-              onClick={handleDelete}
-              disabled={isDeleting || isSaving}
-            >
-              {isDeleting ? "..." : "Hapus"}
-            </Button>
+            <Can action="delete" module="event">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-destructive hover:text-destructive"
+                onClick={handleDelete}
+                disabled={isDeleting || isSaving}
+              >
+                {isDeleting ? "..." : "Hapus"}
+              </Button>
+            </Can>
           )}
           {status !== "cancelled" && status !== "completed" && (
             <Button

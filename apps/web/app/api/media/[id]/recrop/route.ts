@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 // Re-generate variant gambar dengan koordinat crop manual
 // Koordinat dalam persen (0–100) relatif terhadap gambar original
 
+import { canWriteAny } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess } from "@/lib/tenant";
 import { createTenantDb } from "@jalajogja/db";
@@ -21,6 +22,7 @@ export async function POST(
 
   const access = await getTenantAccess(slug);
   if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(canWriteAny(access.tenantUser))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   const body = await request.json() as { cropData: CropData };
   const { cropData } = body;

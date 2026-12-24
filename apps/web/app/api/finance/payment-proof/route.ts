@@ -10,7 +10,7 @@ import { randomUUID } from "crypto";
 import sharp from "sharp";
 import { uploadFile, ensureBucket, publicUrl } from "@/lib/minio";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 
 const MAX_SIZE = 8 * 1024 * 1024; // 8 MB
 
@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
 
   const access = await getTenantAccess(slug);
   if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return NextResponse.json({ error: "Akses ditolak" }, { status: 403 });
 
   const formData = await req.formData();

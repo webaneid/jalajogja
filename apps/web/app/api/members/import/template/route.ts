@@ -14,7 +14,7 @@ import { NextRequest } from "next/server";
 import * as XLSX from "xlsx";
 import { asc, eq } from "drizzle-orm";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { db, refProfessions, refIkpmCabang } from "@jalajogja/db";
 import {
   BUSINESS_CATEGORY_ENUM, BUSINESS_SECTOR_ENUM, BUSINESS_LEGALITY_ENUM, BUSINESS_POSITION_ENUM,
@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
 
   const access = await getTenantAccess(slug);
   if (!access) return Response.json({ error: "Akses ditolak." }, { status: 401 });
-  if (!hasFullAccess(access.tenantUser, "anggota")) {
+  if (!canEdit(access.tenantUser, "anggota")) {
     return Response.json({ error: "Akses ditolak." }, { status: 403 });
   }
 

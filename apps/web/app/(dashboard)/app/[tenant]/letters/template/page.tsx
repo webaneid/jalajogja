@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -59,13 +60,15 @@ export default async function TemplatePage({
             <h2 className="text-lg font-semibold">Template Surat</h2>
             <p className="text-sm text-muted-foreground">Template konten (perihal + isi) yang bisa dipilih saat buat surat</p>
           </div>
-          <Link
-            href={`/app/${slug}/letters/template/new`}
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-          >
-            <Plus className="h-4 w-4" />
-            Template Baru
-          </Link>
+          <Can action="write" module="surat">
+            <Link
+              href={`/app/${slug}/letters/template/new`}
+              className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              <Plus className="h-4 w-4" />
+              Template Baru
+            </Link>
+          </Can>
         </div>
         <LetterTemplateList
           slug={slug}

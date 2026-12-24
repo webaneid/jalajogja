@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest } from "next/server";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { generateWxrExport } from "@/lib/wordpress-wxr-export.server";
 
 export async function GET(req: NextRequest) {
@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
 
   const access = await getTenantAccess(slug);
   if (!access) return Response.json({ error: "Akses ditolak." }, { status: 401 });
-  if (!hasFullAccess(access.tenantUser, "website")) {
+  if (!canEdit(access.tenantUser, "website")) {
     return Response.json({ error: "Akses ditolak." }, { status: 403 });
   }
 

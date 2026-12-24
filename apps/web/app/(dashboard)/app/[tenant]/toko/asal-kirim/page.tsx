@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { listProducerOptions } from "@/lib/producer.server";
 import { listAllOrigins } from "@/lib/shipping-origins.server";
 import { AsalKirimClient } from "./asal-kirim-client";
@@ -12,7 +12,7 @@ export default async function AsalKirimPage({ params }: { params: Promise<{ tena
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
 
-  if (!hasFullAccess(access.tenantUser, "toko")) {
+  if (!canEdit(access.tenantUser, "toko")) {
     return (
       <div className="p-6">
         <h1 className="text-xl font-semibold">Asal Kirim</h1>

@@ -17,7 +17,7 @@ import { activateForumMembership } from "@/lib/forum-activation.server";
 //      atau owner sebagai pemegang jurnal — lihat docs/arsitektur-notifikasi-pengurus.md § 8).
 //
 // !! TIDAK ADA pengecekan otorisasi di sini — PEMANGGIL WAJIB sudah mengotorisasi aktor (sesi
-// dashboard + hasFullAccess keuangan, atau tautan bertoken + kata sandi PJ). File ini sengaja BUKAN
+// dashboard + canEdit keuangan, atau tautan bertoken + kata sandi PJ). File ini sengaja BUKAN
 // "use server": fungsi yang diekspor dari file "use server" menjadi endpoint yang bisa dipanggil dari
 // browser. Jangan ubah jadi "use server" dan jangan diimpor dari komponen client.
 

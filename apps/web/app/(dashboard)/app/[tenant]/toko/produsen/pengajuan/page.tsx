@@ -1,5 +1,5 @@
 // Antrean Pengajuan Produsen (pengurus) — docs/arsitektur-pengajuan-produsen.md § 10.
-// Lihat = hasReadAccess(anggota); tombol aksi ada di halaman detail (hasFullAccess(anggota)). Data pribadi pemohon → tidak ada versi publik.
+// Lihat = hasReadAccess(anggota); tombol aksi ada di halaman detail (canEdit(anggota)). Data pribadi pemohon → tidak ada versi publik.
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTenantAccess } from "@/lib/tenant";

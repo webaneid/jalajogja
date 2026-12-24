@@ -13,7 +13,7 @@ import { todayWib } from "@/lib/producer-batch.server";
 import { loadProductDetail } from "@/lib/product-detail.server";
 import { resolveProducers, resolveInternalProducer } from "@/lib/producer.server";
 import { buildProductReport, buildProductConclusion } from "@/lib/product-report";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { isValidUuid } from "@/lib/is-uuid";
 import { ProductDetailHeader } from "@/components/toko/product-detail/product-detail-header";
 import { ProductDetailTabNav, productTabs, resolveActiveTab } from "@/components/toko/product-detail/product-detail-tabs";
@@ -44,9 +44,9 @@ export default async function ProdukDetailPage({
   if (!detail || !buyers.product) notFound();
   const rows = buyers.rows;
 
-  // Laporan keuangan produk memuat MODAL (Harga Dasar) = rahasia bisnis → hanya hasFullAccess(toko).
+  // Laporan keuangan produk memuat MODAL (Harga Dasar) = rahasia bisnis → hanya canEdit(toko).
   // Akses baca-saja tetap melihat Daftar Pembeli tapi tanpa modal/laba.
-  const canSeeReport = hasFullAccess(access.tenantUser, "toko");
+  const canSeeReport = canEdit(access.tenantUser, "toko");
   const tabs   = productTabs("admin", { canSeeReport });
   const active = resolveActiveTab(tab, tabs);
 

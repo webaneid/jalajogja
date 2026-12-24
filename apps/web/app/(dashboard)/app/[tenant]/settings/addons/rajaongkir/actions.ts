@@ -3,7 +3,7 @@
 import { db, tenantAddonInstallations } from "@jalajogja/db";
 import { and, eq } from "drizzle-orm";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { isValidUuid } from "@/lib/is-uuid";
 import { RAJAONGKIR_COURIER_CODES } from "@/lib/rajaongkir-couriers";
 
@@ -22,7 +22,7 @@ export async function saveRajaOngkirConfigAction(
 ): Promise<{ ok: true } | { error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { error: "Akses ditolak." };
   if (!isValidUuid(installationId)) return { error: "Instalasi tidak valid." };
 
   const couriers = Array.isArray(config?.couriers) ? config.couriers : null;

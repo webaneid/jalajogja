@@ -1,12 +1,12 @@
 "use server";
 
 // Aksi Asal Kirim ADMIN: kelola asal kirim toko (producerId null) dan atas nama produsen mana pun di tenant ini.
-// Otorisasi: getTenantAccess + hasFullAccess(toko). producerId dari input hanya diterima bila produsen itu ADA di schema tenant sendiri.
+// Otorisasi: getTenantAccess + canEdit(toko). producerId dari input hanya diterima bila produsen itu ADA di schema tenant sendiri.
 import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { parseOriginInput, type OriginDTO } from "@/lib/shipping-origins";
 import { isUuid } from "@/lib/address-book";
 import { saveOrigin, deleteOrigin, setDefaultOrigin, listOrigins, type OriginScope } from "@/lib/shipping-origins.server";
@@ -16,7 +16,7 @@ type OriginsResult = { success: true; origins: OriginDTO[] } | { success: false;
 
 async function guard(slug: string, producerId: string | null): Promise<{ ok: true; tc: ReturnType<typeof createTenantDb>; scope: OriginScope } | { ok: false; error: string }> {
   const access = await getTenantAccess(slug);
-  if (!access || !hasFullAccess(access.tenantUser, "toko")) return { ok: false, error: "Akses ditolak." };
+  if (!access || !canEdit(access.tenantUser, "toko")) return { ok: false, error: "Akses ditolak." };
   const tc = createTenantDb(slug);
   if (producerId !== null) {
     if (!isUuid(producerId)) return { ok: false, error: "Produsen tidak ditemukan." };

@@ -28,11 +28,11 @@ export const dynamic = "force-dynamic";
 // peserta event.
 //
 // LAPORAN PRODUK (2026-10-09, docs/arsitektur-product.md § "Laporan Produk"): kolom dipisah — Subtotal
-// (tagihan produk), Harga Dasar/Unit + Total Modal (rahasia bisnis, hanya hasFullAccess toko), Uang Masuk
-// Produk (hanya baris Lunas), Keuntungan (Lunas saja, hanya hasFullAccess), lalu Ongkos Kirim / Kode Unik /
+// (tagihan produk), Harga Dasar/Unit + Total Modal (rahasia bisnis, hanya canEdit toko), Uang Masuk
+// Produk (hanya baris Lunas), Keuntungan (Lunas saja, hanya canEdit), lalu Ongkos Kirim / Kode Unik /
 // Total Dibayar Client. Tiga kolom TERAKHIR itu bernilai tingkat-INVOICE (ongkir: per invoice+penjual) dan
 // HANYA diisi di baris pertama tiap invoice supaya penjumlahan kolom di Excel tidak dobel. Sheet "Ringkasan"
-// (hanya hasFullAccess) memuat angka total + kesimpulan, identik dengan kartu di halaman produk.
+// (hanya canEdit) memuat angka total + kesimpulan, identik dengan kartu di halaman produk.
 //
 // Query logic (resolveProductBuyers) dan status pembayaran dijamin identik dengan tabel
 // "Daftar Pembeli" di halaman /toko/produk/[id] — satu fungsi shared, lihat
@@ -44,7 +44,7 @@ import * as XLSX from "xlsx";
 import { createTenantDb } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasReadAccess, hasFullAccess } from "@/lib/permissions";
+import { hasReadAccess, canEdit } from "@/lib/permissions";
 import { displayPhone } from "@/lib/phone";
 import { resolveProductBuyers } from "@/lib/product-buyers.server";
 import { isValidUuid } from "@/lib/is-uuid";
@@ -85,7 +85,7 @@ export async function GET(
   }
 
   // Modal & keuntungan = rahasia bisnis → hanya pengguna dengan akses penuh modul toko.
-  const includeCost = hasFullAccess(access.tenantUser, "toko");
+  const includeCost = canEdit(access.tenantUser, "toko");
 
   const headers = [
     "No. Invoice", "Nama Pembeli", "Telepon", "Jumlah", "Varian/Ukuran", "Harga Satuan",

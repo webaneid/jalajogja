@@ -1,13 +1,12 @@
 "use server";
 
-import { isAssignableRole, INVALID_ROLE_MESSAGE, canManageMembership } from "@/lib/permissions";
+import { isAssignableRole, INVALID_ROLE_MESSAGE, canManageMembership, canEdit, canDelete } from "@/lib/permissions";
 import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, db, members, tenantMemberships, contacts, user as authUserTable } from "@jalajogja/db";
 import { createOfficerInvite, type OfficerInvite } from "@/lib/officer-invite.server";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -51,7 +50,7 @@ export async function createOfficerAction(
 ): Promise<ActionResult<{ officerId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.memberId?.trim()) return { success: false, error: "Anggota wajib dipilih." };
   if (!data.position?.trim()) return { success: false, error: "Jabatan wajib diisi." };
@@ -93,7 +92,7 @@ export async function updateOfficerAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.position?.trim()) return { success: false, error: "Jabatan wajib diisi." };
   if (!data.periodStart)      return { success: false, error: "Tanggal mulai wajib diisi." };
@@ -130,7 +129,7 @@ export async function toggleOfficerActiveAction(
 ): Promise<ActionResult<{ isActive: boolean }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -159,7 +158,7 @@ export async function deleteOfficerAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  if (!canDelete(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -195,7 +194,7 @@ export async function createOfficerWithAccountAction(
 ): Promise<ActionResult<{ officerId: string; invite?: OfficerInvite }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "pengurus")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "pengurus")) return { success: false, error: "Akses ditolak." };
 
   if (!data.memberId?.trim()) return { success: false, error: "Anggota wajib dipilih." };
   if (!data.position?.trim()) return { success: false, error: "Jabatan wajib diisi." };
@@ -323,7 +322,7 @@ export async function createDivisionAction(
 ): Promise<ActionResult<{ divisionId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.name?.trim()) return { success: false, error: "Nama divisi wajib diisi." };
 
@@ -357,7 +356,7 @@ export async function updateDivisionAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.name?.trim()) return { success: false, error: "Nama divisi wajib diisi." };
 
@@ -386,7 +385,7 @@ export async function deleteDivisionAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  if (!canDelete(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 

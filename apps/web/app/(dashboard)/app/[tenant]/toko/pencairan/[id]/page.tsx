@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { createTenantDb, getPayoutSettings, getPayoutWithLines, suggestTransferFee, guessBankCode, MAX_TRANSFER_FEE } from "@jalajogja/db";
 import { decryptPii } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { isValidUuid } from "@/lib/is-uuid";
 import { resolveProducers } from "@/lib/producer.server";
 import { PayoutBreakdown } from "@/components/pencairan/payout-breakdown";
@@ -20,7 +20,7 @@ export default async function PencairanDetailPage({ params }: { params: Promise<
   const { tenant: slug, id } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return <div className="p-6 text-sm text-muted-foreground">Halaman ini hanya untuk Bendahara/Ketua (akses penuh Keuangan).</div>;
+  if (!canEdit(access.tenantUser, "keuangan")) return <div className="p-6 text-sm text-muted-foreground">Halaman ini hanya untuk Bendahara/Ketua (akses penuh Keuangan).</div>;
   if (!isValidUuid(id)) notFound();
 
   const tc = createTenantDb(slug);

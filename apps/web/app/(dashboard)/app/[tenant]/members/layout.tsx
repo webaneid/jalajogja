@@ -1,3 +1,4 @@
+import { ReadOnlyNotice } from "@/components/dashboard/permission-context";
 import { redirect } from "next/navigation";
 import { getTenantAccess } from "@/lib/tenant";
 import { hasReadAccess } from "@/lib/permissions";
@@ -23,6 +24,7 @@ export default async function AnggotaLayout({
     <div className="flex flex-col md:flex-row h-full">
       <AnggotaNav slug={slug} pendingCount={pending.length} />
       <main className="flex-1 overflow-y-auto">
+        <ReadOnlyNotice module="anggota" />
         {children}
       </main>
     </div>

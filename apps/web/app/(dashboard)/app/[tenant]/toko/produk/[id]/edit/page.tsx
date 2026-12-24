@@ -6,7 +6,7 @@ import { redirect, notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { ProductForm } from "@/components/toko/product-form";
 import { listProducerOptions } from "@/lib/producer.server";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import type { SeoValues } from "@/components/seo/seo-panel";
 import type { ProductImage } from "@/app/(dashboard)/app/[tenant]/toko/actions";
 
@@ -78,7 +78,7 @@ export default async function ProductEditPage({
   // Opsi produsen (id + nama saja) — hanya produk tenant & pengguna akses penuh. Produsen nonaktif
   // yang sedang dipakai produk ini tetap ikut agar pilihan sekarang tidak "hilang" dari form.
   let producerOptions: { value: string; label: string }[] | null = null;
-  if (!product.mitraId && hasFullAccess(access.tenantUser, "toko")) {
+  if (!product.mitraId && canEdit(access.tenantUser, "toko")) {
     const opts = await listProducerOptions(createTenantDb(slug), { alsoIncludeId: product.producerId });
     producerOptions = opts.map((v) => ({
       value: v.id,

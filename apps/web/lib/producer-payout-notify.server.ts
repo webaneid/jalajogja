@@ -11,7 +11,7 @@ import { PJ_CONFIG_KEY, type OfficerNotificationConfig } from "@/lib/pj-config";
 import { resolvePjRecipients, deliverToRecipient, type PjRecipient } from "@/lib/pj-notification.server";
 import { sendMailForTenant } from "@/lib/mail-dispatch.server";
 import { resolveOrgName } from "@/lib/wa-notify";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 
 type Tc = ReturnType<typeof createTenantDb>;
@@ -59,7 +59,7 @@ export async function notifyTreasurers(slug: string, tc: Tc, subject: string, te
     const { db: tdb, schema } = tc;
     const users = await tdb.select({ role: schema.users.role, authId: schema.users.betterAuthUserId, permissions: schema.customRoles.permissions })
       .from(schema.users).leftJoin(schema.customRoles, eq(schema.customRoles.id, schema.users.customRoleId));
-    const approvers = users.filter((u) => hasFullAccess({ role: u.role, customRole: u.permissions ? { permissions: u.permissions } : null }, "keuangan")).slice(0, 10);
+    const approvers = users.filter((u) => canEdit({ role: u.role, customRole: u.permissions ? { permissions: u.permissions } : null }, "keuangan")).slice(0, 10);
     if (!approvers.length) return;
     const rows = await publicDb.select({ email: user.email }).from(user).where(inArray(user.id, approvers.map((a) => a.authId)));
     for (const to of new Set(rows.map((r) => r.email).filter((e): e is string => !!e))) {

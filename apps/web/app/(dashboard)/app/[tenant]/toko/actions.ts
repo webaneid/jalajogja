@@ -12,7 +12,7 @@ import {
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { isValidUuid } from "@/lib/is-uuid";
-import { hasFullAccess, canConfirmPayment } from "@/lib/permissions";
+import { canEdit, canConfirmPayment, canDelete } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import { notifyWa, waAppUrl, waRupiah } from "@/lib/wa-notify";
 import { getTenantTimezone, anchorTodayUtc } from "@/lib/tenant-timezone.server";
@@ -241,7 +241,7 @@ export async function createProductAction(
 ): Promise<ActionResult<{ productId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.name?.trim()) return { success: false, error: "Nama produk wajib diisi." };
   if (!data.slug?.trim()) return { success: false, error: "Slug produk wajib diisi." };
@@ -331,7 +331,7 @@ export async function createProductDraftAction(
 ): Promise<ActionResult<{ productId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -370,7 +370,7 @@ export async function updateProductAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.name?.trim()) return { success: false, error: "Nama produk wajib diisi." };
   if (!data.slug?.trim()) return { success: false, error: "Slug produk wajib diisi." };
@@ -499,7 +499,7 @@ export async function toggleProductStatusAction(
 ): Promise<ActionResult<{ newStatus: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -537,7 +537,7 @@ export async function deleteProductAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canDelete(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -591,7 +591,7 @@ export async function previewOrderVoucherAction(
 ): Promise<ActionResult<OrderVoucherPreview>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -661,7 +661,7 @@ export async function getProductVariationsAction(
 ): Promise<ActionResult<{ variations: AdminProductVariation[]; attrGroups: AdminAttributeGroup[] }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -720,7 +720,7 @@ export async function createOrderAction(
 ): Promise<ActionResult<{ invoiceId: string; invoiceNumber: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.customerName?.trim())
     return { success: false, error: "Nama pelanggan wajib diisi." };
@@ -1079,7 +1079,7 @@ export async function addPaymentToOrderAction(
 ): Promise<ActionResult<{ paymentId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
@@ -1272,7 +1272,7 @@ export async function cancelOrderAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -1345,7 +1345,7 @@ export async function updateOrderStatusAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -1387,7 +1387,7 @@ export async function createProductCategoryAction(
 ): Promise<ActionResult<{ categoryId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.name?.trim()) return { success: false, error: "Nama kategori wajib diisi." };
   if (!data.slug?.trim()) return { success: false, error: "Slug kategori wajib diisi." };
@@ -1432,7 +1432,7 @@ export async function saveVariationsAction(
 ): Promise<{ error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -1514,7 +1514,7 @@ export async function generateVariationsAction(
 ): Promise<{ variations?: VariationLocal[]; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { error: "Akses ditolak." };
 
   if (attributeGroups.length === 0 || attributeGroups.some(g => g.values.length === 0)) {
     return { error: "Semua atribut harus memiliki minimal satu nilai." };

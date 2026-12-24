@@ -1,10 +1,10 @@
 "use server";
 // Server Actions tinjauan Pengajuan Produsen — docs/arsitektur-pengajuan-produsen.md § 10–11.
-// Setiap aksi: getTenantAccess(slug) + hasFullAccess(anggota) (Owner/Ketua/Sekretaris; tanpa role baru). Logika & kompensasi ada di
+// Setiap aksi: getTenantAccess(slug) + canEdit(anggota) (Owner/Ketua/Sekretaris; tanpa role baru). Logika & kompensasi ada di
 // lib/producer-application-review.server.ts; `slug` hanya dipakai setelah divalidasi getTenantAccess ke sesi.
 import { revalidatePath } from "next/cache";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess, hasReadAccess } from "@/lib/permissions";
+import { canEdit, hasReadAccess } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { approveApplication, rejectApplication } from "@/lib/producer-application-review.server";
 
@@ -14,7 +14,7 @@ async function guard(slug: string) {
   const access = await getTenantAccess(slug);
   // anggota:full = berwenang memutuskan (Owner/Ketua/Sekretaris). toko:read = konsisten dengan halamannya (rute di bawah /toko) dan
   // menutup pemanggilan langsung Server Action oleh peran kustom yang tak punya akses Toko sama sekali.
-  if (!access || !hasFullAccess(access.tenantUser, "anggota") || !hasReadAccess(access.tenantUser, "toko")) return null;
+  if (!access || !canEdit(access.tenantUser, "anggota") || !hasReadAccess(access.tenantUser, "toko")) return null;
   return access;
 }
 

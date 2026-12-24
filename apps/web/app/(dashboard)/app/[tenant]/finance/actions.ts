@@ -4,7 +4,7 @@ import { eq, and, sql, gte, lte, desc, isNull, or, ilike, ne, inArray, count } f
 import { revalidatePath } from "next/cache";
 import { createTenantDb, getTenantTimezone } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit, hasReadAccess } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import {
   recordJournal,
@@ -289,7 +289,7 @@ export async function createManualPaymentAction(
 ): Promise<ActionResult<{ paymentId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.amount || data.amount <= 0)
     return { success: false, error: "Jumlah harus lebih dari 0." };
@@ -335,7 +335,7 @@ export async function confirmPaymentAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
@@ -419,7 +419,7 @@ export async function rejectPaymentAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   if (!reason?.trim())
     return { success: false, error: "Alasan penolakan wajib diisi." };
@@ -486,6 +486,7 @@ export async function searchPendingOrdersAction(
 ): Promise<ActionResult<PendingOrderResult[]>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -541,6 +542,7 @@ export async function searchActiveCampaignsAction(
 ): Promise<ActionResult<ActiveCampaignResult[]>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
   const term = `%${q}%`;
@@ -571,6 +573,7 @@ export async function searchUnpaidRegistrationsAction(
 ): Promise<ActionResult<UnpaidRegistrationResult[]>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -656,7 +659,7 @@ export async function createLinkedPaymentAction(
 ): Promise<ActionResult<{ paymentId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false as const, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
@@ -788,7 +791,7 @@ export async function createDisbursementAction(
 ): Promise<ActionResult<{ disbursementId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.amount || data.amount <= 0)
     return { success: false, error: "Jumlah harus lebih dari 0." };
@@ -832,7 +835,7 @@ export async function approveDisbursementAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -867,7 +870,7 @@ export async function markDisbursementPaidAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
@@ -932,7 +935,7 @@ export async function cancelDisbursementAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -976,7 +979,7 @@ export async function createJournalAction(
 ): Promise<ActionResult<{ transactionId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.description?.trim())
     return { success: false, error: "Keterangan jurnal wajib diisi." };
@@ -1032,7 +1035,7 @@ export async function createAccountAction(
 ): Promise<ActionResult<{ accountId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.code?.trim()) return { success: false, error: "Kode akun wajib diisi." };
   if (!data.name?.trim()) return { success: false, error: "Nama akun wajib diisi." };
@@ -1073,7 +1076,7 @@ export async function updateAccountAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -1108,7 +1111,7 @@ export async function toggleAccountActiveAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -1147,7 +1150,7 @@ export async function saveAccountMappingsAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -1223,6 +1226,7 @@ export async function getLaporanNeracaSaldoAction(
 ): Promise<ActionResult<NeracaSaldoRow[]>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -1259,6 +1263,7 @@ export async function getLaporanLabaRugiAction(
 ): Promise<ActionResult<LabaRugiData>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -1421,6 +1426,7 @@ export async function getLaporanArusKasAction(
 ): Promise<ActionResult<ArusKasData>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const tenantClient = createTenantDb(slug);
   const { db, schema } = tenantClient;
@@ -1511,6 +1517,7 @@ export async function getLaporanArusKasBulananAction(
 ): Promise<ActionResult<ArusKasBulananData>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const tenantClient = createTenantDb(slug);
   const { db, schema } = tenantClient;
@@ -1613,6 +1620,7 @@ export async function getLaporanBukuBesarAction(
 ): Promise<ActionResult<BukuBesarRow[]>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
   if (!accountId) return { success: false, error: "Pilih akun terlebih dahulu." };
 
   const { db, schema } = createTenantDb(slug);

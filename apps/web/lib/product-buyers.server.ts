@@ -53,7 +53,7 @@ export type ProductBuyerRow = {
   createdAt:           Date;
 
   // ── Laporan Produk (docs/arsitektur-product.md § "Laporan Produk") ──────────────────────
-  // JANGAN diteruskan ke tampilan/export untuk pengguna tanpa hasFullAccess(toko): modal = rahasia bisnis.
+  // JANGAN diteruskan ke tampilan/export untuk pengguna tanpa canEdit(toko): modal = rahasia bisnis.
   sellerType:          "tenant" | "mitra";
   unitCost:            number | null;  // MODAL per unit = Harga Dasar produk/variasi (variasi kosong → ikut induk). null = produk mitra
   uniqueCode:          number;         // kode unik invoice (tingkat INVOICE, bukan per baris)

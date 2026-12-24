@@ -6,7 +6,7 @@ import { db, profiles, members, contacts, user as authUser } from "@jalajogja/db
 import { auth } from "@/lib/auth";
 import { getTenantAccess } from "@/lib/tenant";
 import { normalizePhone } from "@/lib/phone";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit, canDelete } from "@/lib/permissions";
 import { checkProfileDeletion } from "@/lib/member-access.server";
 
 // ─── createProfileAction ──────────────────────────────────────────────────────
@@ -31,7 +31,7 @@ export async function createProfileAction(
   data: CreateProfileData
 ): Promise<{ success: true; profileId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
-  if (!access || !hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!access || !canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   const name  = data.name.trim();
   const email = data.email.trim().toLowerCase();
@@ -118,7 +118,7 @@ export async function deleteProfileAction(
   profileId: string
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
-  if (!access || !hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!access || !canDelete(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   const check = await checkProfileDeletion(access.tenant.id, profileId);
   if (!check.ok) return { success: false, error: check.error };

@@ -1,3 +1,4 @@
+import { canWrite } from "@/lib/permissions";
 import { createTenantDb, publicSellingPrice, getVariableProductStockTotals, db as publicDb, tenants, tenantAddonInstallations, addons, memberBusinesses } from "@jalajogja/db";
 import { loadProducerCouriers } from "@/lib/producer-couriers.server";
 import { getTenantAccess } from "@/lib/tenant";
@@ -22,6 +23,7 @@ export default async function PesananNewPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canWrite(access.tenantUser, "toko")) redirect(`/app/${slug}/dashboard`);
 
   const { db, schema } = createTenantDb(slug);
 

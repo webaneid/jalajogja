@@ -1,3 +1,4 @@
+import { canWrite } from "@/lib/permissions";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -29,6 +30,7 @@ export default async function AcaraNewPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canWrite(access.tenantUser, "event")) redirect(`/app/${slug}/dashboard`);
 
   const tenantClient = createTenantDb(slug);
   const { db, schema } = tenantClient;

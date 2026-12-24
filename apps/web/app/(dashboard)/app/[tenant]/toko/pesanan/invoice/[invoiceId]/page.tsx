@@ -8,7 +8,7 @@ import { displayPhone } from "@/lib/phone";
 import { OrderDetailActions } from "@/components/orders/order-detail-actions";
 import { getLineBatches } from "@/lib/producer-orders.server";
 import { PrintLabelsButton } from "@/components/orders/print-label-dialog";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { isValidUuid } from "@/lib/is-uuid";
 
 const INV_STATUS: Record<string, { label: string; cls: string }> = {
@@ -109,7 +109,7 @@ export default async function FulfillmentPage({
   // Batch pengiriman per PENGIRIMAN (ADR-0005) — menentukan apakah aksi Input/Ubah Resi tampil di tiap kartu
   const lineBatches = await getLineBatches(createTenantDb(slug), tenantLines.map((l) => l.id));
   const rawLine = new Map(shippingRows.map((r) => [r.id, r]));
-  const canResi = hasFullAccess(access.tenantUser, "toko");
+  const canResi = canEdit(access.tenantUser, "toko");
   const lineAction = (l: (typeof tenantLines)[number]) => {
     const b = lineBatches.get(l.id);
     return (

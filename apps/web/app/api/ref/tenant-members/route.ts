@@ -11,7 +11,7 @@ import {
 import { eq, and, ilike, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getTenantAccess } from "@/lib/tenant";
-import { getPermission, hasFullAccess, hasReadAccess } from "@/lib/permissions";
+import { getPermission, canEdit, hasReadAccess } from "@/lib/permissions";
 
 const PAGE_SIZE = 30;
 
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
   }
   const seeContact = seeMembers || uses("surat") || uses("keuangan") || uses("event");
   const seeAddress = seeMembers || uses("surat");
-  const seeNik     = seeMembers || hasFullAccess(user, "surat");
+  const seeNik     = seeMembers || canEdit(user, "surat");
 
   const tenantId = access.tenant.id;
 

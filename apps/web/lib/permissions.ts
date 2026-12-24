@@ -12,12 +12,13 @@ export type Module =
   | "media"     // Upload, hapus, metadata
   | "pengurus"; // Officer, divisi
 
-export type Level = "full" | "read" | "own" | "none";
+export type Level = "full" | "edit" | "read" | "own" | "none";
 
 // Urutan hierarki linear
 // "own" adalah special case — tidak masuk hierarki linear
 const LEVEL_ORDER: Record<Exclude<Level, "own">, number> = {
   full: 3,
+  edit: 2,
   read: 1,
   none: 0,
 };
@@ -30,7 +31,8 @@ export type TenantUserForPermission = {
 // ─── Permission Matrix (System Roles) ────────────────────────────────────────
 //
 // Levels:
-//   full  = CRUD + admin actions (publish, delete, confirmPayment, bulk)
+//   full  = edit + HAPUS
+//   edit  = lihat, tambah, ubah, publish, konfirmasi — TANPA hapus (dipakai peran kustom)
 //   read  = view list + detail saja, tidak bisa create/edit/delete
 //   own   = special: buat sendiri + lihat/edit milik sendiri
 //           Untuk surat: buat + lihat (surat yang dibuat sendiri
@@ -75,7 +77,7 @@ export function getPermission(user: TenantUserForPermission, module: Module): Le
   if (user.role === "custom" && user.customRole) {
     const perms = user.customRole.permissions as Record<string, string> | null;
     const level = perms?.[module];
-    if (level && (["full", "read", "own", "none"] as string[]).includes(level)) {
+    if (level && (["full", "edit", "read", "own", "none"] as string[]).includes(level)) {
       return level as Level;
     }
   }
@@ -125,9 +127,24 @@ export function canAccess(
 
 // ─── Convenience Functions ────────────────────────────────────────────────────
 
-/** Full access: CRUD + semua admin actions */
-export const hasFullAccess = (u: TenantUserForPermission, m: Module): boolean =>
-  canAccess(u, m, "full");
+/** Boleh tambah / ubah / aksi admin (level Edit atau Full) */
+export const canEdit = (u: TenantUserForPermission, m: Module): boolean =>
+  canAccess(u, m, "edit");
+
+/** Boleh menghapus — hanya level Full */
+export const canDelete = (u: TenantUserForPermission, m: Module): boolean =>
+  getPermission(u, m) === "full";
+
+/** Boleh membuat: Edit/Full, atau "Sendiri". Level Lihat TIDAK boleh. */
+export const canWrite = (u: TenantUserForPermission, m: Module): boolean =>
+  canEdit(u, m) || getPermission(u, m) === "own";
+
+const ALL_MODULES = Object.keys(SYSTEM_PERMISSIONS.owner!) as Module[];
+/** Punya hak tulis di modul mana pun — syarat unggah berkas (dipakai lintas modul) */
+export const canWriteAny = (u: TenantUserForPermission): boolean =>
+  ALL_MODULES.some((m) => canWrite(u, m));
+export const canSeeAny = (u: TenantUserForPermission): boolean =>
+  ALL_MODULES.some((m) => getPermission(u, m) !== "none");
 
 /** Read access: minimal bisa lihat list + detail */
 export const hasReadAccess = (u: TenantUserForPermission, m: Module): boolean =>
@@ -148,7 +165,7 @@ export const hasNoAccess = (u: TenantUserForPermission, m: Module): boolean =>
  *   (b) punya full access ke keuangan (bendahara + custom dengan keuangan:full)
  */
 export const canConfirmPayment = (u: TenantUserForPermission, module: Module): boolean =>
-  hasFullAccess(u, module) || hasFullAccess(u, "keuangan");
+  canEdit(u, module) || canEdit(u, "keuangan");
 
 /**
  * Scope surat untuk query filter.

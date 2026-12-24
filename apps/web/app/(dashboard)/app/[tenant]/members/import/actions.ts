@@ -10,7 +10,7 @@ import {
 import { canControlMemberIdentity } from "@/lib/member-access.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { bumpEditVersion } from "@/lib/member-lock.server";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { parseXlsxBuffer, buildPreviewRow, computeMemberMergeCandidate } from "@/lib/import-anggota.server";
 import { extractSeqFromMembershipNumber, type ImportRowPreview } from "@/lib/import-anggota-mapping";
 import type { ForumMembershipNumberFormat } from "@/lib/forum-membership-number";
@@ -43,7 +43,7 @@ function summarize(rows: ImportRowPreview[]): ImportSummary {
 export async function parseImportFileAction(slug: string, formData: FormData): Promise<ParseImportResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   const file = formData.get("file");
   if (!(file instanceof File)) return { success: false, error: "File tidak ditemukan." };
@@ -106,7 +106,7 @@ export type GetDraftBatchResult =
 export async function getDraftBatchAction(slug: string, batchId: string): Promise<GetDraftBatchResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   const [batch] = await db.select().from(importBatches)
     .where(and(eq(importBatches.id, batchId), eq(importBatches.tenantId, access.tenant.id)))
@@ -136,7 +136,7 @@ export async function commitImportAction(
 ): Promise<CommitImportResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   const [batch] = await db.select().from(importBatches)
     .where(and(eq(importBatches.id, batchId), eq(importBatches.tenantId, access.tenant.id)))

@@ -2,7 +2,7 @@
 
 import { createTenantDb, upsertSettings, upsertSetting } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canManageUsers, hasFullAccess } from "@/lib/permissions";
+import { canManageUsers, canEdit } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import { revalidatePath } from "next/cache";
 import type { TokoSettings } from "@/lib/toko-settings";
@@ -64,7 +64,7 @@ export async function saveProductArchiveDesignAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { error: "Akses ditolak." };
 
   if (!PRODUCT_ARCHIVE_CARD_DESIGN_IDS.includes(design))
     return { error: "Pilihan desain tidak valid." };
@@ -86,7 +86,7 @@ export async function saveCourierLogosAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { error: "Akses ditolak." };
 
   const base = process.env.MINIO_PUBLIC_URL?.replace(/\/$/, "");
   if (!base) return { error: "Penyimpanan gambar belum dikonfigurasi di server." };

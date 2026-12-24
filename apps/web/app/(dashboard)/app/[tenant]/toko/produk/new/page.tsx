@@ -5,7 +5,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { ProductForm } from "@/components/toko/product-form";
 import { listProducerOptions } from "@/lib/producer.server";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import type { SeoValues } from "@/components/seo/seo-panel";
 
 const DEFAULT_SEO: SeoValues = {
@@ -45,7 +45,7 @@ export default async function ProdukNewPage({
 
   // Opsi produsen aktif (id + nama saja) — hanya pengguna akses penuh. Pemuat ringan: tanpa kontak/alamat.
   let producerOptions: { value: string; label: string }[] | null = null;
-  if (hasFullAccess(access.tenantUser, "toko")) {
+  if (canEdit(access.tenantUser, "toko")) {
     const opts = await listProducerOptions(createTenantDb(slug));
     producerOptions = opts.map((v) => ({
       value: v.id,

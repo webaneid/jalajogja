@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { ImportWordPressClient } from "./import-wordpress-client";
 
 export default async function ImportWordPressPage({
@@ -14,7 +14,7 @@ export default async function ImportWordPressPage({
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
-  if (!hasFullAccess(access.tenantUser, "website")) redirect(`/app/${slug}/dashboard`);
+  if (!canEdit(access.tenantUser, "website")) redirect(`/app/${slug}/dashboard`);
 
   return (
     <div className="p-6">

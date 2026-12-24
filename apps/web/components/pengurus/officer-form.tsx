@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { InviteShare } from "@/components/pengurus/invite-share";
 
 import { useState, useTransition } from "react";
@@ -535,14 +536,16 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
               >
                 {isActive ? "Non-aktifkan" : "Aktifkan"}
               </button>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={pending}
-                className="text-sm text-destructive hover:underline disabled:opacity-60"
-              >
-                Hapus
-              </button>
+              <Can action="delete" module="pengurus">
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={pending}
+                  className="text-sm text-destructive hover:underline disabled:opacity-60"
+                >
+                  Hapus
+                </button>
+              </Can>
             </>
           )}
         </div>

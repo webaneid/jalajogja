@@ -1,3 +1,4 @@
+import { canWrite } from "@/lib/permissions";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -14,6 +15,7 @@ export default async function SuratMasukNewPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canWrite(access.tenantUser, "surat")) redirect(`/app/${slug}/dashboard`);
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 

@@ -1,4 +1,4 @@
-// Pemuat data produsen — ADMIN-ONLY (dashboard, hasFullAccess toko). JANGAN dipakai/diimpor oleh halaman,
+// Pemuat data produsen — ADMIN-ONLY (dashboard, canEdit toko). JANGAN dipakai/diimpor oleh halaman,
 // API, atau komponen publik: berisi nomor WhatsApp pribadi anggota. Doc: docs/arsitektur-produsen.md.
 //
 // Semua dibaca LANGSUNG dari sumber (referensi hidup) saat dipanggil — tidak ada salinan kecuali

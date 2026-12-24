@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -59,12 +60,14 @@ function mimeLabel(mime: string | null) {
 
 export function CreateDocumentButton({ slug }: { slug: string }) {
   return (
-    <Link href={`/app/${slug}/dokumen/new`}>
-      <Button size="sm">
-        <Plus className="h-4 w-4 mr-1" />
-        Tambah Dokumen
-      </Button>
-    </Link>
+    <Can action="write" module="dokumen">
+      <Link href={`/app/${slug}/dokumen/new`}>
+        <Button size="sm">
+          <Plus className="h-4 w-4 mr-1" />
+          Tambah Dokumen
+        </Button>
+      </Link>
+    </Can>
   );
 }
 
@@ -258,15 +261,17 @@ export function DokumenListClient({
                           <Pencil className="h-3.5 w-3.5" />
                         </Button>
                       </Link>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-destructive hover:text-destructive"
-                        onClick={() => handleDelete(doc.id, doc.title)}
-                        disabled={isPending}
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
+                      <Can action="delete" module="dokumen">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-destructive hover:text-destructive"
+                          onClick={() => handleDelete(doc.id, doc.title)}
+                          disabled={isPending}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </Can>
                     </div>
                   </td>
                 </tr>

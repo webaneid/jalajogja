@@ -5,7 +5,7 @@ import { renderBody } from "@/lib/letter-render";
 import type { ProductDetailData } from "@/lib/product-detail.server";
 import { rupiah } from "./format";
 
-// `showCost` = tampilkan Harga Dasar (MODAL). Admin: hanya hasFullAccess(toko) (modal = rahasia bisnis, pengguna baca-saja tidak
+// `showCost` = tampilkan Harga Dasar (MODAL). Admin: hanya canEdit(toko) (modal = rahasia bisnis, pengguna baca-saja tidak
 // boleh melihatnya); produsen: true (itu harga kesepakatannya sendiri — keputusan D3).
 export function TabDetail({ product, tenantSlug, showCost }: { product: ProductDetailData; tenantSlug: string; showCost: boolean }) {
   const dt = (d: Date) => d.toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });

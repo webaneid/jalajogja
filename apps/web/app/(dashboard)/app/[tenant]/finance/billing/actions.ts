@@ -17,7 +17,7 @@ import {
   getProductInvoiceItems,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess, hasReadAccess } from "@/lib/permissions";
+import { canEdit, hasReadAccess } from "@/lib/permissions";
 import { recordIncomeSplit } from "@jalajogja/db";
 import { normalizePhone } from "@/lib/phone";
 import { notifyWa, waAppUrl, waRupiah } from "@/lib/wa-notify";
@@ -167,7 +167,7 @@ export async function createInvoiceAction(
 ): Promise<ActionResult<{ invoiceId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false as const, error: "Akses ditolak." };
 
   if (!data.customerName?.trim())
@@ -459,7 +459,7 @@ export async function previewInvoiceVoucherAction(
 ): Promise<ActionResult<InvoiceVoucherPreview>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false as const, error: "Akses ditolak." };
 
   if (!code?.trim() || !items.length)
@@ -529,7 +529,7 @@ export async function applyVoucherToInvoiceAction(
 ): Promise<ActionResult<{ total: number }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false as const, error: "Akses ditolak." };
 
   if (!code?.trim()) return { success: false, error: "Kode voucher wajib diisi." };
@@ -777,6 +777,7 @@ export async function searchBillingProductsAction(
 ): Promise<ActionResult<BillingProductResult[]>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
@@ -837,6 +838,7 @@ export async function searchBillingPaidTicketsAction(
 ): Promise<ActionResult<BillingTicketResult[]>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
@@ -901,6 +903,7 @@ export async function searchBillingCampaignsAction(
 ): Promise<ActionResult<BillingCampaignResult[]>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
@@ -947,7 +950,7 @@ export async function updateInvoiceDueDateAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
@@ -969,7 +972,7 @@ export async function cancelInvoiceAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false as const, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
@@ -1060,7 +1063,7 @@ export async function reactivateInvoiceAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
@@ -1150,7 +1153,7 @@ export async function confirmInvoicePaymentAction(
 ): Promise<ActionResult<{ paymentId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false as const, error: "Akses ditolak." };
 
   if (!data.amount || data.amount <= 0)
@@ -1471,7 +1474,7 @@ export async function rejectPaymentAction(
 ): Promise<ActionResult<void>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   if (!reason?.trim())
@@ -1632,7 +1635,7 @@ export async function updatePaymentEvidenceAction(
 ): Promise<ActionResult<void>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
@@ -1714,7 +1717,7 @@ export async function verifySubmittedPaymentAction(
 ): Promise<ActionResult<void>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   // Logika inti di lib/payment-verification.server.ts (dipakai bersama halaman verifikasi PJ).
@@ -1737,7 +1740,7 @@ export async function backfillEventRegistrationsAction(
 ): Promise<ActionResult<EventTicketBackfillResult>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
@@ -2110,6 +2113,7 @@ export async function updateAdminShippingTrackingAction(
 ): Promise<ActionResult<void>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canEdit(access.tenantUser, "toko") || canEdit(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -2154,6 +2158,7 @@ export async function updateFulfillmentStatusAction(
 ): Promise<ActionResult<void>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canEdit(access.tenantUser, "toko") || canEdit(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
@@ -2269,6 +2274,7 @@ export async function getEventTicketOptionsAction(
 ): Promise<ActionResult<EventTicketOption[]>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(hasReadAccess(access.tenantUser, "keuangan"))) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
   const rows = await db
@@ -2398,7 +2404,7 @@ export async function createInstallmentPlanAction(
 ): Promise<ActionResult<{ id: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const validationError = validateInstallmentPlanData(data);
@@ -2439,7 +2445,7 @@ export async function updateInstallmentPlanAction(
 ): Promise<ActionResult<void>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const validationError = validateInstallmentPlanData(data);
@@ -2478,7 +2484,7 @@ export async function toggleInstallmentPlanAction(
 ): Promise<ActionResult<{ value: boolean }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
@@ -2811,7 +2817,7 @@ export async function createVoucherAction(
 ): Promise<ActionResult<{ id: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const validationError = validateVoucherData(data);
@@ -2862,7 +2868,7 @@ export async function updateVoucherAction(
 ): Promise<ActionResult<void>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const validationError = validateVoucherData(data);
@@ -2921,7 +2927,7 @@ export async function toggleVoucherActiveAction(
 ): Promise<ActionResult<{ value: boolean }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
@@ -3052,7 +3058,7 @@ export async function confirmCodPaymentAction(
 ): Promise<ActionResult<{ paymentId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan"))
+  if (!canEdit(access.tenantUser, "keuangan"))
     return { success: false, error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);

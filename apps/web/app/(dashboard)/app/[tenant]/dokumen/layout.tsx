@@ -1,3 +1,4 @@
+import { ReadOnlyNotice } from "@/components/dashboard/permission-context";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { hasReadAccess } from "@/lib/permissions";
@@ -20,6 +21,7 @@ export default async function DokumenLayout({
     <div className="flex h-full">
       <DokumenNav slug={slug} />
       <main className="flex-1 overflow-y-auto">
+        <ReadOnlyNotice module="dokumen" />
         {children}
       </main>
     </div>

@@ -1,3 +1,4 @@
+import { canWrite } from "@/lib/permissions";
 import { createTenantDb, db, members, tenantMemberships, contacts } from "@jalajogja/db";
 import { getOfficerEligibleIds } from "@/lib/officer-eligibility.server";
 import { canManageMembership } from "@/lib/permissions";
@@ -16,6 +17,7 @@ export default async function PengurusNewPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canWrite(access.tenantUser, "pengurus")) redirect(`/app/${slug}/dashboard`);
 
   const { db: tenantDb, schema } = createTenantDb(slug);
   const tenantId = access.tenant.id;

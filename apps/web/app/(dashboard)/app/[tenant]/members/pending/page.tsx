@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db, members, contacts, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess, hasReadAccess } from "@/lib/permissions";
+import { canEdit, hasReadAccess } from "@/lib/permissions";
 import { getPendingMembers } from "@/lib/member-pending.server";
 import { displayPhone } from "@/lib/phone";
 import { resolveForumStatusBadge, type ForumStatus } from "@/lib/forum-status-badge";
@@ -16,7 +16,7 @@ export default async function AnggotaPendingPage({ params }: { params: Promise<{
   if (!hasReadAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
   const isForum = access.tenant.tenantType === "forum";
-  const canManage = hasFullAccess(access.tenantUser, "anggota");
+  const canManage = canEdit(access.tenantUser, "anggota");
   const pending = await getPendingMembers(access.tenant.id, access.tenant.tenantType, slug);
   const missingById = new Map(pending.map((p) => [p.id, p.missing]));
 

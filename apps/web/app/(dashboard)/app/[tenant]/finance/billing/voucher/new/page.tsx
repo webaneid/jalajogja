@@ -1,3 +1,4 @@
+import { canWrite } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { VoucherForm } from "@/components/keuangan/billing/voucher-form";
@@ -10,6 +11,7 @@ export default async function VoucherNewPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canWrite(access.tenantUser, "keuangan")) redirect(`/app/${slug}/dashboard`);
 
   return (
     <div className="p-6 max-w-2xl space-y-6">

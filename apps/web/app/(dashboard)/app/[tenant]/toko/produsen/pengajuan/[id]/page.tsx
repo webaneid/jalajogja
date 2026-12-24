@@ -5,7 +5,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess, hasReadAccess } from "@/lib/permissions";
+import { canEdit, hasReadAccess } from "@/lib/permissions";
 import { displayPhone } from "@/lib/phone";
 import { getApplicationDetail } from "@/lib/producer-application-review.server";
 import { toDraftView, type FileView } from "@/lib/producer-application";
@@ -39,7 +39,7 @@ export default async function PengajuanDetailPage({ params }: { params: Promise<
   const d = await getApplicationDetail(createTenantDb(slug), { id: access.tenant.id, tenantType: access.tenant.tenantType }, id, access.tenantUser.memberId);
   if (!d) notFound();
   const v = toDraftView(d.app, slug);
-  const canAct = hasFullAccess(access.tenantUser, "anggota") && d.app.status === "pending";
+  const canAct = canEdit(access.tenantUser, "anggota") && d.app.status === "pending";
   const share = d.app.offeredSharePercent != null ? Number(d.app.offeredSharePercent) : null;
 
   // Hal yang membuat persetujuan PASTI gagal di server — diperlihatkan lebih dulu agar penyetuju tidak menebak

@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -114,16 +115,18 @@ export function ProductTable({ slug, products: initialProducts, showProducer = f
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                     </Link>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-destructive hover:text-destructive"
-                      onClick={() => handleDelete(p.id, p.name)}
-                      disabled={isPending && delId === p.id}
-                      title="Hapus produk"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    <Can action="delete" module="toko">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-destructive hover:text-destructive"
+                        onClick={() => handleDelete(p.id, p.name)}
+                        disabled={isPending && delId === p.id}
+                        title="Hapus produk"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </Can>
                   </div>
                 </td>
               </tr>

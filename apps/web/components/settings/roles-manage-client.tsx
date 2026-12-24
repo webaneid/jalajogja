@@ -35,7 +35,8 @@ const MODULES: { value: Module; label: string }[] = [
 ];
 
 const LEVELS: { value: Level; label: string; description: string }[] = [
-  { value: "full", label: "Full",   description: "CRUD + semua aksi admin" },
+  { value: "full", label: "Full",   description: "Tambah, ubah, dan hapus" },
+  { value: "edit", label: "Edit",   description: "Tambah dan ubah, tanpa hapus" },
   { value: "read", label: "Lihat",  description: "Hanya lihat data" },
   { value: "own",  label: "Sendiri", description: "Buat + lihat milik sendiri" },
   { value: "none", label: "Tidak",  description: "Tidak ada akses" },
@@ -43,6 +44,7 @@ const LEVELS: { value: Level; label: string; description: string }[] = [
 
 const LEVEL_COLORS: Record<Level, string> = {
   full: "bg-blue-100 text-blue-800 border-blue-200",
+  edit: "bg-purple-100 text-purple-800 border-purple-200",
   read: "bg-green-100 text-green-800 border-green-200",
   own:  "bg-yellow-100 text-yellow-800 border-yellow-200",
   none: "bg-gray-100 text-gray-500 border-gray-200",

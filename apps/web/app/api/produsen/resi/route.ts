@@ -5,7 +5,7 @@
 //  - status Diterima (delivered) → terkunci.
 // Foto disimpan di Media Library ANGGOTA (public.member_media, purpose='resi') milik anggota-pemilik produsen — satu folder
 // per produsen: akun/{memberId}/YYYY/MM/uuid_resi.webp. Hanya hasil WebP yang disimpan (file asli tidak pernah ditulis).
-// Dua pintu akses (§ 23): PRODUSEN (getProducerAccess; batch miliknya sendiri) ATAU ADMIN (getTenantAccess + hasFullAccess(toko); batch milik
+// Dua pintu akses (§ 23): PRODUSEN (getProducerAccess; batch miliknya sendiri) ATAU ADMIN (getTenantAccess + canEdit(toko); batch milik
 // produsen mana pun di tenant itu — producerId DITURUNKAN dari batch di database, bukan dari input). Foto selalu masuk Media Library
 // anggota milik produsen pemilik batch.
 // Route handler (bukan Server Action) karena Server Action dibatasi body 1 MB. Urutan jaminan: Origin/Referer → getProducerAccess
@@ -19,7 +19,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { createTenantDb, db as publicDb, memberMedia } from "@jalajogja/db";
 import { getProducerAccess } from "@/lib/producer-access.server";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { getProducerOrdersByIds } from "@/lib/producer-orders.server";
 import { isValidUuid } from "@/lib/is-uuid";
 import { uploadFile, deleteFile, ensureBucket } from "@/lib/minio";
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get("tenant") ?? "";
   if (!slug) return fail("Akses ditolak.", 403);
   const admin = await getTenantAccess(slug);
-  const adminOk = !!admin && hasFullAccess(admin.tenantUser, "toko");
+  const adminOk = !!admin && canEdit(admin.tenantUser, "toko");
   const prod = adminOk ? null : await getProducerAccess(slug);
   if (!adminOk && !prod) return fail("Akses ditolak.", 403);
   const tenantSlug = adminOk ? admin!.tenant.slug : prod!.tenant.slug;

@@ -1,11 +1,11 @@
-// Pencairan produsen — sisi BENDAHARA/KETUA (hasFullAccess keuangan). Daftar pengajuan, ringkasan, pengaturan. docs/arsitektur-pencairan-produsen.md § 13.
+// Pencairan produsen — sisi BENDAHARA/KETUA (canEdit keuangan). Daftar pengajuan, ringkasan, pengaturan. docs/arsitektur-pencairan-produsen.md § 13.
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
 import { Banknote, Clock, CheckCircle2, Scale, ChevronRight, Truck } from "lucide-react";
 import { createTenantDb, getPayoutSettings, listPayouts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { resolveProducers } from "@/lib/producer.server";
 import { PayoutStatusBadge, PAYOUT_STATUS_LABEL } from "@/components/pencairan/payout-status";
 import { PayoutSettingsForm } from "@/components/pencairan/admin-payout-client";
@@ -16,7 +16,7 @@ export default async function PencairanAdminPage({ params, searchParams }: { par
   const { status } = await searchParams;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
-  if (!hasFullAccess(access.tenantUser, "keuangan")) {
+  if (!canEdit(access.tenantUser, "keuangan")) {
     return <div className="p-6"><h1 className="text-xl font-semibold">Pencairan Produsen</h1><p className="mt-2 text-sm text-muted-foreground">Halaman ini hanya untuk Bendahara/Ketua (akses penuh Keuangan).</p></div>;
   }
 

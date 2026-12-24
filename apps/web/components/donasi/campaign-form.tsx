@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -578,16 +579,18 @@ export function CampaignForm({ slug, campaignId, categories, initialData, qurban
           {campaignId && (
             <>
               <Separator />
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10"
-                onClick={handleDelete}
-                disabled={isDeleting}
-              >
-                <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                {isDeleting ? "Menghapus..." : "Hapus Campaign"}
-              </Button>
+              <Can action="delete" module="donasi">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full text-destructive hover:text-destructive border-destructive/30 hover:bg-destructive/10"
+                  onClick={handleDelete}
+                  disabled={isDeleting}
+                >
+                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                  {isDeleting ? "Menghapus..." : "Hapus Campaign"}
+                </Button>
+              </Can>
             </>
           )}
         </aside>

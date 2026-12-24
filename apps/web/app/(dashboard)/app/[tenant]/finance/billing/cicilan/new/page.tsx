@@ -1,3 +1,4 @@
+import { canWrite } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { getEventTicketOptionsAction } from "../../actions";
@@ -11,6 +12,7 @@ export default async function CicilanNewPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canWrite(access.tenantUser, "keuangan")) redirect(`/app/${slug}/dashboard`);
 
   const result = await getEventTicketOptionsAction(slug);
   const ticketOptions = result.success ? result.data : [];

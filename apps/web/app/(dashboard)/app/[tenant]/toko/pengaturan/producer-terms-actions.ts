@@ -1,12 +1,12 @@
 "use server";
 // Server Actions Syarat & Ketentuan Produsen (sisi PENGURUS) — docs/arsitektur-portal-produsen.md § 28.
-// Setiap action: getTenantAccess(slug) + hasFullAccess(toko). Versi TERBIT tidak pernah diubah/dihapus (bukti).
+// Setiap action: getTenantAccess(slug) + canEdit(toko). Versi TERBIT tidak pernah diubah/dihapus (bukti).
 // Terbit versi baru → semua produsen wajib tanda tangan ulang (gerbang di lib/producer-access.server.ts, T3).
 import { revalidatePath } from "next/cache";
 import { eq, sql, max } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { isValidUuid } from "@/lib/is-uuid";
 import { pgErrorCode } from "@/lib/pg-error";
 import { validateTermInput, placeholderPublishError } from "@/lib/producer-terms";
@@ -15,7 +15,7 @@ type ActionResult<T = void> = { success: true; data: T } | { success: false; err
 
 async function guard(slug: string) {
   const access = await getTenantAccess(slug);
-  if (!access || !hasFullAccess(access.tenantUser, "toko")) return null;
+  if (!access || !canEdit(access.tenantUser, "toko")) return null;
   return access;
 }
 

@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb, db, members, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -105,22 +106,26 @@ export default async function PengurusPage({
             {totalActive} aktif · {totalInactive} non-aktif
           </p>
         </div>
-        <Link
-          href={`/app/${slug}/pengurus/new`}
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          <Plus className="h-4 w-4" />
-          Tambah Pengurus
-        </Link>
+        <Can action="write" module="pengurus">
+          <Link
+            href={`/app/${slug}/pengurus/new`}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" />
+            Tambah Pengurus
+          </Link>
+        </Can>
       </div>
 
       {/* List per divisi */}
       {officers.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border py-16 text-center">
           <p className="text-sm text-muted-foreground">Belum ada pengurus.</p>
-          <Link href={`/app/${slug}/pengurus/new`} className="mt-2 inline-block text-sm text-primary hover:underline">
-            Tambah pengurus pertama
-          </Link>
+          <Can action="write" module="pengurus">
+            <Link href={`/app/${slug}/pengurus/new`} className="mt-2 inline-block text-sm text-primary hover:underline">
+              Tambah pengurus pertama
+            </Link>
+          </Can>
         </div>
       ) : (
         <div className="space-y-6">

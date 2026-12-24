@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import { PrintLabelsButton } from "@/components/orders/print-label-dialog";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -152,13 +153,15 @@ export default async function PesananPage({
           <h1 className="text-xl font-semibold">Pesanan</h1>
           <p className="text-sm text-muted-foreground mt-0.5">{total} pesanan</p>
         </div>
-        <Link
-          href={`/app/${slug}/toko/pesanan/new`}
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Buat Pesanan
-        </Link>
+        <Can action="write" module="toko">
+          <Link
+            href={`/app/${slug}/toko/pesanan/new`}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            Buat Pesanan
+          </Link>
+        </Can>
       </div>
 
       {/* Filter status */}

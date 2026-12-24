@@ -1,5 +1,5 @@
 // Asal kirim (gudang/pabrik/toko): indeks pembaca + CRUD terikat PEMILIK. Pemilik (scope) ditentukan PEMANGGIL dari sesi/otorisasi —
-// produsen: getProducerAccess; admin: getTenantAccess+hasFullAccess(toko). Setiap query menyertakan kolom pemilik (anti-IDOR antar
+// produsen: getProducerAccess; admin: getTenantAccess+canEdit(toko). Setiap query menyertakan kolom pemilik (anti-IDOR antar
 // produsen). Doc: docs/arsitektur-alamat.md § 20.
 import "server-only";
 import { and, asc, count, desc, eq, isNull, ne, sql, type SQL } from "drizzle-orm";

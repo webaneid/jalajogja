@@ -1,3 +1,4 @@
+import { ReadOnlyNotice } from "@/components/dashboard/permission-context";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { PengurusNav } from "@/components/pengurus/pengurus-nav";
@@ -16,7 +17,7 @@ export default async function PengurusLayout({
   return (
     <div className="flex min-h-screen">
       <PengurusNav slug={slug} />
-      <main className="flex-1 min-w-0">{children}</main>
+      <main className="flex-1 min-w-0"><ReadOnlyNotice module="pengurus" />{children}</main>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 // Daftar + tambah/ubah produsen (ADMIN-ONLY). Doc: docs/arsitektur-produsen.md.
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -167,11 +168,13 @@ export function ProducerManageClient({ slug, internal, internalProductCount, ite
                 Beri akses login
               </Button>
             ))}
-            <Button size="sm" variant="outline" disabled={pending || it.productCount > 0}
-              title={it.productCount > 0 ? "Dipakai produk — nonaktifkan saja" : undefined}
-              onClick={() => { if (window.confirm(`Hapus produsen "${it.view.name}"?`)) run(() => deleteProducerAction(slug, it.view.id as string)); }}>
-              Hapus
-            </Button>
+            <Can action="delete" module="toko">
+              <Button size="sm" variant="outline" disabled={pending || it.productCount > 0}
+                title={it.productCount > 0 ? "Dipakai produk — nonaktifkan saja" : undefined}
+                onClick={() => { if (window.confirm(`Hapus produsen "${it.view.name}"?`)) run(() => deleteProducerAction(slug, it.view.id as string)); }}>
+                Hapus
+              </Button>
+            </Can>
             {it.portal?.granted && <span className="self-center text-xs text-green-700">Akses portal aktif</span>}
             {it.portal && !it.portal.granted && !it.portal.ownerHasAccount && <span className="self-center text-xs text-muted-foreground">Belum klaim akun (Pending Claim)</span>}
           </div>

@@ -1,6 +1,6 @@
 // Tinjauan Pengajuan Produsen (sisi PENGURUS) — docs/arsitektur-pengajuan-produsen.md § 10, § 11, § 14.
 //
-// Izin: lihat = hasReadAccess(anggota), setujui/tolak = hasFullAccess(anggota) (Owner/Ketua/Sekretaris pada matriks yang ada; tanpa role baru).
+// Izin: lihat = hasReadAccess(anggota), setujui/tolak = canEdit(anggota) (Owner/Ketua/Sekretaris pada matriks yang ada; tanpa role baru).
 // Pemanggil WAJIB sudah menjalankan getTenantAccess(slug) + cek izin; fungsi di sini menerima `access` yang sudah tervalidasi sesi.
 //
 // SETUJUI (atomik dengan satu celah lintas-schema yang dikompensasi):

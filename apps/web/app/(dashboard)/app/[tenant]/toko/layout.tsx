@@ -1,3 +1,4 @@
+import { ReadOnlyNotice } from "@/components/dashboard/permission-context";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { hasReadAccess } from "@/lib/permissions";
@@ -27,6 +28,7 @@ export default async function TokoLayout({
     <div className="flex flex-col md:flex-row h-full">
       <TokoNav slug={slug} badges={{ "/produsen/pengajuan": pendingApplications }} />
       <main className="flex-1 overflow-y-auto">
+        <ReadOnlyNotice module="toko" />
         {children}
       </main>
     </div>

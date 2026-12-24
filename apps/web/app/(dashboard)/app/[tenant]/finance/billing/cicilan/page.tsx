@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -27,13 +28,15 @@ export default async function CicilanListPage({
             Program bayar bertahap terjadwal — saat ini untuk tiket event.
           </p>
         </div>
-        <Link
-          href={`/app/${slug}/finance/billing/cicilan/new`}
-          className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
-        >
-          <Plus className="h-4 w-4" />
-          Buat Program
-        </Link>
+        <Can action="write" module="keuangan">
+          <Link
+            href={`/app/${slug}/finance/billing/cicilan/new`}
+            className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          >
+            <Plus className="h-4 w-4" />
+            Buat Program
+          </Link>
+        </Can>
       </div>
 
       <BillingTabs slug={slug} active="cicilan" />

@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 // POST /api/events/[id]/certificate/[regId]?slug={slug}
 // Generate sertifikat kehadiran event via Playwright → upload MinIO → update certificate_url
 
+import { canEdit } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, db, getSettings, tenants } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
@@ -207,6 +208,7 @@ export async function POST(
   if (!access) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!(canEdit(access.tenantUser, "event"))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   const tenantClient             = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;

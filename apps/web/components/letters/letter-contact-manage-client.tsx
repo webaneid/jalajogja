@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { Plus, Pencil, Trash2, X, Check, BookUser } from "lucide-react";
 import {
@@ -346,15 +347,17 @@ export function LetterContactManageClient({ slug, initialContacts }: Props) {
                   >
                     <Pencil className="h-3.5 w-3.5" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(c.id, c.name)}
-                    disabled={pending}
-                    className="text-muted-foreground hover:text-destructive disabled:opacity-40"
-                    title="Hapus kontak"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+                  <Can action="delete" module="surat">
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(c.id, c.name)}
+                      disabled={pending}
+                      className="text-muted-foreground hover:text-destructive disabled:opacity-40"
+                      title="Hapus kontak"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </Can>
                 </div>
               </div>
             );

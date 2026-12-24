@@ -6,7 +6,7 @@ import Link from "next/link";
 import { ProductListClient } from "@/components/toko/product-list-client";
 import { ProductTable, type ProductRow } from "@/components/toko/product-table-client";
 import { resolveVariantPriceRanges } from "@/lib/product-variation-price.server";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { resolveProducers, resolveInternalProducer } from "@/lib/producer.server";
 
 function formatRupiah(amount: number | string) {
@@ -46,7 +46,7 @@ export default async function ProdukPage({
 
   // Filter pemilik (ADMIN-ONLY, sama seperti kolom Produsen): "tenant" = produk toko sendiri (tanpa produsen & bukan mitra),
   // "produsen" = produk milik produsen. Param di luar daftar putih diabaikan; pengguna tanpa akses penuh tak bisa memakainya.
-  const canFilterOwner = hasFullAccess(access.tenantUser, "toko");
+  const canFilterOwner = canEdit(access.tenantUser, "toko");
   const owner = canFilterOwner && (ownerParam === "tenant" || ownerParam === "produsen") ? ownerParam : "";
 
   const conditions = [];
@@ -120,9 +120,9 @@ export default async function ProdukPage({
   // Produk bervariasi: stok = jumlah stok variasi, stok utama diabaikan (docs/arsitektur-stok.md).
   const stockTotals  = await getVariableProductStockTotals(tenantClient.db, tenantClient.schema, variableIds);
 
-  // Kolom "Produsen" — ADMIN-ONLY (hasFullAccess toko); produk mitra tidak punya produsen. Batch, tanpa N+1.
+  // Kolom "Produsen" — ADMIN-ONLY (canEdit toko); produk mitra tidak punya produsen. Batch, tanpa N+1.
   // Pengguna tanpa akses penuh: produsenLabel null → kolom tidak dirender. docs/arsitektur-produsen.md § 7.4.
-  const canSeeProducer = hasFullAccess(access.tenantUser, "toko");
+  const canSeeProducer = canEdit(access.tenantUser, "toko");
   const producerNames = new Map<string, string>();
   let internalProducerName: string | null = null;
   if (canSeeProducer) {

@@ -1,3 +1,4 @@
+import { canWrite } from "@/lib/permissions";
 import { eq } from "drizzle-orm";
 import { createTenantDb, db as publicDb, user as authUser } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -28,6 +29,7 @@ export default async function PostsNewPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canWrite(access.tenantUser, "website")) redirect(`/app/${slug}/dashboard`);
 
   const { db, schema } = createTenantDb(slug);
 

@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -96,12 +97,14 @@ export default async function TransaksiListPage({
           <h1 className="text-xl font-semibold">Transaksi Donasi</h1>
           <p className="text-sm text-muted-foreground mt-0.5">{rows.length} transaksi</p>
         </div>
-        <Link href={`/app/${slug}/donasi/transaksi/new`}>
-          <Button size="sm">
-            <Plus className="h-4 w-4 mr-1.5" />
-            Input Donasi
-          </Button>
-        </Link>
+        <Can action="write" module="donasi">
+          <Link href={`/app/${slug}/donasi/transaksi/new`}>
+            <Button size="sm">
+              <Plus className="h-4 w-4 mr-1.5" />
+              Input Donasi
+            </Button>
+          </Link>
+        </Can>
       </div>
 
       {/* Filter status */}

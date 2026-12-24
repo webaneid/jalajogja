@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { canSeeAny } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession, getTenantAccess } from "@/lib/tenant";
 import { createTenantDb } from "@jalajogja/db";
@@ -20,6 +21,7 @@ export async function GET(req: NextRequest) {
   if (!access) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  if (!(canSeeAny(access.tenantUser))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   const { db: tenantDb, schema } = createTenantDb(slug);
   const mediaList = await tenantDb

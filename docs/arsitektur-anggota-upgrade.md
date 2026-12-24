@@ -286,3 +286,12 @@ Kondisi: matriks 10 modul tersimpan dan terbaca (`getPermission`), level hanya T
 Rencana: (1) tutup aksi tanpa cek; (2) level baru "edit" di antara Lihat dan Full — `hasFullAccess` berarti boleh
 tambah/ubah, `canDelete` baru untuk hapus (= Full); peran sistem tidak berubah; (3) sembunyikan tombol sesuai level;
 (4) uji matriks peran × aksi.
+
+### 7.11 Peran kustom — SELESAI KODE (2026-12-24), belum uji browser
+- Level baru **Edit** (tambah/ubah, tanpa hapus); hapus hanya **Full**. `hasFullAccess` → `canEdit`; baru: `canDelete`, `canWrite`.
+- Aksi & route admin yang tadinya tanpa cek kini dicek; `signLetterAction` & `getQurbanAnimalsAction` (tak terpakai) dihapus.
+- UI: `components/dashboard/permission-context.tsx` (`Can`, `ReadOnlyNotice`); halaman "new" menolak tanpa hak tulis.
+- Perubahan untuk peran bawaan: sekretaris (toko & keuangan "lihat") tak lagi ubah status pengiriman; bendahara (surat "sendiri")
+  hanya ubah surat buatannya dan tak bisa hapus surat.
+- Batas: tombol Simpan/Publish masih tampil bagi "Lihat" (ditolak server). Uji: `apps/web/scripts/smoke-permissions.ts`.
+- Peran kustom tidak bisa diberi hak Pengaturan atau mengundang pengurus (bukan bagian matriks).

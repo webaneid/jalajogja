@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -258,27 +259,33 @@ export default async function FinanceDashboardPage({
 
       {/* Quick actions */}
       <div className="flex flex-wrap gap-3">
-        <Link
-          href={`/app/${slug}/finance/pemasukan/new`}
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted/40 transition-colors"
-        >
-          <ArrowDownCircle className="h-4 w-4 text-green-500" />
-          Catat Pemasukan
-        </Link>
-        <Link
-          href={`/app/${slug}/finance/pengeluaran/new`}
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted/40 transition-colors"
-        >
-          <ArrowUpCircle className="h-4 w-4 text-red-500" />
-          Catat Pengeluaran
-        </Link>
-        <Link
-          href={`/app/${slug}/finance/jurnal/new`}
-          className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted/40 transition-colors"
-        >
-          <CheckCircle2 className="h-4 w-4 text-blue-500" />
-          Buat Jurnal Manual
-        </Link>
+        <Can action="write" module="keuangan">
+          <Link
+            href={`/app/${slug}/finance/pemasukan/new`}
+            className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted/40 transition-colors"
+          >
+            <ArrowDownCircle className="h-4 w-4 text-green-500" />
+            Catat Pemasukan
+          </Link>
+        </Can>
+        <Can action="write" module="keuangan">
+          <Link
+            href={`/app/${slug}/finance/pengeluaran/new`}
+            className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted/40 transition-colors"
+          >
+            <ArrowUpCircle className="h-4 w-4 text-red-500" />
+            Catat Pengeluaran
+          </Link>
+        </Can>
+        <Can action="write" module="keuangan">
+          <Link
+            href={`/app/${slug}/finance/jurnal/new`}
+            className="inline-flex items-center gap-2 rounded-md border border-border bg-background px-4 py-2 text-sm font-medium hover:bg-muted/40 transition-colors"
+          >
+            <CheckCircle2 className="h-4 w-4 text-blue-500" />
+            Buat Jurnal Manual
+          </Link>
+        </Can>
       </div>
     </div>
   );

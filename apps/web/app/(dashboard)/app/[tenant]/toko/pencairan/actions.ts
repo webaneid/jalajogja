@@ -1,6 +1,6 @@
 "use server";
 // Server Actions pencairan produsen — sisi ADMIN/BENDAHARA. docs/arsitektur-pencairan-produsen.md § 13.
-// getTenantAccess + hasFullAccess(keuangan) di SETIAP aksi (Bendahara/Ketua/Owner); pengurus yang sekaligus produsen tak boleh memproses pencairannya
+// getTenantAccess + canEdit(keuangan) di SETIAP aksi (Bendahara/Ketua/Owner); pengurus yang sekaligus produsen tak boleh memproses pencairannya
 // sendiri (ditegakkan di layanan). Bukti transfer WAJIB: id media divalidasi ke tabel media tenant & URL dibangun SERVER dari baris itu.
 import { revalidatePath } from "next/cache";
 import { eq, sql } from "drizzle-orm";
@@ -9,7 +9,7 @@ import {
   getPayoutWithLines, sanitizePayoutSettings, db as publicDb, members,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { isValidUuid } from "@/lib/is-uuid";
 import { publicUrl } from "@/lib/minio";
 import { resolveProducers } from "@/lib/producer.server";
@@ -20,7 +20,7 @@ export type PencairanResult = { success: true; message?: string } | { success: f
 async function guard(slug: string) {
   const access = await getTenantAccess(slug);
   if (!access) return { access: null as null, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "keuangan")) return { access: null as null, error: "Hanya Bendahara/Ketua (akses penuh Keuangan) yang boleh memproses pencairan." };
+  if (!canEdit(access.tenantUser, "keuangan")) return { access: null as null, error: "Hanya Bendahara/Ketua (akses penuh Keuangan) yang boleh memproses pencairan." };
   return { access, error: null };
 }
 const actorOf = (a: NonNullable<Awaited<ReturnType<typeof guard>>["access"]>) => ({ userId: a.tenantUser.id, memberId: a.tenantUser.memberId });

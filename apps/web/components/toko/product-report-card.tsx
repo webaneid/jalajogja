@@ -1,5 +1,5 @@
 // Kartu "Laporan Produk" di halaman admin produk — keuntungan, uang masuk, ongkir TERPISAH + kesimpulan.
-// Server component (tanpa interaksi). HANYA dirender untuk pengguna hasFullAccess(toko): memuat modal
+// Server component (tanpa interaksi). HANYA dirender untuk pengguna canEdit(toko): memuat modal
 // (rahasia bisnis). Definisi angka: docs/arsitektur-product.md § "Laporan Produk" + lib/product-report.ts.
 import type { ProductReport } from "@/lib/product-report";
 

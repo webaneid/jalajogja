@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 // GET /api/documents/[id]/file?slug={slug}&version={versionId}
 // Stream file dokumen dari MinIO. Internal → wajib login + akses tenant. Public → bebas.
 
+import { hasReadAccess } from "@/lib/permissions";
 import { NextRequest } from "next/server";
 import { createTenantDb } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
@@ -49,6 +50,7 @@ export async function GET(
     if (!access) {
       return Response.json({ error: "Tidak punya akses ke tenant ini" }, { status: 403 });
     }
+    if (!(hasReadAccess(access.tenantUser, "dokumen"))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
   }
 
   // Tentukan versi yang akan diambil

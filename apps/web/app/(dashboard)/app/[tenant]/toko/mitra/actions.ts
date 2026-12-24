@@ -2,7 +2,7 @@
 
 import { createTenantDb, db, members, memberBusinesses } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit, hasReadAccess } from "@/lib/permissions";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
@@ -14,7 +14,7 @@ export async function approveMitraAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -66,7 +66,7 @@ export async function rejectMitraAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -101,7 +101,7 @@ export async function suspendMitraAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -120,7 +120,7 @@ export async function reactivateMitraAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -136,6 +136,10 @@ export async function reactivateMitraAction(
 // Fetch helpers untuk halaman admin
 
 export async function getMitraApplications(slug: string) {
+  // Export "use server" bisa dipanggil langsung — wajib cek akses di sini
+  const access = await getTenantAccess(slug);
+  if (!access || !hasReadAccess(access.tenantUser, "toko")) return [];
+
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   const rows = await tenantDb
@@ -182,6 +186,10 @@ export async function getMitraApplications(slug: string) {
 }
 
 export async function getActiveMitras(slug: string) {
+  // Export "use server" bisa dipanggil langsung — wajib cek akses di sini
+  const access = await getTenantAccess(slug);
+  if (!access || !hasReadAccess(access.tenantUser, "toko")) return [];
+
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   const rows = await tenantDb

@@ -11,7 +11,7 @@ import { revalidatePath } from "next/cache";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { getProducerAccess } from "@/lib/producer-access.server";
-import { canAccess, hasFullAccess } from "@/lib/permissions";
+import { canAccess, canEdit } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isValidUuid } from "@/lib/is-uuid";
 import { isLabelFormat } from "@/lib/shipping-label/formats";
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     scope = { kind: "admin" };
     tenant = { id: admin!.tenant.id, name: admin!.tenant.name, tenantType: admin!.tenant.tenantType, slug: admin!.tenant.slug };
     userKey = `a:${admin!.tenantUser.id}`;
-    canPack = hasFullAccess(admin!.tenantUser, "toko");
+    canPack = canEdit(admin!.tenantUser, "toko");
   } else {
     const prod = await getProducerAccess(slug);
     if (!prod) return fail("Akses ditolak.", 403);

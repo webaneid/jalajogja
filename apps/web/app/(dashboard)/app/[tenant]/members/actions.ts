@@ -21,7 +21,7 @@ import {
 import { getTenantAccess } from "@/lib/tenant";
 import { claimEditLock, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { saveBusinesses, saveEducations, savePesantren } from "@/lib/member-data/collections.server";
-import { hasFullAccess }   from "@/lib/permissions";
+import { canEdit, canDelete } from "@/lib/permissions";
 import { canControlMemberIdentity, IDENTITY_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { normalizePhone }  from "@/lib/phone";
 import { issueActivationCode, CODE_HOURS } from "@/lib/activation-code.server";
@@ -104,7 +104,7 @@ export async function createMemberAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.name?.trim()) {
     return { success: false, error: "Nama anggota wajib diisi." };
@@ -203,7 +203,7 @@ export async function updateMemberAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
 
   // Pastikan anggota ini memang milik tenant ini
   const [membership] = await db
@@ -335,7 +335,7 @@ export async function upsertMemberContactAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
 
   // Pastikan anggota milik tenant ini
   const [membership] = await db
@@ -573,7 +573,7 @@ export async function saveMemberEducationsAction(
 ): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
 
   // Pastikan anggota milik tenant ini
   const [membership] = await db
@@ -610,7 +610,7 @@ export async function saveMemberOwnedPesantrenAction(
 ): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   const [membership] = await db
     .select({ id: tenantMemberships.id })
@@ -684,7 +684,7 @@ export async function saveMemberBusinessesAction(
 ): Promise<{ success: boolean; error?: string; ids?: (string | null)[] }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
 
   // Pastikan anggota milik tenant ini
   const [membership] = await db
@@ -719,7 +719,7 @@ export async function removeMemberFromTenantAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
+  if (!canDelete(access.tenantUser, "anggota")) return { success: false as const, error: "Akses ditolak." };
 
   try {
     await db
@@ -749,7 +749,7 @@ export async function issueActivationCodeAction(
 ): Promise<{ success: boolean; error?: string; code?: string; url?: string; sentTo?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   try {
     const [member] = await db
@@ -843,7 +843,7 @@ export async function approveForumMembershipAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
   if (access.tenant.tenantType !== "forum") return { success: false, error: "Bukan tenant forum." };
 
   try {
@@ -893,7 +893,7 @@ export async function rejectForumMembershipAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
   if (access.tenant.tenantType !== "forum") return { success: false, error: "Bukan tenant forum." };
 
   try {
@@ -925,7 +925,7 @@ export async function suspendForumMembershipAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
   if (access.tenant.tenantType !== "forum") return { success: false, error: "Bukan tenant forum." };
 
   try {
@@ -957,7 +957,7 @@ export async function reactivateForumMembershipAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
   if (access.tenant.tenantType !== "forum") return { success: false, error: "Bukan tenant forum." };
 
   try {

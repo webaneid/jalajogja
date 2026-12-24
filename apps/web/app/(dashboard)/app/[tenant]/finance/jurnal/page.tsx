@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -73,13 +74,15 @@ export default async function JurnalPage({
             Semua entri jurnal — otomatis dan manual
           </p>
         </div>
-        <Link
-          href={`/app/${slug}/finance/jurnal/new`}
-          className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Jurnal Manual
-        </Link>
+        <Can action="write" module="keuangan">
+          <Link
+            href={`/app/${slug}/finance/jurnal/new`}
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            Jurnal Manual
+          </Link>
+        </Can>
       </div>
 
       {/* Search */}

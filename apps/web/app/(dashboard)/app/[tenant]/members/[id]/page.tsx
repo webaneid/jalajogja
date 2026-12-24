@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
 import { getEditVersion } from "@/lib/member-lock.server";
 import { notFound, redirect } from "next/navigation";
@@ -430,7 +431,9 @@ export default async function MemberDetailPage({
           >
             <Pencil className="h-4 w-4" /> Edit
           </Link>
-          <DeleteMemberButton slug={slug} memberId={memberId} memberName={row.name} />
+          <Can action="delete" module="anggota">
+            <DeleteMemberButton slug={slug} memberId={memberId} memberName={row.name} />
+          </Can>
         </div>
       </div>
 

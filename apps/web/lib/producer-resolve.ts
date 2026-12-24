@@ -1,5 +1,5 @@
 // Aturan fallback data produsen — MURNI (tanpa DB) supaya bisa diuji. Doc: docs/arsitektur-produsen.md § 3.
-// ADMIN-ONLY: hasilnya hanya boleh dipakai dashboard admin (hasFullAccess toko), JANGAN ke payload publik.
+// ADMIN-ONLY: hasilnya hanya boleh dipakai dashboard admin (canEdit toko), JANGAN ke payload publik.
 
 export type ProducerSourceKind = "usaha" | "pesantren" | "profesional";
 

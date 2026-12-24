@@ -4,7 +4,7 @@ import { eq, and, sql, count } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, recordIncome, generateFinancialNumber, createLinkedInvoice, syncInvoicePayment, upsertSetting, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess, canConfirmPayment } from "@/lib/permissions";
+import { canEdit, canConfirmPayment, canDelete } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import { CAMPAIGN_ARCHIVE_CARD_DESIGN_IDS, type CampaignArchiveCardDesignId } from "@/lib/campaign-archive-card-designs";
 
@@ -132,7 +132,7 @@ export async function createCampaignDraftAction(
 ): Promise<ActionResult<{ campaignId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi"))
+  if (!canEdit(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa membuat campaign." };
 
   const { db, schema } = createTenantDb(slug);
@@ -161,7 +161,7 @@ export async function createCampaignAction(
 ): Promise<ActionResult<{ campaignId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi"))
+  if (!canEdit(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa membuat campaign." };
 
   if (!data.title.trim()) return { success: false, error: "Judul campaign wajib diisi." };
@@ -216,7 +216,7 @@ export async function updateCampaignAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi"))
+  if (!canEdit(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa mengubah campaign." };
 
   if (!data.title.trim()) return { success: false, error: "Judul campaign wajib diisi." };
@@ -272,7 +272,7 @@ export async function toggleCampaignStatusAction(
 ): Promise<ActionResult<{ newStatus: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi"))
+  if (!canEdit(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa mengubah status." };
 
   const { db, schema } = createTenantDb(slug);
@@ -308,7 +308,7 @@ export async function deleteCampaignAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi"))
+  if (!canDelete(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa menghapus campaign." };
 
   const { db, schema } = createTenantDb(slug);
@@ -347,6 +347,7 @@ export async function createDonationAction(
 }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canEdit(access.tenantUser, "donasi"))) return { success: false, error: "Akses ditolak." };
 
   if (!data.donorName.trim()) return { success: false, error: "Nama donatur wajib diisi." };
   if (!data.amount || data.amount <= 0) return { success: false, error: "Nominal donasi tidak valid." };
@@ -537,7 +538,7 @@ export async function createCampaignCategoryAction(
 ): Promise<ActionResult<{ categoryId: string }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi"))
+  if (!canEdit(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa membuat kategori." };
 
   if (!data.name.trim()) return { success: false, error: "Nama kategori wajib diisi." };
@@ -572,7 +573,7 @@ export async function updateCampaignCategoryAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi"))
+  if (!canEdit(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa mengubah kategori." };
 
   const { db, schema } = createTenantDb(slug);
@@ -602,7 +603,7 @@ export async function deleteCampaignCategoryAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi"))
+  if (!canDelete(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa menghapus kategori." };
 
   const { db, schema } = createTenantDb(slug);
@@ -666,7 +667,7 @@ export async function saveDonationSettingsAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
 
   if (recommendedAmounts.length > 4)
     return { success: false, error: "Maksimal 4 rekomendasi nominal." };
@@ -692,7 +693,7 @@ export async function saveCampaignArchiveDesignAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
 
   if (!CAMPAIGN_ARCHIVE_CARD_DESIGN_IDS.includes(design))
     return { success: false, error: "Pilihan desain tidak valid." };
@@ -718,7 +719,7 @@ export async function saveQurbanConfigAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
 
   if (config.slaughterFees.domba < 0 || config.slaughterFees.kambing < 0 || config.slaughterFees.sapi < 0)
     return { success: false, error: "Biaya administrasi tidak boleh negatif." };
@@ -753,7 +754,7 @@ export async function saveQurbanAnimalsAction(
 ): Promise<{ success: boolean; error?: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
 
   for (const a of animals) {
     if (a.price <= 0) return { success: false, error: `Harga ${a.animalType} harus lebih dari 0.` };
@@ -788,25 +789,5 @@ export async function saveQurbanAnimalsAction(
 
   revalidateDonasi(slug);
   return { success: true };
-}
-
-export async function getQurbanAnimalsAction(
-  slug: string,
-  campaignId: string
-): Promise<QurbanAnimalInput[]> {
-  const { db, schema } = createTenantDb(slug);
-  const rows = await db
-    .select()
-    .from(schema.qurbanAnimals)
-    .where(eq(schema.qurbanAnimals.campaignId, campaignId))
-    .orderBy(schema.qurbanAnimals.createdAt);
-
-  return rows.map(r => ({
-    animalType: r.animalType as "domba" | "kambing" | "sapi",
-    price:      parseFloat(r.price),
-    stock:      r.stock,
-    split:      r.split ?? null,
-    isActive:   r.isActive,
-  }));
 }
 

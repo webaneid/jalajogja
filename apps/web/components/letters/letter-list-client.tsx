@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, FileText, Eye, FileDown, Copy } from "lucide-react";
@@ -192,15 +193,17 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
                         </Link>
                       )}
                       {/* Hapus */}
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(letter.id)}
-                        disabled={pending}
-                        title="Hapus"
-                        className="text-muted-foreground hover:text-destructive disabled:opacity-40"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      <Can action="delete" module="surat">
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(letter.id)}
+                          disabled={pending}
+                          title="Hapus"
+                          className="text-muted-foreground hover:text-destructive disabled:opacity-40"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </Can>
                     </div>
                   </td>
                 </tr>

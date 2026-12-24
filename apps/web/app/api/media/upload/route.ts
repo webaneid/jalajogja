@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { canWriteAny } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession, getTenantAccess } from "@/lib/tenant";
 import { createTenantDb } from "@jalajogja/db";
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
   if (!access) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
+  if (!(canWriteAny(access.tenantUser))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   const formData = await req.formData();
   const file = formData.get("file") as File | null;

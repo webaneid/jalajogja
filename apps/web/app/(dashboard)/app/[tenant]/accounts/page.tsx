@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { desc, eq, ilike, or, and, isNotNull, inArray } from "drizzle-orm";
@@ -89,13 +90,15 @@ export default async function AkunPage({
             Pengguna umum yang pernah bertransaksi atau didaftarkan di cabang ini.
           </p>
         </div>
-        <Link
-          href={`/app/${slug}/accounts/new`}
-          className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          Tambah Akun
-        </Link>
+        <Can action="write" module="anggota">
+          <Link
+            href={`/app/${slug}/accounts/new`}
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            Tambah Akun
+          </Link>
+        </Can>
       </div>
 
       {/* Search */}

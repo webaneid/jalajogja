@@ -1,3 +1,4 @@
+import { ReadOnlyNotice } from "@/components/dashboard/permission-context";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { canAccess } from "@/lib/permissions";
@@ -19,6 +20,7 @@ export default async function LettersLayout({
     <div className="flex min-h-screen">
       <LettersNav slug={slug} />
       <main className="flex-1 min-w-0">
+        <ReadOnlyNotice module="surat" />
         {children}
       </main>
     </div>

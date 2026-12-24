@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { Pencil, Plus, Trash2, Check, X } from "lucide-react";
 import {
@@ -190,13 +191,15 @@ export function EventCategoryManageClient({ slug, initialCategories }: Props) {
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
-                <button
-                  onClick={() => handleDelete(cat)}
-                  disabled={pending}
-                  className="p-1 text-muted-foreground hover:text-destructive transition-colors"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                <Can action="delete" module="event">
+                  <button
+                    onClick={() => handleDelete(cat)}
+                    disabled={pending}
+                    className="p-1 text-muted-foreground hover:text-destructive transition-colors"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </Can>
               </>
             )}
           </div>

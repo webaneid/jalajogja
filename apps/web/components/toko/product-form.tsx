@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/input";
@@ -992,14 +993,16 @@ export function ProductForm({
                   </Button>
                 )}
 
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  disabled={isDeleting}
-                  className="w-full text-xs text-destructive hover:underline py-1 disabled:opacity-60"
-                >
-                  {isDeleting ? "Menghapus..." : "Hapus Produk"}
-                </button>
+                <Can action="delete" module="toko">
+                  <button
+                    type="button"
+                    onClick={handleDelete}
+                    disabled={isDeleting}
+                    className="w-full text-xs text-destructive hover:underline py-1 disabled:opacity-60"
+                  >
+                    {isDeleting ? "Menghapus..." : "Hapus Produk"}
+                  </button>
+                </Can>
               </>
             )}
           </div>

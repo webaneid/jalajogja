@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { canEdit } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess } from "@/lib/tenant";
 import { buildInstagramAuthorizeUrl } from "@/lib/instagram-oauth.server";
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest) {
   if (!access) {
     return NextResponse.redirect(new URL(`/app/login`, request.url));
   }
+  if (!(canEdit(access.tenantUser, "website"))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   if (!process.env.META_APP_ID) {
     return NextResponse.json(

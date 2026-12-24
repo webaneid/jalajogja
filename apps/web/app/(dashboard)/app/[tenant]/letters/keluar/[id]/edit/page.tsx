@@ -1,6 +1,6 @@
 import { createTenantDb, db, members, getSettings, refProvinces, refRegencies, refDistricts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { redirect, notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import Link from "next/link";
@@ -29,7 +29,7 @@ export default async function SuratKeluarEditPage({
 
   if (!letter || letter.type !== "outgoing") notFound();
 
-  const isAdmin = hasFullAccess(access.tenantUser, "surat");
+  const isAdmin = canEdit(access.tenantUser, "surat");
 
   // Ambil nama organisasi untuk field Pengirim (auto-set dari settings)
   const generalSettings = await getSettings(tenantClient, "general");

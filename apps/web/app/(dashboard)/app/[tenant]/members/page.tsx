@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
 import { eq, and, ilike, or, isNull, isNotNull, notInArray } from "drizzle-orm";
 import { UserPlus, Search, Upload } from "lucide-react";
@@ -143,22 +144,26 @@ export default async function MembersPage({
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Link
-            href={`/app/${slug}/members/import`}
-            className="flex items-center gap-2 rounded-lg border border-border px-4 py-2
-                       text-sm font-medium hover:bg-muted transition-colors"
-          >
-            <Upload className="h-4 w-4" />
-            Import Anggota
-          </Link>
-          <Link
-            href={`/app/${slug}/members/new`}
-            className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2
-                       text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
-          >
-            <UserPlus className="h-4 w-4" />
-            Tambah Anggota
-          </Link>
+          <Can action="write" module="anggota">
+            <Link
+              href={`/app/${slug}/members/import`}
+              className="flex items-center gap-2 rounded-lg border border-border px-4 py-2
+                         text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Upload className="h-4 w-4" />
+              Import Anggota
+            </Link>
+          </Can>
+          <Can action="write" module="anggota">
+            <Link
+              href={`/app/${slug}/members/new`}
+              className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2
+                         text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity"
+            >
+              <UserPlus className="h-4 w-4" />
+              Tambah Anggota
+            </Link>
+          </Can>
         </div>
       </div>
 

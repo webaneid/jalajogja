@@ -1,3 +1,4 @@
+import { canWrite } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -12,6 +13,7 @@ export default async function BillingInvoiceNewPage({
   const { tenant: slug } = await params;
   const access           = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canWrite(access.tenantUser, "keuangan")) redirect(`/app/${slug}/dashboard`);
 
   return (
     <div className="p-6 space-y-6">

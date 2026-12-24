@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, db as publicDb, members } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 
 type ActionResult<T = void> =
   | { success: true; data: T }
@@ -33,7 +33,7 @@ export async function findOrCreatePostAuthorFromMemberAction(
 ): Promise<ActionResult<PostAuthorData>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -87,7 +87,7 @@ export async function createGuestPostAuthorAction(
 ): Promise<ActionResult<PostAuthorData>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
   if (!data.name.trim()) return { success: false, error: "Nama penulis wajib diisi." };
 
   const { db, schema } = createTenantDb(slug);
@@ -127,7 +127,7 @@ export async function updatePostAuthorAction(
 ): Promise<ActionResult<PostAuthorData>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
 
   const { db, schema } = createTenantDb(slug);
 

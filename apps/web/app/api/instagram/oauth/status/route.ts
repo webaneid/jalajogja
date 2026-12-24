@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { hasReadAccess } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, getSetting } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest) {
 
   const access = await getTenantAccess(slug);
   if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(hasReadAccess(access.tenantUser, "website"))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   const tenantClient = createTenantDb(slug);
   const config = await getSetting<InstagramConfig>(tenantClient, "instagram_config", "website");

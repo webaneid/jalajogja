@@ -1,8 +1,9 @@
 "use server";
 
+import type { TenantUserForPermission } from "@/lib/permissions";
 import { createTenantDb, getSettings, upsertSetting, db, members, contacts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit, canDelete, canWrite, getPermission } from "@/lib/permissions";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -79,6 +80,16 @@ export type LetterContactData = {
 
 // ─── Letter Number Generator ────────────────────────────────────────────────
 
+// Level "Sendiri" hanya boleh mengubah surat buatannya; Edit/Full boleh semua
+async function mayEditLetter(user: TenantUserForPermission & { id: string }, slug: string, letterId: string): Promise<boolean> {
+  if (canEdit(user, "surat")) return true;
+  if (getPermission(user, "surat") !== "own") return false;
+  const { db: tenantDb, schema } = createTenantDb(slug);
+  const [row] = await tenantDb.select({ by: schema.letters.createdBy }).from(schema.letters)
+    .where(eq(schema.letters.id, letterId)).limit(1);
+  return row?.by === user.id;
+}
+
 export async function getNextLetterNumberAction(
   slug: string,
   type: "outgoing" | "incoming" | "internal",
@@ -90,6 +101,7 @@ export async function getNextLetterNumberAction(
 ): Promise<{ success: true; number: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canWrite(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
 
   const tenantClient = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;
@@ -160,6 +172,7 @@ export async function createLetterDraftAction(
 ): Promise<{ success: true; letterId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canWrite(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -203,6 +216,7 @@ export async function createLetterAction(
 ): Promise<{ success: true; letterId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canWrite(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
 
   if (!data.subject.trim()) return { success: false, error: "Subjek surat wajib diisi." };
   if (!data.letterDate) return { success: false, error: "Tanggal surat wajib diisi." };
@@ -255,6 +269,7 @@ export async function createIncomingLetterAction(
 ): Promise<{ success: true; letterId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canWrite(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
 
   if (!data.subject.trim()) return { success: false, error: "Subjek surat wajib diisi." };
   if (!data.sender.trim()) return { success: false, error: "Pengirim wajib diisi." };
@@ -309,6 +324,7 @@ export async function updateLetterAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(await mayEditLetter(access.tenantUser, slug, letterId))) return { success: false, error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -369,6 +385,7 @@ export async function updateLetterStatusAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(await mayEditLetter(access.tenantUser, slug, letterId))) return { success: false, error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -394,6 +411,7 @@ export async function deleteLetterAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canDelete(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -423,6 +441,7 @@ export async function createLetterTypeAction(
 ): Promise<{ success: true; typeId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canEdit(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
   if (!data.name.trim()) return { success: false, error: "Nama jenis surat wajib diisi." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
@@ -457,6 +476,7 @@ export async function updateLetterTypeAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canEdit(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
   if (!data.name.trim()) return { success: false, error: "Nama jenis surat wajib diisi." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
@@ -491,6 +511,7 @@ export async function deleteLetterTypeAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canDelete(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -524,6 +545,7 @@ export async function createLetterTemplateAction(
 ): Promise<{ success: true; templateId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canEdit(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
   if (!data.name.trim()) return { success: false, error: "Nama template wajib diisi." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
@@ -555,6 +577,7 @@ export async function updateLetterTemplateAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canEdit(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
   if (!data.name.trim()) return { success: false, error: "Nama template wajib diisi." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
@@ -586,6 +609,7 @@ export async function deleteLetterTemplateAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canDelete(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -619,6 +643,7 @@ export async function createLetterContactAction(
 ): Promise<{ success: true; contactId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canEdit(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
   if (!data.name.trim()) return { success: false, error: "Nama kontak wajib diisi." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
@@ -655,6 +680,7 @@ export async function updateLetterContactAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canEdit(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
   if (!data.name.trim()) return { success: false, error: "Nama kontak wajib diisi." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
@@ -691,6 +717,7 @@ export async function deleteLetterContactAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
+  if (!(canDelete(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -706,87 +733,6 @@ export async function deleteLetterContactAction(
   }
 }
 
-// ─── Tanda Tangan Digital ─────────────────────────────────────────────────
-
-export async function signLetterAction(
-  slug: string,
-  letterId: string,
-  officerId: string,
-  role: "signer" | "approver" | "witness",
-  ipAddress?: string
-): Promise<{ success: true; verificationHash: string } | { success: false; error: string }> {
-  const access = await getTenantAccess(slug);
-  if (!access) return { success: false, error: "Akses ditolak." };
-
-  const { db: tenantDb, schema } = createTenantDb(slug);
-
-  try {
-    // Cari slot existing untuk officer ini di surat ini
-    const [existing] = await tenantDb
-      .select({
-        id:       schema.letterSignatures.id,
-        signedAt: schema.letterSignatures.signedAt,
-      })
-      .from(schema.letterSignatures)
-      .where(
-        and(
-          eq(schema.letterSignatures.letterId,  letterId),
-          eq(schema.letterSignatures.officerId, officerId)
-        )
-      )
-      .limit(1);
-
-    // Sudah TTD → tolak
-    if (existing?.signedAt) return { success: false, error: "Sudah menandatangani surat ini." };
-
-    const signedAt = new Date();
-    const verificationHash = createHash("sha256")
-      .update(`${letterId}:${officerId}:${signedAt.toISOString()}`)
-      .digest("hex");
-
-    if (existing) {
-      // Slot sudah di-assign via syncSignatureSlotsAction → UPDATE (set signedAt, token TETAP)
-      // Token dipertahankan agar link masih bisa dibuka → tampil halaman "sudah ditandatangani"
-      // Tidak bisa sign ulang karena signedAt sudah terisi (dicek di atas)
-      await tenantDb
-        .update(schema.letterSignatures)
-        .set({
-          signedAt,
-          verificationHash,
-          role,
-          ipAddress: ipAddress ?? null,
-        })
-        .where(eq(schema.letterSignatures.id, existing.id));
-    } else {
-      // Tidak ada slot pre-assigned → INSERT (flow lama / fallback)
-      // Cek officer canSign dulu
-      const [officer] = await tenantDb
-        .select({ id: schema.officers.id, canSign: schema.officers.canSign })
-        .from(schema.officers)
-        .where(eq(schema.officers.id, officerId))
-        .limit(1);
-
-      if (!officer)         return { success: false, error: "Pengurus tidak ditemukan." };
-      if (!officer.canSign) return { success: false, error: "Pengurus tidak memiliki izin tanda tangan." };
-
-      await tenantDb.insert(schema.letterSignatures).values({
-        letterId,
-        officerId,
-        role,
-        signedAt,
-        verificationHash,
-        ipAddress: ipAddress ?? null,
-      });
-    }
-
-    revalidatePath(`/app/${slug}/letters`);
-    return { success: true, verificationHash };
-  } catch (err) {
-    console.error("[signLetterAction]", err);
-    return { success: false, error: "Gagal menyimpan tanda tangan." };
-  }
-}
-
 export async function removeSignatureAction(
   slug: string,
   signatureId: string
@@ -794,7 +740,7 @@ export async function removeSignatureAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
 
-  if (!hasFullAccess(access.tenantUser, "surat")) {
+  if (!canEdit(access.tenantUser, "surat")) {
     return { success: false, error: "Hanya admin yang bisa menghapus tanda tangan." };
   }
 
@@ -832,7 +778,7 @@ export async function assignSignerSlotAction(
   if (!access) return { success: false, error: "Akses ditolak." };
 
   // Hanya admin/sekretaris yang bisa assign slot
-  if (!hasFullAccess(access.tenantUser, "surat")) {
+  if (!canEdit(access.tenantUser, "surat")) {
     return { success: false, error: "Tidak punya izin assign penandatangan." };
   }
 
@@ -994,7 +940,7 @@ export async function syncSignatureSlotsAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "surat")) {
+  if (!canEdit(access.tenantUser, "surat")) {
     return { success: false, error: "Tidak punya izin mengatur penandatangan." };
   }
 
@@ -1113,7 +1059,7 @@ export async function generateSigningTokenAction(
 ): Promise<{ success: true; token: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "surat")) {
+  if (!canEdit(access.tenantUser, "surat")) {
     return { success: false, error: "Tidak punya izin." };
   }
 
@@ -1266,7 +1212,7 @@ export async function createBulkLettersAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
 
-  if (!hasFullAccess(access.tenantUser, "surat")) {
+  if (!canEdit(access.tenantUser, "surat")) {
     return { success: false, error: "Hanya admin yang bisa membuat surat massal." };
   }
 
@@ -1391,7 +1337,7 @@ export async function saveLetterConfigAction(
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "surat")) {
+  if (!canEdit(access.tenantUser, "surat")) {
     return { success: false, error: "Hanya admin yang bisa mengubah pengaturan surat." };
   }
 
@@ -1415,7 +1361,7 @@ export async function markAllChildrenSentAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
 
-  if (!hasFullAccess(access.tenantUser, "surat")) {
+  if (!canEdit(access.tenantUser, "surat")) {
     return { success: false, error: "Hanya admin yang bisa mengubah status massal." };
   }
 

@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 // Ambil QR code dari GOWA untuk login device tenant ini.
 // Memerlukan auth admin.
 
+import { canManageUsers } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess } from "@/lib/tenant";
 import { gowaBaseUrl, gowaBasicAuth } from "@/lib/whatsapp";
@@ -13,6 +14,7 @@ export async function GET(request: NextRequest) {
 
   const access = await getTenantAccess(slug);
   if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(canManageUsers(access.tenantUser))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   const baseUrl = gowaBaseUrl();
   if (!baseUrl) return NextResponse.json({ error: "WhatsApp service belum dikonfigurasi" }, { status: 503 });

@@ -5,7 +5,7 @@ import { db, tenantMemberships } from "@jalajogja/db";
 import { auth } from "@/lib/auth";
 import { getAkunIdentity } from "@/lib/akun-identity";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { acquireEditLock, releaseEditLock } from "@/lib/member-lock.server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
     if (typeof body.slug !== "string" || typeof body.memberId !== "string" || !UUID.test(body.memberId))
       return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
     const access = await getTenantAccess(body.slug);
-    if (!access || !hasFullAccess(access.tenantUser, "anggota"))
+    if (!access || !canEdit(access.tenantUser, "anggota"))
       return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
     const [m] = await db.select({ id: tenantMemberships.id }).from(tenantMemberships)
       .where(and(eq(tenantMemberships.tenantId, access.tenant.id), eq(tenantMemberships.memberId, body.memberId)))

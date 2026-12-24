@@ -1,5 +1,5 @@
 "use server";
-// Server Actions Produsen produk — ADMIN-ONLY. Setiap action: getTenantAccess(slug) + hasFullAccess(toko).
+// Server Actions Produsen produk — ADMIN-ONLY. Setiap action: getTenantAccess(slug) + canEdit(toko).
 // Doc: docs/arsitektur-produsen.md. Aturan keamanan inti:
 //  - sourceId/memberId dari client TIDAK dipercaya: baris sumber di-load ulang dari `public`, pemiliknya
 //    WAJIB anggota sah tenant ini (lib/tenant-membership.server.ts) — kalau tidak, admin tenant A bisa
@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 import { eq, and, count, sql, isNull, isNotNull } from "drizzle-orm";
 import { db as publicDb, createTenantDb, type TenantDb, memberBusinesses, memberOwnedPesantren, memberProfessionals, members, producerLogins } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canDelete, canEdit } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import { isValidUuid } from "@/lib/is-uuid";
 import { isTenantMember } from "@/lib/tenant-membership.server";
@@ -26,7 +26,7 @@ const SOURCE_TYPES: readonly ProducerSourceKind[] = ["usaha", "pesantren", "prof
 async function guard(slug: string) {
   const access = await getTenantAccess(slug);
   if (!access) return { access: null, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "toko")) return { access: null, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "toko")) return { access: null, error: "Akses ditolak." };
   return { access, error: null };
 }
 
@@ -204,6 +204,7 @@ export async function toggleProducerActiveAction(slug: string, producerId: strin
 export async function deleteProducerAction(slug: string, producerId: string): Promise<ActionResult> {
   const g = await guard(slug);
   if (!g.access) return { success: false, error: g.error ?? "Akses ditolak." };
+  if (!canDelete(g.access.tenantUser, "toko")) return { success: false, error: "Akses ditolak." };
   if (!isValidUuid(producerId)) return { success: false, error: "Produsen tidak ditemukan." };
   try {
     const { db, schema } = createTenantDb(slug);

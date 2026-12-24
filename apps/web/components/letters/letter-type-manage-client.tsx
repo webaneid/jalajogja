@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { Plus, Pencil, Trash2, X, Check } from "lucide-react";
 import {
@@ -338,14 +339,16 @@ export function LetterTypeManageClient({ slug, initialTypes }: Props) {
                   >
                     <Pencil className="h-4 w-4" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(t.id)}
-                    disabled={pending}
-                    className="text-muted-foreground hover:text-destructive disabled:opacity-40"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <Can action="delete" module="surat">
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(t.id)}
+                      disabled={pending}
+                      className="text-muted-foreground hover:text-destructive disabled:opacity-40"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </Can>
                 </div>
               </div>
             ))}

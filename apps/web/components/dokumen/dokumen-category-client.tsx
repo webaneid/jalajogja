@@ -1,5 +1,6 @@
 "use client";
 
+import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -126,15 +127,17 @@ export function DokumenCategoryClient({
           <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => startEdit(cat)}>
             <Pencil className="h-3.5 w-3.5" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 text-destructive hover:text-destructive"
-            onClick={() => handleDelete(cat)}
-            disabled={isPending}
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </Button>
+          <Can action="delete" module="dokumen">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 text-destructive hover:text-destructive"
+              onClick={() => handleDelete(cat)}
+              disabled={isPending}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </Can>
         </div>
 
         {isEditing && (

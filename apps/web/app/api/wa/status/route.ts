@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 // Cek status koneksi device WhatsApp di GOWA.
 // Dipakai oleh frontend polling saat QR modal terbuka.
 
+import { canManageUsers } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { getTenantAccess } from "@/lib/tenant";
 import { gowaBaseUrl, gowaBasicAuth } from "@/lib/whatsapp";
@@ -19,6 +20,7 @@ export async function GET(request: NextRequest) {
 
   const access = await getTenantAccess(slug);
   if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (!(canManageUsers(access.tenantUser))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   const baseUrl = gowaBaseUrl();
   if (!baseUrl) return NextResponse.json({ isConnected: false, isLoggedIn: false, phoneNumber: null });

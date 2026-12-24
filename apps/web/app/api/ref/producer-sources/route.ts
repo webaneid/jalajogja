@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 // GET /api/ref/producer-sources?slug=&type=usaha|pesantren|profesional&q=
-// Picker sumber produsen ANGGOTA — ADMIN-ONLY (getTenantAccess + hasFullAccess toko). Tidak ada versi publik.
+// Picker sumber produsen ANGGOTA — ADMIN-ONLY (getTenantAccess + canEdit toko). Tidak ada versi publik.
 //
 // ISOLASI TENANT (Critical): tabel sumber ada di schema `public`, jadi WAJIB INNER JOIN tenant_memberships
 // dengan aturan keanggotaan bersama (lib/tenant-membership.server.ts) untuk tenant milik slug yang
@@ -16,7 +16,7 @@ import {
   memberBusinesses, memberOwnedPesantren, memberProfessionals,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { tenantMembershipConditions } from "@/lib/tenant-membership.server";
 import { composeProducerName, type ProducerSourceKind } from "@/lib/producer-resolve";
 import { escapeLike } from "@/lib/escape-like";
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 
   const access = await getTenantAccess(slug);
   if (!access) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  if (!hasFullAccess(access.tenantUser, "toko")) return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
+  if (!canEdit(access.tenantUser, "toko")) return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
 
   const tenant = { id: access.tenant.id, tenantType: access.tenant.tenantType };
   const memberOk = and(eq(tenantMemberships.memberId, members.id), ...tenantMembershipConditions(tenant.id, tenant.tenantType));

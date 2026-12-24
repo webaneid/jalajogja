@@ -1,3 +1,4 @@
+import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { eq, desc } from "drizzle-orm";
@@ -127,12 +128,14 @@ export default async function AkunDetailPage({
           </div>
         </div>
         <div className="shrink-0">
-          <DeleteAccountButton
+          <Can action="delete" module="anggota">
+            <DeleteAccountButton
             slug={slug}
             profileId={profile.id}
             profileName={profile.name}
             invoiceCount={invoices.length}
           />
+          </Can>
         </div>
       </div>
 

@@ -8,7 +8,7 @@ import { eq, inArray } from "drizzle-orm";
 import { db as publicDb, createTenantDb, members, user } from "@jalajogja/db";
 import { sendMailForTenant } from "@/lib/mail-dispatch.server";
 import { resolveOrgName, waAppUrl } from "@/lib/wa-notify";
-import { hasFullAccess, hasReadAccess } from "@/lib/permissions";
+import { canEdit, hasReadAccess } from "@/lib/permissions";
 
 type TenantDb = ReturnType<typeof createTenantDb>;
 
@@ -106,7 +106,7 @@ export async function notifyApproversNewApplication(opts: {
     const approvers = users.filter((u) => {
       if (u.memberId && u.memberId === opts.applicantMemberId) return false;
       const perm = { role: u.role, customRole: u.permissions ? { permissions: u.permissions } : null };
-      return hasFullAccess(perm, "anggota") && hasReadAccess(perm, "toko");
+      return canEdit(perm, "anggota") && hasReadAccess(perm, "toko");
     }).slice(0, MAX_APPROVER_EMAILS);
     if (!approvers.length) return;
 

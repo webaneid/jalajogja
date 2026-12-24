@@ -1,6 +1,6 @@
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { redirect, notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import Link from "next/link";
@@ -180,7 +180,7 @@ export default async function SuratKeluarDetailPage({
     isCurrentUser: o.id === currentUserOfficerId,
   }));
 
-  const isAdmin = hasFullAccess(access.tenantUser, "surat");
+  const isAdmin = canEdit(access.tenantUser, "surat");
 
   const mf = (letter.mergeFields as Record<string, string> | null) ?? {};
 

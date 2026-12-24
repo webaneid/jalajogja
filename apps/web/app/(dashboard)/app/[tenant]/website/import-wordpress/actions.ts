@@ -9,7 +9,7 @@
 import { db as publicDb, createTenantDb, contentImportBatches, contentImportBatchRows } from "@jalajogja/db";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { getTenantAccess, type TenantAccessResult } from "@/lib/tenant";
-import { hasFullAccess } from "@/lib/permissions";
+import { canEdit } from "@/lib/permissions";
 import { getTenantTimezone } from "@/lib/tenant-timezone.server";
 import { parseWxrXml } from "@/lib/wordpress-xml-parser.server";
 import { fetchWordPressContent } from "@/lib/wordpress-api-fetcher.server";
@@ -82,7 +82,7 @@ export type ImportWxrResult =
 export async function importWxrFileAction(slug: string, formData: FormData): Promise<ImportWxrResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
 
   const file = formData.get("file");
   if (!(file instanceof File)) return { success: false, error: "File tidak ditemukan." };
@@ -183,7 +183,7 @@ export type ImportRestResult =
 export async function importRestApiAction(slug: string, siteUrl: string): Promise<ImportRestResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
 
   if (!siteUrl.trim()) return { success: false, error: "URL situs wajib diisi." };
 
@@ -224,7 +224,7 @@ export type GetBatchRowsResult =
 export async function getBatchRowsAction(slug: string, batchId: string): Promise<GetBatchRowsResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
 
   const [batch] = await publicDb.select({ id: contentImportBatches.id }).from(contentImportBatches)
     .where(and(eq(contentImportBatches.id, batchId), eq(contentImportBatches.tenantId, access.tenant.id)))
@@ -256,7 +256,7 @@ export async function commitImportChunkAction(
 ): Promise<CommitChunkResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
 
   const [batch] = await publicDb.select().from(contentImportBatches)
     .where(and(eq(contentImportBatches.id, batchId), eq(contentImportBatches.tenantId, access.tenant.id)))
@@ -500,7 +500,7 @@ export type ArchiveBatchResult =
 export async function archiveImportBatchAction(slug: string, batchId: string): Promise<ArchiveBatchResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
-  if (!hasFullAccess(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
+  if (!canEdit(access.tenantUser, "website")) return { success: false, error: "Akses ditolak." };
 
   const [batch] = await publicDb.select().from(contentImportBatches)
     .where(and(eq(contentImportBatches.id, batchId), eq(contentImportBatches.tenantId, access.tenant.id)))
