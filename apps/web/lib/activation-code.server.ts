@@ -103,6 +103,9 @@ export async function redeemActivationCode(p: {
     if (!updated.length)
       await tx.insert(account).values({ id: randomUUID(), accountId: userId, providerId: "credential", userId, password });
     await tx.delete(session).where(eq(session.userId, userId));
+    // Pemulihan akun juga mencabut sambungan Google: pemiliknya harus menyambung ulang dengan password baru
+    await tx.delete(account).where(and(eq(account.userId, userId), eq(account.providerId, "google")));
+    await tx.update(user).set({ emailVerified: false, updatedAt: new Date() }).where(eq(user.id, userId));
 
     const [u] = await tx.select({ email: user.email }).from(user).where(eq(user.id, userId));
     return { ok: true as const, email: u.email };

@@ -1,4 +1,5 @@
 import { betterAuth } from "better-auth";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db, user, session, account, verification } from "@jalajogja/db";
 import { sendPlatformMail } from "./mail";
@@ -41,6 +42,18 @@ export const auth = betterAuth({
         console.error("[auth] sendResetPassword gagal:", result.error);
       }
     },
+  },
+  // Masuk dengan Google (ID token) — docs/arsitektur-login-google.md. Mati bila env kosong.
+  // Endpoint bawaan /sign-in/social tidak boleh membuat akun (akun tanpa data anggota). Di 1.6.35 jalur
+  // ID token TIDAK membaca disableSignUp → perlu disableImplicitSignUp + tolak requestSignUp (hook di bawah).
+  // requireLocalEmailVerified dibiarkan menyala; akun lama disambung lewat /api/akun/google-login.
+  socialProviders: process.env.GOOGLE_CLIENT_ID
+    ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, disableImplicitSignUp: true, disableSignUp: true } }
+    : {},
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === "/sign-in/social" && ctx.body?.requestSignUp) throw new APIError("FORBIDDEN");
+    }),
   },
   session: {
     expiresIn: 60 * 60 * 24 * 7,

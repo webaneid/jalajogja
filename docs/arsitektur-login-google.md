@@ -1,6 +1,6 @@
 # Daftar & Masuk dengan Google
 
-Status: **RANCANGAN** (2026-12-25), belum ada kode. Menunggu persetujuan user.
+Status: tahap 1 selesai kode (2026-12-25), belum dicoba dengan akun Google asli, belum push.
 
 ## 1. Tujuan dan prinsip
 - Fasilitas **tambahan** supaya pendaftar lebih cepat. Daftar biasa, login password, OTP WhatsApp, dan lupa
@@ -27,10 +27,9 @@ Akun Google yang belum menyelesaikan langkah 4 diarahkan kembali ke langkah itu,
 ## 3. Masuk dengan Google
 - Akun sudah tersambung → langsung masuk.
 - Akun ber-email sama tapi belum tersambung (429 akun lama): email mereka belum pernah diverifikasi, jadi
-  **tidak boleh disambung diam-diam** (orang lain bisa lebih dulu mendaftar memakai email korban). Pilihannya:
-  1. Ketik password sekarang → tersambung, password **tetap berlaku**.
-  2. Lupa password → tersambung, password lama dan semua sesi lama **dihapus** (bisa dibuat lagi lewat lupa password).
-  Setelahnya email ditandai terverifikasi.
+  **tidak boleh disambung diam-diam**. Disambung hanya dengan mengetik password sekali (password tetap berlaku).
+  Lupa → "Lupa password" yang sudah ada, lalu sambungkan. Tidak ada jalan pintas tanpa password (audit).
+- Reset lewat kode aktivasi pengurus mencabut sambungan Google.
 - Belum ada akun → ke alur daftar § 2.
 - `/app/login`: hanya akun pengurus yang sudah ada; tidak pernah membuat akun baru.
 
@@ -59,3 +58,11 @@ Nomor dari jalur Google belum diverifikasi. Karena itu:
 | 1 | Masuk dengan Google (anggota, umum, pengurus) + penyambungan akun lama |
 | 2 | Daftar dengan Google + klaim lewat email |
 | 3 (ditunda, perlu keputusan) | Verifikasi nomor tanpa OTP: pendaftar mengirim pesan ke nomor tenant, sistem membalas kode pendek. Butuh webhook pesan masuk GOWA |
+
+## 7. Audit Keamanan tahap 1 (2026-12-25)
+`security-auditor`: 1 High, 2 Medium — semua diperbaiki (jalan pintas tanpa password dibuang; kode aktivasi
+mencabut Google; email non-Gmail tanpa `hd` hanya bisa tersambung lewat password).
+**Wajib di tahap 2:** klaim data lama lewat email Google hanya untuk `@gmail.com` atau token ber-`hd`.
+Cacat better-auth 1.6.35: jalur ID token tidak membaca `disableSignUp` → dipakai `disableImplicitSignUp` + hook.
+Risiko lama (bukan dari fitur ini): akun yang didaftarkan orang lain dengan email korban tetap memuat nomor HP
+pendaftar walau password direset.

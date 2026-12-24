@@ -4,6 +4,7 @@ import { safeInternalPath } from "@/lib/safe-redirect";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "@/lib/auth-client";
+import { GoogleLoginButton } from "@/components/auth/google-login-button";
 
 function AdminLoginForm() {
   const router = useRouter();
@@ -94,6 +95,10 @@ function AdminLoginForm() {
           {loading ? "Memproses..." : "Masuk"}
         </button>
       </form>
+
+      <div className="mt-4">
+        <GoogleLoginButton dest={redirectTo} />
+      </div>
     </div>
   );
 }

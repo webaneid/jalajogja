@@ -10,6 +10,7 @@ import { Label }           from "@/components/ui/label";
 import { PasswordInput }   from "@/components/ui/password-input";
 import { PhoneInput }      from "@/components/ui/phone-input";
 import { MessageCircle, Loader2, Mail } from "lucide-react";
+import { GoogleLoginButton } from "@/components/auth/google-login-button";
 
 type LoginMode = "email" | "whatsapp";
 type WaStep    = "phone" | "otp";
@@ -215,6 +216,8 @@ export function LoginForm({
             )}
           </button>
         </div>
+
+        <GoogleLoginButton dest={dest} registerHref={`${baseUrl}/register`} forgotHref={`${baseUrl}/forgot-password`} />
 
         {/* ── Email / Password ──────────────────────────────────────────────── */}
         {mode === "email" && (
