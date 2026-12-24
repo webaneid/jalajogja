@@ -169,3 +169,9 @@ Cek: type-check, build, `smoke-sinergi.ts` lulus; halaman dirender di server lok
 bagian tampil). Tampilan belum dilihat di browser/HP. Keamanan (tinjauan sendiri): aksi sembunyikan butuh sesi anggota,
 kunci aturan dari daftar tetap; data penyedia lewat penyaring kontak yang sama.
 **Deploy:** migration 0103, 0104, 0105 berurutan, baru build. Termasuk perbaikan tautan berbahaya dan import.
+
+## 10. Satukan bidang usaha yang terpotong (2026-12-25, migration 0107)
+Import lama memisah di koma, sehingga "Tekstil, Konveksi & Fashion" menjadi "Tekstil" + "Konveksi & Fashion" (juga
+"Kerajinan, Mebel & Dekorasi"). Import sekarang sudah menjaga nama resmi (`splitBusinessFields`). 0107 menyatukan hanya
+dua nama itu; nilai asli disimpan di `public._backup_0107_business_fields`. Varian ejaan lain tidak diubah
+(masih dikenali lewat sinonim 0104). Hanya data, tanpa perubahan kode; jalankan kapan saja.
