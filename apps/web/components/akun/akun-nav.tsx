@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, User, Receipt, ClipboardList,
-  BookOpen, Building2, Briefcase, Store, Factory, CalendarDays, MapPin, LogOut,
+  BookOpen, Building2, Briefcase, Store, Factory, CalendarDays, MapPin, LogOut, Handshake,
 } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
 import type { EkosistemModule, EkosistemModulesConfig, EkosistemModuleLabels } from "@/lib/ekosistem-modules";
@@ -31,6 +31,7 @@ export type NavItem = {
 // (member) atau /akun/data (publik) = data pribadi (nama, tanggal lahir, dst).
 export const MEMBER_NAV_ITEMS: NavItem[] = [
   { href: "",           label: "Beranda",     icon: LayoutDashboard, memberOnly: false },
+  { href: "/sinergi",   label: "Sinergi",     icon: Handshake,       memberOnly: true },
   { href: "/profil",    label: "Info Login",  icon: User,            memberOnly: false },
   { href: "/transaksi", label: "Transaksi",   icon: Receipt,         memberOnly: false },
   { href: "/event",     label: "Event",       icon: CalendarDays,    memberOnly: false },

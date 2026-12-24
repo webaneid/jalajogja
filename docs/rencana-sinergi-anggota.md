@@ -105,3 +105,41 @@ Office hotel resto cafe, Ornamen Masjid. Tanpa perubahan kode.
 
 Catatan deploy: jangan `next start -H 127.0.0.1` — proxy internal middleware jadi
 `https://localhost:3000` (EPROTO) dan semua tenant 500. Port 3000 sudah ditutup `ufw`.
+
+## 8. Tahap 2 — rincian (`/akun/sinergi`)
+
+### 8.1 Siapa yang melihat
+Akun anggota yang login, dengan keanggotaan berstatus `active`/`inactive` di minimal satu tenant. Akun publik tidak.
+Catatan: pendaftaran mandiri jalur IKPM langsung membuat keanggotaan `active` tanpa verifikasi; karena itu yang tampil
+tidak boleh lebih terbuka daripada direktori publik (kontak hanya yang ber-flag publik).
+
+### 8.2 Data
+- Sumber: usaha (aktif), profesional (aktif), pesantren milik anggota, dan kebutuhan pribadi. Pemiliknya anggota
+  `active`/`inactive` lintas tenant (ADR-0008). Diri sendiri dikecualikan.
+- Modul yang dimatikan tenant yang sedang dibuka tidak ditampilkan.
+- Kebutuhan pribadi: tabel baru `public.member_needs` (`member_id` PK, `needed_tags`, `updated_at`), migration 0103.
+  Tabel sendiri supaya kode yang membaca `members` tidak bergantung pada migration. Disimpan lewat kamus yang sama.
+- Cocok = nama istilah sama (tanpa beda huruf besar/kecil).
+
+### 8.3 Halaman
+1. Kebutuhan saya (isian pribadi, komponen pilih istilah yang sama).
+2. "Membutuhkan yang Anda sediakan".
+3. "Menyediakan yang Anda butuhkan".
+Saringan: Semua · satu kecamatan · satu kabupaten · satu provinsi · satu angkatan (pilihan yang datanya belum Anda
+isi tidak bisa dipilih, dengan petunjuk melengkapi). Urutan bawaan: terdekat, lalu satu angkatan.
+Daerah diambil dari alamat entri; bila kosong, alamat rumah pemilik. Daerah "saya": alamat rumah dan alamat entri saya.
+
+Kartu: nama usaha/profesi/pesantren/anggota, pemilik, angkatan, kecamatan + kabupaten, istilah yang cocok,
+tombol WhatsApp/telepon/email hanya bila flag publik (kontak entri; bila tidak ada, kontak publik pemilik).
+Tanpa detail jalan, tanpa omzet. Rekomendasi aturan dan "di sekitar saya" tetap tahap 3.
+
+### 8.4 Hasil tahap 2 (2026-12-24) — selesai kode, belum push/deploy, belum uji browser
+Keputusan user: bidang usaha dan jenis profesi ikut dihitung sebagai "yang disediakan" (dimajukan dari tahap 3),
+ditandai "(dari bidang/profesi)". Menu Sinergi di `/akun` (anggota saja).
+Cek: type-check, build, `smoke-sinergi.ts`, `smoke-ecosystem-terms.ts`, `smoke-member-data.ts` lulus.
+Keamanan (tinjauan sendiri): halaman dan aksi simpan butuh sesi anggota; pemilik kebutuhan dari sesi; kontak
+non-publik tidak keluar dari database; tanpa detail jalan/omzet. Sisa risiko: pendaftar mandiri langsung bisa membuka
+halaman ini (lihat 8.1).
+Belum ada: isian kebutuhan pribadi versi admin. Bidang usaha lama di luar kamus belum cocok (disamakan lewat sinonim
+setelah daftar produksi dicek).
+**Deploy:** migration 0103 DULU, baru build.

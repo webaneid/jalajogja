@@ -68,3 +68,4 @@ export * from "./member-change-requests";
 
 // ── Kamus istilah sinergi anggota ──
 export * from "./ecosystem-terms";
+export * from "./member-needs";

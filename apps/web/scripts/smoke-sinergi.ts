@@ -1,0 +1,46 @@
+// HANYA DB lokal. bun run --preload ./scripts/stub-server-only.ts scripts/smoke-sinergi.ts
+import { eq, inArray } from "drizzle-orm";
+import { db, members, tenants, tenantMemberships, contacts, memberBusinesses, memberNeeds } from "@jalajogja/db";
+import { getSinergi, isSinergiMember } from "../lib/sinergi.server";
+
+if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
+let failed = 0;
+const check = (label: string, ok: boolean) => { console.log(ok ? "OK   " : "GAGAL", label); if (!ok) failed++; };
+const all = { usaha: true, profesional: true, pesantren: true };
+
+const [tenant] = await db.select({ id: tenants.id }).from(tenants).limit(1);
+const [hidden] = await db.insert(contacts).values({ whatsapp: "+620000000001", email: "tes@contoh.invalid" }).returning({ id: contacts.id });
+const ids: string[] = [];
+async function member(name: string, withMembership = true) {
+  const [m] = await db.insert(members).values({ name, graduationYear: 2001 }).returning({ id: members.id });
+  if (withMembership) await db.insert(tenantMemberships).values({ tenantId: tenant.id, memberId: m.id, status: "active" });
+  ids.push(m.id);
+  return m.id;
+}
+try {
+  const penjual = await member("TES Penjual");
+  const pembeli = await member("TES Pembeli");
+  const luar = await member("TES Luar", false);
+  await db.insert(memberBusinesses).values({ memberId: penjual, name: "TES Konveksi", businessFields: ["Tekstil, Konveksi & Fashion"], contactId: hidden.id });
+  await db.insert(memberNeeds).values([
+    { memberId: pembeli, neededTags: ["Tekstil, Konveksi & Fashion"] },
+    { memberId: luar, neededTags: ["Tekstil, Konveksi & Fashion"] },
+  ]);
+
+  const seller = await getSinergi(penjual, all, "all");
+  check("pembeli muncul bagi penjual", seller.wantMine.some((c) => c.ownerName === "TES Pembeli"));
+  check("yang tanpa keanggotaan tidak muncul", !seller.wantMine.some((c) => c.ownerName === "TES Luar"));
+  const buyer = await getSinergi(pembeli, all, "angkatan");
+  const card = buyer.haveMine.find((c) => c.title === "TES Konveksi");
+  check("penyedia muncul dari bidang usaha + saringan angkatan", !!card && card.fromFieldOnly);
+  check("kontak tertutup tidak ikut", !!card && !card.whatsapp && !card.email && !card.phone);
+  check("diri sendiri tidak muncul", !seller.haveMine.some((c) => c.ownerName === "TES Penjual"));
+  const off = await getSinergi(pembeli, { ...all, usaha: false }, "all");
+  check("modul dimatikan tidak tampil", !off.haveMine.some((c) => c.title === "TES Konveksi"));
+  check("syarat anggota", (await isSinergiMember(penjual)) && !(await isSinergiMember(luar)));
+} finally {
+  await db.delete(members).where(inArray(members.id, ids));   // usaha & kebutuhan ikut terhapus (cascade)
+  await db.delete(contacts).where(eq(contacts.id, hidden.id));
+}
+console.log(failed ? `${failed} GAGAL` : "SEMUA LULUS");
+process.exit(failed ? 1 : 0);

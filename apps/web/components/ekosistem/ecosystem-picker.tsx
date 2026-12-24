@@ -29,7 +29,7 @@ function matches(t: TermOption, query: string) {
   return query.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
 
-function EcosystemPicker({ direction, value, onChange, disabled }: {
+export function EcosystemPicker({ direction, value, onChange, disabled }: {
   direction: Direction; value: string[]; onChange: (v: string[]) => void; disabled?: boolean;
 }) {
   const terms = useTerms();
