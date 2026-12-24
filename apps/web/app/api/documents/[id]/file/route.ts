@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 import { hasReadAccess } from "@/lib/permissions";
 import { NextRequest } from "next/server";
 import { createTenantDb } from "@jalajogja/db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { getTenantAccess } from "@/lib/tenant";
 import { s3, tenantBucket } from "@/lib/minio";
@@ -67,7 +67,7 @@ export async function GET(
       mimeType: schema.documentVersions.mimeType,
     })
     .from(schema.documentVersions)
-    .where(eq(schema.documentVersions.id, targetVersionId))
+    .where(and(eq(schema.documentVersions.id, targetVersionId), eq(schema.documentVersions.documentId, docId)))
     .limit(1);
 
   if (!version || !version.fileId) {

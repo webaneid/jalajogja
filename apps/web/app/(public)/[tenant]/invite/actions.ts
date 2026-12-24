@@ -1,5 +1,6 @@
 "use server";
 
+import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
 import { eq, and, isNull } from "drizzle-orm";
 import { createTenantDb, db, tenants, members } from "@jalajogja/db";
@@ -22,7 +23,7 @@ export async function acceptInviteAction(
 
   // Validasi tenant
   const [tenant] = await db
-    .select({ id: tenants.id, isActive: tenants.isActive })
+    .select({ id: tenants.id, isActive: tenants.isActive, tenantType: tenants.tenantType })
     .from(tenants)
     .where(eq(tenants.slug, slug))
     .limit(1);
@@ -63,6 +64,10 @@ export async function acceptInviteAction(
   }
   if (memberUserId !== session.user.id) {
     return { success: false, error: "Undangan ini untuk akun anggota lain. Login dengan akun anggota yang diundang." };
+  }
+  // Bisa saja sudah dikeluarkan sejak undangan dibuat
+  if (!(await isOfficerEligible(tenant, invite.memberId!))) {
+    return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
   }
 
   // Buat user di tenant

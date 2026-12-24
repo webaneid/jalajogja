@@ -295,3 +295,9 @@ tambah/ubah, `canDelete` baru untuk hapus (= Full); peran sistem tidak berubah; 
   hanya ubah surat buatannya dan tak bisa hapus surat.
 - Batas: tombol Simpan/Publish masih tampil bagi "Lihat" (ditolak server). Uji: `apps/web/scripts/smoke-permissions.ts`.
 - Peran kustom tidak bisa diberi hak Pengaturan atau mengundang pengurus (bukan bagian matriks).
+
+### 7.12 Audit sebelum push (2026-12-24): 0 Critical, 2 High — diperbaiki
+Role sendiri tak bisa diubah; hapus media/asal kirim/TTD terbubuh butuh Full; PDF surat mengikuti lihat/pemilik;
+terima undangan cek ulang syarat; halaman Pembayaran hanya owner/ketua; versi dokumen diikat ke dokumennya.
+**Terbuka:** sekretaris dapat memberi role `ketua` ke akun lain (sesuai "setara ketua" — perlu konfirmasi user);
+ganti email anggota yang undangannya tertunda; slot TTD oleh level "Sendiri" gagal diam-diam; halaman settings lain belum diaudit bacanya.

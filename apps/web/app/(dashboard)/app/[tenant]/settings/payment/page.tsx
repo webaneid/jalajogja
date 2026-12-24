@@ -1,3 +1,4 @@
+import { canManageUsers } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import { getTenantAccess } from "@/lib/tenant";
 import { createTenantDb, getSettings } from "@jalajogja/db";
@@ -12,6 +13,8 @@ export default async function PaymentSettingsPage({
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
+  // Halaman ini mengirim kunci gateway ke browser — samakan dengan izin simpannya
+  if (!canManageUsers(access.tenantUser)) redirect(`/app/${slug}/settings/general`);
 
   const tenantDb = createTenantDb(slug);
   const settings = await getSettings(tenantDb, "payment");

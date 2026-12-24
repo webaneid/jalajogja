@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { eq } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit } from "@/lib/permissions";
+import { canEdit, canDelete } from "@/lib/permissions";
 import { parseOriginInput, type OriginDTO } from "@/lib/shipping-origins";
 import { isUuid } from "@/lib/address-book";
 import { saveOrigin, deleteOrigin, setDefaultOrigin, listOrigins, type OriginScope } from "@/lib/shipping-origins.server";
@@ -42,6 +42,8 @@ export async function adminSaveOriginAction(slug: string, producerId: string | n
 export async function adminDeleteOriginAction(slug: string, producerId: string | null, id: string): Promise<OriginsResult> {
   const g = await guard(slug, producerId);
   if (!g.ok) return { success: false, error: g.error };
+  const access = await getTenantAccess(slug);
+  if (!access || !canDelete(access.tenantUser, "toko")) return { success: false, error: "Akses ditolak." };
   if (!isUuid(id)) return { success: false, error: "Asal kirim tidak ditemukan." };
   try {
     // Asal toko TERAKHIR tidak boleh dihapus selama ongkir RajaOngkir aktif: produk toko tanpa asal tak punya paket pengiriman

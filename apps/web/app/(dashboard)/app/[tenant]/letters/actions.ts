@@ -747,6 +747,12 @@ export async function removeSignatureAction(
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   try {
+    // Membuang TTD yang sudah dibubuhkan = menghapus bukti → perlu hak hapus
+    const [sig] = await tenantDb.select({ signedAt: schema.letterSignatures.signedAt })
+      .from(schema.letterSignatures).where(eq(schema.letterSignatures.id, signatureId)).limit(1);
+    if (sig?.signedAt && !canDelete(access.tenantUser, "surat"))
+      return { success: false, error: "Tanda tangan yang sudah dibubuhkan hanya bisa dihapus oleh yang berhak menghapus." };
+
     await tenantDb
       .delete(schema.letterSignatures)
       .where(eq(schema.letterSignatures.id, signatureId));

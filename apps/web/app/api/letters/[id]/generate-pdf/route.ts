@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 // POST /api/letters/[id]/generate-pdf?slug={slug}
 // Generate PDF surat via Playwright → upload MinIO → update letters.pdf_url
 
-import { canWrite } from "@/lib/permissions";
+import { canWrite, hasReadAccess } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, db, getSettings, members, tenants } from "@jalajogja/db";
 import { refRegencies } from "@jalajogja/db";
@@ -38,7 +38,8 @@ export async function POST(
   if (!access) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  if (!(canWrite(access.tenantUser, "surat"))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
+  const readAll = hasReadAccess(access.tenantUser, "surat");
+  if (!readAll && !canWrite(access.tenantUser, "surat")) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   const tenantClient            = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;
@@ -54,6 +55,9 @@ export async function POST(
 
   if (!letter) {
     return NextResponse.json({ error: "Surat tidak ditemukan" }, { status: 404 });
+  }
+  if (!readAll && letter.createdBy !== access.tenantUser.id) {
+    return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }
 
   // Fetch settings general (letter_config, primary_color) dan display sekaligus

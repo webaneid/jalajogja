@@ -2,7 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentSession, getTenantAccess } from "@/lib/tenant";
 import { createTenantDb } from "@jalajogja/db";
-import { canEdit } from "@/lib/permissions";
+import { canEdit, canDelete } from "@/lib/permissions";
 import { deleteFile } from "@/lib/minio";
 import { eq, sql } from "drizzle-orm";
 
@@ -25,7 +25,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   // Matriks izin Media (CLAUDE.md): hapus hanya owner/admin (akses penuh modul media) — editor/viewer tidak. Sebelumnya tidak dicek.
-  if (!canEdit(access.tenantUser, "media")) {
+  if (!canDelete(access.tenantUser, "media")) {
     return NextResponse.json({ error: "Anda tidak punya izin menghapus file." }, { status: 403 });
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(mediaId)) {

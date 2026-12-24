@@ -879,6 +879,7 @@ export async function updateUserRoleAction(
     .where(eq(schema.users.id, userId))
     .limit(1);
 
+  if (userId === access.tenantUser.id) return { success: false, error: "Tidak bisa mengubah role diri sendiri." };
   if (!target) return { success: false, error: "Pengguna tidak ditemukan." };
   if (target.role === "owner") return { success: false, error: "Role owner tidak bisa diubah." };
   if (!isAssignableRole(role)) return { success: false, error: INVALID_ROLE_MESSAGE };
