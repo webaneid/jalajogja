@@ -22,5 +22,7 @@ cek("tanpa hak di keduanya tidak", !tampil("sekretaris", ["toko", "keuangan"]));
 cek("tanpa konteks izin (portal produsen) melihat", tampil(null, "toko"));
 cek("media: bendahara (media lihat) tetap melihat", tampil("bendahara", "any"));
 cek("media: kustom semua lihat tidak", !tampil("custom", "any", { media: "read", website: "read" }));
+cek("manage: ketua melihat", tampil("ketua", "manage"));
+cek("manage: kustom toko full tidak", !tampil("custom", "manage", { toko: "full" }));
 console.log(gagal ? `${gagal} GAGAL` : "SEMUA LULUS");
 process.exit(gagal ? 1 : 0);

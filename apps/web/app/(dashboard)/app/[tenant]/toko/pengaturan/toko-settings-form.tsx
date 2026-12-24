@@ -318,7 +318,7 @@ export function TokoSettingsForm({ slug, initialSettings }: Props) {
 
       {/* ── Simpan ────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-4 pt-2">
-        <CanSave module="toko"><Button type="submit" disabled={saving}>
+        <CanSave module="manage"><Button type="submit" disabled={saving}>
           {saving ? "Menyimpan..." : "Simpan Pengaturan"}
         </Button></CanSave>
         {message && (

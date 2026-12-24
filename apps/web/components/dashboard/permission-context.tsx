@@ -2,7 +2,7 @@
 
 // Izin user dashboard untuk menyembunyikan tombol. Hanya tampilan — penjaga sebenarnya di server action.
 import { createContext, useContext } from "react";
-import { canDelete, canWrite, canWriteAny, type Module, type TenantUserForPermission } from "@/lib/permissions";
+import { canDelete, canWrite, canWriteAny, canManageUsers, type Module, type TenantUserForPermission } from "@/lib/permissions";
 
 const Ctx = createContext<TenantUserForPermission | null>(null);
 
@@ -28,11 +28,11 @@ export function ReadOnlyNotice({ module }: { module: Module }) {
 
 // Untuk tombol Simpan/Publish: sembunyikan HANYA bila jelas tak punya hak tulis. Tanpa konteks izin
 // (mis. portal produsen yang memakai form sama) tetap tampil — server action tetap memeriksa.
-// "any" = hak tulis di modul mana pun (dipakai berkas/media lintas modul).
-export function CanSave({ module, children }: { module: Module | Module[] | "any"; children: React.ReactNode }) {
+// "any" = hak tulis di modul mana pun (berkas/media lintas modul); "manage" = khusus owner/ketua (canManageUsers).
+export function CanSave({ module, children }: { module: Module | Module[] | "any" | "manage"; children: React.ReactNode }) {
   const user = useContext(Ctx);
-  const ok = !user || (module === "any"
-    ? canWriteAny(user)
+  const ok = !user || (module === "any" ? canWriteAny(user)
+    : module === "manage" ? canManageUsers(user)
     : (Array.isArray(module) ? module : [module]).some((m) => canWrite(user, m)));
   return ok ? <>{children}</> : null;
 }
