@@ -20,6 +20,10 @@ Melanjutkan `docs/arsitektur-ekosistem.md` (tag tawaran/kebutuhan yang sekarang)
 - Sudah tersedia untuk rekomendasi: `legality` usaha, website (sosmed), kategori (Produsen/Distributor/Trading),
   alamat ketiga entitas, angkatan anggota.
 
+Data usaha produksi (786): bidang usaha 724 (92%), sektor 769, kategori 745, legalitas 715 — **417 belum berbadan hukum**,
+alamat 776 (99%), sosmed 414 (kolom website di dalamnya belum dihitung).
+Artinya: bidang usaha bisa langsung jadi "menawarkan", dan saran notaris serta pengelompokan daerah bisa jalan tanpa isian baru.
+
 ## 3. Rancangan
 
 ### 3.1 Satu kamus istilah
@@ -32,6 +36,9 @@ Melanjutkan `docs/arsitektur-ekosistem.md` (tag tawaran/kebutuhan yang sekarang)
 ### 3.2 Input baru
 Pertanyaan biasa ("Apa yang Anda jual/sediakan?", "Apa yang sedang Anda cari?"), satu kotak cari yang mengenali sinonim,
 pilihan per kelompok yang bisa diklik, jumlah anggota per istilah, dan kalimat manfaat ("12 anggota sedang mencari ini").
+
+Satu komponen yang sama di SEMUA tempat: usaha, profesional, pesantren (pesantren juga punya unit usaha dan kebutuhan),
+kebutuhan pribadi anggota, dan versi admin di halaman edit anggota.
 
 ### 3.3 Halaman `/akun/sinergi`
 1. Yang membutuhkan produk/jasa saya.
