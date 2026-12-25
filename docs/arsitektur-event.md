@@ -9,6 +9,9 @@
 > - Migration 0024 — Donation Prompt schema (`show_donation_prompt`, `linked_campaign_id`) ✅
 > - Migration 0025 — Linked Product (`linked_product_id`) ✅
 
+> **Audit 2026-12-26:** temuan terbuka (keamanan dan perilaku) ada di `docs/audit-event-2026-12.md`. Jangan anggap
+> alur di bawah sudah aman sebelum temuan itu ditutup.
+
 ## Konsep
 
 Modul Event adalah sistem manajemen kegiatan organisasi — seminar, halal bihalal, kajian, rapat, dll.
@@ -54,6 +57,7 @@ custom_form_fields JSONB[]  -- field form dinamis (migration 0022, type/label/re
 show_attendee_stats BOOLEAN -- tampilkan tab Peserta & Statistik (migration 0023)
 attendee_stats_by JSONB[]   -- breakdown: ["angkatan","kabupaten","provinsi","profesi"]
 cover_id FK → media
+enable_custom_form, linked_product_id, gallery JSONB, view_count
 certificate_template_id    -- roadmap: FK ke letter_templates
 11 kolom SEO (sama dengan posts/campaigns)
 created_by FK → officers, created_at, updated_at
@@ -68,6 +72,7 @@ quota INTEGER (null = tidak terbatas)
 sort_order
 is_active BOOLEAN
 requires_membership BOOLEAN  -- tiket hanya untuk anggota terdaftar cabang (migration 0020)
+requires_registration BOOLEAN -- wajib login + data diri lengkap (migration 0057)
 sale_starts_at, sale_ends_at  -- periode penjualan
 created_at
 ```
@@ -76,7 +81,9 @@ created_at
 ```
 id, registration_number TEXT UNIQUE  -- EVT-YYYYMM-NNNNN
 event_id FK → events (CASCADE DELETE)
-ticket_id FK → event_tickets
+ticket_id FK → event_tickets (WAJIB)
+profile_id FK → public.profiles (nullable — akun publik)
+checkin_token UUID unik (isi QR check-in)
 member_id FK → public.members (nullable — publik tanpa akun)
 attendee_name, attendee_phone, attendee_email
 custom_fields JSONB  -- jawaban field dinamis (migration 0022, key=labelToKey(label), value=user input)
@@ -147,64 +154,43 @@ Generator: `generateRegistrationNumber(tenantDb)` — atomic SELECT FOR UPDATE v
 ## Struktur Route
 
 ```
-app/(dashboard)/[tenant]/event/
-├── layout.tsx              → event shell: EventNav (sub-nav kiri) + slot konten kanan
-├── page.tsx                → redirect ke /event/acara
-├── acara/
-│   ├── page.tsx            → list event: tabel + filter + search
-│   ├── new/page.tsx        → form buat event baru (create-on-save)
-│   └── [id]/
-│       ├── page.tsx        → detail event: stats + list pendaftaran + konfirmasi
-│       ├── edit/page.tsx   → full editor: EventForm (Tiptap + TicketManager + SeoPanel)
-│       └── checkin/page.tsx → check-in hari-H (EventCheckinClient)
-└── kategori/
-    └── page.tsx            → CRUD inline kategori event
+app/(dashboard)/app/[tenant]/event/
+├── layout.tsx (guard izin "event" + EventNav) · page.tsx · actions.ts
+├── acara/page.tsx · acara/new · acara/[id] · acara/[id]/edit · acara/[id]/checkin
+├── kategori/page.tsx
+└── pengaturan/ (desain kartu arsip)
 
-app/(public)/[tenant]/event/[slug]/page.tsx  → halaman publik event + form pendaftaran
-
-app/api/events/[id]/certificate/[regId]/route.ts  → POST: generate PDF sertifikat
+app/(public)/[tenant]/agenda/page.tsx · agenda/[slug]/page.tsx   → arsip + detail publik
+app/(public)/[tenant]/event/[slug]/page.tsx                      → redirect lama ke /agenda/{slug}
+app/(public)/[tenant]/akun/event/page.tsx                        → riwayat + QR check-in
+app/api/events/[id]/certificate/[regId] · export-participants
+app/api/cron/event-reminder                                      → pengingat H-1
+lib/event-registration-sync.server.ts                            → pendaftaran dari invoice (jalur keranjang)
 ```
 
 ---
 
 ## Server Actions (event/actions.ts)
 
-```typescript
-// Event
-createEventAction(slug, data: EventData)               → buat event + tiket awal
-updateEventAction(slug, eventId, data: EventData)      → update event + sync tiket (diff)
-deleteEventAction(slug, eventId)                       → guard: no registrations, delete tiket dulu
-
-// Kategori
-createEventCategoryAction(slug, { name, slug })
-updateEventCategoryAction(slug, categoryId, { name, slug })
-deleteEventCategoryAction(slug, categoryId)            → guard: no events in category
-
-// Registrasi (PUBLIC — tanpa auth)
-registerForEventAction(slug, data: RegisterData)              → insert registration + payment (jika berbayar)
-
-// Registrasi admin
-confirmRegistrationPaymentAction(slug, paymentId)             → konfirmasi bayar LEGACY (payment.sourceType='event_registration')
-confirmEventInvoicePaymentAction(slug, paymentId)             → konfirmasi bayar BARU (payment.sourceType='invoice') — butuh permission "event"
-approveRegistrationAction(slug, registrationId)               → setujui pending (requireApproval)
-cancelRegistrationAction(slug, registrationId)                → batalkan + cancel payment jika belum bayar
-checkInRegistrationAction(slug, registrationId)               → status → attended + checkedInAt
 ```
+Admin   : create/update/deleteEventAction, create/update/deleteEventCategoryAction,
+          confirmRegistrationPaymentAction (lama), confirmEventInvoicePaymentAction,
+          approveRegistrationAction, cancelRegistrationAction, updateRegistrationDataAction,
+          checkInRegistrationAction, checkInByTokenAction
+Publik  : registerForEventAction (daftar langsung), addEventTicketToCartAction (event dengan donasi/produk terkait)
+```
+
+**Dua jalur publik berbeda perilaku:** daftar langsung membuat `event_registrations` saat itu juga; jalur keranjang baru
+membuatnya setelah invoice lunas (`sourceInvoiceId` di `custom_fields`).
 
 ---
 
 ## Komponen
 
 ```
-components/event/
-├── event-nav.tsx                    → sub-nav kiri: Acara, Kategori
-├── event-form.tsx                   → full editor (Tiptap + TicketManager + SeoPanel + sidebar)
-├── event-list-client.tsx            → CreateEventButton + EventTable (+ Eye link ke detail)
-├── event-category-manage-client.tsx → inline CRUD kategori
-├── event-register-form.tsx          → form publik: pilih tiket, data peserta, metode bayar, konfirmasi
-├── event-registration-list.tsx      → admin: list pendaftar + konfirmasi bayar + setujui + batalkan + sertifikat
-├── event-checkin-client.tsx         → check-in hari-H: search + tombol check-in + flash sukses
-└── event-certificate-button.tsx     → generate + buka PDF sertifikat kehadiran
+components/event/: event-nav, event-form, event-list-client, event-category-manage-client, event-archive-design-form,
+  event-register-form, event-detail-tabs, event-mobile-ticket-bar, event-registration-list, event-checkin-client,
+  event-qr-scanner, event-certificate-button, public/donation-prompt-modal, public/donation-banner-cart
 ```
 
 ### EventForm Layout
@@ -597,7 +583,7 @@ Step E10: Donation Prompt — ✅ SELESAI
 | **Step E9** — Archive `/agenda` + Detail `/agenda/{slug}` | ✅ Done |
 | **Step E10** — Donation Prompt UI (post-register + keranjang) | ✅ Done |
 | linked_product_id (mig 0025) — satu invoice ticket+campaign+produk | ✅ Done |
-| event_registrations dari cart_items saat konfirmasi invoice | 🔲 Belum (Phase berikutnya) |
+| event_registrations dari invoice keranjang | ✅ Done (`lib/event-registration-sync.server.ts`) |
 
 ---
 
@@ -611,7 +597,7 @@ Alasan: tiket yang sudah ada pendaftaran tidak boleh dihapus. Guard via `count(e
 `registerForEventAction` tidak punya `getTenantAccess()` guard — siapapun bisa mendaftar event. Validasi tetap dilakukan: cek event published, tiket aktif + periode jual, kuota.
 
 ### ticketId nullable di registrations
-Kolom `ticket_id` di `event_registrations` dideklarasikan tanpa `notNull()` → tipe TypeScript `string | null`. Selalu guard dengan `r.ticketId ?? ""` sebelum pakai sebagai Map key atau argumen `eq()`.
+(Usang) `ticket_id` sekarang `notNull()` di schema Drizzle.
 
 ### Ticket gratis vs berbayar
 `price = 0` = gratis → tidak perlu payments record. Cukup insert registration dengan status "confirmed" langsung.
@@ -1161,7 +1147,7 @@ docs/arsitektur-event.md                                  → dokumen ini
 
 ## RENCANA — Modul Event Responsive (Mobile)
 
-> Status: **RENCANA, belum dieksekusi.** Dicatat 2026-09-08 sebelum eksekusi (disiplin
+> Status: **sebagian besar sudah ada di kode** (nav adaptif, tabel `overflow-x-auto`); tampilan HP belum diverifikasi. Dicatat 2026-09-08 sebelum eksekusi (disiplin
 > `CLAUDE.md` § "Cara Claude Harus Bekerja" poin 7). **Scope sengaja dibatasi ke modul Event
 > saja** — dashboard admin lain BELUM responsive dan TIDAK disentuh di rencana ini (keputusan
 > user: mulai dari satu modul konkret dulu, bukan audit menyeluruh dashboard sekaligus).
