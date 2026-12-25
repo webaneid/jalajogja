@@ -1,5 +1,6 @@
 "use server";
 
+import { cancelInvoiceInTx, findLinkedRegistrations, lapseUnpaidTicketInvoices } from "@/lib/event-registration-lifecycle.server";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { assertTicketOnSale, TicketSaleError } from "@/lib/event-ticket-rules.server";
 import { validateAttendee, sanitizeCustomAnswers, type CustomFormField } from "@/lib/event-custom-form";
@@ -9,7 +10,7 @@ import { eq, count, inArray, and, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, generateFinancialNumber, recordIncome, createLinkedInvoice, syncInvoicePayment, db as publicDb, members, contacts, profiles, tenantMemberships, tenants } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit, canConfirmPayment, canDelete } from "@/lib/permissions";
+import { canEdit, canConfirmPayment, canDelete, isOwner } from "@/lib/permissions";
 import { auth }           from "@/lib/auth";
 import { headers, cookies } from "next/headers";
 import { normalizePhone } from "@/lib/phone";
@@ -549,6 +550,7 @@ export async function registerForEventAction(
     return { success: false, error: "Nama peserta wajib diisi." };
   if (await registrationRateLimited()) return { success: false, error: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." };
 
+  await lapseUnpaidTicketInvoices(slug);
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
 
@@ -847,6 +849,7 @@ export async function addEventTicketToCartAction(
   if (!data.attendeeName.trim()) return { success: false, error: "Nama peserta wajib diisi." };
   if (await registrationRateLimited()) return { success: false, error: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." };
 
+  await lapseUnpaidTicketInvoices(slug);
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
 
@@ -1289,6 +1292,23 @@ export async function approveRegistrationAction(
   if (!reg) return { success: false, error: "Registrasi tidak ditemukan." };
   if (reg.status !== "pending") return { success: false, error: "Registrasi tidak dalam status pending." };
 
+  // Tiket berbayar yang belum lunas = menerima tanpa uang → hanya pemilik
+  if (!isOwner(access.tenantUser)) {
+    const [unpaid] = await db
+      .select({ id: schema.eventRegistrations.id })
+      .from(schema.eventRegistrations)
+      .innerJoin(schema.eventTickets, eq(schema.eventTickets.id, schema.eventRegistrations.ticketId))
+      .where(and(
+        eq(schema.eventRegistrations.id, registrationId),
+        sql`${schema.eventTickets.price} > 0`,
+        sql`not exists (select 1 from ${schema.invoices} i where i.status = 'paid'
+          and ((i.source_type = 'event_registration' and i.source_id = ${schema.eventRegistrations.id})
+            or i.id::text = ${schema.eventRegistrations.customFields}->>'sourceInvoiceId'))`,
+      ))
+      .limit(1);
+    if (unpaid) return { success: false, error: "Tiket ini belum dibayar. Konfirmasi pembayarannya dulu, atau minta pemilik organisasi." };
+  }
+
   await db
     .update(schema.eventRegistrations)
     .set({ status: "confirmed", updatedAt: new Date() })
@@ -1319,10 +1339,29 @@ export async function cancelRegistrationAction(
 
   if (!reg) return { success: false, error: "Registrasi tidak ditemukan." };
 
-  await db
-    .update(schema.eventRegistrations)
-    .set({ status: "cancelled", updatedAt: new Date() })
-    .where(eq(schema.eventRegistrations.id, registrationId));
+  await db.transaction(async (tx) => {
+    await tx
+      .update(schema.eventRegistrations)
+      .set({ status: "cancelled", updatedAt: new Date() })
+      .where(eq(schema.eventRegistrations.id, registrationId));
+
+    await tx.update(schema.eventRegistrations)
+      .set({ customFields: sql`${schema.eventRegistrations.customFields} - 'acceptedWithoutPayment'` })
+      .where(eq(schema.eventRegistrations.id, registrationId));
+
+    // Tagihan ikut batal bila belum ada uang/bukti dan tak ada peserta aktif lain; kalau sudah, urus di Keuangan
+    const [self] = await tx.select({ customFields: schema.eventRegistrations.customFields })
+      .from(schema.eventRegistrations).where(eq(schema.eventRegistrations.id, registrationId)).limit(1);
+    const sourceInvoiceId = (self?.customFields as { sourceInvoiceId?: string } | null)?.sourceInvoiceId ?? null;
+    const [invoice] = await tx.select().from(schema.invoices)
+      .where(sourceInvoiceId
+        ? sql`${schema.invoices.id} = ${sourceInvoiceId} FOR UPDATE`
+        : sql`${schema.invoices.sourceType} = 'event_registration' and ${schema.invoices.sourceId} = ${registrationId} FOR UPDATE`)
+      .limit(1);
+    if (!invoice || (invoice.status !== "pending" && invoice.status !== "overdue") || parseFloat(String(invoice.paidAmount)) !== 0) return;
+    const others = (await findLinkedRegistrations(tx, schema, invoice)).filter((r) => r.status !== "cancelled");
+    if (others.length === 0) await cancelInvoiceInTx(tx, schema, invoice, "Pendaftaran dibatalkan pengurus");
+  });
 
   // Cancel payment jika ada
   await db
@@ -1356,7 +1395,7 @@ export type UpdateRegistrationData = {
 // invoice pelunasannya (bukan foreign key kolom, murni key JSONB) — kalau ditimpa/hilang, invoice
 // yang sudah lunas tidak lagi terhubung ke registrasinya (status pembayaran tampil salah di
 // admin/export meski pendaftaran sudah confirmed). Lihat lib/event-registration-sync.server.ts.
-const RESERVED_CUSTOM_FIELD_KEYS = ["sourceInvoiceId"] as const;
+const RESERVED_CUSTOM_FIELD_KEYS = ["sourceInvoiceId", "awaitingPayment", "lapsedAt", "addedByAdmin", "acceptedWithoutPayment"] as const;
 
 export async function updateRegistrationDataAction(
   slug: string,
@@ -1392,7 +1431,10 @@ export async function updateRegistrationDataAction(
   for (const key of RESERVED_CUSTOM_FIELD_KEYS) {
     if (existingFields[key] !== undefined) preservedFields[key] = existingFields[key];
   }
-  const mergedFields = { ...preservedFields, ...(data.customFieldAnswers ?? {}) };
+  const answersOnly = Object.fromEntries(
+    Object.entries(data.customFieldAnswers ?? {}).filter(([key]) => !(RESERVED_CUSTOM_FIELD_KEYS as readonly string[]).includes(key)),
+  );
+  const mergedFields = { ...preservedFields, ...answersOnly };
 
   try {
     await db
@@ -1442,7 +1484,9 @@ export async function checkInRegistrationAction(
   if (!reg) return { success: false, error: "Registrasi tidak ditemukan." };
   if (expectedEventId && reg.eventId !== expectedEventId)
     return { success: false, error: "Registrasi ini bukan untuk event yang sedang dibuka." };
-  if (!["confirmed", "pending"].includes(reg.status))
+  if (reg.status === "pending")
+    return { success: false, error: "Pendaftaran belum dikonfirmasi. Setujui atau konfirmasi dulu di daftar pendaftar." };
+  if (reg.status !== "confirmed")
     return { success: false, error: `Peserta berstatus "${reg.status}", tidak bisa check-in.` };
 
   await db
@@ -1504,7 +1548,9 @@ export async function checkInByTokenAction(
     };
   }
 
-  if (!["confirmed", "pending"].includes(reg.status))
+  if (reg.status === "pending")
+    return { success: false, error: "Pendaftaran belum dikonfirmasi. Setujui atau konfirmasi dulu di daftar pendaftar." };
+  if (reg.status !== "confirmed")
     return { success: false, error: `Peserta berstatus "${reg.status}", tidak bisa check-in.` };
 
   const [event] = await db
@@ -1530,5 +1576,3 @@ export async function checkInByTokenAction(
   };
 }
 
-// Export generateRegistrationNumber
-export { generateRegistrationNumber };

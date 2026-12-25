@@ -1,3 +1,4 @@
+import { lapseUnpaidTicketInvoices } from "@/lib/event-registration-lifecycle.server";
 import { redirect }     from "next/navigation";
 import { headers }      from "next/headers";
 import { eq, and, desc, inArray, sql } from "drizzle-orm";
@@ -36,6 +37,7 @@ export default async function AkunEventPage({ params }: { params: Params }) {
     resolvedProfileId = profile?.id ?? null;
   }
 
+  await lapseUnpaidTicketInvoices(slug);
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   // Hanya pendaftaran yang TERBUKTI milik akun ini — email kontak/profil tidak dipakai (bisa diisi bebas)

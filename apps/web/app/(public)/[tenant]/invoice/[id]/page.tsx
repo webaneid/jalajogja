@@ -1,3 +1,4 @@
+import { lapseUnpaidTicketInvoices } from "@/lib/event-registration-lifecycle.server";
 import { notFound } from "next/navigation";
 import { onlineLinkOf } from "@/lib/event-place";
 import { TrackEvent } from "@/components/website/public/track-event";
@@ -55,6 +56,7 @@ export default async function PublicInvoicePage({ params }: Props) {
 
   if (!tenant) notFound();
 
+  await lapseUnpaidTicketInvoices(slug);
   const tenantClient = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;
 

@@ -11,7 +11,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import {
-  XCircle, UserCheck,
+  XCircle, UserCheck, RotateCcw, UserPlus,
   Search, Loader2, BadgeCheck, BanknoteIcon, ExternalLink, ImageIcon, X as XIcon, Pencil, Download,
 } from "lucide-react";
 import {
@@ -21,6 +21,9 @@ import {
   cancelRegistrationAction,
   updateRegistrationDataAction,
 } from "@/app/(dashboard)/app/[tenant]/event/actions";
+import {
+  restoreRegistrationAction, confirmWithoutPaymentAction, addParticipantAction,
+} from "@/app/(dashboard)/app/[tenant]/event/participant-actions";
 import type { CustomFormField } from "@/lib/event-custom-form";
 import { EventCertificateButton } from "./event-certificate-button";
 import { MemberNameAutocomplete, type SelectedMember } from "@/components/keuangan/member-name-autocomplete";
@@ -85,6 +88,7 @@ export function EventRegistrationList({
   enableCustomForm,
   customFormFields,
   tickets,
+  isOwner,
 }: {
   slug:             string;
   eventId:          string;
@@ -95,7 +99,9 @@ export function EventRegistrationList({
   // Semua jenis tiket event ini (urutan ikut sort_order), TERMASUK yang belum punya pendaftar
   // sama sekali — dipakai untuk tab filter di bawah. Tab hanya dirender kalau length > 1,
   // konsisten dengan pola yang sama di EventRegisterForm publik.
-  tickets:          { id: string; name: string }[];
+  tickets:          { id: string; name: string; price: number }[];
+  // Pemilik boleh memasukkan peserta walau penuh / tanpa pembayaran (server memeriksa ulang)
+  isOwner:          boolean;
 }) {
   const [rows,         setRows]         = useState<RegistrationRow[]>(initialRows);
   const [search,       setSearch]       = useState("");
@@ -106,6 +112,26 @@ export function EventRegistrationList({
   const [proofOpen,    setProofOpen]    = useState<string | null>(null); // URL lightbox bukti
   const [editRow,      setEditRow]      = useState<RegistrationRow | null>(null); // dialog edit data peserta
   const [isPending, startTransition] = useTransition();
+  // Konfirmasi dalam aplikasi (bukan dialog bawaan browser)
+  const [confirmBox, setConfirmBox] = useState<{ message: string; run: () => void } | null>(null);
+  const [adding,     setAdding]     = useState(false);
+
+  async function restore(id: string, overQuota = false) {
+    setError(null);
+    const res = await restoreRegistrationAction(slug, id, overQuota);
+    if (res.success) return window.location.reload();
+    if (res.code === "full") return setConfirmBox({ message: res.error, run: () => void restore(id, true) });
+    setError(res.error);
+  }
+
+  const addButton = (
+    <CanSave module="event">
+      <Button size="sm" className="h-7 px-2 text-xs" onClick={() => setAdding(true)}>
+        <UserPlus className="h-3 w-3 mr-1" />
+        Tambah Peserta
+      </Button>
+    </CanSave>
+  );
 
   // Jumlah baris per tiket (termasuk "Semua") — dihitung dari rows yang ada, bukan query
   // server terpisah. Dipakai untuk badge angka di tiap tab.
@@ -201,8 +227,10 @@ export function EventRegistrationList({
 
   if (rows.length === 0) {
     return (
-      <div className="text-center py-12 text-sm text-muted-foreground">
-        Belum ada pendaftaran untuk event ini.
+      <div className="text-center py-12 text-sm text-muted-foreground space-y-3">
+        <p>Belum ada pendaftaran untuk event ini.</p>
+        {addButton}
+        {adding && <AddParticipantDialog slug={slug} eventId={eventId} tickets={tickets} isOwner={isOwner} onClose={() => setAdding(false)} />}
       </div>
     );
   }
@@ -237,6 +265,7 @@ export function EventRegistrationList({
             Export Semua Peserta
           </Button>
         </div>
+        {addButton}
       </div>
       <p className="text-xs text-muted-foreground -mt-2">
         &ldquo;Export ke Excel&rdquo; hanya peserta yang sudah dikonfirmasi/bayar (status Dikonfirmasi
@@ -350,7 +379,7 @@ export function EventRegistrationList({
                   <td className="px-3 py-3">
                     <div className="space-y-1">
                       <Badge variant={STATUS_CONFIG[reg.status].variant} className="text-xs">
-                        {STATUS_CONFIG[reg.status].label}
+                        {reg.status === "cancelled" && reg.customFields?.lapsedAt ? "Gugur (tidak dibayar)" : STATUS_CONFIG[reg.status].label}
                       </Badge>
                       {reg.ticketPrice > 0 && (
                         <div className="text-xs text-muted-foreground">
@@ -447,6 +476,27 @@ export function EventRegistrationList({
                           <BadgeCheck className="h-3 w-3 mr-1" />
                           Setujui
                         </Button>
+                      )}
+
+                      {!isLoading && isOwner && reg.status === "pending" && !isPaid && (
+                        <Button
+                          variant="outline" size="sm" className="h-7 px-2 text-xs"
+                          onClick={() => setConfirmBox({
+                            message: `Terima ${reg.attendeeName} tanpa pembayaran? Uang tidak dicatat di keuangan. Kalau uangnya sudah diterima, konfirmasi lewat tagihannya.`,
+                            run: () => runAction(reg.id, () => confirmWithoutPaymentAction(slug, reg.id)),
+                          })}
+                        >
+                          Terima tanpa bayar
+                        </Button>
+                      )}
+
+                      {!isLoading && reg.status === "cancelled" && (
+                        <CanSave module="event">
+                          <Button variant="outline" size="sm" className="h-7 px-2 text-xs" onClick={() => void restore(reg.id)}>
+                            <RotateCcw className="h-3 w-3 mr-1" />
+                            Kembalikan
+                          </Button>
+                        </CanSave>
                       )}
 
                       {/* Edit data peserta — nama/HP/email/custom form, terlepas status.
@@ -584,6 +634,19 @@ export function EventRegistrationList({
         </div>
       )}
 
+      {adding && <AddParticipantDialog slug={slug} eventId={eventId} tickets={tickets} isOwner={isOwner} onClose={() => setAdding(false)} />}
+
+      <Dialog open={!!confirmBox} onOpenChange={(o) => !o && setConfirmBox(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Konfirmasi</DialogTitle></DialogHeader>
+          <p className="text-sm">{confirmBox?.message}</p>
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setConfirmBox(null)}>Batal</Button>
+            <Button size="sm" onClick={() => { const run = confirmBox?.run; setConfirmBox(null); run?.(); }}>Ya, lanjutkan</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Edit data peserta */}
       {editRow && (
         <EditRegistrationDialog
@@ -596,6 +659,71 @@ export function EventRegistrationList({
         />
       )}
     </div>
+  );
+}
+
+// ─── AddParticipantDialog ─────────────────────────────────────────────────────
+// Pengurus memasukkan peserta langsung (mis. datang di tempat). Tidak membuat tagihan.
+
+function AddParticipantDialog({ slug, eventId, tickets, isOwner, onClose }: {
+  slug:    string;
+  eventId: string;
+  tickets: { id: string; name: string; price: number }[];
+  isOwner: boolean;
+  onClose: () => void;
+}) {
+  const choices = isOwner ? tickets : tickets.filter((t) => t.price <= 0);
+  const [ticketId, setTicketId] = useState(choices[0]?.id ?? "");
+  const [name,  setName]  = useState("");
+  const [phone, setPhone] = useState("");
+  const [email, setEmail] = useState("");
+  const [full,  setFull]  = useState(false); // penuh → tombol berubah jadi "Tetap masukkan"
+  const [saving, setSaving] = useState(false);
+  const [error,  setError]  = useState<string | null>(null);
+
+  async function save() {
+    setSaving(true);
+    setError(null);
+    const res = await addParticipantAction(slug, eventId, { ticketId, name, phone, email }, full);
+    if (res.success) return window.location.reload();
+    setSaving(false);
+    setError(res.error);
+    setFull(res.code === "full");
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent>
+        <DialogHeader><DialogTitle>Tambah Peserta</DialogTitle></DialogHeader>
+        {choices.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Event ini hanya punya tiket berbayar. Minta pemilik organisasi, atau buat tagihan di Keuangan.</p>
+        ) : (
+          <div className="space-y-3 text-left">
+            <div className="flex flex-wrap gap-1.5">
+              {choices.map((t) => (
+                <button key={t.id} type="button" onClick={() => { setTicketId(t.id); setFull(false); }}
+                  className={`rounded-full px-3 py-1.5 text-xs font-medium border ${ticketId === t.id ? "border-primary bg-primary text-primary-foreground" : "border-border"}`}>
+                  {t.name}{t.price > 0 ? ` · ${formatRupiah(t.price)}` : ""}
+                </button>
+              ))}
+            </div>
+            <Input placeholder="Nama peserta" value={name} onChange={(e) => setName(e.target.value)} className="h-9 text-sm" />
+            <PhoneInput label="Nomor HP (boleh kosong)" value={phone} onChange={setPhone} />
+            <Input type="email" placeholder="Email (boleh kosong)" value={email} onChange={(e) => setEmail(e.target.value)} className="h-9 text-sm" />
+            <p className="text-xs text-muted-foreground">Peserta langsung berstatus dikonfirmasi. Tidak ada tagihan dan tidak dicatat di keuangan.</p>
+            {error && <p className="text-xs text-destructive">{error}</p>}
+          </div>
+        )}
+        <DialogFooter>
+          <Button variant="outline" size="sm" onClick={onClose}>Tutup</Button>
+          {choices.length > 0 && (
+            <Button size="sm" disabled={saving || !name.trim()} onClick={() => void save()}>
+              {full ? "Tetap masukkan" : "Simpan"}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 

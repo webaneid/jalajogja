@@ -1,5 +1,6 @@
+import { findLinkedRegistrations } from "@/lib/event-registration-lifecycle.server";
 import "server-only";
-import { eq, and, sql } from "drizzle-orm";
+import { eq, and, sql, ne } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import {
   createTenantDb, generateFinancialNumber, settleInstallmentSchedules, recordIncomeSplit,
@@ -145,6 +146,9 @@ export async function verifySubmittedPaymentCore(opts: {
       if (!inv)                       throw new Error("Invoice tidak ditemukan.");
       if (inv.status === "paid")      throw new Error("Invoice sudah lunas.");
       if (inv.status === "cancelled") throw new Error("Invoice sudah dibatalkan.");
+      const linked = await findLinkedRegistrations(tx, schema, inv);
+      if (linked.length > 0 && linked.every((r) => r.status === "cancelled"))
+        throw new Error("Pendaftaran pada tagihan ini sudah dibatalkan. Kembalikan dulu di daftar pendaftar event, atau tolak pembayarannya.");
 
       notifyCustomerName  = inv.customerName;
       notifyCustomerPhone = inv.customerPhone;
@@ -204,7 +208,7 @@ export async function verifySubmittedPaymentCore(opts: {
 
       // Jurnal double-entry saat lunas
       if (newStatus === "paid") {
-        const txNum = await generateFinancialNumber(tenantDb, "journal");
+        const txNum = await generateFinancialNumber({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "journal");
         // Bukukan nominal SESUNGGUHNYA yang diterima (termasuk kelebihan bayar) — dikurangi
         // uniqueCode invoice-level saja. Lihat komentar sama di confirmInvoicePaymentAction +
         // docs/arsitektur-billing.md § "Overpayment Juga Dijurnal".
@@ -247,7 +251,7 @@ export async function verifySubmittedPaymentCore(opts: {
           await tx
             .update(schema.eventRegistrations)
             .set({ status: "confirmed", updatedAt: new Date() })
-            .where(eq(schema.eventRegistrations.id, inv.sourceId));
+            .where(and(eq(schema.eventRegistrations.id, inv.sourceId), ne(schema.eventRegistrations.status, "cancelled")));
         }
 
         // Auto-create event_registrations dari item tiket di invoice — cart (E10 flow) MAUPUN

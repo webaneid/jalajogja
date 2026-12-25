@@ -1165,8 +1165,12 @@ export async function confirmOrderPaymentAction(
     return { success: false, error: "Pembayaran sudah dikonfirmasi sebelumnya." };
   if (payment.sourceType !== "order" || !payment.sourceId)
     return { success: false, error: "Bukan pembayaran order." };
+  if (payment.status !== "pending" && payment.status !== "submitted")
+    return { success: false, error: "Pembayaran ini tidak sedang menunggu konfirmasi." };
 
   const orderId = payment.sourceId;
+  const [order] = await db.select({ status: schema.orders.status }).from(schema.orders).where(eq(schema.orders.id, orderId)).limit(1);
+  if (!order || order.status === "cancelled") return { success: false, error: "Pesanan ini sudah dibatalkan." };
 
   // Ambil items order
   const items = await db

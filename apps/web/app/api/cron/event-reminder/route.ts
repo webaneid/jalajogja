@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { lapseUnpaidTicketInvoices } from "@/lib/event-registration-lifecycle.server";
 import { eventPlace } from "@/lib/event-place";
 import { NextRequest, NextResponse } from "next/server";
 import { db, createTenantDb, tenants } from "@jalajogja/db";
@@ -27,6 +28,7 @@ export async function GET(request: NextRequest) {
     // "Besok" WAJIB dihitung per-tenant dari kalender timezone tenant tsb (bukan UTC global
     // sekali di luar loop) — tiap tenant bisa beda timezone, dan UTC mentah bisa geser
     // tanggal kalau cron dieksekusi jam 00:00-06:59 WIB. Lihat lib/tenant-timezone.ts.
+    await lapseUnpaidTicketInvoices(tenant.slug);
     const tenantTimezone = await getTenantTimezone(tenantDb);
     const tomorrow = anchorTodayUtc(tenantTimezone);
     tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);

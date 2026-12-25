@@ -9,6 +9,35 @@ type Reader = Pick<TenantDb["db"], "select">;
 
 export class TicketSaleError extends Error {}
 
+/**
+ * Kursi terpakai = pendaftaran yang tidak batal + tiket di tagihan belum lunas yang belum lewat jatuh tempo
+ * dan belum punya baris pendaftaran. Tanpa `ticketId` = seluruh event.
+ */
+export async function countSeats(
+  db: Reader,
+  schema: TenantDb["schema"],
+  opts: { eventId: string; ticketId?: string; today: string },
+): Promise<number> {
+  const [regs] = await db.select({ n: sql<number>`count(*)` }).from(schema.eventRegistrations)
+    .where(and(
+      opts.ticketId ? eq(schema.eventRegistrations.ticketId, opts.ticketId) : eq(schema.eventRegistrations.eventId, opts.eventId),
+      sql`${schema.eventRegistrations.status} != 'cancelled'`,
+    ));
+  const [pending] = await db.select({ n: sql<number>`coalesce(sum(${schema.invoiceItems.quantity}), 0)` })
+    .from(schema.invoiceItems)
+    .innerJoin(schema.invoices, eq(schema.invoices.id, schema.invoiceItems.invoiceId))
+    .innerJoin(schema.eventTickets, eq(schema.eventTickets.id, schema.invoiceItems.itemId))
+    .where(and(
+      eq(schema.invoiceItems.itemType, "ticket"),
+      opts.ticketId ? eq(schema.eventTickets.id, opts.ticketId) : eq(schema.eventTickets.eventId, opts.eventId),
+      sql`${schema.invoices.sourceType} != 'event_registration'`,
+      sql`(${schema.invoices.status} in ('waiting_verification','partial')
+        or (${schema.invoices.status} in ('pending','overdue') and coalesce(${schema.invoices.dueDate} >= ${opts.today}, true)))`,
+      sql`not exists (select 1 from ${schema.eventRegistrations} r where r.custom_fields->>'sourceInvoiceId' = ${schema.invoices.id}::text)`,
+    ));
+  return Number(regs.n) + Number(pending.n);
+}
+
 export async function assertTicketOnSale(
   db: Reader,
   schema: TenantDb["schema"],
@@ -35,27 +64,8 @@ export async function assertTicketOnSale(
   if (ticket.saleStartsAt && now < ticket.saleStartsAt) throw new TicketSaleError("Penjualan tiket belum dimulai.");
   if (ticket.saleEndsAt && now > ticket.saleEndsAt) throw new TicketSaleError("Penjualan tiket sudah berakhir.");
 
-  // Terpakai = pendaftaran yang tidak batal + tiket di tagihan yang belum lunas tapi belum lewat jatuh tempo
-  // (tagihan keranjang belum punya baris pendaftaran sampai lunas).
-  const used = async (byEvent: boolean): Promise<number> => {
-    const [regs] = await db.select({ n: sql<number>`count(*)` }).from(schema.eventRegistrations)
-      .where(and(
-        byEvent ? eq(schema.eventRegistrations.eventId, event.id) : eq(schema.eventRegistrations.ticketId, ticket.id),
-        sql`${schema.eventRegistrations.status} != 'cancelled'`,
-      ));
-    const [pending] = await db.select({ n: sql<number>`coalesce(sum(${schema.invoiceItems.quantity}), 0)` })
-      .from(schema.invoiceItems)
-      .innerJoin(schema.invoices, eq(schema.invoices.id, schema.invoiceItems.invoiceId))
-      .innerJoin(schema.eventTickets, eq(schema.eventTickets.id, schema.invoiceItems.itemId))
-      .where(and(
-        eq(schema.invoiceItems.itemType, "ticket"),
-        byEvent ? eq(schema.eventTickets.eventId, event.id) : eq(schema.eventTickets.id, ticket.id),
-        sql`${schema.invoices.sourceType} != 'event_registration'`,
-        sql`(${schema.invoices.status} in ('waiting_verification','partial')
-          or (${schema.invoices.status} in ('pending','overdue') and coalesce(${schema.invoices.dueDate} >= ${opts.today}, true)))`,
-      ));
-    return Number(regs.n) + Number(pending.n);
-  };
+  const used = (byEvent: boolean) =>
+    countSeats(db, schema, { eventId: event.id, ticketId: byEvent ? undefined : ticket.id, today: opts.today });
 
   if (ticket.quota != null && (await used(false)) >= ticket.quota)
     throw new TicketSaleError("Kuota tiket sudah habis.");

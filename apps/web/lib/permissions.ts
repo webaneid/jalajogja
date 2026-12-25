@@ -193,6 +193,9 @@ export const isDashboardBlocked = (u: TenantUserForPermission): boolean =>
 export const canManageUsers = (u: TenantUserForPermission): boolean =>
   ["owner", "ketua"].includes(u.role);
 
+/** Pemilik organisasi — satu-satunya yang boleh melewati aturan normal (mis. kuota event penuh). */
+export const isOwner = (u: TenantUserForPermission): boolean => u.role === "owner";
+
 /** Kelola keanggotaan & pengguna dashboard: sekretaris setara ketua (keputusan user 2026-12-24). */
 export const canManageMembership = (u: TenantUserForPermission): boolean =>
   ["owner", "ketua", "sekretaris"].includes(u.role);

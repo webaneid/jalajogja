@@ -1,5 +1,6 @@
 "use server";
 
+import { lapseUnpaidTicketInvoices } from "@/lib/event-registration-lifecycle.server";
 import { eventPlace } from "@/lib/event-place";
 import { parseTicketAttendee } from "@/lib/event-custom-form";
 import { assertTicketOnSale, TicketSaleError } from "@/lib/event-ticket-rules.server";
@@ -601,6 +602,8 @@ export async function checkoutAction(
     return { success: false, error: "Alamat detail wajib diisi." };
   }
 
+  await lapseUnpaidTicketInvoices(slug);
+
   try {
     const token = await getSessionToken();
     if (!token) return { success: false, error: "Keranjang tidak ditemukan." };
@@ -694,7 +697,6 @@ export async function checkoutAction(
       : sessionSelf;
     const provenMemberId  = proven?.memberId  ?? null;
     const provenProfileId = proven?.profileId ?? null;
-    let tenantRefForTickets: { id: string; tenantType: string | null } | null | undefined;
     let customerName = customer.name?.trim() || identity.resolvedName || "";
 
     if (!customerName) {
@@ -747,7 +749,16 @@ export async function checkoutAction(
           newEventRegs: Array<{ eventId: string; regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null; confirmed: boolean }>;
         };
 
+    // Semua yang butuh koneksi sendiri dihitung SEBELUM transaksi. Di dalam transaksi dilarang query lewat
+    // koneksi lain: pool hanya 10, kalau semuanya memegang transaksi tak ada yang bisa maju (macet total).
+    const [tenantRef = null] = await db.select({ id: tenants.id, tenantType: tenants.tenantType }).from(tenants).where(eq(tenants.slug, slug)).limit(1);
+    const isProvenMember     = !!(provenMemberId && tenantRef && (await isTenantMember(provenMemberId, tenantRef)));
+    const generalEligibility = await checkGeneralRegistrationEligibility(provenMemberId, provenProfileId);
+    const tenantCouriers     = await loadTenantCouriers(slug);
+
     const txResult: TxResult = await tdb.transaction(async (tx) => {
+      // Helper yang menerima tenantDb dijalankan di koneksi transaksi ini
+      const sameTx = { ...tenantDb, db: tx as unknown as typeof tenantDb.db };
       const [lockedCart] = await tx
         .select({ id: schema.carts.id })
         .from(schema.carts)
@@ -827,27 +838,7 @@ export async function checkoutAction(
         voucherTargetId: string | null;
       }> = [];
 
-      const seatsByEvent = new Map<string, number>(); // kursi event yang sama dalam checkout ini
       for (const item of cartItems) {
-        // Tiket: aturan penjualan dicek ulang di dalam transaksi (event terkunci) sebelum ada penulisan apa pun
-        if (item.itemType === "ticket") {
-          const attendee = parseTicketAttendee("ticket", item.notes);
-          if (!item.itemId || item.quantity !== 1 || !attendee?.attendeeName || (!attendee.attendeePhone && !attendee.attendeeEmail))
-            return { error: `Data tiket "${item.name}" tidak lengkap. Hapus dari keranjang lalu daftar ulang dari halaman event.` };
-          try {
-            const [t] = await tx.select({ eventId: schema.eventTickets.eventId }).from(schema.eventTickets)
-              .where(eq(schema.eventTickets.id, item.itemId)).limit(1);
-            const seats = t?.eventId ? seatsByEvent.get(t.eventId) ?? 0 : 0;
-            const { event } = await assertTicketOnSale(tx, schema, {
-              ticketId: item.itemId, today: todayInTz(tenantTimezone!), lock: true, seatsInRequest: seats,
-            });
-            seatsByEvent.set(event.id, seats + 1);
-          } catch (err) {
-            if (err instanceof TicketSaleError) return { error: `${item.name}: ${err.message}` };
-            throw err;
-          }
-        }
-
         let unitPrice = parseFloat(String(item.unitPrice));
         let mitraId: string | null = null;
         let producerId: string | null = null;
@@ -892,15 +883,12 @@ export async function checkoutAction(
             // Identitas dari sesi / OTP terverifikasi (identity di atas), BUKAN dari input klien.
             // Lihat docs/arsitektur-keanggotaan.md § "Definisi anggota per konteks".
             if (ticket.requiresMembership) {
-              if (tenantRefForTickets === undefined) {
-                [tenantRefForTickets = null] = await db.select({ id: tenants.id, tenantType: tenants.tenantType }).from(tenants).where(eq(tenants.slug, slug)).limit(1);
-              }
-              if (!provenMemberId || !tenantRefForTickets || !(await isTenantMember(provenMemberId, tenantRefForTickets))) {
+              if (!isProvenMember) {
                 return { error: `Tiket "${item.name}" hanya untuk anggota aktif. Silakan login sebagai anggota terlebih dahulu.` };
               }
             }
             if (ticket.requiresRegistration) {
-              const reg = await checkGeneralRegistrationEligibility(provenMemberId, provenProfileId);
+              const reg = generalEligibility;
               if (!reg.hasAccount) return { error: `Tiket "${item.name}" mengharuskan Anda login/daftar akun terlebih dahulu.` };
               if (!reg.eligible)   return { error: `Tiket "${item.name}" mengharuskan data pribadi Anda lengkap. Lengkapi dulu di halaman Akun.` };
             }
@@ -942,9 +930,9 @@ export async function checkoutAction(
       // Kurir pilihan produsen (§ 25): kurir terpilih harus ada di daftar produsennya — sebelum penulisan apa pun
       const courierErr = validateLineCouriers(
         shipping?.lines ?? [], lineProducers.producerIds,
-        await loadProducerCouriers(tenantDb, lineProducers.producerIds),
+        await loadProducerCouriers(sameTx, lineProducers.producerIds),
         tokoSettings.pickupEnabled,
-        await loadTenantCouriers(slug),
+        tenantCouriers,
       );
       if (courierErr) return { error: courierErr };
 
@@ -1002,8 +990,32 @@ export async function checkoutAction(
         voucherApplication = result;
       }
 
+      // ── Tiket: aturan penjualan, event dikunci. SENGAJA paling akhir sebelum penulisan — sesudah lock ini tidak
+      // boleh ada query lewat koneksi lain (pool kecil: pemegang lock bisa menunggu koneksi yang dipegang para penunggunya).
+      const seatsByEvent = new Map<string, number>();
+      const seenTickets  = new Set<string>();
+      for (const item of cartItems) {
+        if (item.itemType !== "ticket") continue;
+        const attendee = parseTicketAttendee("ticket", item.notes);
+        if (!item.itemId || item.quantity !== 1 || seenTickets.has(item.itemId) || !attendee?.attendeeName || (!attendee.attendeePhone && !attendee.attendeeEmail))
+          return { error: `Data tiket "${item.name}" tidak lengkap atau ganda. Hapus dari keranjang lalu daftar ulang dari halaman event.` };
+        seenTickets.add(item.itemId);
+        try {
+          const [t] = await tx.select({ eventId: schema.eventTickets.eventId }).from(schema.eventTickets)
+            .where(eq(schema.eventTickets.id, item.itemId)).limit(1);
+          const seats = t?.eventId ? seatsByEvent.get(t.eventId) ?? 0 : 0;
+          const { event } = await assertTicketOnSale(tx, schema, {
+            ticketId: item.itemId, today: todayInTz(tenantTimezone!), lock: true, seatsInRequest: seats,
+          });
+          seatsByEvent.set(event.id, seats + 1);
+        } catch (err) {
+          if (err instanceof TicketSaleError) return { error: `${item.name}: ${err.message}` };
+          throw err;
+        }
+      }
+
       // ── Buat invoice ─────────────────────────────────────────────────────────
-      const invoiceNumber  = await generateFinancialNumber(tenantDb, "invoice");
+      const invoiceNumber  = await generateFinancialNumber(sameTx, "invoice");
       const subtotal       = resolvedItems.reduce((s, it, i) => {
         const discount  = voucherApplication?.perItemDiscount.get(i) ?? 0;
         const lineTotal = Math.max(0, it.unitPrice * it.quantity - discount);
@@ -1026,7 +1038,7 @@ export async function checkoutAction(
 
       // Kode unik TIDAK PERNAH digenerate untuk tagihan Rp 0 — tidak ada apa pun yang perlu
       // ditransfer, jadi tidak ada gunanya kode identifikasi transfer. Lihat docs/arsitektur-voucher.md.
-      const uniqueCode = (uniqueCodeEnabled && total > 0) ? await generateUniqueCode(tenantDb) : 0;
+      const uniqueCode = (uniqueCodeEnabled && total > 0) ? await generateUniqueCode(sameTx) : 0;
 
       const [invoice] = await tx
         .insert(schema.invoices)
@@ -1137,7 +1149,7 @@ export async function checkoutAction(
         // lineProducers (produsen tiap baris) sudah divalidasi di atas, SEBELUM penulisan pertama.
         // Alamat/nama ambil-di-tempat untuk baris ber-produsen diturunkan SERVER dari gudang produsen (bukan dipercaya dari klien).
         const pickupWarehouses = await loadDefaultWarehouses(
-          tenantDb, lineProducers.producerIds.filter((x): x is string => !!x),
+          sameTx, lineProducers.producerIds.filter((x): x is string => !!x),
         );
 
         const shippingLineValues = shipping.lines.map((line, lineIdx) => {
@@ -1338,6 +1350,8 @@ export async function submitPaymentProofAction(
     notes?:       string;
   }
 ): Promise<ActionResult<{ paymentId: string }>> {
+  await lapseUnpaidTicketInvoices(slug);
+
   try {
     if (!data.amount || data.amount <= 0)
       return { success: false, error: "Nominal transfer harus lebih dari 0." };
@@ -1380,7 +1394,7 @@ export async function submitPaymentProofAction(
       const remaining = amountDue - parseFloat(String(lockedInv.paidAmount));
       if (remaining <= 0) return { error: "Invoice sudah lunas." };
 
-      const payNumber = await generateFinancialNumber(tenantDb, "payment");
+      const payNumber = await generateFinancialNumber({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "payment");
 
       const [payment] = await tx
         .insert(schema.payments)
@@ -1582,7 +1596,7 @@ export async function convertInvoiceToInstallmentAction(
       // lib/tenant-timezone.ts untuk detail alasan + implementasi anchorTodayUtc().
       const today = anchorTodayUtc(tenantTimezone);
 
-      const paymentSettings   = await getSettings(tenantDb, "payment");
+      const paymentSettings   = await getSettings({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "payment");
       const uniqueCodeEnabled = paymentSettings["unique_code_enabled"] === true;
 
       const pickedCodes = new Set<number>();
@@ -1598,7 +1612,7 @@ export async function convertInvoiceToInstallmentAction(
 
         let code: number | null = null;
         if (uniqueCodeEnabled) {
-          const generated = await generateInstallmentScheduleCode(tenantDb, pickedCodes);
+          const generated = await generateInstallmentScheduleCode({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, pickedCodes);
           if (generated > 0) { code = generated; pickedCodes.add(generated); }
         }
 

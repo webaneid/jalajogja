@@ -1269,3 +1269,13 @@ Terpakai = pendaftaran tidak batal + tiket di tagihan belum lunas yang belum lew
 
 Siapa boleh melihat data peserta/tagihan/QR: HANYA lewat `ownedRegistrationWhere` (`apps/web/lib/event-ownership.server.ts`)
 — `memberId`/`profileId` sesi atau email terverifikasi. Jangan mencocokkan email profil/kontak.
+
+## Siklus Tagihan ↔ Pendaftaran (2026-12-26)
+`lib/event-registration-lifecycle.server.ts` — satu-satunya tempat batal/buka/pulihkan.
+- Batal tagihan → voucher kembali + pendaftaran terikat batal (kecuali yang diterima tanpa bayar). Sebaliknya, batal
+  pendaftaran membatalkan tagihannya bila belum ada uang dan tak ada peserta aktif lain.
+- Gugur: tagihan publik yang hanya berisi tiket, belum ada uang/bukti, lewat jatuh tempo, dibuat mulai 2026-12-26
+  (`LAPSE_APPLIES_FROM`). Dipanggil saat halaman/aksi dibuka + cron `event-reminder`.
+- Aksi pengurus: `event/participant-actions.ts` (kembalikan, terima tanpa bayar, tambah peserta). Melewati kuota dan
+  menerima tiket berbayar tanpa bayar hanya pemilik (`isOwner`).
+

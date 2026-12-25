@@ -1,7 +1,10 @@
 "use server";
 
+import {
+  cancelInvoiceInTx, EventFullError, findLinkedRegistrations, isEventOver, recountVoucherInTx, restoreRegistrationsInTx,
+} from "@/lib/event-registration-lifecycle.server";
 import { eventPlace } from "@/lib/event-place";
-import { eq, and, desc, sql, count, inArray, ilike, or } from "drizzle-orm";
+import { eq, and, desc, sql, count, inArray, ilike, or, ne } from "drizzle-orm";
 import type { InvoiceStatus } from "@jalajogja/db";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, generateFinancialNumber, settleInstallmentSchedules, publicSellingPrice } from "@jalajogja/db";
@@ -147,7 +150,7 @@ async function applyInvoiceZeroTotalSettlement(
   if (invoiceSourceType === "event_registration" && invoiceSourceId) {
     await tx.update(schema.eventRegistrations)
       .set({ status: "confirmed", updatedAt: new Date() })
-      .where(eq(schema.eventRegistrations.id, invoiceSourceId));
+      .where(and(eq(schema.eventRegistrations.id, invoiceSourceId), ne(schema.eventRegistrations.status, "cancelled")));
     return { newEventRegs: [] };
   }
 
@@ -260,7 +263,7 @@ export async function createInvoiceAction(
         voucherApplication = voucherResult;
       }
 
-      const invoiceNumber = await generateFinancialNumber(tenantDb, "invoice");
+      const invoiceNumber = await generateFinancialNumber({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "invoice");
 
       const subtotalGross        = calcSubtotal(data.items);
       const voucherDiscountTotal = voucherApplication?.totalDiscount ?? 0;
@@ -274,7 +277,7 @@ export async function createInvoiceAction(
 
       // Kode unik TIDAK PERNAH digenerate untuk tagihan Rp 0 — tidak ada apa pun yang perlu
       // ditransfer, jadi tidak ada gunanya kode identifikasi transfer.
-      const uniqueCode = (uniqueCodeEnabled && !isFullyPaid) ? await generateUniqueCode(tenantDb) : 0;
+      const uniqueCode = (uniqueCodeEnabled && !isFullyPaid) ? await generateUniqueCode({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }) : 0;
 
       const [invoice] = await tx
         .insert(schema.invoices)
@@ -989,6 +992,7 @@ export async function cancelInvoiceAction(
     .limit(1);
 
   if (!inv) return { success: false, error: "Invoice tidak ditemukan." };
+  if (inv.status === "cancelled") return { success: false, error: "Invoice ini sudah dibatalkan." };
   if (inv.status === "paid") return { success: false, error: "Invoice yang sudah lunas tidak bisa dibatalkan." };
   if (inv.status === "waiting_verification")
     return { success: false, error: "Ada bukti pembayaran yang sedang menunggu verifikasi — verifikasi atau tolak dulu sebelum membatalkan invoice." };
@@ -1005,49 +1009,28 @@ export async function cancelInvoiceAction(
           status:     schema.invoices.status,
           paidAmount: schema.invoices.paidAmount,
           voucherId:  schema.invoices.voucherId,
+          sourceType: schema.invoices.sourceType,
+          sourceId:   schema.invoices.sourceId,
         })
         .from(schema.invoices)
         .where(sql`${schema.invoices.id} = ${invoiceId} FOR UPDATE`)
         .limit(1);
       if (!lockedInv) throw new Error("Invoice tidak ditemukan.");
+      if (lockedInv.status === "cancelled") throw new Error("Invoice ini sudah dibatalkan.");
       if (lockedInv.status === "paid") throw new Error("Invoice yang sudah lunas tidak bisa dibatalkan.");
       if (lockedInv.status === "waiting_verification")
         throw new Error("Ada bukti pembayaran yang sedang menunggu verifikasi — verifikasi atau tolak dulu sebelum membatalkan invoice.");
       if (parseFloat(String(lockedInv.paidAmount)) > 0)
         throw new Error("Invoice yang sudah ada pembayaran tidak bisa dibatalkan langsung. Refund dulu pembayarannya.");
 
-      await tx
-        .update(schema.invoices)
-        .set({
-          status:    "cancelled",
-          notes:     reason.trim() || null,
-          updatedAt: new Date(),
-        })
-        .where(eq(schema.invoices.id, invoiceId));
-
-      // Voucher dipakai invoice ini → kembalikan kuotanya. usedCount di-decrement (tidak
-      // pernah minus via GREATEST), redemption ditandai cancelledAt (bukan dihapus — audit
-      // trail tetap utuh, cuma tidak dihitung lagi ke usageLimit/usageLimitPerCustomer).
-      if (lockedInv.voucherId) {
-        await tx
-          .update(schema.vouchers)
-          .set({ usedCount: sql`GREATEST(${schema.vouchers.usedCount} - 1, 0)`, updatedAt: new Date() })
-          .where(eq(schema.vouchers.id, lockedInv.voucherId));
-        await tx
-          .update(schema.voucherRedemptions)
-          .set({ cancelledAt: new Date() })
-          .where(and(
-            eq(schema.voucherRedemptions.voucherId, lockedInv.voucherId),
-            eq(schema.voucherRedemptions.invoiceId, invoiceId),
-            sql`${schema.voucherRedemptions.cancelledAt} IS NULL`,
-          ));
-      }
+      // Voucher dikembalikan dan pendaftaran event yang terikat ikut batal
+      await cancelInvoiceInTx(tx, schema, { id: invoiceId, ...lockedInv }, reason.trim() || null);
     });
 
     revalidateBilling(slug);
     return { success: true, data: undefined };
   } catch (err) {
-    if (err instanceof Error && (err.message.includes("lunas") || err.message.includes("menunggu verifikasi") || err.message.includes("Refund")))
+    if (err instanceof Error && (err.message.includes("lunas") || err.message.includes("menunggu verifikasi") || err.message.includes("Refund") || err.message.includes("dibatalkan")))
       return { success: false, error: err.message };
     console.error("[cancelInvoiceAction]", err);
     return { success: false, error: "Gagal membatalkan invoice." };
@@ -1079,7 +1062,10 @@ export async function reactivateInvoiceAction(
 
     await db.transaction(async (tx) => {
       const [lockedInv] = await tx
-        .select({ status: schema.invoices.status })
+        .select({
+          status: schema.invoices.status, voucherId: schema.invoices.voucherId,
+          sourceType: schema.invoices.sourceType, sourceId: schema.invoices.sourceId,
+        })
         .from(schema.invoices)
         .where(sql`${schema.invoices.id} = ${invoiceId} FOR UPDATE`)
         .limit(1);
@@ -1106,11 +1092,29 @@ export async function reactivateInvoiceAction(
         .update(schema.invoices)
         .set({ status: "pending", dueDate, stockAlertSentAt: null, updatedAt: new Date() })
         .where(eq(schema.invoices.id, invoiceId));
+
+      await recountVoucherInTx(tx, schema, { id: invoiceId, voucherId: lockedInv.voucherId });
+      // Peserta event yang batal bersama tagihan ini hidup lagi (kalau penuh, seluruhnya dibatalkan)
+      const regs = (await findLinkedRegistrations(tx, schema, { id: invoiceId, ...lockedInv }))
+        .filter((r) => r.status === "cancelled");
+      if (regs.length === 0) {
+        const items = await tx.select({ itemId: schema.invoiceItems.itemId, eventId: schema.eventTickets.eventId })
+          .from(schema.invoiceItems)
+          .innerJoin(schema.eventTickets, eq(schema.eventTickets.id, schema.invoiceItems.itemId))
+          .where(and(eq(schema.invoiceItems.invoiceId, invoiceId), eq(schema.invoiceItems.itemType, "ticket")));
+        // Status sudah "pending" di transaksi ini, jadi kursinya sendiri ikut terhitung → bandingkan dengan lebih dari batas
+        for (const item of items) {
+          if (await isEventOver(tx, schema, item.eventId!, item.itemId!, todayInTz(tenantTimezone))) throw new EventFullError();
+        }
+      }
+      await restoreRegistrationsInTx(tx, schema, regs, { today: todayInTz(tenantTimezone), invoicePaid: false, allowOverQuota: false });
     });
 
     revalidateBilling(slug);
     return { success: true, data: undefined };
   } catch (err) {
+    if (err instanceof EventFullError)
+      return { success: false, error: "Kuota event sudah penuh. Kembalikan pesertanya lewat daftar pendaftar event (pemilik bisa melewati kuota)." };
     if (err instanceof Error && (err.message.includes("Stok tidak cukup") || err.message.includes("tidak dalam status")))
       return { success: false, error: err.message };
     console.error("[reactivateInvoiceAction]", err);
@@ -1231,6 +1235,9 @@ export async function confirmInvoicePaymentAction(
       if (!lockedInv) throw new Error("Invoice tidak ditemukan.");
       if (lockedInv.status === "paid")      throw new Error("Invoice sudah lunas.");
       if (lockedInv.status === "cancelled") throw new Error("Invoice dibatalkan.");
+      const linked = await findLinkedRegistrations(tx, schema, lockedInv);
+      if (linked.length > 0 && linked.every((r) => r.status === "cancelled"))
+        throw new Error("Pendaftaran pada tagihan ini sudah dibatalkan. Kembalikan dulu di daftar pendaftar event, atau tolak pembayarannya.");
       if (lockedInv.status === "waiting_verification")
         throw new Error("Ada bukti pembayaran yang sedang menunggu verifikasi. Verifikasi atau tolak dulu bukti tersebut sebelum menambah pembayaran manual baru.");
 
@@ -1249,7 +1256,7 @@ export async function confirmInvoicePaymentAction(
       const newStatus     = newPaidAmount >= amountDue ? "paid" : "partial";
       paymentStatusInfo.newStatus = newStatus;
 
-      const payNum = await generateFinancialNumber(tenantDb, "payment");
+      const payNum = await generateFinancialNumber({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "payment");
 
       const [payment] = await tx
         .insert(schema.payments)
@@ -1299,7 +1306,7 @@ export async function confirmInvoicePaymentAction(
 
       // Jurnal double-entry (hanya jika lunas — partial tidak jurnal dulu)
       if (newStatus === "paid") {
-        const txNum = await generateFinancialNumber(tenantDb, "journal");
+        const txNum = await generateFinancialNumber({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "journal");
         // Bukukan nominal SESUNGGUHNYA yang diterima (termasuk kelebihan bayar, jika ada) —
         // dikurangi uniqueCode invoice-level saja (identifier sistem, bukan pendapatan; TIDAK
         // dikurangi lagi untuk cicilan karena uniqueCode invoice sudah 0 sejak konversi).
@@ -1343,7 +1350,7 @@ export async function confirmInvoicePaymentAction(
           await tx
             .update(schema.eventRegistrations)
             .set({ status: "confirmed", updatedAt: new Date() })
-            .where(eq(schema.eventRegistrations.id, inv.sourceId));
+            .where(and(eq(schema.eventRegistrations.id, inv.sourceId), ne(schema.eventRegistrations.status, "cancelled")));
         }
 
         // Auto-create event_registrations dari item tiket di invoice — berlaku untuk cart
@@ -1516,6 +1523,10 @@ export async function rejectPaymentAction(
     .where(eq(schema.invoicePayments.paymentId, paymentId))
     .limit(1);
 
+  const graceDay = anchorTodayUtc(await getTenantTimezone(tenantDb));
+  graceDay.setUTCDate(graceDay.getUTCDate() + 3);
+  const graceDue = graceDay.toISOString().slice(0, 10);
+
   try {
     await db.transaction(async (tx) => {
       // Lock payment DULU — cegah race dengan verifySubmittedPaymentAction (atau tolak ganda)
@@ -1580,7 +1591,10 @@ export async function rejectPaymentAction(
           const revertStatus = paidAmt >= amountDue ? "paid" : paidAmt > 0 ? "partial" : "pending";
           await tx
             .update(schema.invoices)
-            .set({ status: revertStatus, updatedAt: new Date() })
+            .set({
+              status: revertStatus, updatedAt: new Date(),
+              dueDate: sql`greatest(${schema.invoices.dueDate}, ${graceDue}::date)`,
+            })
             .where(eq(schema.invoices.id, invLink.invoiceId));
         }
       }
@@ -3127,7 +3141,7 @@ export async function confirmCodPaymentAction(
       const newPaidAmount = paidSoFar + amount;
       const newStatus     = newPaidAmount >= amountDue ? "paid" : "partial";
 
-      const payNum = await generateFinancialNumber(tenantDb, "payment");
+      const payNum = await generateFinancialNumber({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "payment");
       const [payment] = await tx
         .insert(schema.payments)
         .values({
@@ -3167,7 +3181,7 @@ export async function confirmCodPaymentAction(
       // Pecah jadi beberapa baris kredit sesuai domain item milik tenant (produk→Toko,
       // tiket→Event, donasi→Dana Titipan, custom→Manual) — lihat
       // docs/arsitektur-keuangan.md § 14.4 (Opsi B).
-      const txNum = await generateFinancialNumber(tenantDb, "journal");
+      const txNum = await generateFinancialNumber({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "journal");
       const split = await resolveIncomeSplitForBilling(
         tenantDb, "cash", line.invoiceId, amount, { sellerType: "tenant" },
       );

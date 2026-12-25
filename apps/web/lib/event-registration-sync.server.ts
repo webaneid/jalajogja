@@ -32,7 +32,7 @@ export type TenantTx = PgTransaction<
 // Sama dengan generateRegistrationNumber di event/actions.ts — di-duplikasi di sini (bukan
 // diimpor dari event/actions.ts) supaya helper ini independen dari action file modul Event
 // maupun modul Billing; keduanya sama-sama mengimpor helper create-registrasi DARI SINI.
-async function generateEventRegNumber(
+export async function generateEventRegNumber(
   tenantDb: ReturnType<typeof createTenantDb>,
 ): Promise<string> {
   const { db, schema } = tenantDb;
@@ -166,6 +166,9 @@ export async function createEventRegistrationsFromInvoiceTickets(
         attendeeName: schema.eventRegistrations.attendeeName,
         status:       schema.eventRegistrations.status,
         regNumber:    schema.eventRegistrations.registrationNumber,
+        customFields: schema.eventRegistrations.customFields,
+        phone:        schema.eventRegistrations.attendeePhone,
+        email:        schema.eventRegistrations.attendeeEmail,
       })
       .from(schema.eventRegistrations)
       .where(and(
@@ -173,6 +176,19 @@ export async function createEventRegistrationsFromInvoiceTickets(
         sql`${schema.eventRegistrations.customFields}->>'sourceInvoiceId' = ${invoiceId}`,
       ))
       .limit(1);
+    // Pendaftaran yang dikembalikan pengurus sambil menunggu pembayaran → sekarang lunas
+    const fields = { ...((existing?.customFields ?? {}) as Record<string, unknown>) };
+    if (existing?.status === "pending" && fields.awaitingPayment) {
+      delete fields.awaitingPayment;
+      await tx.update(schema.eventRegistrations)
+        .set({ status: "confirmed", customFields: fields, updatedAt: new Date() })
+        .where(eq(schema.eventRegistrations.id, existing.id));
+      result.created.push({
+        eventId: ticket.eventId, eventTitle: ticket.eventTitle, eventSlug: ticket.eventSlug, regNumber: existing.regNumber,
+        attendeeName: existing.attendeeName, attendeePhone: existing.phone, attendeeEmail: existing.email, confirmed: true,
+      });
+      continue;
+    }
     if (existing) {
       result.alreadySynced++;
       result.existingRegistrations.push({
@@ -190,7 +206,8 @@ export async function createEventRegistrationsFromInvoiceTickets(
     const { attendeeName, attendeePhone, attendeeEmail, extraFields, owner } =
       parseAttendeeFromInvoiceItem({ name: item.name ?? "Peserta", description: item.description });
 
-    const regNumber = await generateEventRegNumber(tenantDb);
+    // Nomor diambil di transaksi yang SAMA — meminta koneksi kedua sambil memegang lock bisa membuat pool macet
+    const regNumber = await generateEventRegNumber({ ...tenantDb, db: tx as unknown as typeof tenantDb.db });
 
     // Tiket gratis mengikuti "perlu persetujuan"; tiket berbayar disetujui lewat konfirmasi pembayaran manual
     const confirmed = !(ticket.requireApproval && parseFloat(String(ticket.price)) <= 0);
@@ -282,6 +299,7 @@ export async function getPendingTicketCheckouts(
       eq(schema.invoiceItems.itemType, "ticket"),
       inArray(schema.invoiceItems.itemId, ticketIds),
       sql`${schema.invoices.status} NOT IN ('paid', 'cancelled')`,
+      sql`not exists (select 1 from ${schema.eventRegistrations} r where r.custom_fields->>'sourceInvoiceId' = ${schema.invoices.id}::text)`,
     ))
     .orderBy(schema.invoices.createdAt);
 

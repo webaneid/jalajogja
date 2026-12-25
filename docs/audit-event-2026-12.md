@@ -118,7 +118,7 @@ pendaftaran `pending` yang invoicenya batal, dan tiket yang melebihi kuota.
 - E6: pembatas laju 60/10 menit per IP, HP/email wajib, batas panjang, jawaban form disaring di server.
 - E9: konfirmasi ganda → satu jurnal (jalur lama diuji; jalur invoice dijaga lock, belum diuji otomatis).
 - Low selesai: email dedupe tanpa beda huruf, aksi keranjang cek pemilik, pengingat H-1 pakai zona tenant.
-  Temuan Low "generateRegistrationNumber diekspor" KELIRU (tidak diekspor).
+  Temuan Low "generateRegistrationNumber diekspor" sempat dicatat keliru — ternyata BENAR diekspor; dihapus di tahap 4.
 - **E13 (High, ditemukan saat uji):** check-in manual, check-in QR, dan konfirmasi pembayaran alur lama SELALU gagal —
   `access.userId` (ID teks Better Auth) ditulis ke kolom UUID. Diganti `access.tenantUser.id`.
 - Di luar modul Event: `toko/actions.ts` (konfirmasi pembayaran pesanan lama, ±baris 1213) memakai pola yang sama — belum diubah.
@@ -145,3 +145,35 @@ pendaftaran berbayar langsung sampai dibatalkan — E7, tahap 4). Tagihan yang d
 - Toko: konfirmasi pesanan lama berhasil; klik ganda → satu jurnal, stok turun sekali.
 - Belum diubah: tagihan (bukan pendaftaran) tamu tetap tertaut ke anggota lewat email/nomor — perilaku modul Billing.
 - Data lama: pendaftaran yang terlanjur atas nama anggota karena E11 tidak diubah otomatis.
+
+## 12. Tahap 4 — E7, E8, K4 (disetujui), aksi pemilik, sisa Low
+
+- Satu modul siklus `lib/event-registration-lifecycle.server.ts`: batalkan tagihan (+ voucher + pendaftaran terkait),
+  buka kembali, dan gugurkan yang lewat jatuh tempo.
+- Gugur: tagihan **hanya berisi tiket**, `pending/overdue`, belum ada uang/bukti, lewat jatuh tempo, **dibuat mulai
+  2026-12-26** (tidak berlaku surut). Dijalankan saat halaman/aksi terkait dibuka + cron pengingat yang sudah ada
+  (tanpa crontab baru). Pendaftaran tampil "Gugur" dan bisa dikembalikan.
+- E7/E8: batal tagihan ↔ batal pendaftaran; konfirmasi pembayaran tidak menghidupkan pendaftaran yang batal.
+- Pemilik (`owner`): kembalikan, konfirmasi tanpa bayar (tidak dicatat di keuangan), tambah peserta (peringatan bila penuh).
+  Admin event lain: kembalikan/tambah hanya bila kuota masih ada; tiket berbayar tanpa bayar hanya pemilik.
+- Low: check-in hanya untuk yang dikonfirmasi; nama file sertifikat acak.
+
+### Hasil tahap 4 (lokal, 2026-12-26) — SELESAI
+Smoke `scripts/smoke-event-audit.ts` LULUS, type-check 4/4, build bersih, cek halaman (sertifikat, QR, izin) tetap lulus.
+
+### Audit keamanan independen atas seluruh perbaikan (2026-12-26)
+Putaran 1: 0 Critical, 3 High, 5 Medium, 3 Low. Putaran 2 (verifikasi): 6 sisa. **Semua sudah diperbaiki**; perbaikan
+putaran terakhir diverifikasi lewat smoke, belum diaudit ulang.
+- Aktifkan kembali tagihan → peserta + voucher ikut hidup; kuota dicek.
+- Gugur hanya untuk tagihan publik (`cart`/`event_registration`); tagihan buatan pengurus tidak. Bukti ditolak →
+  jatuh tempo minimal +3 hari.
+- Pool koneksi: di dalam transaksi tidak ada query lewat koneksi lain (checkout, unggah bukti, cicilan, konfirmasi).
+  Uji 15 checkout bersamaan: selesai, tepat 5 tagihan untuk kuota 5.
+- Menyetujui peserta berbayar yang belum lunas: hanya pemilik. Kunci sistem di `customFields` dari klien dibuang.
+- Konfirmasi pembayaran ditolak hanya bila SEMUA peserta pada tagihan sudah batal. Bila sebagian batal (tagihan
+  multi-event), pembayaran diterima penuh dan yang batal tetap batal — pengurus yang memutuskan pengembalian uang.
+- Tiket ganda di keranjang ditolak; batal dua kali ditolak; Toko hanya mengonfirmasi pembayaran yang menunggu.
+
+### Belum diuji
+Tombol/dialog baru belum diklik di browser · scan QR dengan kamera · di VPS: migration 0031/0063, cron
+`event-reminder`, pembatas laju Nginx, Playwright.

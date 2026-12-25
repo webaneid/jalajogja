@@ -8,6 +8,12 @@
 
 ---
 
+## [2026-12-26] Query lewat koneksi lain di dalam transaksi = aplikasi bisa macet total
+**Gejala:** tidak muncul di uji satu orang. Dengan ±10 permintaan bersamaan, pool (10, dipakai semua tenant) habis:
+tiap transaksi memegang koneksi sambil menunggu koneksi kedua. Postgres tidak mendeteksinya sebagai deadlock.
+**Pencegahan:** di dalam `db.transaction`, jangan panggil `db`/`tenantDb`/helper global. Hitung sebelum transaksi, atau
+berikan `{ ...tenantDb, db: tx }`. Uji jalur publik dengan ≥15 panggilan paralel.
+
 ## [2026-12-26] Setting jsonb berisi string angka terbaca sebagai `number`
 **Gejala:** ID Meta Pixel tersimpan benar tetapi skrip tidak pernah terpasang.
 **Root cause:** Drizzle + postgres-js mem-parse jsonb dua kali: `"123"` → `123`; di atas 2^53 nilainya berubah.

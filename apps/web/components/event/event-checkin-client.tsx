@@ -218,6 +218,8 @@ export function EventCheckinClient({
                   <Badge variant="outline" className="text-green-600 border-green-300 text-xs">Hadir</Badge>
                 ) : isCancelled ? (
                   <XCircle className="h-5 w-5 text-muted-foreground" />
+                ) : reg.status === "pending" ? (
+                  <Badge variant="secondary" className="text-xs">Belum dikonfirmasi</Badge>
                 ) : (
                   <Button
                     size="sm"

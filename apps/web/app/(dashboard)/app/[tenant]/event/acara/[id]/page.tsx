@@ -1,5 +1,6 @@
+import { lapseUnpaidTicketInvoices } from "@/lib/event-registration-lifecycle.server";
 import { createTenantDb } from "@jalajogja/db";
-import { hasReadAccess } from "@/lib/permissions";
+import { hasReadAccess, isOwner } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect, notFound } from "next/navigation";
 import { eq, count, and, inArray, sql } from "drizzle-orm";
@@ -44,6 +45,7 @@ export default async function AcaraDetailPage({
   // Izin diperiksa di halaman juga — layout bukan batas keamanan (render parsial RSC)
   if (!hasReadAccess(access.tenantUser, "event")) redirect(`/app/${slug}/dashboard`);
 
+  await lapseUnpaidTicketInvoices(slug);
   const tenantClient = createTenantDb(slug);
   const { db, schema } = tenantClient;
   const tenantTimezone = await getTenantTimezone(tenantClient);
@@ -129,6 +131,14 @@ export default async function AcaraDetailPage({
   // invoiceMap: regId → invoice
   const invoiceMap = new Map(invoiceRows.map((i) => [i.sourceId, i]));
 
+  // Tiket keranjang: tagihan terhubung lewat customFields.sourceInvoiceId
+  const sourceOf = (r: (typeof rawRegs)[number]) => (r.customFields as { sourceInvoiceId?: string } | null)?.sourceInvoiceId ?? null;
+  const cartInvoiceIds = rawRegs.map(sourceOf).filter((v): v is string => !!v);
+  const cartInvoices = new Map(cartInvoiceIds.length
+    ? (await db.select({ id: schema.invoices.id, status: schema.invoices.status }).from(schema.invoices)
+        .where(inArray(schema.invoices.id, cartInvoiceIds))).map((i) => [i.id, i])
+    : []);
+
   // Query payment yang sudah di-submit (sourceType='invoice', alur publik baru)
   const invoiceIds = invoiceRows.map((i) => i.id);
   const paymentRows = invoiceIds.length > 0
@@ -155,6 +165,7 @@ export default async function AcaraDetailPage({
     const ticket  = ticketMap.get(r.ticketId ?? "");
     const invoice = invoiceMap.get(r.id);
     const payment = invoice ? paymentByInvoice.get(invoice.id) : undefined;
+    const cartInvoice = cartInvoices.get(sourceOf(r) ?? "");
     return {
       id:                 r.id,
       registrationNumber: r.registrationNumber,
@@ -167,10 +178,10 @@ export default async function AcaraDetailPage({
       ticketName:         ticket?.name ?? "—",
       ticketPrice:        ticket ? parseFloat(String(ticket.price)) : 0,
       paymentId:          payment?.id ?? null,
-      paymentStatus:      (payment?.status ?? null) as RegistrationRow["paymentStatus"],
+      paymentStatus:      (payment?.status ?? (cartInvoice?.status === "paid" ? "paid" : null)) as RegistrationRow["paymentStatus"],
       paymentMethod:      payment?.method ?? null,
-      invoiceId:          invoice?.id ?? null,
-      invoiceStatus:      invoice?.status ?? null,
+      invoiceId:          invoice?.id ?? cartInvoice?.id ?? null,
+      invoiceStatus:      invoice?.status ?? cartInvoice?.status ?? null,
       proofUrl:           payment?.proofUrl ?? null,
       certificateUrl:     r.certificateUrl ?? null,
       createdAt:          r.createdAt!,
@@ -324,7 +335,8 @@ export default async function AcaraDetailPage({
             timezone={tenantTimezone}
             enableCustomForm={event.enableCustomForm}
             customFormFields={(event.customFormFields as CustomFormField[] | null) ?? []}
-            tickets={tickets.map((t) => ({ id: t.id, name: t.name }))}
+            tickets={tickets.map((t) => ({ id: t.id, name: t.name, price: parseFloat(String(t.price)) }))}
+            isOwner={isOwner(access.tenantUser)}
           />
         </div>
       </main>

@@ -6,6 +6,7 @@ import { canEdit } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, db, getSettings, tenants } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
+import { randomUUID } from "crypto";
 import { chromium } from "playwright";
 import { allowedLogoUrl, escapeHtml } from "@/lib/certificate-safety";
 import { getTenantAccess } from "@/lib/tenant";
@@ -306,8 +307,7 @@ export async function POST(
 
   // Upload ke MinIO
   await ensureBucket(slug);
-  const safeName = reg.attendeeName.replace(/[^a-zA-Z0-9-_]/g, "_").substring(0, 30);
-  const filename = `sertifikat_${safeName}_${Date.now()}.pdf`;
+  const filename = `sertifikat_${randomUUID()}.pdf`; // bucket publik — nama file tidak memuat nama peserta / tidak bisa ditebak
   const path     = buildPath("events", filename);
 
   await uploadFile(slug, path, pdfBuffer, "application/pdf");
