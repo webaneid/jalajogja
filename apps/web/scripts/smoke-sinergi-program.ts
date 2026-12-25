@@ -76,6 +76,7 @@ try {
   cek("data kartu tanpa nomor", !JSON.stringify(cards).includes("8990001111"));
   cek("tautan WA: nomor privat tertutup", (await lib.whatsappTarget(t1!, la.id, true)) === null);
   cek("tautan WA: nomor publik terbuka", (await lib.whatsappTarget(t1!, lb.id, true))?.digits === "628990001111");
+  cek("tautan WA membawa nama usaha", (await lib.whatsappTarget(t1!, lb.id, false))?.business === "Usaha b");
   await lib.whatsappTarget(t1!, lb.id, false);
   cek("klik dihitung sekali (bot tidak)", (await lib.listListings(pid)).find((l) => l.id === lb.id)!.clicks === 1);
   cek("tautan WA lewat tenant lain tertutup", (await lib.whatsappTarget(t2!, lb.id, true)) === null);
@@ -97,7 +98,7 @@ try {
 
   // kebutuhan pengunjung
   const kirim = (extra: object = {}) => lib.createInquiry(t1!, { programSlug: "tes-program-uji", categoryId: kasur!.id, name: "Pondok Uji", whatsapp: "081234567890", message: "Butuh 100 kasur santri", ...extra });
-  cek("kebutuhan tidak valid ditolak", !(await kirim({ whatsapp: "abc" })).ok && !(await kirim({ message: "x" })).ok && !(await kirim({ categoryId: pid })).ok);
+  cek("kebutuhan tidak valid ditolak", !(await kirim({ whatsapp: "abc" })).ok && !(await kirim({ message: "x" })).ok && !(await kirim({ categoryId: pid })).ok && !(await kirim({ categoryId: "bukan-uuid" })).ok);
   cek("domain polos, email, huruf lebar ditolak", !(await kirim({ message: "cek bit.ly/abc sekarang" })).ok
     && !(await kirim({ message: "masuk situs-palsu.com/login ya" })).ok && !(await kirim({ message: "email saya a@b.co ya" })).ok
     && !(await kirim({ message: "masuk ｓｉｔｕｓ．ｃｏｍ sekarang" })).ok);
@@ -114,24 +115,18 @@ try {
   const jumlah = async () => (await db.select().from(sinergiProgramInquiries).where(eq(sinergiProgramInquiries.programId, pid))).length;
   const sebelum = await jumlah();
   cek("kiriman kembar tidak disimpan", (await kirim()).ok && (await jumlah()) === sebelum);
-  const kosong = await kirim({ categoryId: web!.id, message: "Butuh pembuatan website pondok" });
-  cek("kategori tanpa peserta ditandai", kosong.ok && kosong.hasParticipants === false);
+  const tanpa = await kirim({ categoryId: "", message: "Butuh layanan katering pondok" });
+  cek("tanpa kategori tersimpan sebagai Lainnya", tanpa.ok && (await lib.listInquiries(pid)).some((q) => q.category === "Lainnya"));
   await db.delete(sinergiProgramInquiries).where(eq(sinergiProgramInquiries.programId, pid));
   const banyak = await Promise.all(Array.from({ length: 25 }, (_, i) => kirim({ whatsapp: `0812000000${String(i).padStart(2, "0")}`, message: `Banjir kiriman nomor ${i}` })));
   cek("banjir 25 kiriman serentak: berhenti di 10 per jam", banyak.filter((r) => r.ok).length === 10 && (await jumlah()) === 10);
   await db.delete(sinergiProgramInquiries).where(eq(sinergiProgramInquiries.programId, pid));
   await kirim();
-  cek("peserta kategori melihatnya", (await lib.memberInquiries(t1!.id, a.memberId)).length === 1);
-  const d = await usaha("d", t1!.id);
-  await isi({ type: "admin" }, d);
-  cek("peserta baru tidak melihat kebutuhan lama", (await lib.memberInquiries(t1!.id, d.memberId)).length === 0);
-  await isi({ type: "admin" }, a, { categoryId: web!.id }, la.id);
-  cek("pindah kategori: kebutuhan kategori lama hilang", (await lib.memberInquiries(t1!.id, a.memberId)).length === 0);
-
   const [satu] = await lib.listInquiries(pid);
   cek("tenant lain tidak bisa menghapus kiriman", !(await lib.removeInquiry(t2!, satu!.id)).ok);
   cek("pengurus menghapus kiriman", (await lib.removeInquiry(t1!, satu!.id)).ok && (await lib.listInquiries(pid)).length === 0);
   await kirim({ message: "Butuh 100 kasur santri lagi" });
+  await isi({ type: "admin" }, a, { categoryId: web!.id }, la.id);
   cek("kategori berpeserta tidak bisa dihapus", !(await lib.saveProgram(t1!, pid, { ...base, title: "TES PROGRAM Uji", slug: "tes-program-uji", status: "published", categories: [{ id: kasur!.id, name: "Kasur" }] })).ok);
   cek("menukar nama kategori", (await lib.saveProgram(t1!, pid, { ...base, title: "TES PROGRAM Uji", slug: "tes-program-uji", status: "published", categories: [{ id: kasur!.id, name: "Website" }, { id: web!.id, name: "Kasur" }] })).ok);
 

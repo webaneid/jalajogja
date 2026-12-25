@@ -1,6 +1,6 @@
 "use server";
 
-// Formulir publik "Sampaikan kebutuhan" — tanpa login, dibatasi laju + kolom jebakan bot.
+// Formulir publik "minta pengurus mencarikan" — tanpa login, dibatasi laju + kolom jebakan bot.
 
 import { and, eq } from "drizzle-orm";
 import { headers } from "next/headers";
@@ -9,7 +9,7 @@ import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { createInquiry, type InquiryInput } from "@/lib/sinergi-program.server";
 import { verifyTurnstile } from "@/lib/turnstile.server";
 
-export async function sendProgramInquiryAction(slug: string, input: InquiryInput & { hp_field?: string; token?: string }): Promise<{ ok: boolean; error?: string; hasParticipants?: boolean }> {
+export async function sendProgramInquiryAction(slug: string, input: InquiryInput & { hp_field?: string; token?: string }): Promise<{ ok: boolean; error?: string }> {
   if (typeof slug !== "string" || slug.length > 80 || !input || typeof input !== "object") return { ok: false, error: "Isian tidak valid." };
   if (input.hp_field) return { ok: true }; // bot: pura-pura berhasil
   const ip = getClientIpFromHeaders(await headers());
@@ -25,7 +25,7 @@ export async function sendProgramInquiryAction(slug: string, input: InquiryInput
       .from(tenants).where(and(eq(tenants.slug, slug), eq(tenants.isActive, true))).limit(1);
     if (!tenant) return { ok: false, error: "Tidak ditemukan." };
     const res = await createInquiry(tenant, input, () => checkRateLimit(`${ip}:program-inquiry:${tenant.id}`, 3, 3_600_000).allowed);
-    return res.ok ? { ok: true, hasParticipants: res.hasParticipants } : { ok: false, error: res.error };
+    return res.ok ? { ok: true } : { ok: false, error: res.error };
   } catch (err) {
     // Hanya nama error: pesan lengkapnya memuat data pengunjung
     console.error("[program inquiry]", err instanceof Error ? err.name : "unknown");

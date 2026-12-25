@@ -163,3 +163,19 @@ tombol WhatsApp. Satu kartu per keikutsertaan (usaha × kategori).
 **Status 2026-12-26:** selesai kode. Teruji lokal dengan kunci uji Cloudflare: kartu, filter, dialog, lebar HP, kirim
 formulir; `verifyTurnstile` menolak token kosong dan secret selalu-gagal. BELUM: kunci asli, custom domain.
 Jangan pasang kunci uji di produksi (menerima token apa pun).
+
+## 14. Perubahan arah formulir (2026-12-26, keputusan user)
+
+Menggantikan bagian "kebutuhan pengunjung" di § 4 dan § 12.
+
+- **Menghubungi penyedia = tombol WhatsApp di kartu**, dengan pesan terisi: informasi didapat dari website tenant
+  (custom domain aktif, selain itu jalakarta.com), lalu titik-titik nama, lembaga, dan perihal.
+- **Formulir hanya untuk yang tidak menemukan**, dan **hanya sampai ke pengurus** (daftar di halaman program + email
+  organisasi). Tidak lagi diemail atau ditampilkan ke peserta. Kategori opsional (migration `0113`).
+  Pengurus kelak meneruskannya sebagai pengumuman — belum dibuat.
+- **Paginasi** 24 kartu per halaman (di browser; dengan filter).
+- Formulir jadi **popup**, tombolnya di bawah paginasi.
+
+**Status § 14:** selesai kode, teruji lokal (27 peserta: paginasi, popup, kirim tanpa kategori, teks WhatsApp).
+BELUM: push, deploy, migration `0113` di VPS, kunci asli, custom domain. Belum dibuat: tombol meneruskan permintaan
+menjadi pengumuman.

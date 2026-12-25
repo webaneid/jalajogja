@@ -40,7 +40,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-semibold">Kebutuhan masuk (6 bulan)</h2>
+        <h2 className="font-semibold">Permintaan pencarian (6 bulan)</h2>
         <InquiryList inquiries={inquiries} removeSlug={editable ? slug : undefined} />
       </section>
 

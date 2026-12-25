@@ -41,7 +41,7 @@ export const sinergiProgramListings = pgTable("sinergi_program_listings", {
 export const sinergiProgramInquiries = pgTable("sinergi_program_inquiries", {
   id:         uuid("id").primaryKey().defaultRandom(),
   programId:  uuid("program_id").notNull(),
-  categoryId: uuid("category_id").notNull(),
+  categoryId: uuid("category_id"),
   name:       text("name").notNull(),
   whatsapp:   text("whatsapp").notNull(),
   message:    text("message").notNull(),

@@ -4,9 +4,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
 import { programMember } from "@/lib/sinergi-program-member.server";
-import { businessesOfMember, getCategories, listListings, listPrograms, memberInquiries } from "@/lib/sinergi-program.server";
+import { businessesOfMember, getCategories, listListings, listPrograms } from "@/lib/sinergi-program.server";
 import { MemberProgram } from "@/components/program/member-program";
-import { InquiryList } from "@/components/program/inquiry-list";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +19,8 @@ export default async function ProgramSayaPage({ params }: { params: Promise<{ te
     return <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">Program hanya untuk anggota aktif.</p>;
   }
 
-  const [programs, businesses, inquiries] = await Promise.all([
-    listPrograms(ctx.tenant.id, true), businessesOfMember(ctx.memberId), memberInquiries(ctx.tenant.id, ctx.memberId),
+  const [programs, businesses] = await Promise.all([
+    listPrograms(ctx.tenant.id, true), businessesOfMember(ctx.memberId),
   ]);
   const details = await Promise.all(programs.map(async (p) => ({
     id: p.id, slug: p.slug, title: p.title, excerpt: p.excerpt,
@@ -48,10 +47,6 @@ export default async function ProgramSayaPage({ params }: { params: Promise<{ te
         <MemberProgram key={p.id} slug={slug} baseUrl={baseUrl} program={p} businesses={businesses} />
       ))}
 
-      <section className="space-y-2">
-        <h2 className="font-semibold">Kebutuhan masuk untuk Anda</h2>
-        <InquiryList inquiries={inquiries} />
-      </section>
     </div>
   );
 }

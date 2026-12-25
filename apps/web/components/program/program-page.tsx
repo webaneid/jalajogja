@@ -28,7 +28,7 @@ export async function ProgramPage({ slug, programSlug, baseUrl }: { slug: string
         <h1 className="text-2xl md:text-4xl font-bold leading-tight">{program.title}</h1>
         {program.excerpt && <p className="max-w-3xl text-muted-foreground md:text-lg">{program.excerpt}</p>}
         <div className="flex flex-wrap gap-2">
-          <a href="#kebutuhan" className="btn btn-primary btn-md">Sampaikan kebutuhan</a>
+          <a href="#kebutuhan" className="btn btn-primary btn-md">Tidak menemukan yang dicari?</a>
           <a href={`${baseUrl}/akun/sinergi/program`} className="btn btn-outline-dark btn-md">Anggota? Ikut program ini</a>
         </div>
       </header>

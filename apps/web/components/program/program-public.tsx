@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Briefcase, MapPin, MessageCircle } from "lucide-react";
 import { Combobox } from "@/components/ui/combobox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -22,15 +22,22 @@ type Props = {
 };
 
 const FILTER_CLASS = "h-10 rounded-full px-4 text-sm";
+const PAGE_SIZE = 24;
 
 export function ProgramPublic({ slug, baseUrl, programSlug, showBusinessLink, turnstileKey, categories, cards }: Props) {
   const [categoryId, setCategoryId] = useState("");
   const [region, setRegion] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [asking, setAsking] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
   const regions = [...new Set(cards.map((c) => c.regency).filter((r): r is string => !!r))].sort();
   const shown = cards.filter((c) => (!categoryId || c.categoryId === categoryId) && (!region || c.regency === region));
   const categoryName = (id: string) => categories.find((c) => c.id === id)?.name ?? "";
   const opened = cards.find((c) => c.id === openId);
+  const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const current = Math.min(page, totalPages);
+  const goTo = (n: number) => { setPage(n); top.current?.scrollIntoView({ behavior: "smooth" }); };
 
   const actions = (c: Card, size: string) => (
     <>
@@ -45,16 +52,16 @@ export function ProgramPublic({ slug, baseUrl, programSlug, showBusinessLink, tu
 
   return (
     <div className="space-y-10">
-      <div className="space-y-4">
+      <div ref={top} className="scroll-mt-24 space-y-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
           <div className="sm:w-72">
-            <Combobox className={FILTER_CLASS} value={categoryId} onValueChange={setCategoryId} clearable
+            <Combobox className={FILTER_CLASS} value={categoryId} onValueChange={(v) => { setCategoryId(v); setPage(1); }} clearable
               placeholder={`Semua kategori (${cards.length})`} searchPlaceholder="Cari kategori"
               options={categories.map((c) => ({ value: c.id, label: `${c.name} (${cards.filter((k) => k.categoryId === c.id).length})` }))} />
           </div>
           {regions.length > 1 && (
             <div className="sm:w-64">
-              <Combobox className={FILTER_CLASS} value={region} onValueChange={setRegion} clearable
+              <Combobox className={FILTER_CLASS} value={region} onValueChange={(v) => { setRegion(v); setPage(1); }} clearable
                 placeholder="Semua daerah" searchPlaceholder="Cari kabupaten/kota"
                 options={regions.map((r) => ({ value: r, label: r }))} />
             </div>
@@ -65,11 +72,11 @@ export function ProgramPublic({ slug, baseUrl, programSlug, showBusinessLink, tu
         {shown.length === 0 ? (
           <div className="flex flex-col items-center rounded-xl border border-border py-16 text-center">
             <Briefcase className="mb-3 h-10 w-10 text-muted-foreground/30" />
-            <p className="text-sm text-muted-foreground">Belum ada peserta. Sampaikan kebutuhan Anda di bawah.</p>
+            <p className="text-sm text-muted-foreground">Belum ada peserta di sini.</p>
           </div>
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
-            {shown.map((c) => (
+            {shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((c) => (
               <li key={c.id} className="group flex flex-col overflow-hidden rounded-xl border border-border transition-all hover:border-primary/30 hover:shadow-md">
                 <button type="button" onClick={() => setOpenId(c.id)} className="flex flex-1 flex-col text-left">
                   <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-muted/30">
@@ -121,7 +128,21 @@ export function ProgramPublic({ slug, baseUrl, programSlug, showBusinessLink, tu
             ))}
           </ul>
         )}
+
+        {totalPages > 1 && (
+          <nav className="flex items-center justify-center gap-3 pt-4" aria-label="Halaman">
+            <button type="button" disabled={current === 1} onClick={() => goTo(current - 1)} className="btn btn-outline-dark btn-sm disabled:opacity-40">Sebelumnya</button>
+            <span className="text-sm text-muted-foreground">Halaman {current} dari {totalPages}</span>
+            <button type="button" disabled={current === totalPages} onClick={() => goTo(current + 1)} className="btn btn-outline-dark btn-sm disabled:opacity-40">Berikutnya</button>
+          </nav>
+        )}
       </div>
+
+      <section id="kebutuhan" className="scroll-mt-24 space-y-3 rounded-xl border border-border p-6 text-center">
+        <h2 className="text-lg font-bold">Tidak menemukan layanan/produk yang Anda butuhkan?</h2>
+        <p className="text-sm text-muted-foreground">Pengurus akan membantu mencarikannya.</p>
+        <button type="button" onClick={() => setAsking(true)} className="btn btn-primary btn-md">Minta pengurus carikan</button>
+      </section>
 
       <Dialog open={!!opened} onOpenChange={(open) => { if (!open) setOpenId(null); }}>
         {/* public-layout: dialog dirender di body, tanpa kelas ini warna tema tenant hilang */}
@@ -141,7 +162,15 @@ export function ProgramPublic({ slug, baseUrl, programSlug, showBusinessLink, tu
         </DialogContent>
       </Dialog>
 
-      <InquiryForm slug={slug} programSlug={programSlug} categories={categories} turnstileKey={turnstileKey} />
+      <Dialog open={asking} onOpenChange={setAsking}>
+        {/* Klik di luar tidak menutup: isian jangan hilang karena salah sentuh */}
+        <DialogContent className="public-layout max-h-[90vh] overflow-y-auto" onInteractOutside={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Minta pengurus carikan</DialogTitle>
+          </DialogHeader>
+          <InquiryForm slug={slug} programSlug={programSlug} categories={categories} turnstileKey={turnstileKey} />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
@@ -150,19 +179,14 @@ function InquiryForm({ slug, programSlug, categories, turnstileKey }: Pick<Props
   const [token, setToken] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [v, setV] = useState({ categoryId: "", name: "", whatsapp: "", message: "", hp_field: "" });
-  const [state, setState] = useState<{ sent?: boolean; hasParticipants?: boolean; error?: string }>({});
+  const [state, setState] = useState<{ sent?: boolean; error?: string }>({});
   const [pending, start] = useTransition();
   const set = (patch: Partial<typeof v>) => setV((x) => ({ ...x, ...patch }));
 
   return (
-    <section id="kebutuhan" className="max-w-xl space-y-3 rounded-xl border border-border p-4 md:p-6">
-      <h2 className="text-xl font-bold">Sampaikan kebutuhan Anda</h2>
+    <div className="space-y-3">
       {state.sent ? (
-        <p className="text-sm">
-          Terima kasih. {state.hasParticipants === false
-            ? "Kebutuhan Anda diteruskan ke pengurus untuk dicarikan anggota yang sesuai."
-            : "Kebutuhan Anda sudah tercatat dan bisa dilihat peserta. Mereka akan menghubungi lewat WhatsApp."}
-        </p>
+        <p className="text-sm">Terima kasih. Pengurus akan mencarikan dan menghubungi Anda lewat WhatsApp.</p>
       ) : (
         <form className="space-y-3 text-sm" onSubmit={(e) => {
           e.preventDefault();
@@ -170,23 +194,22 @@ function InquiryForm({ slug, programSlug, categories, turnstileKey }: Pick<Props
             const res = await sendProgramInquiryAction(slug, { programSlug, ...v, token });
             // Token hanya berlaku sekali
             if (!res.ok) { setToken(""); setAttempt((n) => n + 1); }
-            setState(res.ok ? { sent: true, hasParticipants: res.hasParticipants } : { error: res.error });
+            setState(res.ok ? { sent: true } : { error: res.error });
           });
         }}>
-          <p className="text-muted-foreground">Belum menemukan yang pas? Tulis saja, kami teruskan ke peserta yang sesuai.</p>
           <Combobox options={categories.map((c) => ({ value: c.id, label: c.name }))} value={v.categoryId}
-            onValueChange={(categoryId) => set({ categoryId })} placeholder="Jenis kebutuhan *" />
+            onValueChange={(categoryId) => set({ categoryId })} placeholder="Kategori (boleh dikosongkan)" clearable />
           <Input value={v.name} maxLength={80} placeholder="Nama Anda / lembaga *" onChange={(e) => set({ name: e.target.value })} />
           <PhoneInput label="Nomor WhatsApp" required value={v.whatsapp} onChange={(whatsapp) => set({ whatsapp })} />
-          <Textarea value={v.message} maxLength={1000} rows={4} placeholder="Kebutuhan Anda *" onChange={(e) => set({ message: e.target.value })} />
+          <Textarea value={v.message} maxLength={1000} rows={4} placeholder="Layanan/produk yang Anda cari *" onChange={(e) => set({ message: e.target.value })} />
           <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="hp_field"
             value={v.hp_field} onChange={(e) => set({ hp_field: e.target.value })} />
-          <p className="text-xs text-muted-foreground">Nama dan nomor Anda diteruskan ke pengurus dan peserta kategori tersebut, disimpan paling lama 6 bulan.</p>
+          <p className="text-xs text-muted-foreground">Nama dan nomor Anda hanya diteruskan ke pengurus, disimpan paling lama 6 bulan.</p>
           {turnstileKey && <Turnstile key={attempt} siteKey={turnstileKey} action="program-inquiry" onToken={setToken} />}
           {state.error && <p className="text-red-600" role="alert">{state.error}</p>}
-          <button type="submit" disabled={pending || (!!turnstileKey && !token)} className="btn btn-primary btn-md">{pending ? "Mengirim..." : "Kirim kebutuhan"}</button>
+          <button type="submit" disabled={pending || (!!turnstileKey && !token)} className="btn btn-primary btn-md">{pending ? "Mengirim..." : "Kirim permintaan"}</button>
         </form>
       )}
-    </section>
+    </div>
   );
 }

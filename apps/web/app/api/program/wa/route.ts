@@ -10,7 +10,8 @@ export async function GET(req: NextRequest) {
   if (blocked) return blocked;
   try {
     const q = req.nextUrl.searchParams;
-    const [tenant] = await db.select({ id: tenants.id, slug: tenants.slug, tenantType: tenants.tenantType })
+    const [tenant] = await db.select({ id: tenants.id, slug: tenants.slug, tenantType: tenants.tenantType,
+      customDomain: tenants.customDomain, customDomainStatus: tenants.customDomainStatus })
       .from(tenants).where(and(eq(tenants.slug, q.get("slug") ?? ""), eq(tenants.isActive, true))).limit(1);
     if (!tenant) return new NextResponse("Tidak ditemukan.", { status: 404 });
     const bot = /bot|crawl|spider|preview|facebookexternalhit|curl|wget/i.test(req.headers.get("user-agent") ?? "");
@@ -18,7 +19,12 @@ export async function GET(req: NextRequest) {
     const counted = !bot && checkRateLimit(`program-click:${getClientIp(req)}:${id.slice(0, 36)}`, 1, 86_400_000).allowed;
     const target = await whatsappTarget(tenant, id, counted);
     if (!target) return new NextResponse("Kontak tidak tersedia.", { status: 404 });
-    const text = encodeURIComponent(`Halo, saya melihat usaha Anda di ${target.program}.`);
+    // Domain dari database, bukan dari header permintaan
+    const site = tenant.customDomainStatus === "active" && tenant.customDomain ? tenant.customDomain : "jalakarta.com";
+    const text = encodeURIComponent(
+      `Assalamu'alaikum. Saya menemukan informasi ${target.business} dari website ${site} (${target.program}).\n\n`
+      + "Saya ..... dari lembaga ....., ingin bertanya perihal .....",
+    );
     return NextResponse.redirect(`https://wa.me/${target.digits}?text=${text}`, {
       status: 302, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" },
     });

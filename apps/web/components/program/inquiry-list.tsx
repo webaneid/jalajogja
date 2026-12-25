@@ -1,11 +1,11 @@
 import { displayPhone, toWaDigits } from "@/lib/phone";
 import { RemoveInquiry } from "./remove-inquiry";
 
-type Inquiry = { id: string; name: string; whatsapp: string; message: string; createdAt: Date; category: string; program?: string };
+type Inquiry = { id: string; name: string; whatsapp: string; message: string; createdAt: Date; category: string };
 
 // removeSlug diisi hanya di halaman pengurus
 export function InquiryList({ inquiries, removeSlug }: { inquiries: Inquiry[]; removeSlug?: string }) {
-  if (!inquiries.length) return <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">Belum ada kebutuhan masuk.</p>;
+  if (!inquiries.length) return <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">Belum ada permintaan pencarian.</p>;
   return (
     <div className="space-y-2">
     <p className="text-xs text-muted-foreground">Kiriman publik, belum diverifikasi. Jangan mentransfer uang atau memberikan kode OTP kepada pengirim.</p>
@@ -16,7 +16,7 @@ export function InquiryList({ inquiries, removeSlug }: { inquiries: Inquiry[]; r
             {q.name} · <a className="underline" href={`https://wa.me/${toWaDigits(q.whatsapp)}`} target="_blank" rel="noreferrer">{displayPhone(q.whatsapp)}</a>
           </p>
           <p className="text-xs text-muted-foreground">
-            {q.program ? `${q.program} · ` : ""}{q.category} · {q.createdAt.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" })}
+            {q.category} · {q.createdAt.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" })}
           </p>
           <p className="whitespace-pre-line">{q.message}</p>
           {removeSlug && <RemoveInquiry slug={removeSlug} id={q.id} />}
