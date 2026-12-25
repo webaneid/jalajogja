@@ -1,3 +1,4 @@
+import { ArchiveLd } from "@/components/seo/archive-ld";
 import { notFound }                          from "next/navigation";
 import { eq, desc, and, ilike, sql, inArray } from "drizzle-orm";
 import { createTenantDb, db, tenants }        from "@jalajogja/db";
@@ -209,6 +210,7 @@ export default async function BlogListPage({ params, searchParams }: { params: P
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-12">
+      <ArchiveLd slug={slug} path="/post" name="Berita" />
       {/* Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold">Berita & Artikel</h1>

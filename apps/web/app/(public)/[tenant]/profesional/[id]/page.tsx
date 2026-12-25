@@ -1,3 +1,4 @@
+import { DesktopTitle } from "@/components/website/public/desktop-title";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { tiptapToPlainText } from "@/lib/seo";
 import { sameAsLinks } from "@/lib/social-url";
@@ -19,7 +20,7 @@ import {
   Users, ChevronLeft, ShieldCheck,
 } from "lucide-react";
 import { displayPhone, toWaDigits } from "@/lib/phone";
-import { renderBody }   from "@/lib/letter-render";
+import { demoteH1, renderBody }   from "@/lib/letter-render";
 import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
@@ -183,7 +184,7 @@ export default async function ProfesionalDetailPage({ params }: { params: Params
     }
   }
 
-  const descHtml  = row.description ? renderBody(row.description) : null;
+  const descHtml  = row.description ? demoteH1(renderBody(row.description)) : null;
   const titleLine = [row.title, row.professionType].filter(Boolean).join(" ");
 
   const hasOfferedTags = (row.offeredTags ?? []).length > 0;
@@ -408,9 +409,9 @@ export default async function ProfesionalDetailPage({ params }: { params: Params
                 </div>
               )}
 
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
+              <DesktopTitle className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
                 {titleLine}
-              </h1>
+              </DesktopTitle>
 
               {row.specialization && (
                 <p className="text-muted-foreground text-base font-medium">{row.specialization}</p>

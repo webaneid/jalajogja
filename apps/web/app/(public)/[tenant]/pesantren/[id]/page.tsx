@@ -1,3 +1,4 @@
+import { DesktopTitle } from "@/components/website/public/desktop-title";
 import { PinMap } from "@/components/maps/pin-map";
 import { sameAsLinks } from "@/lib/social-url";
 import { localBusinessLd, breadcrumbLd } from "@/lib/structured-data";
@@ -401,9 +402,9 @@ export default async function PesantrenDetailPage({ params }: { params: Params }
                 </div>
               )}
 
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
+              <DesktopTitle className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
                 {row.name}
-              </h1>
+              </DesktopTitle>
 
               {hasLocation && (
                 <div className="flex items-center gap-1.5 text-sm text-muted-foreground pt-0.5">

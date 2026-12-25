@@ -1,3 +1,4 @@
+import { ArchiveLd } from "@/components/seo/archive-ld";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { notFound }   from "next/navigation";
 import { eq, and, inArray, ilike, count, sql } from "drizzle-orm";
@@ -177,6 +178,7 @@ export default async function PesantrenDirectoryPage({
 
   return (
     <div className="py-10">
+      <ArchiveLd slug={slug} path="/pesantren" name={`Direktori ${moduleLabel}`} />
       <div className="max-w-7xl mx-auto px-4">
         {/* Header */}
         <div className="mb-8">

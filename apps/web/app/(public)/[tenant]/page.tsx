@@ -141,12 +141,10 @@ async function HomeContent({ params }: { params: Params }) {
 
   if (page.template === "landing") {
     const body = parseLandingBody(page.content);
-    // Hero berjudul sudah mencetak H1; tambahkan H1 tersembunyi hanya bila tidak ada
-    const hasHeroTitle = body.sections.some((s) => s.type === "hero" && !!(s.data as { title?: string }).title);
     return (
       <>
-      {!hasHeroTitle && <h1 className="sr-only">{tenant.name}</h1>}
       <LandingTemplate
+        fallbackTitle={tenant.name}
         body={body}
         tenantSlug={slug}
         tenantClient={tenantClient}

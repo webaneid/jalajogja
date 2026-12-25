@@ -499,13 +499,17 @@ function DividerSection({ data }: { data: Record<string, unknown> }) {
 // ─── LandingTemplate ──────────────────────────────────────────────────────────
 
 type Props = {
+  fallbackTitle: string;
   body:         LandingBody;
   tenantSlug:   string;
   tenantClient: TenantDb;
   baseUrl:      string;
 };
 
-export async function LandingTemplate({ body, tenantSlug, tenantClient, baseUrl }: Props) {
+export async function LandingTemplate({ body, tenantSlug, tenantClient, baseUrl, fallbackTitle }: Props) {
+  // Satu <h1> per halaman: milik hero berjudul pertama; tanpa hero berjudul, judul tersembunyi
+  const primaryHeroId = body.sections.find((s) => s.type === "hero" && !!(s.data as { title?: string }).title)?.id;
+
   let contactSettings: ContactSettings = {};
 
   if (body.sections.some(s => s.type === "contact_info")) {
@@ -514,9 +518,11 @@ export async function LandingTemplate({ body, tenantSlug, tenantClient, baseUrl 
 
   return (
     <>
+      {!primaryHeroId && <h1 className="sr-only">{fallbackTitle}</h1>}
       {body.sections.map((section) => (
         <SectionRenderer
           key={section.id}
+          isPrimary={section.id === primaryHeroId}
           section={section}
           tenantSlug={tenantSlug}
           tenantClient={tenantClient}
@@ -531,8 +537,9 @@ export async function LandingTemplate({ body, tenantSlug, tenantClient, baseUrl 
 // ─── Dispatcher ───────────────────────────────────────────────────────────────
 
 async function SectionRenderer({
-  section, tenantSlug, tenantClient, contactSettings, baseUrl,
+  section, tenantSlug, tenantClient, contactSettings, baseUrl, isPrimary,
 }: {
+  isPrimary:       boolean;
   section:         SectionItem;
   tenantSlug:      string;
   tenantClient:    TenantDb;
@@ -547,6 +554,7 @@ async function SectionRenderer({
         tenantClient={tenantClient}
         tenantSlug={tenantSlug}
         baseUrl={baseUrl}
+        isPrimary={isPrimary}
       />
     );
     case "posts":        return (

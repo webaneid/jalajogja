@@ -3,6 +3,7 @@
 // DUA route: folder statis /post/{slug} (mode permalink "default") DAN catch-all [...slug]
 // (mode permalink post_name/date_name/category_name/category_date_name). Pure code motion —
 // JANGAN ubah logic apa pun di sini tanpa alasan yang sama-sama berlaku untuk kedua route.
+import { DesktopTitle } from "@/components/website/public/desktop-title";
 import { getSeoExtras } from "@/lib/seo-extras.server";
 import { JsonLd } from "@/components/seo/json-ld";
 import { articleLd, breadcrumbLd } from "@/lib/structured-data";
@@ -533,7 +534,7 @@ export async function PostDetailView({ tenantSlug, postSlug }: { tenantSlug: str
               )}
 
               {/* 2. Judul */}
-              <h1 className="text-3xl font-bold tracking-tight leading-tight">{post.title}</h1>
+              <DesktopTitle className="text-3xl font-bold tracking-tight leading-tight">{post.title}</DesktopTitle>
 
               {/* 3. Meta date */}
               {post.publishedAt && (

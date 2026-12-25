@@ -20,9 +20,10 @@ type Props = {
   tenantClient: TenantDb;
   tenantSlug:   string;
   baseUrl:      string;
+  isPrimary:    boolean;
 };
 
-export async function HeroSection({ data, variant, tenantClient, tenantSlug, baseUrl }: Props) {
+export async function HeroSection({ data, variant, tenantClient, tenantSlug, baseUrl, isPrimary }: Props) {
   const heroCard = data.imageUrl ? await fetchHeroCard(tenantClient, baseUrl) : null;
 
   // CTA URL (dari PublicLinkPicker) selalu berprefix "/{slug}/..." — strip di custom domain,
@@ -40,10 +41,10 @@ export async function HeroSection({ data, variant, tenantClient, tenantSlug, bas
     const funfacts = data.showModuleStrip && data.funfactItems?.length
       ? await fetchFunfacts(tenantClient, tenantSlug, data.funfactItems)
       : [];
-    return <HeroDesign2 data={strippedData} baseUrl={baseUrl} heroCard={heroCard} funfacts={funfacts} />;
+    return <HeroDesign2 isPrimary={isPrimary} data={strippedData} baseUrl={baseUrl} heroCard={heroCard} funfacts={funfacts} />;
   }
 
-  return <HeroDesign1 data={strippedData} baseUrl={baseUrl} heroCard={heroCard} />;
+  return <HeroDesign1 isPrimary={isPrimary} data={strippedData} baseUrl={baseUrl} heroCard={heroCard} />;
 }
 
 // Kartu mengambang — event mendatang, fallback ke berita terbaru. Dipakai kedua desain.

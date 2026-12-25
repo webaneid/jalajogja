@@ -11,7 +11,7 @@ import { resolveViewerTier } from "@/lib/session-type.server";
 import { createTenantDb, db, tenants, members, memberBusinesses, getSettings, getAvailableStock, mergeVariationPrices, resolveSellingPrice, publicSellingPrice, toPublicPriceFields } from "@jalajogja/db";
 import { auth }                   from "@/lib/auth";
 import { headers }                from "next/headers";
-import { renderBody }             from "@/lib/letter-render";
+import { demoteH1, renderBody }             from "@/lib/letter-render";
 import { ProductDetailClient }    from "@/components/toko/public/product-detail-client";
 import { ProductArchiveCards }    from "@/components/website/public/product-cards/product-archive-cards";
 import type { ProductCardData, SessionType } from "@/lib/product-card-templates";
@@ -407,11 +407,11 @@ export default async function ProdukDetailPage({
             <h2 className="text-lg font-semibold mb-4 pb-2 border-b border-border">Deskripsi Produk</h2>
             <div
               className="prose prose-sm max-w-none [&_p]:my-3 [&_ul]:my-3 [&_ol]:my-3 [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:mt-5 [&_h3]:mb-2"
-              dangerouslySetInnerHTML={{ __html: renderBody(row.description, {
+              dangerouslySetInnerHTML={{ __html: demoteH1(renderBody(row.description, {
                 imageBaseUrl: `${process.env.MINIO_PUBLIC_URL ?? "https://minio.jalakarta.com"}/tenant-${slug}`,
                 tenantSlug: slug,
                 baseUrl: relativeBaseUrl,
-              }) }}
+              })) }}
             />
           </section>
         )}

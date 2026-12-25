@@ -1,3 +1,4 @@
+import { ArchiveLd } from "@/components/seo/archive-ld";
 import { notFound }                      from "next/navigation";
 import { producerActiveSql } from "@jalajogja/db";
 import { eq, desc, and, inArray, ilike, sql } from "drizzle-orm";
@@ -228,6 +229,7 @@ export default async function ProdukArchivePage({
 
   return (
     <div className="py-10 px-4">
+      <ArchiveLd slug={slug} path="/produk" name="Produk" />
       <div className="max-w-7xl mx-auto">
 
         {/* Header */}

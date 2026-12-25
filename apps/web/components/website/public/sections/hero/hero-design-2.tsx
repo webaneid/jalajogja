@@ -13,7 +13,8 @@ import { renderSafeHtml } from "@/lib/safe-html";
 
 type Props = HeroDesignProps & { funfacts: FunfactResult[] };
 
-export function HeroDesign2({ data: d, heroCard, funfacts }: Props) {
+export function HeroDesign2({ data: d, heroCard, funfacts, isPrimary }: Props & { isPrimary: boolean }) {
+  const Title = isPrimary ? "h1" : "h2";
   const hasImage = !!d.imageUrl;
 
   return (
@@ -42,9 +43,9 @@ export function HeroDesign2({ data: d, heroCard, funfacts }: Props) {
               </span>
             )}
             {d.title && (
-              <h1 className="text-white text-4xl sm:text-5xl xl:text-6xl font-bold leading-[0.98] tracking-tight">
+              <Title className="text-white text-4xl sm:text-5xl xl:text-6xl font-bold leading-[0.98] tracking-tight">
                 {renderSafeHtml(d.title)}
-              </h1>
+              </Title>
             )}
             {d.subtitle && (
               <p className="text-white/85 text-base sm:text-lg max-w-lg leading-relaxed">

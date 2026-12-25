@@ -52,6 +52,26 @@ export function websiteLd(org: Pick<OrgInfo, "name" | "url">): Ld {
   };
 }
 
+export function collectionLd(p: { name: string; url: string; description?: string; siteUrl: string }): Ld {
+  return clean({
+    "@context": "https://schema.org", "@type": "CollectionPage",
+    name: p.name, url: p.url, description: p.description, inLanguage: "id-ID",
+    isPartOf: { "@id": `${p.siteUrl}#website` },
+  });
+}
+
+export function donationLd(p: {
+  name: string; url: string; description?: string; imageUrl?: string | null; organizer: { name: string; url: string };
+}): Ld {
+  const recipient = { "@type": "Organization", "@id": `${p.organizer.url}#organization`, name: p.organizer.name };
+  return clean({
+    "@context": "https://schema.org", "@type": "WebPage",
+    name: p.name, url: p.url, description: p.description, image: p.imageUrl, inLanguage: "id-ID",
+    publisher: recipient,
+    potentialAction: { "@type": "DonateAction", recipient, target: p.url },
+  });
+}
+
 export function breadcrumbLd(items: { name: string; url: string }[]): Ld {
   return {
     "@context": "https://schema.org", "@type": "BreadcrumbList",

@@ -1,7 +1,8 @@
+import { DesktopTitle } from "@/components/website/public/desktop-title";
 import { notFound }            from "next/navigation";
 import { getSeoExtras } from "@/lib/seo-extras.server";
 import { eq, desc, and, inArray } from "drizzle-orm";
-import { renderBody }              from "@/lib/letter-render";
+import { demoteH1, renderBody }              from "@/lib/letter-render";
 import { createTenantDb, db, tenants, members, contacts, getSettings } from "@jalajogja/db";
 import { auth }                from "@/lib/auth";
 import { headers }             from "next/headers";
@@ -17,7 +18,9 @@ import { resolveDonorCounts } from "@/lib/campaign-donor-count";
 import { CAMPAIGN_ARCHIVE_CARD_DESIGN_IDS, type CampaignArchiveCardDesignId } from "@/lib/campaign-archive-card-designs";
 import type { Metadata }       from "next";
 import { ChevronRight } from "lucide-react";
-import { generateMetadata as buildMetadata } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/json-ld";
+import { breadcrumbLd, donationLd } from "@/lib/structured-data";
+import { generateMetadata as buildMetadata, tiptapToPlainText } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
 import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
@@ -316,6 +319,18 @@ export default async function CampaignDetailPage({
 
   return (
     <>
+      <JsonLd data={[
+        donationLd({
+          name: campaign.title, url: pageUrl, imageUrl: coverUrl,
+          description: tiptapToPlainText(campaign.description).slice(0, 5000),
+          organizer: { name: seoBase.siteName, url: seoBase.baseUrl },
+        }),
+        breadcrumbLd([
+          { name: seoBase.siteName, url: seoBase.baseUrl },
+          { name: "Donasi", url: `${seoBase.baseUrl}/campaign` },
+          { name: campaign.title, url: pageUrl },
+        ]),
+      ]} />
       {/* ── Mobile shell — gambar full-bleed + overlay back/menu, urutan beda dari desktop ── */}
       <div className="md:hidden">
         <SingleFeatureImage
@@ -356,7 +371,7 @@ export default async function CampaignDetailPage({
                 <span className={`inline-block text-xs font-medium px-2.5 py-1 rounded-full ${typeColor}`}>
                   {CAMPAIGN_TYPE_LABELS[campaign.campaignType]}
                 </span>
-                <h1 className="text-2xl font-bold">{campaign.title}</h1>
+                <DesktopTitle className="text-2xl font-bold">{campaign.title}</DesktopTitle>
               </div>
             </div>
 
@@ -384,11 +399,11 @@ export default async function CampaignDetailPage({
             {/* Deskripsi + Tab Donatur */}
             <CampaignDetailTabs
               descriptionHtml={campaign.description
-                ? renderBody(campaign.description, {
+                ? demoteH1(renderBody(campaign.description, {
                     imageBaseUrl: `${process.env.MINIO_PUBLIC_URL ?? "https://minio.jalakarta.com"}/tenant-${slug}`,
                     tenantSlug: slug,
                     baseUrl: relativeBaseUrl,
-                  })
+                  }))
                 : null}
               donorList={donorList}
               showDonorList={campaign.showDonorList}

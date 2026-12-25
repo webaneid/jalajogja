@@ -1,3 +1,4 @@
+import { ArchiveLd } from "@/components/seo/archive-ld";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { notFound }          from "next/navigation";
 import { eq, and, inArray, ilike, sql, count } from "drizzle-orm";
@@ -165,6 +166,7 @@ export default async function AnggotaDirectoryPage({
 
   return (
     <div className="py-10">
+      <ArchiveLd slug={slug} path="/anggota" name="Direktori Anggota" />
       <div className="max-w-7xl mx-auto px-4">
         {/* Header */}
         <div className="mb-8">

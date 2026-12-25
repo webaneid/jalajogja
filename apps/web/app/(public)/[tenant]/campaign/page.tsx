@@ -1,3 +1,4 @@
+import { ArchiveLd } from "@/components/seo/archive-ld";
 import { notFound }           from "next/navigation";
 import { eq, desc, and, inArray } from "drizzle-orm";
 import { createTenantDb, db, tenants, getSettings } from "@jalajogja/db";
@@ -167,6 +168,7 @@ export default async function CampaignArchivePage({
 
   return (
     <div className="py-10 px-4">
+      <ArchiveLd slug={slug} path="/campaign" name={pageTitle} />
       <div className="max-w-7xl mx-auto">
         <div className="mb-6">
           <h1 className="text-2xl font-bold">{pageTitle}</h1>

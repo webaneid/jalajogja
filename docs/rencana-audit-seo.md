@@ -161,3 +161,21 @@ Lapis 1 (statis): 75/100. Lapis 2 (7 halaman, server lokal): tidak ada tautan ra
 atau tenant lain, canonical benar. 7 temuan "Meta Pixel tidak ada" keliru — Chrome tanpa layar membuktikan Pixel dan
 GA4 terpasang. "Sitemap tidak ada" keliru (200). Celah nyata yang tersisa: halaman detail campaign dan halaman arsip
 belum punya data terstruktur.
+
+## 14. Satu H1 per halaman + data terstruktur campaign & arsip (2026-12-26)
+
+Aturan: setiap halaman publik mencetak **tepat satu `<h1>`**.
+
+| Sumber H1 ganda/kosong | Perbaikan |
+|---|---|
+| Layout HP dan desktop terpisah, masing-masing `<h1>` | `<h1>` hanya di layout HP (Google mengindeks versi HP); judul desktop jadi `div role="heading" aria-level="1"` — tampilan sama, pembaca layar tetap mendapat satu judul (layout yang `display:none` tidak dibaca) |
+| Heading 1 di dalam isi (editor, impor WordPress, embed) | Diturunkan ke `<h2>` saat dirender di halaman publik (data tidak diubah; surat tidak terpengaruh) |
+| Dua hero berjudul di landing | Hanya hero berjudul pertama yang `<h1>`, sisanya `<h2>` |
+| Landing tanpa hero berjudul | `<h1>` tersembunyi dari judul halaman / nama organisasi |
+
+Penjaga: `scripts/check-h1.ts` menghitung `<h1>` di semua halaman sitemap + arsip.
+
+Data terstruktur: campaign detail (WebPage + DonateAction + Breadcrumb), arsip (CollectionPage + Breadcrumb).
+
+**Hasil (server lokal):** sebelum 40 dari 67 halaman gagal, sesudah 67 lulus. Heading 1 di isi artikel, dua hero, dan
+landing tanpa hero diuji dengan data sementara. Belum diuji: tampilan desktop secara visual, detail profesional (tidak ada data lokal).

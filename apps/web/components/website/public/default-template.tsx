@@ -1,4 +1,5 @@
-import { renderBody } from "@/lib/letter-render";
+import { DesktopTitle } from "@/components/website/public/desktop-title";
+import { demoteH1, renderBody } from "@/lib/letter-render";
 import type { NavItem } from "@/lib/nav-menu";
 import { SingleFeatureImage } from "@/components/website/public/single/single-feature-image";
 import { SocialShareCard } from "@/components/website/public/single/social-share-card";
@@ -27,12 +28,15 @@ type Props = {
 };
 
 export function DefaultTemplate({ title, content, coverUrl, updatedAt, backHref, navMenu, siteName, pageUrl, tenantSlug, baseUrl }: Props) {
-  const html = renderBody(content, { tenantSlug, baseUrl });
+  const html = demoteH1(renderBody(content, { tenantSlug, baseUrl }));
   const showMobileShell = navMenu !== undefined;
 
   const updatedText = `Diperbarui ${new Intl.DateTimeFormat("id-ID", {
     year: "numeric", month: "long", day: "numeric",
   }).format(updatedAt)}`;
+
+  // Tanpa layout HP, layout desktop adalah satu-satunya -> pakai <h1>
+  const Title = showMobileShell ? DesktopTitle : "h1";
 
   const contentBlock = (
     <div
@@ -59,7 +63,7 @@ export function DefaultTemplate({ title, content, coverUrl, updatedAt, backHref,
           </div>
         )}
 
-        <h1 className="text-3xl font-bold tracking-tight mb-4">{title}</h1>
+        <Title className="text-3xl font-bold tracking-tight mb-4">{title}</Title>
 
         <p className="text-xs text-muted-foreground mb-8">{updatedText}</p>
 

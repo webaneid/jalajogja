@@ -119,6 +119,8 @@ Yang sudah benar (jangan diubah): `PhoneInput`, `step2-contact.tsx`, `akun/data/
 Yang belum difix: `register-form.tsx`, `event-register-form.tsx`, server actions tanpa normalize → lihat arsitektur.
 
 ## UI Standards
+- **Halaman publik: TEPAT SATU `<h1>`.** Layout HP + desktop terpisah → `<h1>` di HP, desktop pakai `<DesktopTitle>`;
+  HTML dari editor lewat `demoteH1()`. Cek: `bun run scripts/check-h1.ts http://localhost:6210/{slug}` (di `apps/web`).
 - **Container width front-end publik: selalu `max-w-7xl mx-auto px-4`** — header, footer, semua section (hero, posts, events, dll) wajib pakai lebar yang sama agar layout proporsional. Jangan pakai `max-w-6xl`, `max-w-5xl`, atau lebar lain kecuali ada alasan desain yang eksplisit.
 - **Border dekoratif: selalu sertakan `border-border`** — `border-l`, `border-t`, dst tanpa kelas warna menggunakan warna default browser (hitam). Wajib: `border-l border-border`, `border-t border-border`, dst.
 - SEMUA dropdown/select wajib menggunakan Combobox (autocomplete), bukan plain `<select>` HTML

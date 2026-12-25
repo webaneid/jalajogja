@@ -1014,3 +1014,9 @@ Aturan: objek yang menunggu persetujuan bersifat immutable — perubahan isi = b
 9 dari 12 artikel di forbis.id tampil di Google dengan teks platform. Pencegahan: jangan taruh teks/ikon/nama platform
 di root layout atau sebagai cadangan halaman tenant; `buildMetadata` mewajibkan `siteDescription` sehingga cadangan
 selalu milik tenant. Audit SEO harus membaca HTML live, bukan hanya kode.
+
+## [2026-12-26] Dua `<h1>` di hampir semua halaman detail
+
+- **Gejala**: 40 dari 67 halaman publik (lokal) punya dua `<h1>`; dua halaman landing tanpa `<h1>`.
+- **Akar**: layout HP dan desktop ditulis sebagai dua pohon HTML; masing-masing mencetak `<h1>`. CSS menyembunyikan salah satunya, HTML tidak.
+- **Cegah**: `<h1>` hanya di layout HP, desktop `<DesktopTitle>`; isi editor lewat `demoteH1()`; jalankan `scripts/check-h1.ts` setelah menambah halaman publik.

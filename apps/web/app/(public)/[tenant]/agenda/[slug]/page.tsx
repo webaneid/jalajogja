@@ -1,4 +1,5 @@
 // Halaman publik event — tanpa auth, siapapun bisa akses dan mendaftar
+import { DesktopTitle } from "@/components/website/public/desktop-title";
 import { onlineLinkOf } from "@/lib/event-place";
 import { getSeoExtras } from "@/lib/seo-extras.server";
 import { JsonLd } from "@/components/seo/json-ld";
@@ -16,7 +17,7 @@ import { resolveBaseUrl } from "@/lib/resolve-base-url";
 import { EventRegisterForm, type RegistrationStatus } from "@/components/event/event-register-form";
 import type { CustomFormField } from "@/lib/event-custom-form";
 import { EventDetailTabs, type TicketStat, type AttendeeStatsData } from "@/components/event/event-detail-tabs";
-import { renderBody } from "@/lib/letter-render";
+import { demoteH1, renderBody } from "@/lib/letter-render";
 import { generateQrDataUrl } from "@/lib/qr-code";
 import type { Metadata } from "next";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
@@ -963,7 +964,7 @@ export default async function PublicEventPage({
                 />
               )}
               <div className="space-y-4">
-                <h1 className="text-2xl font-bold leading-tight">{event.title}</h1>
+                <DesktopTitle className="text-2xl font-bold leading-tight">{event.title}</DesktopTitle>
                 {metaRows}
               </div>
             </div>
@@ -972,11 +973,11 @@ export default async function PublicEventPage({
             {event.description && (
               <div
                 className="prose prose-sm max-w-none text-foreground [&_p]:my-2 [&_ul]:my-2 [&_ol]:my-2 [&_li]:my-0.5 [&_h1]:text-xl [&_h2]:text-lg [&_h3]:text-base"
-                dangerouslySetInnerHTML={{ __html: renderBody(event.description, {
+                dangerouslySetInnerHTML={{ __html: demoteH1(renderBody(event.description, {
                   imageBaseUrl: `${process.env.MINIO_PUBLIC_URL ?? "https://minio.jalakarta.com"}/tenant-${tenantSlug}`,
                   tenantSlug,
                   baseUrl,
-                }) }}
+                })) }}
               />
             )}
             </>}

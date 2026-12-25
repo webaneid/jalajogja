@@ -309,6 +309,11 @@ function renderNode(node: TiptapNode, ctx?: RenderContext): string {
   }
 }
 
+/** Halaman web publik: judul halaman sudah <h1>, jadi heading 1 di dalam isi diturunkan ke <h2>. */
+export function demoteH1(html: string): string {
+  return html.replace(/<(\/?)h1(?=[\s/>])/gi, "<$1h2");
+}
+
 export function renderBody(body: string | null | undefined, ctx?: RenderContext): string {
   if (!body) return "";
   try {

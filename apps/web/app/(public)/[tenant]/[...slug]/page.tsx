@@ -213,6 +213,7 @@ async function renderPage(slug: string, pageSlug: string) {
     const body = parseLandingBody(page.content);
     return (
       <LandingTemplate
+        fallbackTitle={page.title}
         body={body}
         tenantSlug={slug}
         tenantClient={tenantClient}

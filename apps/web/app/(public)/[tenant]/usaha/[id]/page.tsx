@@ -1,3 +1,4 @@
+import { DesktopTitle } from "@/components/website/public/desktop-title";
 import { PinMap } from "@/components/maps/pin-map";
 import { getBusinessMeta } from "@/lib/directory-meta.server";
 import { isThinDescription } from "@/lib/seo";
@@ -21,7 +22,7 @@ import {
   Users, ChevronLeft,
 } from "lucide-react";
 import { displayPhone, toWaDigits } from "@/lib/phone";
-import { renderBody }   from "@/lib/letter-render";
+import { demoteH1, renderBody }   from "@/lib/letter-render";
 import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
@@ -204,7 +205,7 @@ export default async function UsahaDetailPage({ params }: { params: Params }) {
     }
   }
 
-  const descHtml          = row.description ? renderBody(row.description) : null;
+  const descHtml          = row.description ? demoteH1(renderBody(row.description)) : null;
   const hasBusinessFields = (row.businessFields ?? []).length > 0;
   const hasOfferedTags    = (row.offeredTags ?? []).length > 0;
   const hasNeededTags     = (row.neededTags ?? []).length > 0;
@@ -422,12 +423,12 @@ export default async function UsahaDetailPage({ params }: { params: Params }) {
                 </div>
               )}
 
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
+              <DesktopTitle className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground leading-tight">
                 {row.name}
                 {row.brand && row.brand !== row.name && (
                   <span className="font-normal text-muted-foreground text-xl ml-2 sm:ml-3">({row.brand})</span>
                 )}
-              </h1>
+              </DesktopTitle>
 
               {hasLocation && (
                 <div className="flex items-center gap-1.5 text-sm text-muted-foreground pt-0.5">

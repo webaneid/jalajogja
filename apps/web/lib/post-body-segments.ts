@@ -9,7 +9,7 @@
 // 3 kolom desktop) — mengabaikan `layout`/`columns` yang mungkin tersimpan di node, supaya galeri
 // di post selalu konsisten "otomatis", admin tidak perlu (dan tidak akan) mengatur apa pun.
 
-import { renderBody } from "./letter-render";
+import { demoteH1, renderBody } from "./letter-render";
 import type { GalleryItem } from "./gallery";
 
 export type PostBodySegment =
@@ -30,11 +30,11 @@ export function splitPostBodySegments(
   try {
     doc = JSON.parse(content) as { type?: string; content?: unknown[] };
   } catch {
-    return [{ type: "html", html: renderBody(content, ctx) }];
+    return [{ type: "html", html: demoteH1(renderBody(content, ctx)) }];
   }
 
   if (doc?.type !== "doc" || !Array.isArray(doc.content)) {
-    return [{ type: "html", html: renderBody(content, ctx) }];
+    return [{ type: "html", html: demoteH1(renderBody(content, ctx)) }];
   }
 
   const segments: PostBodySegment[] = [];
@@ -43,7 +43,7 @@ export function splitPostBodySegments(
 
   function flushBuffer() {
     if (buffer.length === 0) return;
-    const html = renderBody(JSON.stringify({ type: "doc", content: buffer }), ctx);
+    const html = demoteH1(renderBody(JSON.stringify({ type: "doc", content: buffer }), ctx));
     if (html) segments.push({ type: "html", html });
     buffer = [];
   }

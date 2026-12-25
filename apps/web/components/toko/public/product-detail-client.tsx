@@ -1,5 +1,6 @@
 "use client";
 
+import { DesktopTitle } from "@/components/website/public/desktop-title";
 import { trackCommerce } from "@/lib/track";
 import { useState, useEffect, useTransition } from "react";
 import { ShoppingCart, Minus, Plus, Store, Truck } from "lucide-react";
@@ -451,7 +452,7 @@ export function ProductDetailClient({
         {/* Kanan — Info + CTA */}
         <div className="space-y-5">
           {categoryBadge}
-          <h1 className="text-2xl font-bold leading-snug">{product.name}</h1>
+          <DesktopTitle className="text-2xl font-bold leading-snug">{product.name}</DesktopTitle>
           {mitraBadge}
           {priceBlock}
           {variationPicker}

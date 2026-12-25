@@ -7,7 +7,8 @@ import { PublicButton } from "@/components/website/public/ui/public-button";
 import { getYouTubeVideoId, isYouTubeShorts, buildYouTubeEmbedUrl } from "@/lib/youtube";
 import { renderSafeHtml } from "@/lib/safe-html";
 
-export function HeroDesign1({ data: d, baseUrl, heroCard }: HeroDesignProps) {
+export function HeroDesign1({ data: d, baseUrl, heroCard, isPrimary }: HeroDesignProps & { isPrimary: boolean }) {
+  const Title = isPrimary ? "h1" : "h2";
   const youtubeId = getYouTubeVideoId(d.youtubeUrl);
   const [isPlaying, setIsPlaying] = useState(!!(youtubeId && d.youtubeAutoplay));
   const [popupOpen, setPopupOpen] = useState(false);
@@ -148,9 +149,9 @@ export function HeroDesign1({ data: d, baseUrl, heroCard }: HeroDesignProps) {
               </div>
             )}
             {d.title && (
-              <h1 className={`text-3xl sm:text-4xl md:text-5xl xl:text-6xl font-bold leading-[1.1] tracking-tight ${titleColorClass}`}>
+              <Title className={`text-3xl sm:text-4xl md:text-5xl xl:text-6xl font-bold leading-[1.1] tracking-tight ${titleColorClass}`}>
                 {renderSafeHtml(d.title)}
-              </h1>
+              </Title>
             )}
             {d.subtitle && (
               <p className={`text-base sm:text-lg text-muted-foreground leading-relaxed ${!hasMedia ? "mx-auto" : ""} max-w-lg`}>
