@@ -32,7 +32,7 @@ export function PostCardList({ post, baseUrl }: { post: PostCardData; baseUrl: s
       {pickCover(post, "square") && (
         <div className="w-24 h-24 shrink-0 rounded-lg overflow-hidden bg-muted">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <img loading="lazy" decoding="async"
             src={pickCover(post, "square")!}
             alt={post.coverAlt ?? post.title}
             title={post.coverTitle ?? undefined}

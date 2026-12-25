@@ -91,6 +91,10 @@ export function tiptapToPlainText(body: string | null | undefined): string {
   return body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
+export const THIN_DESCRIPTION_MIN = 30;
+export const isThinDescription = (body: string | null | undefined): boolean =>
+  tiptapToPlainText(body).length < THIN_DESCRIPTION_MIN;
+
 /**
  * Generate URL-friendly slug dari judul.
  * Normalisasi diakritik (ä→a, é→e, dll), hapus karakter non-alfanumerik.

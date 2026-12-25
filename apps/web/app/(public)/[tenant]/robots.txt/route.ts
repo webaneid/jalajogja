@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
+import { createTenantDb, getSettings } from "@jalajogja/db";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
+import { isActiveTenant } from "@/lib/tenant-active";
+import { AI_TRAINING_CRAWLERS } from "@/lib/ai-crawlers";
 
 // Fix bug live custom domain — docs/arsitektur-seo.md § 6c.2. middleware.ts me-rewrite SEMUA
 // path non-/admin/non-/api di custom domain jadi `/{slug}${pathname}` (termasuk `/robots.txt`),
@@ -27,7 +30,11 @@ export async function GET(
 ) {
   const { tenant: slug } = await params;
   const base = await getTenantSeoBase(slug);
+  // Tenant boleh menolak perayap pelatihan AI (/settings/seo)
+  const blockAi = (await isActiveTenant(slug))
+    && (await getSettings(createTenantDb(slug), "seo")).block_ai_training === true;
   const body = [
+    ...(blockAi ? [...AI_TRAINING_CRAWLERS.map((bot) => `User-agent: ${bot}`), "Disallow: /", ""] : []),
     "User-agent: *",
     "Allow: /",
     "",

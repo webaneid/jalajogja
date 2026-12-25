@@ -14,7 +14,7 @@ export function PostCardKlasik({ post, baseUrl }: { post: PostCardData; baseUrl:
       <div className="aspect-video bg-muted overflow-hidden rounded-lg">
         {pickCover(post, "medium") ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <img loading="lazy" decoding="async"
             src={pickCover(post, "medium")!}
             alt={post.coverAlt ?? post.title}
             title={post.coverTitle ?? undefined}

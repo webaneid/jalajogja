@@ -199,6 +199,8 @@ export default async function PublicLayout({
 
       {/* GTM / GA4 / Meta Pixel — ID divalidasi, hanya front-end publik */}
       <TrackingScripts config={tracking} />
+      {/* Penemuan otomatis RSS oleh pembaca feed */}
+      <link rel="alternate" type="application/rss+xml" title="Berita terbaru" href={`${baseUrl}/feed`} />
 
     <AnnouncementProvider slug={slug} baseUrl={baseUrl}>
     <div className="public-layout min-h-screen flex flex-col">

@@ -14,7 +14,7 @@ export function PostCardRingkas({ post, baseUrl }: { post: PostCardData; baseUrl
       <div className="aspect-video bg-muted overflow-hidden">
         {pickCover(post, "thumbnail") ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <img loading="lazy" decoding="async"
             src={pickCover(post, "thumbnail")!}
             alt={post.coverAlt ?? post.title}
             title={post.coverTitle ?? undefined}

@@ -15,7 +15,7 @@ export function CampaignCardList({ campaign, tenantSlug }: { campaign: CampaignC
       <div className="w-20 h-16 shrink-0 rounded-lg overflow-hidden bg-muted">
         {campaign.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={campaign.coverUrl} alt={campaign.title} className="w-full h-full object-cover" />
+          <img loading="lazy" decoding="async" src={campaign.coverUrl} alt={campaign.title} className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
             <Heart className="w-5 h-5" />

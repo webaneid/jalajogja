@@ -26,7 +26,7 @@ export function ProductCardList({
       <div className="w-20 h-20 shrink-0 rounded-lg overflow-hidden bg-muted">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <img loading="lazy" decoding="async"
             src={cover}
             alt={product.name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

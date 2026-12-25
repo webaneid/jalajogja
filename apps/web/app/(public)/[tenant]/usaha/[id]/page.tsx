@@ -1,4 +1,5 @@
 import { PinMap } from "@/components/maps/pin-map";
+import { isThinDescription } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { localBusinessLd, breadcrumbLd } from "@/lib/structured-data";
 import { sameAsLinks } from "@/lib/social-url";
@@ -60,6 +61,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     canonicalUrl: `${base.baseUrl}/usaha/${id}`,
     ogImageUrl:  b.coverUrl ?? base.shareImage,
     ogType:      "article",
+    // Halaman nyaris kosong tidak didaftarkan ke mesin pencari sampai deskripsinya diisi
+    ...(isThinDescription(b.description) ? { robots: "noindex,follow" } : {}),
   });
 }
 

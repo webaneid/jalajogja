@@ -31,7 +31,7 @@ export function ProductCardRingkas({
       <div className="aspect-square bg-muted overflow-hidden">
         {cover ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <img loading="lazy" decoding="async"
             src={cover}
             alt={product.name}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"

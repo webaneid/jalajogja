@@ -18,6 +18,7 @@ import {
   type TenantDb,
 } from "@jalajogja/db";
 import { resolvePostHrefs } from "./post-permalink.server";
+import { isThinDescription } from "./seo";
 import { getEnabledEkosistemModules } from "./ekosistem-modules.server";
 
 export type SitemapEntry = { loc: string; lastmod?: string };
@@ -207,7 +208,7 @@ export async function fetchUsahaEntries(tenantSlug: string, baseUrl: string): Pr
   const [tenant] = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, tenantSlug)).limit(1);
   if (!tenant) return [];
   const rows = await db
-    .select({ id: memberBusinesses.id, updatedAt: memberBusinesses.updatedAt })
+    .select({ id: memberBusinesses.id, updatedAt: memberBusinesses.updatedAt, description: memberBusinesses.description })
     .from(memberBusinesses)
     .innerJoin(tenantMemberships, and(
       eq(tenantMemberships.memberId, memberBusinesses.memberId),
@@ -216,7 +217,7 @@ export async function fetchUsahaEntries(tenantSlug: string, baseUrl: string): Pr
     ))
     .where(eq(memberBusinesses.isActive, true))
     .limit(ENTRY_CAP);
-  return rows.map((r) => ({ loc: `${baseUrl}/usaha/${r.id}`, lastmod: toIsoDate(r.updatedAt) }));
+  return rows.filter((r) => !isThinDescription(r.description)).map((r) => ({ loc: `${baseUrl}/usaha/${r.id}`, lastmod: toIsoDate(r.updatedAt) }));
 }
 
 // Helper kecil dipakai route.ts index — hindari duplikasi `createTenantDb(slug)` + destructure

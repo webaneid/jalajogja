@@ -17,7 +17,7 @@ export function EventCardRingkas({ event, tenantSlug, className, timezone }: { e
       <div className="relative aspect-video bg-muted overflow-hidden">
         {event.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={event.coverUrl} alt={event.title}
+          <img loading="lazy" decoding="async" src={event.coverUrl} alt={event.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">

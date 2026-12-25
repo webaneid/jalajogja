@@ -8,6 +8,9 @@ import { SEO_PAGE_KEYS } from "@/lib/seo-page-keys";
 import { SeoOverridesManageClient } from "@/components/settings/seo-overrides-manage-client";
 import { SitemapUrlsCard } from "@/components/settings/sitemap-urls-card";
 import { TrackingSettingsForm } from "@/components/settings/tracking-settings-form";
+import { SeoGeneralCard } from "@/components/settings/seo-general-card";
+import { SeoHealthCard } from "@/components/settings/seo-health-card";
+import { getSeoHealth } from "@/lib/seo-health.server";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { getSettings } from "@jalajogja/db";
 import { readTrackingConfig } from "@/lib/tracking-ids";
@@ -30,7 +33,9 @@ export default async function SettingsSeoPage({
 
   const tenantClient = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;
-  const tracking = readTrackingConfig(await getSettings(tenantClient, "seo"));
+  const seoSettings = await getSettings(tenantClient, "seo");
+  const tracking = readTrackingConfig(seoSettings);
+  const health = await getSeoHealth(slug, access.tenant.id);
 
   const rows = await tenantDb
     .select({
@@ -82,11 +87,23 @@ export default async function SettingsSeoPage({
 
   return (
     <div className="space-y-6">
-      <Tabs defaultValue="halaman">
+      <Tabs defaultValue="kesehatan">
         <TabsList>
+          <TabsTrigger value="kesehatan">Kesehatan &amp; Umum</TabsTrigger>
           <TabsTrigger value="halaman">SEO Halaman Statis</TabsTrigger>
           <TabsTrigger value="integrasi">Integrasi &amp; Pelacakan</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="kesehatan" className="space-y-6 pt-4">
+          <div>
+            <h2 className="text-lg font-semibold">Kesehatan &amp; Umum</h2>
+            <p className="text-sm text-muted-foreground">Isian yang paling memengaruhi tampilan website di Google.</p>
+          </div>
+          <SeoHealthCard items={health} baseUrl={base.baseUrl} />
+          <SeoGeneralCard slug={slug}
+            shareImage={(seoSettings.default_og_image as string | undefined) ?? null}
+            blockAiTraining={seoSettings.block_ai_training === true} />
+        </TabsContent>
 
         <TabsContent value="halaman" className="space-y-6 pt-4">
           <div>

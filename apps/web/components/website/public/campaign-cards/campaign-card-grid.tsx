@@ -16,7 +16,7 @@ export function CampaignCardGrid({ campaign, tenantSlug }: { campaign: CampaignC
       <div className="aspect-video bg-muted overflow-hidden">
         {campaign.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={campaign.coverUrl} alt={campaign.title}
+          <img loading="lazy" decoding="async" src={campaign.coverUrl} alt={campaign.title}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">

@@ -1,5 +1,7 @@
 "use server";
 
+import { resolveMediaUrl } from "@/lib/minio";
+import { isValidUuid } from "@/lib/is-uuid";
 import { isAssignableRole, INVALID_ROLE_MESSAGE, canManageMembership } from "@/lib/permissions";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
@@ -1324,6 +1326,39 @@ export async function saveTrackingSettingsAction(
     if (clean[field] === "") await deleteSetting(tenantClient, key, "seo");
     else await upsertSetting(tenantClient, key, "seo", clean[field]);
   }
+
+  revalidatePath(`/app/${slug}/settings/seo`);
+  revalidatePath(`/${slug}`, "layout");
+  return {};
+}
+
+// ─── SEO umum: gambar share default + perayap AI (docs/rencana-audit-seo.md § 9 tahap 6) ─────
+
+export async function saveSeoGeneralAction(
+  slug: string,
+  values: { shareImageId?: string | null; blockAiTraining: boolean },
+): Promise<ActionResult> {
+  const access = await getTenantAccess(slug);
+  if (!access) return { error: "Akses ditolak." };
+  if (!canManageUsers(access.tenantUser)) return { error: "Akses ditolak." };
+
+  const tenantClient = createTenantDb(access.tenant.slug);
+  const { db: tenantDb, schema } = tenantClient;
+
+  // undefined = gambar tidak diubah. URL tidak pernah diterima dari browser — dibentuk dari Media Library tenant.
+  if (values.shareImageId !== undefined) {
+    if (values.shareImageId === null) await deleteSetting(tenantClient, "default_og_image", "seo");
+    else {
+      if (!isValidUuid(values.shareImageId)) return { error: "Gambar tidak valid." };
+      const [media] = await tenantDb
+        .select({ path: schema.media.path, variants: schema.media.variants, mimeType: schema.media.mimeType })
+        .from(schema.media).where(eq(schema.media.id, values.shareImageId)).limit(1);
+      if (!media || !media.mimeType.startsWith("image/")) return { error: "Gambar tidak ditemukan." };
+      await upsertSetting(tenantClient, "default_og_image", "seo",
+        resolveMediaUrl(access.tenant.slug, media.path, media.variants as Record<string, string> | null));
+    }
+  }
+  await upsertSetting(tenantClient, "block_ai_training", "seo", values.blockAiTraining === true);
 
   revalidatePath(`/app/${slug}/settings/seo`);
   revalidatePath(`/${slug}`, "layout");
