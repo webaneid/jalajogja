@@ -1197,9 +1197,10 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   yang HANYA sampai ke pengurus, pesan WhatsApp terisi. **Migration 0113 wajib di VPS.** Kunci Turnstile sudah ada di lokal,
   belum dikonfirmasi di VPS. Sudah push sampai `42cb6a95`. **SEO + sitemap (§ 16): commit lokal, BELUM push; migration
   0114 wajib sebelum build.** Detail: `docs/rencana-program-sinergi.md` § 12–16.
-- **2026-12-26 — SEO total tahap 1–6 + audit keamanan** (commit lokal, **BELUM push**). Migration **0114 + 0115 wajib
-  sebelum build**. Aturan: halaman tenant hanya memakai identitas tenant itu (tanpa nama platform). GTM hanya di domain
-  sendiri; tautan daring hanya untuk peserta terkonfirmasi. Detail: `docs/rencana-audit-seo.md` § 8–11.
+- **2026-12-26 — SEO total tahap 1–6 + satu H1 + audit keamanan: SELESAI, DEPLOYED** (`80425575`, migration 0114 + 0115;
+  `check-h1.ts https://forbis.id` → 137 halaman lulus). Aturan: halaman tenant hanya memakai identitas tenant itu (tanpa nama
+  platform). GTM hanya di domain sendiri; tautan daring hanya untuk peserta terkonfirmasi. Belum diuji: tracker di browser
+  sungguhan. Detail: `docs/rencana-audit-seo.md` § 8–14.
 - **2026-12-25 — Pengumuman + lonceng** (sudah push). Migration **0111 wajib sebelum build**. Belum dikonfirmasi user di
   produksi. Detail: `docs/rencana-pengumuman.md`.
 - **2026-12-25 — Login Google.** Masuk + daftar (klaim lewat email) live, dikonfirmasi user.
