@@ -10,7 +10,9 @@ const googleId = () => (window as unknown as { google?: { accounts?: { id?: Goog
 const SCRIPT = "https://accounts.google.com/gsi/client";
 
 /** Tombol "Masuk dengan Google". Tidak tampil bila GOOGLE_CLIENT_ID belum diisi. */
-export function GoogleLoginButton({ dest, registerHref, forgotHref }: { dest: string; registerHref?: string; forgotHref?: string }) {
+export function GoogleLoginButton({ dest, registerHref, forgotHref, accountName = "Jalakarta" }: {
+  dest: string; registerHref?: string; forgotHref?: string; accountName?: string;
+}) {
   const [clientId, setClientId] = useState<string | null>(null);
   const [token, setToken] = useState("");
   const [step, setStep] = useState<"button" | "no_account" | "confirm">("button");
@@ -86,7 +88,7 @@ export function GoogleLoginButton({ dest, registerHref, forgotHref }: { dest: st
       {step === "confirm" && (
         <form className="space-y-2 rounded-lg border border-border p-3 text-sm"
           onSubmit={(e) => { e.preventDefault(); void send(token, { password }); }}>
-          <p>Email ini sudah punya akun. Ketik password Anda sekali untuk menyambungkannya ke Google.</p>
+          <p>Email ini sudah punya akun. Masukkan password akun {accountName} sekali untuk menyambungkannya ke Google.</p>
           <input type="password" autoComplete="current-password" required value={password} disabled={busy}
             onChange={(e) => setPassword(e.target.value)} placeholder="Password"
             className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />

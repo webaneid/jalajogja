@@ -59,5 +59,7 @@ export default async function LoginPage({
     redirect(safe);
   }
 
-  return <LoginForm slug={slug} redirectTo={dest} baseUrl={baseUrl} />;
+  const { siteName } = await getTenantSeoBase(slug);
+
+  return <LoginForm slug={slug} redirectTo={dest} baseUrl={baseUrl} tenantName={siteName} />;
 }

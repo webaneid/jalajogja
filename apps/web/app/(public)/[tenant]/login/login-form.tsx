@@ -19,10 +19,12 @@ export function LoginForm({
   slug,
   redirectTo,
   baseUrl = `/${slug}`,
+  tenantName,
 }: {
   slug:        string;
   redirectTo?: string;
   baseUrl?:    string;
+  tenantName?: string;
 }) {
   const router = useRouter();
   // Defense in depth: walau page.tsx sudah menyaring, tujuan redirect dipakai ke window.location.href
@@ -217,7 +219,7 @@ export function LoginForm({
           </button>
         </div>
 
-        <GoogleLoginButton dest={dest} registerHref={`${baseUrl}/register`} forgotHref={`${baseUrl}/forgot-password`} />
+        <GoogleLoginButton dest={dest} registerHref={`${baseUrl}/register`} forgotHref={`${baseUrl}/forgot-password`} accountName={tenantName} />
 
         {/* ── Email / Password ──────────────────────────────────────────────── */}
         {mode === "email" && (
