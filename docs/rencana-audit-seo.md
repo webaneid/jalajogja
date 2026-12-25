@@ -154,3 +154,10 @@ Belum dibuat: halaman profil penulis, IndexNow, FAQ, kebijakan retur.
 `llms.txt` **dibuat** (permintaan pemilik, membatalkan keputusan § 9): `/{slug}/llms.txt` dan `/llms.txt` di domain
 sendiri. Isi hanya judul + tautan konten publik yang boleh diindeks, maksimal 50 per bagian, tanpa data pribadi.
 Catatan: Google tidak memakainya; dukungan layanan AI lain belum dinyatakan resmi.
+
+## 13. Uji dengan `webane-seo-audit` v2 (2026-12-26)
+
+Lapis 1 (statis): 75/100. Lapis 2 (7 halaman, server lokal): tidak ada tautan rapat yang bocor, tidak ada nama platform
+atau tenant lain, canonical benar. 7 temuan "Meta Pixel tidak ada" keliru — Chrome tanpa layar membuktikan Pixel dan
+GA4 terpasang. "Sitemap tidak ada" keliru (200). Celah nyata yang tersisa: halaman detail campaign dan halaman arsip
+belum punya data terstruktur.
