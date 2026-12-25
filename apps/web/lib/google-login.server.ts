@@ -6,7 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { verifyPassword } from "better-auth/crypto";
 import { db, user, account } from "@jalajogja/db";
 
-export type GoogleIdentity = { sub: string; email: string };
+export type GoogleIdentity = { sub: string; email: string; emailAuthoritative: boolean };
 export type Proof = { password?: string };
 export type GoogleLoginStatus = "ready" | "no_account" | "need_confirm" | "wrong_password";
 
@@ -19,9 +19,9 @@ export async function prepareGoogleLogin(identity: GoogleIdentity, proof: Proof 
   const [found] = await db.select({ id: user.id, emailVerified: user.emailVerified }).from(user)
     .where(eq(user.email, identity.email.toLowerCase())).limit(1);
   if (!found) return "no_account";
-  if (found.emailVerified) return "ready";
+  if (found.emailVerified && identity.emailAuthoritative) return "ready";
 
-  // Email akun ini belum pernah diverifikasi: bisa jadi didaftarkan orang lain memakai email korban,
+  // Email akun belum pernah diverifikasi, atau Google tidak menjamin kepemilikannya: bisa jadi didaftarkan orang lain memakai email korban,
   // jadi hanya disambung bila tahu passwordnya. Lupa → pakai "Lupa password" dulu (tidak ada jalan pintas:
   // membuang password saja tidak membuang nomor HP milik pendaftar yang masih bisa dipakai login OTP).
   const [credential] = await db.select({ password: account.password }).from(account)

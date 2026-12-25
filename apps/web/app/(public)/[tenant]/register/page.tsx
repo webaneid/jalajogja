@@ -60,5 +60,5 @@ export default async function RegisterPage({ params }: { params: Params }) {
     marhalahPeriod: (tenant?.marhalahPeriod as "awal" | "akhir" | null) ?? null,
   });
 
-  return <RegisterForm slug={slug} orgLabels={orgLabels} />;
+  return <RegisterForm slug={slug} orgName={tenant?.name} orgLabels={orgLabels} />;
 }

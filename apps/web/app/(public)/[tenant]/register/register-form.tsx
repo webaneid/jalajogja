@@ -8,6 +8,8 @@ import { Input }          from "@/components/ui/input";
 import { Label }          from "@/components/ui/label";
 import { PasswordInput }  from "@/components/ui/password-input";
 import { LegalModal }     from "@/components/akun/legal-modal";
+import { GoogleLoginButton } from "@/components/auth/google-login-button";
+import { GoogleRegisterStep } from "./google-register-step";
 import { Users, User, Loader2, CheckCircle2, Info, MessageCircle } from "lucide-react";
 import { PhoneInput } from "@/components/ui/phone-input";
 import type { OrgLabels } from "@/lib/tenant-org-label";
@@ -18,6 +20,7 @@ type MemberLookup =
 
 type AccountPath = "member" | "public" | null;
 type Step = "path" | "form" | "verify_otp";
+const MEMBER_PATH_LABEL = "Anggota IKPM Gontor";
 
 // ── OTP Step ──────────────────────────────────────────────────────────────────
 function OtpStep({
@@ -148,7 +151,7 @@ function OtpStep({
 }
 
 // ── Register Page ─────────────────────────────────────────────────────────────
-export function RegisterForm({ slug, orgLabels }: { slug: string; orgLabels: OrgLabels }) {
+export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgName?: string; orgLabels: OrgLabels }) {
   const router = useRouter();
 
   const [step,        setStep]        = useState<Step>("path");
@@ -172,6 +175,9 @@ export function RegisterForm({ slug, orgLabels }: { slug: string; orgLabels: Org
 
   // Legal modal
   const [modalTpl, setModalTpl] = useState<"terms" | "privacy" | null>(null);
+
+  // Token Google yang emailnya belum punya akun → langkah lengkapi data
+  const [googleToken, setGoogleToken] = useState("");
 
   // Klaim akun member: bukti OTP (dari verify-otp) yang harus ikut dikirim ke /api/akun/register
   const [claimToken,      setClaimToken]      = useState<string | undefined>(undefined);
@@ -358,7 +364,7 @@ export function RegisterForm({ slug, orgLabels }: { slug: string; orgLabels: Org
                 <Users className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="font-semibold text-sm">{orgLabels.memberLabel}</p>
+                <p className="font-semibold text-sm">{MEMBER_PATH_LABEL}</p>
                 <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                   {orgLabels.memberDescription}
                 </p>
@@ -388,6 +394,10 @@ export function RegisterForm({ slug, orgLabels }: { slug: string; orgLabels: Org
         </div>
       </div>
     );
+  }
+
+  if (googleToken) {
+    return <GoogleRegisterStep idToken={googleToken} path={accountPath} slug={slug} onBack={() => setGoogleToken("")} />;
   }
 
   // ── Step: OTP verifikasi ──────────────────────────────────────────────────
@@ -442,7 +452,7 @@ export function RegisterForm({ slug, orgLabels }: { slug: string; orgLabels: Org
             <div>
               <h1 className="text-lg font-bold leading-tight">Daftar Akun</h1>
               <p className="text-xs text-muted-foreground">
-                {accountPath === "member" ? orgLabels.memberLabel : orgLabels.nonMemberLabel}
+                {accountPath === "member" ? MEMBER_PATH_LABEL : orgLabels.nonMemberLabel}
               </p>
             </div>
           </div>
@@ -477,6 +487,11 @@ export function RegisterForm({ slug, orgLabels }: { slug: string; orgLabels: Org
             </p>
           </div>
         )}
+
+        <GoogleLoginButton
+          dest={`/${slug}/akun`} text="signup_with" onNoAccount={setGoogleToken}
+          forgotHref={`/${slug}/forgot-password`} accountName={orgName}
+        />
 
         <form onSubmit={handleSubmit} className="space-y-4">
 

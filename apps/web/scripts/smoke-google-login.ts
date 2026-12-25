@@ -57,6 +57,12 @@ try {
   const r3 = await masuk({ idToken: tok(b), reset: true });
   cek("tanpa password tidak ada jalan pintas", r3.status === "need_confirm" && !(await punya(ub.id, "google")) && (await punya(ub.id, "credential")));
 
+  // Email di luar Gmail/Workspace: walau akunnya sudah "terverifikasi", identitas Google lain tidak disambung diam-diam
+  const d = "tes-google-d@contoh.test";
+  await daftar(d);
+  await db.update(user).set({ emailVerified: true }).where(eq(user.email, d));
+  cek("email tak otoritatif tetap minta password", (await masuk({ idToken: tok(d) })).status === "need_confirm");
+
   // Pemulihan akun oleh pengurus (kode aktivasi) harus mencabut sambungan Google
   const [m] = await db.insert(members).values({ name: "TES-GOOGLE anggota", betterAuthUserId: ua.id }).returning({ id: members.id });
   const { code, linkId } = await issueActivationCode(m!.id, "tes");

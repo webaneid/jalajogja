@@ -1,6 +1,6 @@
 # Daftar & Masuk dengan Google
 
-Status: tahap 1 jalan — dikonfirmasi user dengan akun Google asli (2026-12-25). Commit perbaikan kalimat konfirmasi (8f52f49) belum push. Tahap 2 belum mulai.
+Status: tahap 1 jalan — dikonfirmasi user dengan akun Google asli (2026-12-25). Commit perbaikan kalimat konfirmasi (8f52f49) belum push. Tahap 2 selesai kode (§ 2.1), belum push, belum dicoba dengan Gmail asli.
 
 ## 1. Tujuan dan prinsip
 - Fasilitas **tambahan** supaya pendaftar lebih cepat. Daftar biasa, login password, OTP WhatsApp, dan lupa
@@ -22,7 +22,22 @@ Data produksi 2026-12-25: 1.095 anggota; 429 punya akun; 958 berkontak Gmail (87
 5. Lanjut ke `/akun/lengkapi` (alumni) atau `/akun` (umum), sama seperti sekarang. Aturan gabung tenant sama
    dengan daftar biasa (forum tetap lewat `/gabung`).
 
-Akun Google yang belum menyelesaikan langkah 4 diarahkan kembali ke langkah itu, bukan ke `akun-error`.
+### 2.1 Rincian tahap 2 (rencana eksekusi)
+- **Akun baru dibuat hanya saat langkah 4 dikirim** (tidak ada akun setengah jadi, jadi tidak perlu alur "lanjutkan").
+- Tombol Google di layar formulir daftar. Bila Gmail sudah punya akun → sama seperti masuk (§ 3).
+- `POST /api/akun/google-register`: tanpa `submit` = periksa (tidak menulis apa pun); `submit` = buat akun.
+  Email, nama, dan anggota yang diklaim ditentukan server dari token. Client hanya mengirim "ya, itu saya".
+- Klaim: hanya `@gmail.com` atau token ber-`hd`; tepat satu anggota ber-email itu dan belum punya akun.
+  Ada anggota ber-email itu yang sudah berakun → diminta masuk (sama dengan daftar biasa).
+- Data anggota pengurus (atau yang punya undangan pengurus) tidak bisa diklaim lewat email → kode aktivasi.
+- Nomor WhatsApp: wajib, format sah, ditolak bila sudah tercatat pada akun umum atau anggota mana pun.
+  Saat klaim: bila data lama sudah bernomor, nomor tidak diminta dan tidak diubah (bisa diganti di Lengkapi Data).
+- Akun dibuat tanpa password; password bisa dibuat lewat "Lupa password".
+- Gabung tenant: fungsi yang sama dengan daftar biasa (forum dilewati). Tenant harus aktif.
+- Tidak dikerjakan: verifikasi nomor (tahap 3), Google di `/gabung` dan checkout.
+- Uji: `scripts/smoke-google-register.ts` (klaim oleh pihak tak berhak ditolak, nomor terpakai ditolak,
+  periksa tidak menulis data).
+- Sekalian: teks pilihan jalur daftar menjadi "Anggota IKPM Gontor" / "Non Anggota IKPM Gontor".
 
 ## 3. Masuk dengan Google
 - Akun sudah tersambung → langsung masuk.
@@ -36,7 +51,7 @@ Akun Google yang belum menyelesaikan langkah 4 diarahkan kembali ke langkah itu,
 ## 4. Aturan nomor WhatsApp
 Nomor dari jalur Google belum diverifikasi. Karena itu:
 - tidak bisa dipakai mengklaim data lama;
-- ditolak bila sudah dipakai akun lain (`findUserByPhone` memakai nomor untuk login OTP dan reset password).
+- ditolak bila sudah tercatat pada akun atau anggota lain (`findUserByPhone` memakai nomor untuk login OTP dan reset password).
 
 ## 5. Teknis
 - Tombol Google versi **ID token** (Google Identity Services), lalu `signIn.social({ provider: "google", idToken })`
@@ -66,3 +81,15 @@ mencabut Google; email non-Gmail tanpa `hd` hanya bisa tersambung lewat password
 Cacat better-auth 1.6.35: jalur ID token tidak membaca `disableSignUp` → dipakai `disableImplicitSignUp` + hook.
 Risiko lama (bukan dari fitur ini): akun yang didaftarkan orang lain dengan email korban tetap memuat nomor HP
 pendaftar walau password direset.
+
+## 8. Audit Keamanan tahap 2 (2026-12-25)
+`security-auditor`: 0 Critical, 0 High, 3 Medium, 4 Low.
+- Diperbaiki: data pengurus tidak bisa diklaim; nomor lama tidak ditimpa; nomor milik anggota belum berakun
+  ditolak; email di luar Gmail/Workspace selalu minta password sebelum disambung; gabung tenant masuk transaksi,
+  akun yatim dibersihkan.
+- Sisa risiko (diterima, perlu diketahui): (a) klaim hanya bermodal email tercatat — bila email di data lama
+  salah/milik keluarga, pemilik email itu bisa mengklaim, dan pengurus belum punya tombol melepas sambungan;
+  (b) anggota berakun bisa mengisi email kontak milik orang lain sehingga orang itu diminta "masuk" (gangguan);
+  (c) klaim di tenant cabang mengganti cabang utama (sama dengan daftar biasa); (d) dua pendaftaran bersamaan
+  dengan nomor sama masih bisa lolos.
+- Skrip: `scripts/smoke-google-register.ts` (tiga aturan dan empat temuan audit pernah terlihat gagal).

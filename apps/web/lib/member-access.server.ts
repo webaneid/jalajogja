@@ -34,6 +34,21 @@ export async function isStaffAccount(authUserId: string): Promise<boolean> {
   return false;
 }
 
+/** Anggota yang jadi pengurus atau punya undangan pengurus: akunnya tidak boleh diklaim hanya lewat email. */
+export async function holdsStaffRole(memberId: string): Promise<boolean> {
+  const all = await db.select({ slug: tenants.slug }).from(tenants);
+  for (const { slug } of all) {
+    const { db: tenantDb, schema } = createTenantDb(slug);
+    const [officer] = await tenantDb.select({ id: schema.users.id }).from(schema.users)
+      .where(eq(schema.users.memberId, memberId)).limit(1);
+    if (officer) return true;
+    const [invite] = await tenantDb.select({ id: schema.tenantInvites.id }).from(schema.tenantInvites)
+      .where(eq(schema.tenantInvites.memberId, memberId)).limit(1);
+    if (invite) return true;
+  }
+  return false;
+}
+
 /** Anggota yang DIBUAT (bukan sekadar ditautkan) oleh import tenant ini. */
 async function createdByImport(tenantId: string, memberId: string): Promise<boolean> {
   const [row] = await db

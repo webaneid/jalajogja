@@ -9,9 +9,10 @@ type GoogleId = {
 const googleId = () => (window as unknown as { google?: { accounts?: { id?: GoogleId } } }).google?.accounts?.id;
 const SCRIPT = "https://accounts.google.com/gsi/client";
 
-/** Tombol "Masuk dengan Google". Tidak tampil bila GOOGLE_CLIENT_ID belum diisi. */
-export function GoogleLoginButton({ dest, registerHref, forgotHref, accountName = "Jalakarta" }: {
+/** Tombol "Masuk/Daftar dengan Google". Tidak tampil bila GOOGLE_CLIENT_ID belum diisi. */
+export function GoogleLoginButton({ dest, registerHref, forgotHref, accountName = "Jalakarta", text = "signin_with", onNoAccount }: {
   dest: string; registerHref?: string; forgotHref?: string; accountName?: string;
+  text?: "signin_with" | "signup_with"; onNoAccount?: (idToken: string) => void;
 }) {
   const [clientId, setClientId] = useState<string | null>(null);
   const [token, setToken] = useState("");
@@ -32,7 +33,10 @@ export function GoogleLoginButton({ dest, registerHref, forgotHref, accountName 
       });
       const data = await res.json() as { status?: string; user?: unknown; error?: string };
       if (res.ok && data.user) { window.location.href = dest; return; }
-      if (data.status === "no_account") setStep("no_account");
+      if (data.status === "no_account") {
+        if (onNoAccount) { onNoAccount(idToken); return; }
+        setStep("no_account");
+      }
       else if (data.status === "need_confirm") setStep("confirm");
       else if (data.status === "wrong_password") setError("Password salah.");
       else if (data.status === "too_many" || res.status === 429) setError("Terlalu banyak percobaan. Coba lagi beberapa menit lagi.");
@@ -57,7 +61,7 @@ export function GoogleLoginButton({ dest, registerHref, forgotHref, accountName 
       if (!gid || !holder.current) return;
       gid.initialize({ client_id: clientId, callback: (r) => { setToken(r.credential); void send(r.credential); } });
       gid.renderButton(holder.current, {
-        theme: "outline", size: "large", shape: "pill", text: "signin_with", locale: "id",
+        theme: "outline", size: "large", shape: "pill", text, locale: "id",
         width: Math.min(holder.current.offsetWidth || 320, 400),
       });
     };

@@ -1,10 +1,11 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { eq, or, and, gt }           from "drizzle-orm";
-import { db, profiles, tenants, contacts, members, tenantMemberships, user as authUser, verification } from "@jalajogja/db";
+import { db, profiles, tenants, contacts, members, user as authUser, verification } from "@jalajogja/db";
 import { auth }                      from "@/lib/auth";
 import { normalizePhone }            from "@/lib/phone";
 import { rateLimitGuard }            from "@/lib/rate-limit";
+import { joinTenantOnRegister }      from "@/lib/register-join.server";
 
 // Cleanup Better Auth account jika app-level insert gagal.
 // Tanpa ini, signUpEmail yang berhasil + insert gagal = orphan account yang bisa
@@ -79,24 +80,7 @@ export async function POST(req: NextRequest) {
       registeredAtTenantType = tenant?.tenantType ?? null;
     }
 
-    // Helper: daftarkan member ke tenant (idempotent via ON CONFLICT DO NOTHING).
-    // Forum SENGAJA di-skip — satu-satunya jalur resmi jadi anggota forum adalah `/gabung`
-    // (lihat docs/arsitektur-backbone-ikpm.md § "Alur Pendaftaran Forum v2"), bukan sekadar
-    // registrasi akun di domain forum tersebut. Cabang/marhalah TIDAK berubah — auto-join
-    // saat registrasi tetap terjadi seperti sebelumnya.
-    async function joinTenant(memberId: string) {
-      if (!registeredAtTenant) return;
-      if (registeredAtTenantType === "forum") return;
-      await db.insert(tenantMemberships)
-        .values({
-          tenantId:      registeredAtTenant,
-          memberId,
-          status:        "active",
-          joinedAt:      new Date().toISOString().split("T")[0],
-          registeredVia: "self",
-        })
-        .onConflictDoNothing();
-    }
+    const joinTenant = (memberId: string) => joinTenantOnRegister(memberId, registeredAtTenant, registeredAtTenantType);
 
     // ════════════════════════════════════════════════════════════════════════════
     // JALUR ANGGOTA IKPM

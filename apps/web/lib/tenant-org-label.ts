@@ -16,48 +16,18 @@ export type OrgLabels = {
 };
 
 export function resolveOrgLabels(tenant: TenantOrgInfo): OrgLabels {
-  const nonMemberDescription = "Saya masyarakat umum yang ingin menggunakan layanan ini";
+  // memberLabel juga dipakai sebagai lencana di /akun; judul pilihan jalur daftar ada di register-form.
+  const period = tenant.marhalahYear === 1999 && tenant.marhalahPeriod
+    ? ` (${tenant.marhalahPeriod === "awal" ? "Awal" : "Akhir"})`
+    : "";
+  const memberName = tenant.tenantType === "marhalah" && tenant.marhalahYear
+    ? `Angkatan ${tenant.marhalahYear}${period}`
+    : tenant.name;
 
-  if (tenant.tenantType === "marhalah" && tenant.marhalahYear) {
-    const periodSuffix = tenant.marhalahYear === 1999 && tenant.marhalahPeriod
-      ? ` (${tenant.marhalahPeriod === "awal" ? "Awal" : "Akhir"})`
-      : "";
-    const angkatanLabel = `Angkatan ${tenant.marhalahYear}${periodSuffix}`;
-    return {
-      memberLabel:          `Anggota ${angkatanLabel}`,
-      memberDescription:    `Saya alumni Pondok Modern Gontor ${angkatanLabel} / anggota IKPM`,
-      nonMemberLabel:       "Bukan Anggota IKPM",
-      nonMemberDescription,
-    };
-  }
-
-  if (tenant.tenantType === "forum") {
-    return {
-      memberLabel:          `Anggota ${tenant.name}`,
-      memberDescription:    "Saya alumni Pondok Modern Gontor / anggota IKPM",
-      nonMemberLabel:       "Bukan Anggota",
-      nonMemberDescription,
-    };
-  }
-
-  if (tenant.tenantType === "pusat") {
-    // Keanggotaan tidak dibatasi kriteria apa pun (lihat docs/arsitektur-backbone-ikpm.md §
-    // "Tenant Khusus: IKPM Pusat") — copy tetap generik "alumni Gontor / anggota IKPM",
-    // dibedakan eksplisit dari cabang (bukan cuma jatuh ke default) supaya jelas ini
-    // disengaja, bukan kebetulan sama.
-    return {
-      memberLabel:          `Anggota ${tenant.name}`,
-      memberDescription:    "Saya alumni Pondok Modern Gontor / anggota IKPM",
-      nonMemberLabel:       "Bukan Anggota IKPM",
-      nonMemberDescription,
-    };
-  }
-
-  // Default: cabang
   return {
-    memberLabel:          `Anggota ${tenant.name}`,
-    memberDescription:    "Saya alumni Pondok Modern Gontor / anggota IKPM",
-    nonMemberLabel:       "Bukan Anggota IKPM",
-    nonMemberDescription,
+    memberLabel:          `Anggota ${memberName}`,
+    memberDescription:    `Saya alumni Pondok Modern Gontor / Anggota IKPM, ingin menjadi Anggota ${tenant.name}`,
+    nonMemberLabel:       "Non Anggota IKPM Gontor",
+    nonMemberDescription: `Saya masyarakat umum atau wali santri, ingin menggunakan layanan platform ${tenant.name}`,
   };
 }
