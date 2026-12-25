@@ -149,4 +149,8 @@ Belum diuji: tampilan dilihat mata, peristiwa pelacak di browser, custom domain 
 Scanner statis memberi 52 (800 berkas, batas bawaan) atau 67 (semua berkas) pada kode yang sama — sebagian temuan
 keliru (mencocokkan teks, bukan halaman hasil render). Dua temuan nyata diperbaiki: tanggal artikel memakai `<time>`,
 dan label "Diperbarui" hanya tampil bila diubah di hari lain setelah terbit (sebelumnya selalu tampil).
-Belum dibuat: halaman profil penulis, IndexNow, FAQ, kebijakan retur, `llms.txt`.
+Belum dibuat: halaman profil penulis, IndexNow, FAQ, kebijakan retur.
+
+`llms.txt` **dibuat** (permintaan pemilik, membatalkan keputusan § 9): `/{slug}/llms.txt` dan `/llms.txt` di domain
+sendiri. Isi hanya judul + tautan konten publik yang boleh diindeks, maksimal 50 per bagian, tanpa data pribadi.
+Catatan: Google tidak memakainya; dukungan layanan AI lain belum dinyatakan resmi.

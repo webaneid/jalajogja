@@ -26,6 +26,9 @@ export function SeoHealthCard({ items, baseUrl }: { items: SeoHealthItem[]; base
         <p className="break-all text-xs text-muted-foreground">
           RSS berita: <a className="underline" href={`${baseUrl}/feed`} target="_blank" rel="noopener noreferrer">{baseUrl}/feed</a>
         </p>
+        <p className="break-all text-xs text-muted-foreground">
+          Ringkasan untuk layanan AI: <a className="underline" href={`${baseUrl}/llms.txt`} target="_blank" rel="noopener noreferrer">{baseUrl}/llms.txt</a>
+        </p>
       </div>
     </div>
   );
