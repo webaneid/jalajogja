@@ -77,7 +77,8 @@ export function MemberProgram({ slug, baseUrl, program, businesses }: {
         </div>
       ))}
 
-      {businesses.length > 0 && (open === "new" ? (
+      {/* Sudah ikut (termasuk diisikan pengurus): cukup Ubah / Berhenti ikut */}
+      {program.listings.length === 0 && businesses.length > 0 && (open === "new" ? (
         <ListingForm categories={program.categories} businesses={businesses} askConsent completeHref={completeHref}
           submitLabel="Kirim" onCancel={() => setOpen(null)}
           onSubmit={async (v) => {

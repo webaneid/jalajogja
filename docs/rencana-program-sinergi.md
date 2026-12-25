@@ -179,3 +179,11 @@ Menggantikan bagian "kebutuhan pengunjung" di § 4 dan § 12.
 **Status § 14:** selesai kode, teruji lokal (27 peserta: paginasi, popup, kirim tanpa kategori, teks WhatsApp).
 BELUM: push, deploy, migration `0113` di VPS, kunci asli, custom domain. Belum dibuat: tombol meneruskan permintaan
 menjadi pengumuman.
+
+## 15. Tombol "Ikut program" (2026-12-26, laporan user setelah deploy)
+
+- Label menyebut tenant: "Anggota {nama}? Ikut program ini".
+- Tautannya ke `/login?redirect=…/akun/sinergi/program` (layout `/akun` menimpa tujuan jadi `/akun`); yang sudah login diteruskan.
+- Sudah ikut (termasuk diisikan pengurus): halaman publik menampilkan "Ubah keikutsertaan saya"; di akun hanya
+  Ubah / Berhenti ikut. Konsekuensi: anggota tidak bisa menambah usaha/kategori kedua sendiri (pengurus masih bisa).
+- Belum: alur "Daftar sekarang" dari halaman login tidak membawa tujuan.

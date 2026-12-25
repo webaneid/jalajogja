@@ -1,11 +1,15 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import { and, eq } from "drizzle-orm";
 import { createTenantDb, db, tenants } from "@jalajogja/db";
+import { auth } from "@/lib/auth";
 import { splitPostBodySegments } from "@/lib/post-body-segments";
-import { getCategories, getPublishedProgram, programCover, publicCards } from "@/lib/sinergi-program.server";
+import { getCategories, getPublishedProgram, listListings, programCover, publicCards } from "@/lib/sinergi-program.server";
 import { getEnabledEkosistemModules } from "@/lib/ekosistem-modules.server";
 import { Gallery } from "@/components/gallery/gallery";
 import { getVariantUrl } from "@/lib/image-processor";
+import { programMember } from "@/lib/sinergi-program-member.server";
+import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { turnstileSiteKey } from "@/lib/turnstile.server";
 import { ProgramPublic } from "./program-public";
 
@@ -22,6 +26,13 @@ export async function ProgramPage({ slug, programSlug, baseUrl }: { slug: string
   ]);
   const segments = splitPostBodySegments(program.content, { tenantSlug: slug, baseUrl });
 
+  const session = await auth.api.getSession({ headers: await headers() });
+  const member = session?.user ? await programMember(slug, session.user.id) : null;
+  const joined = !!member && (await listListings(program.id, member.memberId)).length > 0;
+  const { siteName } = await getTenantSeoBase(slug);
+  // Lewat halaman login supaya tujuan tidak hilang (layout /akun hanya mengingat /akun); yang sudah login diteruskan
+  const joinHref = `${baseUrl}/login?redirect=${encodeURIComponent(`${baseUrl}/akun/sinergi/program`)}`;
+
   return (
     <article className="max-w-7xl mx-auto px-4 py-8 space-y-8">
       <header className="space-y-3">
@@ -29,7 +40,9 @@ export async function ProgramPage({ slug, programSlug, baseUrl }: { slug: string
         {program.excerpt && <p className="max-w-3xl text-muted-foreground md:text-lg">{program.excerpt}</p>}
         <div className="flex flex-wrap gap-2">
           <a href="#kebutuhan" className="btn btn-primary btn-md">Tidak menemukan yang dicari?</a>
-          <a href={`${baseUrl}/akun/sinergi/program`} className="btn btn-outline-dark btn-md">Anggota? Ikut program ini</a>
+          <a href={joinHref} className="btn btn-outline-dark btn-md">
+            {joined ? "Ubah keikutsertaan saya" : `Anggota ${siteName}? Ikut program ini`}
+          </a>
         </div>
       </header>
       {coverUrl && (
