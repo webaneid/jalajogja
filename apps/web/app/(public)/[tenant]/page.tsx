@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { JsonLd } from "@/components/seo/json-ld";
 import { organizationLd, websiteLd } from "@/lib/structured-data";
 import { getTenantOrgInfo } from "@/lib/structured-data.server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { createTenantDb, db, tenants, getSettings } from "@jalajogja/db";
 import { publicUrl } from "@/lib/minio";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
@@ -51,7 +51,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
         ogImageId:     schema.pages.ogImageId,
       })
       .from(schema.pages)
-      .where(eq(schema.pages.slug, homepageSlug))
+      .where(and(eq(schema.pages.slug, homepageSlug), eq(schema.pages.status, "published"))) // draft tidak boleh bocor
       .limit(1);
     page = rows[0];
   }

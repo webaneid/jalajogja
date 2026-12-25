@@ -1,4 +1,5 @@
 import { PinMap } from "@/components/maps/pin-map";
+import { getBusinessMeta } from "@/lib/directory-meta.server";
 import { isThinDescription } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/json-ld";
 import { localBusinessLd, breadcrumbLd } from "@/lib/structured-data";
@@ -45,12 +46,7 @@ type Params = Promise<{ tenant: string; id: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { tenant: slug, id } = await params;
   if (!isValidUuid(id)) return {};
-  const [base, b] = await Promise.all([
-    getTenantSeoBase(slug),
-    db.select({ name: memberBusinesses.name, coverUrl: memberBusinesses.coverUrl, description: memberBusinesses.description })
-      .from(memberBusinesses).where(eq(memberBusinesses.id, id)).limit(1)
-      .then(r => r[0]),
-  ]);
+  const [base, b] = await Promise.all([getTenantSeoBase(slug), getBusinessMeta(slug, id)]);
   if (!b) return {};
   return buildMetadata({
     title:       b.name,

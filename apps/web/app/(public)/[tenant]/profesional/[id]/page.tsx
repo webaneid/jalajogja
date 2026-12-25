@@ -1,4 +1,5 @@
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
+import { getProfessionalMeta } from "@/lib/directory-meta.server";
 import { notFound }   from "next/navigation";
 import { eq, and, inArray } from "drizzle-orm";
 import {
@@ -35,15 +36,7 @@ type Params = Promise<{ tenant: string; id: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { tenant: slug, id } = await params;
   if (!isValidUuid(id)) return {};
-  const [base, p] = await Promise.all([
-    getTenantSeoBase(slug),
-    db.select({
-      title: memberProfessionals.title, professionType: memberProfessionals.professionType,
-      coverUrl: memberProfessionals.coverUrl, description: memberProfessionals.description,
-    })
-      .from(memberProfessionals).where(eq(memberProfessionals.id, id)).limit(1)
-      .then(r => r[0]),
-  ]);
+  const [base, p] = await Promise.all([getTenantSeoBase(slug), getProfessionalMeta(slug, id)]);
   if (!p) return {};
   return buildMetadata({
     title:       [p.title, p.professionType].filter(Boolean).join(" ") || "Profesional",

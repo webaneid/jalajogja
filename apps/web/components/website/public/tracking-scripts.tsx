@@ -1,10 +1,16 @@
+"use client";
+
 import Script from "next/script";
+import { usePathname } from "next/navigation";
 import type { TrackingConfig } from "@/lib/tracking-ids";
 
-// Script pelacakan front-end publik — docs/arsitektur-seo.md § 3.2. Server component.
+// Script pelacakan front-end publik — docs/arsitektur-seo.md § 3.2. Client component (perlu tahu alamat halaman).
 // `config` WAJIB hasil readTrackingConfig() (sudah divalidasi regex) — nilainya aman
 // diinterpolasi ke template tetap di bawah. JANGAN pernah kirim string mentah dari request.
 export function TrackingScripts({ config }: { config: TrackingConfig }) {
+  const pathname = usePathname() ?? "";
+  // Alamat halaman ini berisi token rahasia — jangan pernah dikirim ke pihak ketiga
+  if (/\/(sign|verify|verifikasi|invite|reset-password|aktivasi)(\/|$)/.test(pathname)) return null;
   const { gtm, ga4, pixel } = config;
   return (
     <>

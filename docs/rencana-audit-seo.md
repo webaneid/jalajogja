@@ -108,3 +108,28 @@ Keputusan yang diambil pelaksana (bisa dibatalkan):
 
 Di luar kode (pemilik): robots Cloudflare di `jalakarta.com`, akun Merchant Center, Search Console, halaman kebijakan
 retur, ukur PageSpeed setelah deploy.
+
+## 10. Tahap 2–6 selesai + audit keamanan (2026-12-26) — commit lokal, BELUM push
+
+Semua tahap di § 9 dibuat. Uji: type-check, build, `scripts/smoke-seo.ts` (18 aturan), smoke produk produsen + sinergi,
+server lokal (RSS, robots, umpan, JSON-LD), dan aksi `saveSeoGeneralAction` dengan akun uji sementara
+(bukan pengurus / bendahara ditolak; ketua tersimpan). Media sosial organisasi dipakai di `sameAs` dan `twitter:site`.
+
+Audit `security-auditor`: 0 Critical, 1 High, 3 Medium, 4 Low.
+
+Diperbaiki:
+- Metadata `usaha|pesantren|profesional/[id]` membocorkan data tenant lain di isi respons 404 (terbukti: nama muncul
+  4–7×, sekarang 0) → satu pintu `lib/directory-meta.server.ts`.
+- Umpan produk N+1 query → query dikumpulkan, cache per tenant 1 jam, batas 5000 item.
+- Metadata beranda memakai halaman draft.
+- Pelacak tidak lagi dimuat di halaman bertoken (sign, verify, verifikasi, invite, reset-password).
+
+Terbuka (menunggu keputusan pemilik):
+- **High (lama):** container GTM milik tenant = JavaScript bebas di origin yang sama dengan `/app` dan `/platform`.
+- **Medium (lama):** tautan rapat daring event tampil ke semua pengunjung.
+- Low (lama): halaman `/invoice/{uuid}` masih dikirim ke pelacak tenant (dipertahankan agar peristiwa `purchase`
+  Pixel/GTM tetap jalan); halaman Pengaturan SEO bisa dilihat semua pengurus (simpan hanya owner/ketua);
+  URL Gravatar di halaman post memuat hash email pengurus.
+
+Belum diuji: tampilan admin dan form produk dilihat mata, peristiwa belanja di browser, custom domain, produksi.
+Migration wajib sebelum build: `0114`, `0115` (`0074` sudah jalan di VPS; DB lokal tertinggal, dijalankan ulang).

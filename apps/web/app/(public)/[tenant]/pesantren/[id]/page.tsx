@@ -1,4 +1,5 @@
 import { PinMap } from "@/components/maps/pin-map";
+import { getPesantrenMeta } from "@/lib/directory-meta.server";
 import { publicPin, type Pin } from "@/lib/map-pin";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { notFound }   from "next/navigation";
@@ -36,12 +37,7 @@ type Params = Promise<{ tenant: string; id: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { tenant: slug, id } = await params;
   if (!isValidUuid(id)) return {};
-  const [base, p] = await Promise.all([
-    getTenantSeoBase(slug),
-    db.select({ name: memberOwnedPesantren.name, coverUrl: memberOwnedPesantren.coverUrl })
-      .from(memberOwnedPesantren).where(eq(memberOwnedPesantren.id, id)).limit(1)
-      .then(r => r[0]),
-  ]);
+  const [base, p] = await Promise.all([getTenantSeoBase(slug), getPesantrenMeta(slug, id)]);
   if (!p) return {};
   return buildMetadata({
     title:       p.name,

@@ -8,6 +8,12 @@
 
 ---
 
+## [2026-12-26] `notFound()` di halaman tidak melindungi `generateMetadata`
+**Gejala:** `/{tenantA}/usaha/{id milik tenant B}` menjawab 404, tetapi nama usahanya ada di isi respons.
+**Root cause:** metadata dirender terpisah dari badan halaman; query-nya `by id` ke tabel global tanpa `tenant_memberships`.
+**Pencegahan:** query metadata wajib sama batasnya dengan badan halaman (`lib/directory-meta.server.ts`). Uji dengan
+mencari nama data tenant lain di seluruh respons, bukan hanya `<title>` atau kode status.
+
 ## [2026-12-25] Memberi peran baru hak menerbitkan isi editor = memperluas permukaan sematan HTML
 `sanitizeEmbedHtml` membuang script tetapi membiarkan `style`/`class`, sehingga sematan bisa menutup layar dengan
 tautan palsu. Untuk Pengumuman (penulisnya bisa tanpa hak website) sematan bergaya dibuang saat tampil

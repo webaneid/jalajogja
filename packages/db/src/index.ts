@@ -71,6 +71,7 @@ export * from "./helpers/product-orderable";
 // alur cart→invoice. Lihat docs/arsitektur-stok.md untuk desain lengkap.
 export {
   getAvailableStock,
+  getReservedQuantities,
   checkStockAvailability,
   decrementStockForInvoiceItems,
   restoreStockForInvoiceItems,

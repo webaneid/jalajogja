@@ -83,6 +83,27 @@ async function getReservedQuantity(
   return rows.reduce((sum, r) => sum + r.quantity, 0);
 }
 
+/** Reservasi banyak item sekaligus (satu query) — aturan sama dengan getReservedQuantity. */
+export async function getReservedQuantities(
+  db: TenantDbOrTx,
+  schema: TenantDb["schema"],
+  itemIds: string[],
+): Promise<Map<string, number>> {
+  if (itemIds.length === 0) return new Map();
+  const rows = await db
+    .select({ itemId: schema.invoiceItems.itemId, quantity: schema.invoiceItems.quantity })
+    .from(schema.invoiceItems)
+    .innerJoin(schema.invoices, eq(schema.invoices.id, schema.invoiceItems.invoiceId))
+    .where(and(
+      inArray(schema.invoiceItems.itemId, itemIds),
+      eq(schema.invoiceItems.itemType, "product"),
+      inArray(schema.invoices.status, ["pending", "waiting_verification", "partial"]),
+    ));
+  const totals = new Map<string, number>();
+  for (const r of rows) if (r.itemId) totals.set(r.itemId, (totals.get(r.itemId) ?? 0) + r.quantity);
+  return totals;
+}
+
 /**
  * Stok tersedia untuk publik/validasi = stok fisik − reservasi invoice pending lain.
  * Return `null` kalau `itemId` bukan produk/variasi yang dikenal (item sudah dihapus, dll).
