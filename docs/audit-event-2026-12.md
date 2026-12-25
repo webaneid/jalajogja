@@ -1,7 +1,7 @@
 # Audit Modul Event (2026-12-26)
 
 Metode: baca kode dan bandingkan dengan `docs/arsitektur-event.md`; audit keamanan oleh `security-auditor` (read-only).
-**Belum ada yang diuji di runtime, dan belum ada kode yang diubah.** Path relatif ke `apps/web/`.
+Bagian §1–§7 adalah keadaan SAAT audit (sebelum diperbaiki); hasil perbaikan ada di §8–§12. Path relatif ke `apps/web/`.
 
 ## 1. Temuan High
 
@@ -48,7 +48,7 @@ rencana responsive disebut belum dieksekusi padahal sebagian besar sudah ada di 
 
 Belum bisa dipastikan dari repo: status deploy migration 0031/0063 dan apakah cron `event-reminder` terpasang di VPS.
 
-## 6. Rencana perbaikan (menunggu persetujuan)
+## 6. Rencana perbaikan (disetujui)
 
 | Tahap | Isi | Catatan |
 |---|---|---|
@@ -163,7 +163,13 @@ Smoke `scripts/smoke-event-audit.ts` LULUS, type-check 4/4, build bersih, cek ha
 
 ### Audit keamanan independen atas seluruh perbaikan (2026-12-26)
 Putaran 1: 0 Critical, 3 High, 5 Medium, 3 Low. Putaran 2 (verifikasi): 6 sisa. **Semua sudah diperbaiki**; perbaikan
-putaran terakhir diverifikasi lewat smoke, belum diaudit ulang.
+putaran 2 diaudit ulang di putaran 3 (0 Critical, 0 High, 1 Medium, 4 Low + selisih dokumen).
+
+Putaran 3, diperbaiki: jurnal konfirmasi dibaca/ditulis di transaksi yang sama (tidak minta koneksi kedua, jurnal
+atomik); pesan aktifkan-kembali saat penuh; cron stok membatalkan lewat modul siklus (voucher + pendaftaran);
+banner donasi tidak muncul bila sudah di keranjang; dokumen diluruskan. Popup donasi setelah daftar langsung memang
+tidak terjangkau — dicatat di `arsitektur-event.md`, kodenya dibiarkan. Perbaikan putaran 3 diperiksa dengan
+type-check, build, smoke, dan pemindaian blok transaksi; tidak diaudit ulang oleh auditor.
 - Aktifkan kembali tagihan → peserta + voucher ikut hidup; kuota dicek.
 - Gugur hanya untuk tagihan publik (`cart`/`event_registration`); tagihan buatan pengurus tidak. Bukti ditolak →
   jatuh tempo minimal +3 hari.
@@ -175,5 +181,13 @@ putaran terakhir diverifikasi lewat smoke, belum diaudit ulang.
 - Tiket ganda di keranjang ditolak; batal dua kali ditolak; Toko hanya mengonfirmasi pembayaran yang menunggu.
 
 ### Belum diuji
-Tombol/dialog baru belum diklik di browser · scan QR dengan kamera · di VPS: migration 0031/0063, cron
+Scan QR dengan kamera · di VPS: migration 0031/0063, cron
 `event-reminder`, pembatas laju Nginx, Playwright.
+
+Sudah diklik di browser lokal (2026-12-26): Tambah Peserta, peringatan penuh, batal, Kembalikan, Terima tanpa bayar,
+halaman check-in. Belum: cicilan/COD dan cron stok setelah perubahan putaran 3.
+
+Audit akhir atas perubahan putaran 3: aman, tanpa temuan pemblokir. Satu Low (banner dua kampanye) diperbaiki.
+Di luar modul ini, belum diperbaiki: konfirmasi COD oleh mitra (`akun/mitra/pesanan/actions.ts`) masih meminta
+koneksi kedua di dalam transaksi (COD tidak dipakai).
+

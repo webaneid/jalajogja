@@ -1221,7 +1221,7 @@ export async function confirmEventInvoicePaymentAction(
         // uniqueCode invoice-level saja — konsisten dengan confirmInvoicePaymentAction di
         // finance/billing/actions.ts. Lihat docs/arsitektur-billing.md § "Overpayment Juga Dijurnal".
         const journalAmount = Math.max(0, newPaid - uniqueCode);
-        await recordIncome(tenantDb, {
+        await recordIncome({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, {
           date:            todayInTz(tenantTimezone),
           description:     `Pembayaran tiket event - ${inv.invoiceNumber}`,
           referenceNumber: txNumber,

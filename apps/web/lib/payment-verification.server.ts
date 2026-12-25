@@ -218,10 +218,10 @@ export async function verifySubmittedPaymentCore(opts: {
         // baris kredit sesuai domain item (produk→Toko, tiket→Event, donasi→Dana Titipan,
         // custom→Manual) — lihat docs/arsitektur-keuangan.md § 14.4 (Opsi B).
         const split = await resolveIncomeSplitForBilling(
-          tenantDb, payment.method as "cash" | "transfer" | "qris", inv.id, journalAmount,
+          { ...tenantDb, db: tx as unknown as typeof tenantDb.db }, payment.method as "cash" | "transfer" | "qris", inv.id, journalAmount,
         );
         if (!split) throw new Error("Konfigurasi mapping akun belum lengkap. Atur di menu Akun → Pengaturan Mapping.");
-        await recordIncomeSplit(tenantDb, {
+        await recordIncomeSplit({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, {
           date:            todayInTz(tenantTimezone),
           description:     `Pelunasan invoice ${inv.invoiceNumber}${journalNote ? ` ${journalNote}` : ""}`,
           referenceNumber: txNum,

@@ -276,7 +276,9 @@ export default async function KeranjangPage({ params }: Props) {
           const dc = donasiSettings.donation_config as { recommended_amounts?: number[] } | undefined;
           const amounts = dc?.recommended_amounts ?? [10000, 25000, 50000, 100000];
 
-          for (const campaign of campaigns) {
+          // Kampanye yang donasinya sudah ada di keranjang tidak ditawarkan lagi
+          const donated = new Set(cart?.items.filter((i) => i.itemType === "donation").map((i) => i.itemId));
+          for (const campaign of campaigns.filter((c) => !donated.has(c.id))) {
             donationBanners.push({
               campaignId:    campaign.id,
               campaignTitle: campaign.title,
@@ -338,8 +340,9 @@ export default async function KeranjangPage({ params }: Props) {
           }
         }
       }
-    } catch {
-      // banner diabaikan jika error
+    } catch (err) {
+      // banner diabaikan jika error — tapi dicatat, jangan hilang tanpa jejak
+      console.error("[keranjang] banner event", err);
     }
   }
 
@@ -360,6 +363,8 @@ export default async function KeranjangPage({ params }: Props) {
       {(donationBanners.length > 0 || linkedProductBanner) && (
         <div className="mt-4">
           <DonationBannerCart
+            // daftar kampanye menyusut setelah donasi ditambahkan → mulai ulang pilihan di dalamnya
+            key={donationBanners.map((c) => c.campaignId).join()}
             tenantSlug={slug}
             campaigns={donationBanners}
             linkedProduct={linkedProductBanner}

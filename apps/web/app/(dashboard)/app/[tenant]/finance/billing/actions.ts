@@ -1114,7 +1114,7 @@ export async function reactivateInvoiceAction(
     return { success: true, data: undefined };
   } catch (err) {
     if (err instanceof EventFullError)
-      return { success: false, error: "Kuota event sudah penuh. Kembalikan pesertanya lewat daftar pendaftar event (pemilik bisa melewati kuota)." };
+      return { success: false, error: "Kuota event sudah penuh. Masukkan pesertanya lewat daftar pendaftar event: \"Kembalikan\" atau \"Tambah Peserta\" (pemilik bisa melewati kuota)." };
     if (err instanceof Error && (err.message.includes("Stok tidak cukup") || err.message.includes("tidak dalam status")))
       return { success: false, error: err.message };
     console.error("[reactivateInvoiceAction]", err);
@@ -1318,9 +1318,9 @@ export async function confirmInvoicePaymentAction(
         // sebenarnya, sama seperti pola lock+recheck lain di project ini. Pecah jadi beberapa
         // baris kredit sesuai domain item (produk→Toko, tiket→Event, donasi→Dana Titipan,
         // custom→Manual) — lihat docs/arsitektur-keuangan.md § 14.4 (Opsi B).
-        const split = await resolveIncomeSplitForBilling(tenantDb, data.method, invoiceId, journalAmount);
+        const split = await resolveIncomeSplitForBilling({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, data.method, invoiceId, journalAmount);
         if (!split) throw new Error("Konfigurasi mapping akun belum lengkap. Atur di menu Akun → Pengaturan Mapping.");
-        await recordIncomeSplit(tenantDb, {
+        await recordIncomeSplit({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, {
           date:            todayInTz(tenantTimezone),
           description:     `Pelunasan invoice ${inv.invoiceNumber}`,
           referenceNumber: txNum,
@@ -3183,10 +3183,10 @@ export async function confirmCodPaymentAction(
       // docs/arsitektur-keuangan.md § 14.4 (Opsi B).
       const txNum = await generateFinancialNumber({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "journal");
       const split = await resolveIncomeSplitForBilling(
-        tenantDb, "cash", line.invoiceId, amount, { sellerType: "tenant" },
+        { ...tenantDb, db: tx as unknown as typeof tenantDb.db }, "cash", line.invoiceId, amount, { sellerType: "tenant" },
       );
       if (!split) throw new Error("Konfigurasi mapping akun belum lengkap. Atur di menu Akun → Pengaturan Mapping.");
-      await recordIncomeSplit(tenantDb, {
+      await recordIncomeSplit({ ...tenantDb, db: tx as unknown as typeof tenantDb.db }, {
         date:            todayInTz(tenantTimezone),
         description:     `COD ${lockedInv.invoiceNumber} — porsi toko`,
         referenceNumber: txNum,

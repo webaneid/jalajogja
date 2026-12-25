@@ -9,8 +9,8 @@
 > - Migration 0024 — Donation Prompt schema (`show_donation_prompt`, `linked_campaign_id`) ✅
 > - Migration 0025 — Linked Product (`linked_product_id`) ✅
 
-> **Audit 2026-12-26:** temuan terbuka (keamanan dan perilaku) ada di `docs/audit-event-2026-12.md`. Jangan anggap
-> alur di bawah sudah aman sebelum temuan itu ditutup.
+> **Audit 2026-12-26:** temuan sudah diperbaiki — `docs/audit-event-2026-12.md`. Bila bagian lama di bawah berbeda
+> dengan tiga bagian bertanggal 2026-12-26 di akhir dokumen, yang di akhir yang berlaku.
 
 ## Konsep
 
@@ -110,7 +110,7 @@ Tiket gratis (price=0):
   → Daftar → status langsung "confirmed" (atau "pending" jika require_approval=true)
   → Tidak ada payments record
 
-Tiket berbayar (alur publik via cart):
+Tiket berbayar (alur daftar langsung, event tanpa kampanye/produk terkait):
   → Daftar → INSERT event_registrations (status="pending")
   → INSERT invoices (source_type='event_registration', source_id=reg.id)
   → User upload bukti bayar → INSERT payments (source_type='invoice', source_id=invoice.id, status='submitted')
@@ -176,7 +176,8 @@ lib/event-registration-sync.server.ts                            → pendaftaran
 Admin   : create/update/deleteEventAction, create/update/deleteEventCategoryAction,
           confirmRegistrationPaymentAction (lama), confirmEventInvoicePaymentAction,
           approveRegistrationAction, cancelRegistrationAction, updateRegistrationDataAction,
-          checkInRegistrationAction, checkInByTokenAction
+          checkInRegistrationAction, checkInByTokenAction, saveEventArchiveDesignAction
+Peserta : restoreRegistrationAction, confirmWithoutPaymentAction, addParticipantAction (participant-actions.ts)
 Publik  : registerForEventAction (daftar langsung), addEventTicketToCartAction (event dengan donasi/produk terkait)
 ```
 
@@ -365,8 +366,8 @@ nav-menu.ts case "event" → update ke /{slug}/agenda
 ```
 
 **2. Alur registrasi: tetap direct (bukan cart)**
-- Event gratis: form → confirmed → donation prompt (jika admin aktifkan)
-- Event berbayar: pilih tiket → add ke cart → di keranjang: donation prompt → checkout
+- Tanpa kampanye/produk terkait (gratis maupun berbayar): form → daftar langsung
+- Dengan kampanye/produk terkait: pilih tiket → keranjang (banner donasi/produk) → checkout. Penentunya bukan harga
 - Alasan: data peserta (nama, HP, email) per tiket tidak fit di cart model
 
 **3. Donation Prompt — Opsi B (di keranjang)**
@@ -498,14 +499,15 @@ app/(public)/[tenant]/agenda/
 - Filter kategori (chips horizontal)
 - Toggle: "Mendatang" vs "Semua"
 - Grid 3 kolom EventCard grid
-- Tidak ada pagination — event biasanya sedikit (max 20)
+- Tidak ada pagination — event biasanya sedikit (max 50)
 
 **Detail page** (`/agenda/{slug}`):
 - Pindah konten dari `/(public)/[tenant]/event/[slug]`
-- Halaman lama `/event/{slug}` → redirect 301 ke `/agenda/{slug}` (backward compat)
+- Halaman lama `/event/{slug}` → redirect ke `/agenda/{slug}` (backward compat)
 - Form registrasi tetap sama (EventRegisterForm)
 
-**Setelah registrasi berhasil (gratis):**
+**Setelah registrasi berhasil (gratis):** _(TIDAK TERJANGKAU: event dengan kampanye terkait selalu lewat keranjang,
+jadi donasi ditawarkan sebagai banner di `/keranjang`. Kode modal masih ada di form.)_
 - Jika `event.show_donation_prompt = true` → tampilkan DonationPromptModal
 - Modal berisi info campaign + nominal chips (dari `settings.donation_config.recommended_amounts`)
 - "Ya, Donasi" → addToCartAction → redirect ke `/keranjang`
@@ -533,7 +535,7 @@ Halaman `/keranjang` sudah ada. Tambah logika:
 
 3. Klik "Tambahkan" → `addToCartAction(itemType:"donation", itemId:campaign.id)` → banner hilang → checkout bersama
 
-**Catatan**: Banner hanya tampil sekali per session (atau sampai donasi ditambahkan). Jika user sudah add donasi dari campaign yang sama → banner tidak tampil.
+**Catatan**: Tombol tutup hanya berlaku selama halaman terbuka. Jika user sudah add donasi dari campaign yang sama → banner tidak tampil.
 
 ---
 
@@ -560,7 +562,7 @@ Step E9: Halaman Arsip + Detail
   - nav-menu.ts update: "event" → /agenda
 
 Step E10: Donation Prompt — ✅ SELESAI
-  - DonationPromptModal: tampil setelah registerForEventAction sukses (alur lama, no linked items)
+  - DonationPromptModal: kodenya ada tetapi tidak pernah tampil (lihat catatan di atas)
   - DonationBannerCart: tampil di /keranjang, support campaign + linkedProduct (mig 0024+0025)
   - addEventTicketToCartAction: alur baru (event dengan linked_campaign_id/linked_product_id)
   - Routing kondisional: hasLinkedItems → cart flow; tidak ada → registerForEventAction
@@ -762,7 +764,7 @@ Step EV5: tsc --noEmit + build, verifikasi 0 error sebelum lanjut ke modul Produ
 
 **Realisasi**: rencana di atas diikuti tanpa deviasi. Kolom grid dipertahankan 3 (sama dengan
 grid existing `/agenda` sebelumnya) — tidak perlu disesuaikan. `hasFullAccess(access.tenantUser,
-"event")` dipakai untuk guard `saveEventArchiveDesignAction` (bukan `canManageUsers`, konsisten
+"event")` (rencana) — di kode `canEdit` yang dipakai untuk guard `saveEventArchiveDesignAction` (bukan `canManageUsers`, konsisten
 dengan pola Donasi — setting tampilan bukan setting sensitif finansial). Migration 0031 **belum
 dijalankan di VPS** — jalankan sebelum deploy build ini.
 
@@ -849,6 +851,9 @@ dalam satu transaksi — tiga titik kode yang menegaskan ini:
    (beda dengan alur lama `registerForEventAction` yang sudah `FOR UPDATE` kunci baris tiket —
    lihat § "Guard 'sudah ada sebelumnya'..." di `docs/lessons-learned.md`). Kalau quantity>1
    dibuka tanpa menambal ini, oversell kuota jadi jauh lebih mudah terjadi.
+
+_(Keadaan 2026-12-26: kuota sudah dikunci di checkout dan jumlah tiket dipaksa 1; butir 1–3 di atas berlaku
+sebagai pekerjaan untuk fitur multi-peserta.)_
 
 ### Tujuan Fitur
 
@@ -1262,16 +1267,19 @@ detail per-file):
 ## Aturan Penjualan Tiket (2026-12-26)
 
 Jalur publik (daftar langsung, keranjang, checkout) WAJIB lewat `assertTicketOnSale` (`apps/web/lib/event-ticket-rules.server.ts`);
-di dalam transaksi pakai `lock: true` (mengunci baris event). Jalur admin sengaja tidak dibatasi kuota.
+di dalam transaksi pakai `lock: true` (mengunci baris event). Pengurus: hanya pemilik yang bisa melewati kuota (Tambah Peserta / Kembalikan); mengaktifkan kembali tagihan
+di Keuangan tetap dibatasi kuota.
 Terpakai = pendaftaran tidak batal + tiket di tagihan belum lunas yang belum lewat jatuh tempo.
 
 ## Kepemilikan Pendaftaran (2026-12-26)
 
-Siapa boleh melihat data peserta/tagihan/QR: HANYA lewat `ownedRegistrationWhere` (`apps/web/lib/event-ownership.server.ts`)
+Siapa boleh melihat data peserta/tagihan/QR di halaman agenda dan akun: HANYA lewat `ownedRegistrationWhere` (`apps/web/lib/event-ownership.server.ts`)
 — `memberId`/`profileId` sesi atau email terverifikasi. Jangan mencocokkan email profil/kontak.
+Halaman `invoice/[id]` mengikuti aturan Billing (terbuka bagi pemegang tautan).
 
 ## Siklus Tagihan ↔ Pendaftaran (2026-12-26)
-`lib/event-registration-lifecycle.server.ts` — satu-satunya tempat batal/buka/pulihkan.
+`lib/event-registration-lifecycle.server.ts` — tempat batal/buka/pulihkan tagihan (dipakai Billing dan cron stok).
+Pembatalan satu pendaftaran ada di `cancelRegistrationAction`.
 - Batal tagihan → voucher kembali + pendaftaran terikat batal (kecuali yang diterima tanpa bayar). Sebaliknya, batal
   pendaftaran membatalkan tagihannya bila belum ada uang dan tak ada peserta aktif lain.
 - Gugur: tagihan publik yang hanya berisi tiket, belum ada uang/bukti, lewat jatuh tempo, dibuat mulai 2026-12-26

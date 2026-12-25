@@ -7,6 +7,7 @@ import { getTokoSettings } from "@/lib/toko-settings";
 import { getTenantTimezone, anchorTodayUtc } from "@/lib/tenant-timezone.server";
 import { notifyStockOut, notifyOrderAutoCancelled } from "@/lib/notify-customer";
 import { waAppUrl } from "@/lib/wa-notify";
+import { cancelInvoiceInTx } from "@/lib/event-registration-lifecycle.server";
 
 // Dua pekerjaan terpisah, satu cron (jalan harian, sama seperti invoice-reminder). Lihat
 // docs/arsitektur-stok.md untuk desain lengkap keputusan bisnisnya.
@@ -121,13 +122,14 @@ export async function GET(request: NextRequest) {
       // dengan cancelInvoiceAction/reactivateInvoiceAction).
       const wasCancelled = await tdb.transaction(async (tx) => {
         const [locked] = await tx
-          .select({ status: schema.invoices.status })
+          .select()
           .from(schema.invoices)
           .where(sql`${schema.invoices.id} = ${inv.id} FOR UPDATE`);
         if (!locked || !PENDING_STATUSES.includes(locked.status as (typeof PENDING_STATUSES)[number])) {
           return false;
         }
-        await tx.update(schema.invoices).set({ status: "cancelled", updatedAt: new Date() }).where(eq(schema.invoices.id, inv.id));
+        // Satu pintu pembatalan: voucher kembali + pendaftaran event terkait ikut batal
+        await cancelInvoiceInTx(tx, schema, locked, locked.notes);
         return true;
       });
 
