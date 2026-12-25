@@ -7,8 +7,9 @@ import { headers } from "next/headers";
 import { db, tenants } from "@jalajogja/db";
 import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
 import { createInquiry, type InquiryInput } from "@/lib/sinergi-program.server";
+import { verifyTurnstile } from "@/lib/turnstile.server";
 
-export async function sendProgramInquiryAction(slug: string, input: InquiryInput & { hp_field?: string }): Promise<{ ok: boolean; error?: string; hasParticipants?: boolean }> {
+export async function sendProgramInquiryAction(slug: string, input: InquiryInput & { hp_field?: string; token?: string }): Promise<{ ok: boolean; error?: string; hasParticipants?: boolean }> {
   if (typeof slug !== "string" || slug.length > 80 || !input || typeof input !== "object") return { ok: false, error: "Isian tidak valid." };
   if (input.hp_field) return { ok: true }; // bot: pura-pura berhasil
   const ip = getClientIpFromHeaders(await headers());
@@ -17,6 +18,9 @@ export async function sendProgramInquiryAction(slug: string, input: InquiryInput
     return { ok: false, error: "Terlalu banyak kiriman. Coba lagi beberapa saat." };
   }
   try {
+    if (!(await verifyTurnstile(input.token, "program-inquiry"))) {
+      return { ok: false, error: "Verifikasi keamanan gagal. Tunggu tanda centang, lalu kirim lagi." };
+    }
     const [tenant] = await db.select({ id: tenants.id, slug: tenants.slug, tenantType: tenants.tenantType, name: tenants.name })
       .from(tenants).where(and(eq(tenants.slug, slug), eq(tenants.isActive, true))).limit(1);
     if (!tenant) return { ok: false, error: "Tidak ditemukan." };

@@ -5,6 +5,8 @@ import { splitPostBodySegments } from "@/lib/post-body-segments";
 import { getCategories, getPublishedProgram, programCover, publicCards } from "@/lib/sinergi-program.server";
 import { getEnabledEkosistemModules } from "@/lib/ekosistem-modules.server";
 import { Gallery } from "@/components/gallery/gallery";
+import { getVariantUrl } from "@/lib/image-processor";
+import { turnstileSiteKey } from "@/lib/turnstile.server";
 import { ProgramPublic } from "./program-public";
 
 /** Halaman publik satu Program Sinergi, dipanggil dari rute tangkap-semua. */
@@ -48,7 +50,14 @@ export async function ProgramPage({ slug, programSlug, baseUrl }: { slug: string
         </div>
       )}
       <ProgramPublic slug={slug} baseUrl={baseUrl} programSlug={program.slug} showBusinessLink={modules.usaha}
-        categories={categories} cards={cards} />
+        categories={categories} turnstileKey={turnstileSiteKey()}
+        cards={cards.map((c) => ({
+          ...c,
+          coverUrl: getVariantUrl(c.coverUrl, "thumbnail") || null,
+          // Sama dengan arsip usaha: pemilik tidak disebut bila modul Usaha dimatikan
+          ownerName: modules.usaha ? c.ownerName : null,
+          ownerPhoto: modules.usaha ? c.ownerPhoto : null,
+        }))} />
     </article>
   );
 }

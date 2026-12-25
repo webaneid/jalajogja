@@ -335,9 +335,11 @@ export async function publicCards(tenant: ProgramTenant, programId: string) {
   const rows = await db.select({
     id: L.id, categoryId: L.categoryId, offer: L.offer, businessId: memberBusinesses.id, name: memberBusinesses.name,
     logoUrl: memberBusinesses.logoUrl, coverUrl: memberBusinesses.coverUrl, regency: refRegencies.name,
+    ownerName: members.name, ownerPhoto: members.photoUrl,
     hasWa: sql<boolean>`coalesce(${contacts.whatsapp} is not null and (${L.waConsentNumber} = ${contacts.whatsapp} or ${contacts.isWhatsappPublic}), false)`,
   }).from(L)
     .innerJoin(memberBusinesses, eq(memberBusinesses.id, L.businessId))
+    .innerJoin(members, eq(members.id, L.memberId))
     .leftJoin(contacts, eq(contacts.id, memberBusinesses.contactId))
     .leftJoin(addresses, eq(addresses.id, memberBusinesses.addressId))
     .leftJoin(refRegencies, eq(refRegencies.id, addresses.regencyId))

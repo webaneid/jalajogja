@@ -1189,8 +1189,10 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
-- **2026-12-25 — Program Sinergi** (Anggota → Program Sinergi). Kode selesai, BELUM push/deploy; migration **0112 wajib
-  sebelum build**. Detail + sisa uji: `docs/rencana-program-sinergi.md` § 12.
+- **2026-12-25 — Program Sinergi** (Anggota → Program Sinergi). Sudah push + deploy (`0f99199`, migration 0112).
+  **2026-12-26, commit lokal BELUM push:** batas anti-banjir, email pengurus, hapus kiriman, tampilan kartu + filter,
+  Cloudflare Turnstile (env `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY`, kosong = mati). Push ditahan sampai user punya
+  kunci Turnstile. Detail: `docs/rencana-program-sinergi.md` § 12–13.
 - **2026-12-25 — Pengumuman + lonceng** (sudah push). Migration **0111 wajib sebelum build**. Belum dikonfirmasi user di
   produksi. Detail: `docs/rencana-pengumuman.md`.
 - **2026-12-25 — Login Google.** Masuk + daftar (klaim lewat email) live, dikonfirmasi user.

@@ -141,3 +141,25 @@ Kategori tanpa peserta: email organisasi bertanda "belum ada peserta".
   (Cloudflare Turnstile) — butuh site key + secret key dari akun Cloudflare.
 - Nginx belum memakai `real_ip_header CF-Connecting-IP`: di jalakarta.com pengunjung berbagi jatah per IP edge.
 - Filter tautan tidak sempurna; nomor pengirim tidak diverifikasi.
+
+## 13. Tampilan kartu, filter kategori, dan Turnstile (2026-12-26)
+
+Permintaan user; push ditahan sampai Turnstile ikut selesai.
+
+**Kartu** mengikuti arsip usaha: grid 2/3/4 kolom, sampul + logo, label kategori program, nama usaha, penawaran
+(dipotong; klik kartu = dialog penawaran lengkap), daerah, pemilik (hanya bila modul Usaha aktif, sama dengan arsip),
+tombol WhatsApp. Satu kartu per keikutsertaan (usaha × kategori).
+
+**Filter:** Combobox kategori (label memuat jumlah; kategori kosong tetap tampil) + daerah. Di sisi browser, tanpa URL.
+
+**Turnstile** pada formulir "Sampaikan kebutuhan":
+- Env `TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`, dibaca saat runtime. Salah satu kosong = mati (formulir tetap jalan).
+- Server memverifikasi token (`siteverify`, cocokkan `action`) sebelum `createInquiry`; gagal/galat = ditolak.
+  IP pengunjung tidak dikirim (di balik Cloudflare tanpa `real_ip`, yang terbaca IP edge).
+- Token sekali pakai: widget di-reset setiap kiriman gagal.
+- Paket gratis: maksimal 10 hostname per widget → setiap custom domain tenant yang memakai program harus didaftarkan,
+  kalau tidak formulirnya tidak bisa dipakai di domain itu.
+
+**Status 2026-12-26:** selesai kode. Teruji lokal dengan kunci uji Cloudflare: kartu, filter, dialog, lebar HP, kirim
+formulir; `verifyTurnstile` menolak token kosong dan secret selalu-gagal. BELUM: kunci asli, custom domain.
+Jangan pasang kunci uji di produksi (menerima token apa pun).
