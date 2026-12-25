@@ -2,8 +2,8 @@
 //   SMOKE_I_KNOW=1 bun run --preload ./scripts/stub-server-only.ts scripts/smoke-event-audit.ts
 // @ts-ignore -- tipe "bun:test" tidak dipasang; skrip ini hanya dijalankan oleh Bun
 import { mock } from "bun:test";
-import { and, eq, inArray, like, or } from "drizzle-orm";
-import { createTenantDb } from "@jalajogja/db";
+import { and, eq, inArray, isNotNull, like, or } from "drizzle-orm";
+import { createTenantDb, db as publicDb, members, contacts } from "@jalajogja/db";
 import { allowedLogoUrl, escapeHtml } from "../lib/certificate-safety";
 
 if (process.env.SMOKE_I_KNOW !== "1" || !/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) {
@@ -60,6 +60,7 @@ mock.module("@/lib/wa-notify", () => ({ notifyWa: async () => {}, waAppUrl: asyn
 const ev = await import("../app/(dashboard)/app/[tenant]/event/actions");
 const cart = await import("../app/(public)/[tenant]/cart/actions");
 const { sanitizeCustomAnswers, validateAttendee } = await import("../lib/event-custom-form");
+const { ownedRegistrationWhere } = await import("../lib/event-ownership.server");
 const { db, schema } = createTenantDb(slug);
 const tag = `uji-audit2-${Date.now()}`;
 const made: string[] = [];
@@ -140,6 +141,32 @@ try {
   const q = (await regsOf(chk.eventId)).find((r) => r.status === "confirmed");
   check("check-in lewat QR berhasil", !!q && (await ev.checkInByTokenAction(slug, chk.eventId, q.checkinToken)).success);
 
+  // E3 — kepemilikan: email hanya dihitung bila terverifikasi
+  const own = await makeEvent();
+  await ev.registerForEventAction(slug, { ...own, ...who(20) });
+  const found = async (emailVerified: boolean) => {
+    const where = ownedRegistrationWhere(schema, { memberId: null, profileId: null, email: who(20).attendeeEmail.toUpperCase(), emailVerified });
+    return where ? (await db.select().from(schema.eventRegistrations).where(and(eq(schema.eventRegistrations.eventId, own.eventId), where))).length : 0;
+  };
+  check("email belum terverifikasi tidak membuka pendaftaran", (await found(false)) === 0);
+  check("email terverifikasi membuka pendaftaran tamu", (await found(true)) === 1);
+
+  // E11 — tamu memakai email anggota: tagihan boleh tertaut, pendaftaran TIDAK
+  const [victim] = await publicDb.select({ id: members.id, email: contacts.email }).from(members)
+    .innerJoin(contacts, eq(contacts.id, members.contactId)).where(isNotNull(contacts.email)).limit(1);
+  if (victim) {
+    const g = await makeEvent();
+    jar.clear();
+    await ev.addEventTicketToCartAction(slug, { ...g, ...who(21), attendeeEmail: victim.email! });
+    const out = await cart.checkoutAction(slug, { ...buyer(), email: victim.email! });
+    const [r] = await regsOf(g.eventId);
+    check("tamu dengan email anggota: pendaftaran tidak atas nama anggota", out.success && !!r && r.memberId === null && r.profileId === null);
+    if (out.success) {
+      await db.delete(schema.invoiceItems).where(eq(schema.invoiceItems.invoiceId, out.data.invoiceId));
+      await db.delete(schema.invoices).where(eq(schema.invoices.id, out.data.invoiceId));
+    }
+  } else console.log("LEWATI  E11: tidak ada anggota ber-email di DB lokal");
+
   // E9 — konfirmasi ganda
   const e9 = await makeEvent({ price: 40000 });
   const reg = await ev.registerForEventAction(slug, { ...e9, ...who(11) });
@@ -157,6 +184,31 @@ try {
     check("konfirmasi ganda → satu jurnal", r.filter((x) => x.success).length === 1 && journals.length === 1);
     for (const j of journals) await db.delete(schema.transactions).where(eq(schema.transactions.id, j.id));
     await db.delete(schema.payments).where(eq(schema.payments.id, pay!.id));
+    if (old) await db.update(schema.settings).set({ value: old.value }).where(where); else await db.delete(schema.settings).where(where);
+  }
+  // Toko — konfirmasi pembayaran pesanan lama (ID pengurus + klik ganda)
+  const toko = await import("../app/(dashboard)/app/[tenant]/toko/actions");
+  const where = and(eq(schema.settings.key, "account_mappings"), eq(schema.settings.group, "keuangan"));
+  const [old] = await db.select().from(schema.settings).where(where);
+  const acc = await db.select({ id: schema.accounts.id }).from(schema.accounts).limit(2);
+  const value = { cash_default: acc[0]!.id, bank_default: acc[0]!.id, income_toko: acc[1]!.id };
+  if (old) await db.update(schema.settings).set({ value }).where(where);
+  else await db.insert(schema.settings).values({ key: "account_mappings", group: "keuangan", value });
+  const [product] = await db.insert(schema.products).values({ name: tag, slug: tag, price: "1000", stock: 5 }).returning();
+  const [order] = await db.insert(schema.orders).values({ orderNumber: `UJI-${Date.now()}`, customerName: "Uji", subtotal: "1000", total: "1000" }).returning();
+  await db.insert(schema.orderItems).values({ orderId: order!.id, productId: product!.id, productName: tag, qty: 1, priceAtOrder: "1000", subtotal: "1000" });
+  const [pay] = await db.insert(schema.payments).values({ number: `UJI-T-${Date.now()}`, sourceType: "order", sourceId: order!.id, amount: "1000", method: "transfer", status: "pending" }).returning();
+  try {
+    const r = await Promise.all([1, 2].map(() => toko.confirmOrderPaymentAction(slug, pay!.id)));
+    const journals = await db.select().from(schema.transactions).where(like(schema.transactions.description, `%${pay!.number}%`));
+    const [p] = await db.select({ stock: schema.products.stock }).from(schema.products).where(eq(schema.products.id, product!.id));
+    check("toko: konfirmasi berhasil sekali, satu jurnal, stok turun 1", r.filter((x) => x.success).length === 1 && journals.length === 1 && p!.stock === 4);
+    for (const j of journals) await db.delete(schema.transactions).where(eq(schema.transactions.id, j.id));
+  } finally {
+    await db.delete(schema.payments).where(eq(schema.payments.id, pay!.id));
+    await db.delete(schema.orderItems).where(eq(schema.orderItems.orderId, order!.id));
+    await db.delete(schema.orders).where(eq(schema.orders.id, order!.id));
+    await db.delete(schema.products).where(eq(schema.products.id, product!.id));
     if (old) await db.update(schema.settings).set({ value: old.value }).where(where); else await db.delete(schema.settings).where(where);
   }
 } finally {

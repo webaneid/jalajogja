@@ -22,6 +22,7 @@ import { generateQrDataUrl } from "@/lib/qr-code";
 import type { Metadata } from "next";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { displayPhone } from "@/lib/phone";
+import { ownedRegistrationWhere } from "@/lib/event-ownership.server";
 import { generateMetadata as buildMetadata, tiptapToPlainText } from "@/lib/seo";
 import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
 import { SingleFeatureImage } from "@/components/website/public/single/single-feature-image";
@@ -561,13 +562,13 @@ export default async function PublicEventPage({
     if (!defaultAttendeeName)  defaultAttendeeName  = session.user.name  ?? "";
     if (!defaultAttendeeEmail) defaultAttendeeEmail = session.user.email ?? "";
 
-    // Cek apakah sudah terdaftar — OR antara memberId dan email agar registrasi lama
-    // (sebelum memberId disimpan) tetap terdeteksi via email
-    const identityConditions = [];
-    if (resolvedMemberId)      identityConditions.push(eq(schema.eventRegistrations.memberId, resolvedMemberId));
-    if (defaultAttendeeEmail)  identityConditions.push(eq(schema.eventRegistrations.attendeeEmail, defaultAttendeeEmail));
+    // Cek apakah sudah terdaftar — hanya pendaftaran yang TERBUKTI milik akun ini (lib/event-ownership.server.ts)
+    const owned = ownedRegistrationWhere(schema, {
+      memberId: resolvedMemberId, profileId: resolvedProfileId,
+      email: session.user.email, emailVerified: session.user.emailVerified,
+    });
 
-    if (identityConditions.length > 0) {
+    if (owned) {
       const [existing] = await tenantDb
         .select({
           id:                 schema.eventRegistrations.id,
@@ -585,7 +586,7 @@ export default async function PublicEventPage({
         .where(and(
           eq(schema.eventRegistrations.eventId, event.id),
           sql`${schema.eventRegistrations.status} != 'cancelled'`,
-          or(...identityConditions),
+          owned,
         ))
         .limit(1);
       if (existing) alreadyRegistered = existing;
@@ -635,11 +636,9 @@ export default async function PublicEventPage({
       registeredTicketName = found?.name ?? null;
     }
 
-    // QR check-in (token asli) HANYA untuk pendaftaran milik akun ini — kecocokan email saja tidak cukup
-    const isOwner =
-      (!!resolvedMemberId  && alreadyRegistered.memberId  === resolvedMemberId) ||
-      (!!resolvedProfileId && alreadyRegistered.profileId === resolvedProfileId);
-    if (isOwner) ticketQrDataUrl = await generateQrDataUrl(alreadyRegistered.checkinToken, "#111827");
+    // QR check-in (token asli) — `alreadyRegistered` hanya berisi pendaftaran milik akun ini
+    if (alreadyRegistered.status !== "pending")
+      ticketQrDataUrl = await generateQrDataUrl(alreadyRegistered.checkinToken, "#111827");
   }
 
   // Donation prompt data

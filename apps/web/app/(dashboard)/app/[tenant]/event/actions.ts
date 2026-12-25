@@ -608,7 +608,7 @@ export async function registerForEventAction(
       ))
       .limit(1);
 
-    if (existing) return { success: false, error: "Kamu sudah terdaftar di event ini." };
+    if (existing) return { success: false, error: "Email atau akun ini sudah terdaftar di event ini. Hubungi penyelenggara bila itu bukan Anda." };
   }
 
   // Cek event masih published + ambil maxCapacity sekaligus
@@ -713,7 +713,7 @@ export async function registerForEventAction(
             or(...identityOr),
           ))
           .limit(1);
-        if (existingLocked) throw new Error("Kamu sudah terdaftar di event ini.");
+        if (existingLocked) throw new Error("Email atau akun ini sudah terdaftar di event ini. Hubungi penyelenggara bila itu bukan Anda.");
       }
 
       const customFields = Object.keys(answers.answers).length > 0 ? answers.answers : null;

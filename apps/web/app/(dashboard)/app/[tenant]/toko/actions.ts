@@ -1210,9 +1210,17 @@ export async function confirmOrderPaymentAction(
   }
 
   const amount = parseFloat(String(payment.amount));
-  const userId = access.userId;
+  const userId = access.tenantUser.id; // kolom created_by/confirmed_by = UUID pengurus, bukan ID Better Auth
 
   try {
+    // Klaim dulu secara atomik — klik ganda tidak boleh membuat dua jurnal / memotong stok dua kali
+    const claimed = await db
+      .update(schema.payments)
+      .set({ status: "paid", updatedAt: new Date() })
+      .where(and(eq(schema.payments.id, paymentId), eq(schema.payments.status, payment.status)))
+      .returning({ id: schema.payments.id });
+    if (claimed.length === 0) return { success: false, error: "Pembayaran sudah dikonfirmasi sebelumnya." };
+
     const txNumber = await generateFinancialNumber(tenantDb, "journal");
 
     // Buat jurnal otomatis
@@ -1224,6 +1232,9 @@ export async function confirmOrderPaymentAction(
       amount,
       cashAccountId,
       incomeAccountId,
+    }).catch(async (err) => {
+      await db.update(schema.payments).set({ status: payment.status }).where(eq(schema.payments.id, paymentId));
+      throw err;
     });
 
     // Update payment

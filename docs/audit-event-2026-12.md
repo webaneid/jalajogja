@@ -126,3 +126,22 @@ pendaftaran `pending` yang invoicenya batal, dan tiket yang melebihi kuota.
 
 Batas yang diketahui: tagihan/pendaftaran belum dibayar ikut menahan kuota (tagihan keranjang sampai jatuh tempo 3 hari;
 pendaftaran berbayar langsung sampai dibatalkan — E7, tahap 4). Tagihan yang dibayar setelah jatuh tempo bisa melampaui kuota.
+
+## 11. Tahap 3 — E3, E11 (K3) + bug konfirmasi pembayaran Toko
+
+- E3: satu aturan kepemilikan `lib/event-ownership.server.ts`: `memberId`/`profileId` sesi, atau email sesi **yang
+  terverifikasi**. Email dari profil/kontak tidak dipakai (bisa diisi bebas). Dipakai halaman agenda dan akun/event
+  (sekalian: pendaftaran akun publik kini tampil lewat `profileId`).
+- E11: checkout menuliskan pemilik tiket yang TERBUKTI (sesi atau nomor lolos OTP) ke baris tagihan; pendaftaran
+  memakai itu, bukan hasil pencocokan email/nomor mentah. Tagihan buatan admin tetap memakai anggota pilihan admin.
+- Toko: `confirmOrderPaymentAction` memakai ID pengurus; sekalian diklaim atomik (begitu berfungsi, klik ganda akan
+  membuat dua jurnal dan memotong stok dua kali).
+
+### Hasil tahap 3 (lokal, 2026-12-26) — SELESAI
+
+- E3: email belum terverifikasi tidak membuka pendaftaran (halaman agenda: tidak tampil "terdaftar"/QR); terverifikasi
+  dan pemilik akun: tampil. `akun/event` menampilkan pendaftaran akun publik.
+- E11: checkout tamu memakai email anggota → pendaftaran tidak atas nama anggota.
+- Toko: konfirmasi pesanan lama berhasil; klik ganda → satu jurnal, stok turun sekali.
+- Belum diubah: tagihan (bukan pendaftaran) tamu tetap tertaut ke anggota lewat email/nomor — perilaku modul Billing.
+- Data lama: pendaftaran yang terlanjur atas nama anggota karena E11 tidak diubah otomatis.

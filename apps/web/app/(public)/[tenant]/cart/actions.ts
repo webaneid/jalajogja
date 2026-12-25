@@ -911,11 +911,17 @@ export async function checkoutAction(
           return { error: `"${item.name}" tidak valid. Hapus dari keranjang lalu coba lagi.` };
         }
 
+        // Pemilik tiket = identitas TERBUKTI saja (sesi / nomor lolos OTP), ditulis server ke data peserta
+        let notes = item.notes ?? null;
+        if (item.itemType === "ticket") {
+          notes = JSON.stringify({ ...parseTicketAttendee("ticket", notes), ownerMemberId: provenMemberId, ownerProfileId: provenProfileId });
+        }
+
         resolvedItems.push({
           itemType:  item.itemType,
           itemId:    item.itemId,
           name:      item.name,
-          notes:     item.notes ?? null,
+          notes,
           unitPrice,
           quantity:  item.quantity,
           mitraId,

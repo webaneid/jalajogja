@@ -1,11 +1,12 @@
 import { redirect }     from "next/navigation";
 import { headers }      from "next/headers";
-import { eq, and, or, desc, inArray, sql } from "drizzle-orm";
+import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { auth }         from "@/lib/auth";
-import { db, members, contacts, profiles, createTenantDb } from "@jalajogja/db";
+import { db, profiles, createTenantDb } from "@jalajogja/db";
 import { generateQrDataUrl } from "@/lib/qr-code";
 import { displayPhone }      from "@/lib/phone";
 import { getAkunIdentity }   from "@/lib/akun-identity";
+import { ownedRegistrationWhere } from "@/lib/event-ownership.server";
 import { AkunEventList }     from "@/components/akun/akun-event-list";
 
 type Params = Promise<{ tenant: string }>;
@@ -27,40 +28,23 @@ export default async function AkunEventPage({ params }: { params: Params }) {
   if (!identity) redirect(`/${slug}/akun-error`);
 
   // Resolve identitas untuk query
-  let resolvedMemberId:  string | null = null;
-  let resolvedEmail:     string | null = null;
-  let resolvedPhone:     string | null = null;
-
-  if (identity.type === "member" && identity.memberId) {
-    resolvedMemberId = identity.memberId;
-    // Ambil email + phone dari contacts
-    const [member] = await db
-      .select({ contactId: members.contactId })
-      .from(members).where(eq(members.id, identity.memberId)).limit(1);
-    if (member?.contactId) {
-      const [contact] = await db
-        .select({ email: contacts.email, phone: contacts.phone, whatsapp: contacts.whatsapp })
-        .from(contacts).where(eq(contacts.id, member.contactId)).limit(1);
-      resolvedEmail = contact?.email ?? null;
-      resolvedPhone = contact?.whatsapp ?? contact?.phone ?? null;
-    }
-  } else {
-    // Akun publik
-    const [profile] = await db
-      .select({ email: profiles.email, phone: profiles.phone, whatsapp: profiles.whatsapp })
-      .from(profiles).where(eq(profiles.betterAuthUserId, session.user.id)).limit(1);
-    resolvedEmail = profile?.email ?? session.user.email ?? null;
-    resolvedPhone = profile?.whatsapp ?? profile?.phone ?? null;
+  const resolvedMemberId = identity.type === "member" ? identity.memberId ?? null : null;
+  let resolvedProfileId: string | null = null;
+  if (!resolvedMemberId) {
+    const [profile] = await db.select({ id: profiles.id }).from(profiles)
+      .where(eq(profiles.betterAuthUserId, session.user.id)).limit(1);
+    resolvedProfileId = profile?.id ?? null;
   }
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
-  // Bangun kondisi: cari registrasi by memberId ATAU email
-  const identityConditions = [];
-  if (resolvedMemberId) identityConditions.push(eq(schema.eventRegistrations.memberId, resolvedMemberId));
-  if (resolvedEmail)    identityConditions.push(eq(schema.eventRegistrations.attendeeEmail, resolvedEmail));
+  // Hanya pendaftaran yang TERBUKTI milik akun ini — email kontak/profil tidak dipakai (bisa diisi bebas)
+  const owned = ownedRegistrationWhere(schema, {
+    memberId: resolvedMemberId, profileId: resolvedProfileId,
+    email: session.user.email, emailVerified: session.user.emailVerified,
+  });
 
-  if (identityConditions.length === 0) {
+  if (!owned) {
     return (
       <div className="space-y-4">
         <h1 className="text-xl font-bold">Riwayat Event</h1>
@@ -90,7 +74,7 @@ export default async function AkunEventPage({ params }: { params: Params }) {
     .leftJoin(schema.events, eq(schema.events.id, schema.eventRegistrations.eventId))
     .leftJoin(schema.eventTickets, eq(schema.eventTickets.id, schema.eventRegistrations.ticketId))
     .where(and(
-      or(...identityConditions),
+      owned,
       sql`${schema.eventRegistrations.status} != 'cancelled'`,
     ))
     .orderBy(desc(schema.eventRegistrations.createdAt))

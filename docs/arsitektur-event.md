@@ -1264,3 +1264,8 @@ detail per-file):
 Jalur publik (daftar langsung, keranjang, checkout) WAJIB lewat `assertTicketOnSale` (`apps/web/lib/event-ticket-rules.server.ts`);
 di dalam transaksi pakai `lock: true` (mengunci baris event). Jalur admin sengaja tidak dibatasi kuota.
 Terpakai = pendaftaran tidak batal + tiket di tagihan belum lunas yang belum lewat jatuh tempo.
+
+## Kepemilikan Pendaftaran (2026-12-26)
+
+Siapa boleh melihat data peserta/tagihan/QR: HANYA lewat `ownedRegistrationWhere` (`apps/web/lib/event-ownership.server.ts`)
+— `memberId`/`profileId` sesi atau email terverifikasi. Jangan mencocokkan email profil/kontak.

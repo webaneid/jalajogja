@@ -76,19 +76,23 @@ export function parseAttendeeFromInvoiceItem(item: { name: string; description: 
   attendeePhone: string | null;
   attendeeEmail: string | null;
   extraFields: Record<string, unknown> | null;
+  // Diisi checkout publik (identitas terbukti). `undefined` = tagihan buatan admin → pakai anggota di tagihan.
+  owner?: { memberId: string | null; profileId: string | null };
 } {
   let attendeeName  = item.name || "Peserta";
   let attendeePhone: string | null = null;
   let attendeeEmail: string | null = null;
   let extraFields:   Record<string, unknown> | null = null;
+  let owner: { memberId: string | null; profileId: string | null } | undefined;
   try {
     const p = JSON.parse(item.description ?? "{}") as Record<string, unknown>;
     attendeeName  = String(p.attendeeName ?? item.name ?? "Peserta").trim();
     attendeePhone = normalizePhone(p.attendeePhone ? String(p.attendeePhone) : null);
     attendeeEmail = p.attendeeEmail ? String(p.attendeeEmail).trim().toLowerCase() : null;
+    if ("ownerMemberId" in p) owner = { memberId: (p.ownerMemberId as string | null) ?? null, profileId: (p.ownerProfileId as string | null) ?? null };
     extraFields   = p.customFieldAnswers ? (p.customFieldAnswers as Record<string, unknown>) : null;
   } catch { /* gunakan default */ }
-  return { attendeeName, attendeePhone, attendeeEmail, extraFields };
+  return { attendeeName, attendeePhone, attendeeEmail, extraFields, owner };
 }
 
 type CreatedEventReg = {
@@ -183,7 +187,7 @@ export async function createEventRegistrationsFromInvoiceTickets(
       continue;
     }
 
-    const { attendeeName, attendeePhone, attendeeEmail, extraFields } =
+    const { attendeeName, attendeePhone, attendeeEmail, extraFields, owner } =
       parseAttendeeFromInvoiceItem({ name: item.name ?? "Peserta", description: item.description });
 
     const regNumber = await generateEventRegNumber(tenantDb);
@@ -194,8 +198,8 @@ export async function createEventRegistrationsFromInvoiceTickets(
     await tx.insert(schema.eventRegistrations).values({
       eventId:             ticket.eventId,
       ticketId:            item.itemId,
-      memberId:            invoiceMemberId,
-      profileId:           invoiceProfileId,
+      memberId:            owner ? owner.memberId  : invoiceMemberId,
+      profileId:           owner ? owner.profileId : invoiceProfileId,
       attendeeName,
       attendeePhone,
       attendeeEmail,
