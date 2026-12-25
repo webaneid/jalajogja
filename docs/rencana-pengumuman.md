@@ -1,6 +1,6 @@
 # Rencana: Pengumuman + lonceng notifikasi
 
-Status: **rencana, belum dikoding** (2026-12-25). Pemetaan disetujui user ("gasss").
+Status: **tahap 1–3 selesai kode** (2026-12-25), dicoba di lokal. Migration **0111 wajib sebelum build**. Belum dikonfirmasi di produksi.
 Dikerjakan **sebelum** Program Sinergi (`rencana-program-sinergi.md`), yang memakai mesin ini.
 
 ## 1. Tujuan
@@ -57,3 +57,15 @@ Tabel tenant `announcements` (pola Post + sasaran, urgensi, berlaku sampai, sumb
 3. Fungsi otomatis untuk modul lain (dipakai pertama oleh Program Sinergi).
 
 Tidak termasuk: email, WhatsApp, push ke HP, komentar, persetujuan sebelum terbit.
+
+## 9. Hasil pembuatan (2026-12-25)
+- Formulir = `PostForm` yang sama (prop `announcement`). Aturan izin: `lib/announcement-rules.ts`. Pembacaan
+  publik: `lib/announcements.server.ts` (satu-satunya tempat menyaring sasaran). Lonceng/popup:
+  `components/announcements/announcement-center.tsx`.
+- Peran kustom/divisi lama belum punya izin modul ini — admin memberi "Sendiri" di Pengaturan → Peran.
+- Khusus anggota: alamat dibuat acak (`a-…`). Sematan bergaya (style/class) dibuang saat tampil.
+- Audit: 0 Critical/High. Medium (sematan) dan 2 Low diperbaiki. Diterima: izin tulis pengumuman ikut memberi
+  hak unggah/ubah Media Library, sama seperti modul lain.
+- Uji: `scripts/smoke-announcements.ts` (terbukti gagal bila penyaringan/aturan urgent dirusak). Peramban lokal:
+  buat, terbit, popup, lonceng, baca, ubah ke khusus anggota, hapus. **Belum diuji:** lonceng di HP, unggah foto,
+  akun bendahara/divisi sungguhan, popup setelah login.

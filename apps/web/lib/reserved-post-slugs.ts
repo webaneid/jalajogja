@@ -16,7 +16,7 @@
 export const RESERVED_POST_SLUGS = [
   "agenda", "akun", "akun-error", "anggota", "campaign", "cart", "checkout", "dokumen",
   "event", "forgot-password", "gabung", "invite", "invoice", "keranjang", "login",
-  "pesantren", "post", "produk", "profesional", "register", "reset-password", "sign",
+  "pengumuman", "pesantren", "post", "produk", "profesional", "register", "reset-password", "sign",
   "statistik", "usaha", "verify",
 ] as const;
 

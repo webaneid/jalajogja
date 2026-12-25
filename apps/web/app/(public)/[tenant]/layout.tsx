@@ -2,6 +2,7 @@ import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { notFound } from "next/navigation";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { createTenantDb, db, tenants, tenantMemberships, members, socialMedias, getSettings, refProvinces, refRegencies, refDistricts, refVillages } from "@jalajogja/db";
+import { AnnouncementProvider } from "@/components/announcements/announcement-center";
 import { HeaderVisibility } from "@/components/website/public/layout/header-visibility";
 import { PublicFooter } from "@/components/website/public/layout/public-footer";
 import { FooterBottomNav } from "@/components/website/public/layout/footer-bottom-nav";
@@ -202,6 +203,7 @@ export default async function PublicLayout({
       {/* GTM / GA4 / Meta Pixel — ID divalidasi, hanya front-end publik */}
       <TrackingScripts config={tracking} />
 
+    <AnnouncementProvider slug={slug} baseUrl={baseUrl}>
     <div className="public-layout min-h-screen flex flex-col">
       <HeaderVisibility
         designId={headerDesign as import("@/lib/header-designs").HeaderDesignId}
@@ -241,6 +243,7 @@ export default async function PublicLayout({
         baseUrl={baseUrl}
       />
     </div>
+    </AnnouncementProvider>
     </>
   );
 }

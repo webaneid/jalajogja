@@ -8,6 +8,7 @@ import type { HeaderProps } from "@/lib/header-designs";
 import { CartButton } from "@/components/website/public/layout/cart-button";
 import { checkDashboardAccessAction, getAkunAvatarAction, getTickerPostsAction } from "@/app/(public)/[tenant]/actions";
 import { PublicButton } from "@/components/website/public/ui/public-button";
+import { AnnouncementBell } from "@/components/announcements/announcement-center";
 
 type SearchResultItem = {
   title: string;
@@ -243,6 +244,7 @@ export function NewsHeader({
               baseUrl={baseUrl}
               className="flex items-center justify-center h-8 w-8 rounded-full bg-white/15 backdrop-blur-sm text-primary-foreground hover:bg-white/25 transition-colors"
             />
+            <AnnouncementBell className="flex items-center justify-center h-8 w-8 rounded-full bg-white/15 backdrop-blur-sm text-primary-foreground hover:bg-white/25 transition-colors" iconClassName="h-3.5 w-3.5" />
           </div>
 
         </div>

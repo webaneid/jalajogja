@@ -1,9 +1,7 @@
-import { Bell } from "lucide-react";
+import { AnnouncementBell } from "@/components/announcements/announcement-center";
 
 // Header "app mode" /akun di mobile — pengganti site header (disembunyikan via isAkunAppMode,
-// lihat lib/mobile-route-checks.ts). Server component murni, tidak ada interaktivitas —
-// ikon lonceng notifikasi SENGAJA tanpa onClick (sistem notifikasi in-app belum ada, keputusan
-// user: tampil untuk kelengkapan visual, non-fungsi — docs terkait § arsitektur-akun.md).
+// lihat lib/mobile-route-checks.ts). Lonceng = pengumuman (docs/rencana-pengumuman.md).
 type Props = {
   name:       string;
   avatarUrl:  string;
@@ -31,9 +29,7 @@ export function AkunMobileHeader({ name, avatarUrl, badgeLabel }: Props) {
           <p className="truncate text-xs text-secondary-foreground/70">{badgeLabel}</p>
         </div>
       </div>
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary-foreground/15">
-        <Bell className="h-4 w-4" />
-      </div>
+      <AnnouncementBell className="flex h-9 w-9 bg-secondary-foreground/15 text-secondary-foreground hover:bg-secondary-foreground/25" />
     </div>
   );
 }

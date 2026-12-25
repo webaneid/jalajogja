@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { type NavItem, resolveNavHref } from "@/lib/nav-menu";
 import type { HeaderProps } from "@/lib/header-designs";
+import { AnnouncementBell } from "@/components/announcements/announcement-center";
 
 export function ClassicHeader({ tenantSlug, siteName, logoUrl, navMenu, primaryColor, baseUrl }: HeaderProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -52,6 +53,8 @@ export function ClassicHeader({ tenantSlug, siteName, logoUrl, navMenu, primaryC
             })}
           </nav>
 
+          <div className="flex items-center gap-1">
+          <AnnouncementBell />
           {/* Mobile hamburger */}
           <button
             type="button"
@@ -61,6 +64,7 @@ export function ClassicHeader({ tenantSlug, siteName, logoUrl, navMenu, primaryC
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
+          </div>
         </div>
       </div>
 

@@ -8,6 +8,7 @@ import type { HeaderProps } from "@/lib/header-designs";
 import { CartButton } from "@/components/website/public/layout/cart-button";
 import { checkDashboardAccessAction, getAkunAvatarAction } from "@/app/(public)/[tenant]/actions";
 import { PublicButton } from "@/components/website/public/ui/public-button";
+import { AnnouncementBell } from "@/components/announcements/announcement-center";
 
 // ── Ikon bulat berbingkai — dipakai untuk tombol search di header ────────────
 
@@ -373,6 +374,7 @@ export function PillHeader({ tenantSlug, siteName, logoUrl, navMenu, primaryColo
                 <Search className="h-4 w-4" />
               </IconButton>
               <CartButton tenantSlug={tenantSlug} baseUrl={baseUrl} className="flex" />
+              <AnnouncementBell />
               <UserMenu tenantSlug={tenantSlug} baseUrl={baseUrl} />
               <button
                 type="button"

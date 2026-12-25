@@ -8,6 +8,12 @@
 
 ---
 
+## [2026-12-25] Memberi peran baru hak menerbitkan isi editor = memperluas permukaan sematan HTML
+`sanitizeEmbedHtml` membuang script tetapi membiarkan `style`/`class`, sehingga sematan bisa menutup layar dengan
+tautan palsu. Untuk Pengumuman (penulisnya bisa tanpa hak website) sematan bergaya dibuang saat tampil
+(`withoutStyledEmbeds`). **Post masih memakai aturan lama.** Saat menambah modul berisi editor, periksa siapa
+penulisnya, bukan hanya apakah script sudah disaring.
+
 ## [2026-12-24] Simpan "hapus semua lalu sisipkan" mengganti ID dan menghapus data turunan
 **Gejala:** setiap simpan data usaha/pesantren/pendidikan mengganti ID (URL publik berubah, data mitra ikut terhapus CASCADE); gagal di tengah jalan menghilangkan data; gagal memuat lalu simpan mengosongkan semuanya.
 **Root cause:** pola replace-all tanpa transaksi, ID tidak ikut dikirim, dan `fetch` gagal diperlakukan sebagai daftar kosong.

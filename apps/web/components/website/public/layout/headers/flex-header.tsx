@@ -9,6 +9,7 @@ import { CartButton } from "@/components/website/public/layout/cart-button";
 import { checkDashboardAccessAction, getAkunAvatarAction } from "@/app/(public)/[tenant]/actions";
 import { PublicButton } from "@/components/website/public/ui/public-button";
 import { iconForHref } from "@/components/ui/public-link-icon";
+import { AnnouncementBell } from "@/components/announcements/announcement-center";
 
 // ── Mobile bottom nav — Beranda melayang di tengah + maks 4 item + "Lainnya" ────────────────
 // Diekspor (dipakai `footer-bottom-nav.tsx`) — dirender OLEH LAYOUT SETELAH footer, BUKAN di
@@ -296,6 +297,7 @@ function MobileHeaderIcons({
         baseUrl={baseUrl}
         className="relative flex items-center justify-center h-8 w-8 rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
       />
+      <AnnouncementBell className="flex items-center justify-center h-8 w-8 rounded-full border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors" />
     </div>
   );
 }
@@ -556,6 +558,7 @@ export function FlexHeader({ tenantSlug, siteName, logoUrl, navMenu, primaryColo
 
               {/* Keranjang belanja — desktop saja (mobile: di dalam kapsul di atas) */}
               <CartButton tenantSlug={tenantSlug} baseUrl={baseUrl} />
+              <AnnouncementBell className="hidden md:flex" />
 
               {/* User */}
               <UserButton tenantSlug={tenantSlug} baseUrl={baseUrl} />

@@ -1189,6 +1189,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2026-12-25 — Pengumuman + lonceng** (modul baru, mesin dipakai Program Sinergi nanti). Migration **0111 wajib sebelum
+  build**. Belum dikonfirmasi user di produksi. Detail: `docs/rencana-pengumuman.md`. Berikutnya (tunggu perintah):
+  Program Sinergi, `docs/rencana-program-sinergi.md`.
 - **2026-12-25 — Login Google.** Masuk + daftar (klaim lewat email) live, dikonfirmasi user.
   Lepas akun salah klaim (tenant: hanya akun Google tanpa password; platform: semua) — migration **0110 wajib sebelum build**.
   Detail + sisa risiko: `docs/arsitektur-login-google.md`.

@@ -32,6 +32,7 @@ const MODULES: { value: Module; label: string }[] = [
   { value: "anggota",  label: "Anggota" },
   { value: "media",    label: "Media" },
   { value: "pengurus", label: "Pengurus" },
+  { value: "pengumuman", label: "Pengumuman" },
 ];
 
 const LEVELS: { value: Level; label: string; description: string }[] = [
@@ -67,7 +68,7 @@ const SYSTEM_ROLES = [
     permissions: {
       website: "full", surat: "full", keuangan: "read",
       toko: "read", donasi: "read", event: "full",
-      dokumen: "full", anggota: "full", media: "full", pengurus: "full",
+      dokumen: "full", anggota: "full", media: "full", pengurus: "full", pengumuman: "full",
     } as Record<Module, Level>,
   },
   {
@@ -76,7 +77,7 @@ const SYSTEM_ROLES = [
     permissions: {
       website: "none", surat: "own", keuangan: "full",
       toko: "read", donasi: "read", event: "read",
-      dokumen: "read", anggota: "none", media: "read", pengurus: "read",
+      dokumen: "read", anggota: "none", media: "read", pengurus: "read", pengumuman: "own",
     } as Record<Module, Level>,
   },
 ];

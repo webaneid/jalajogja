@@ -209,6 +209,38 @@ export async function createTenantSchemaInDb(
       )
     `));
 
+    // ── Pengumuman (migration 0111) ────────────────────────────────────────
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".announcements (
+        id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+        slug         TEXT        NOT NULL UNIQUE,
+        title        TEXT        NOT NULL,
+        excerpt      TEXT,
+        content      TEXT,
+        cover_id     UUID        REFERENCES "${s}".media(id) ON DELETE SET NULL,
+        status       TEXT        NOT NULL DEFAULT 'draft'   CHECK (status IN ('draft','published','archived')),
+        audience     TEXT        NOT NULL DEFAULT 'members' CHECK (audience IN ('public','members')),
+        urgency      TEXT        NOT NULL DEFAULT 'normal'  CHECK (urgency IN ('normal','urgent')),
+        expires_at   TIMESTAMPTZ,
+        published_at TIMESTAMPTZ,
+        author_id    UUID        REFERENCES "${s}".users(id) ON DELETE SET NULL,
+        source       TEXT,
+        source_id    TEXT,
+        link_url     TEXT,
+        created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `));
+    await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS announcements_source_idx ON "${s}".announcements (source, source_id) WHERE source IS NOT NULL`));
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".announcement_reads (
+        announcement_id UUID        NOT NULL REFERENCES "${s}".announcements(id) ON DELETE CASCADE,
+        user_id         TEXT        NOT NULL,
+        read_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        PRIMARY KEY (announcement_id, user_id)
+      )
+    `));
+
     // ── 7. Posts ───────────────────────────────────────────────────────────
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".posts (

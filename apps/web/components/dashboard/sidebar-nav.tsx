@@ -18,6 +18,7 @@ import {
   Settings,
   Network,
   Boxes,
+  Megaphone,
 } from "lucide-react";
 import { canAccess, type Module, type TenantUserForPermission } from "@/lib/permissions";
 
@@ -39,6 +40,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Ekosistem",  icon: Boxes,           path: "ekosistem",  module: null       },
   { label: "Media",      icon: Image,           path: "media",      module: "media"    },
   { label: "Website",    icon: Globe,           path: "website",    module: "website"  },
+  { label: "Pengumuman", icon: Megaphone,       path: "pengumuman", module: "pengumuman" },
   { label: "Surat",      icon: Mail,            path: "letters",    module: "surat"    },
   { label: "Keuangan",   icon: Wallet,          path: "finance",    module: "keuangan" },
   { label: "Donasi",     icon: HeartHandshake,  path: "donasi",     module: "donasi"   },
@@ -64,7 +66,7 @@ export function SidebarNav({
     if (item.pusatOnly) return isPusatTenant;
     if (!item.module) return true;
     // Surat: level minimum "own" (bisa akses module dengan akses sendiri)
-    if (item.module === "surat") return canAccess(tenantUser, "surat", "own");
+    if (item.module === "surat" || item.module === "pengumuman") return canAccess(tenantUser, item.module, "own");
     // Modul lain: minimum "read"
     return canAccess(tenantUser, item.module, "read");
   });

@@ -3,6 +3,7 @@ import { createUsersTable } from "./users";
 import { createCustomRolesTable } from "./custom-roles";
 import { createTenantInvitesTable } from "./tenant-invites";
 import { createPagesTable, createPostCategoriesTable, createPostsTable, createPostAuthorsTable, createPostTagsTable, createPostTagPivotTable, createMediaTable, createContactSubmissionsTable, createLegacyUrlRedirectsTable } from "./website";
+import { createAnnouncementsTable, createAnnouncementReadsTable } from "./announcements";
 import { createLetterTypesTable, createLetterContactsTable, createLetterTemplatesTable, createLettersTable, createLetterNumberSequencesTable } from "./letters";
 import {
   createDivisionsTable,
@@ -55,6 +56,8 @@ function buildTenantSchema(slug: string) {
   return {
     // Role & akses dashboard per tenant
     customRoles:   createCustomRolesTable(s),
+    announcements:     createAnnouncementsTable(s),
+    announcementReads: createAnnouncementReadsTable(s),
     users:         createUsersTable(s),
     tenantInvites: createTenantInvitesTable(s),
     // Website
@@ -159,6 +162,7 @@ export * from "./users";
 export * from "./custom-roles";
 export * from "./tenant-invites";
 export * from "./website";
+export * from "./announcements";
 export * from "./letters";
 export * from "./officers";
 export * from "./finance";

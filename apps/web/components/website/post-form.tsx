@@ -41,6 +41,8 @@ import {
   createTagAction,
 } from "@/app/(dashboard)/app/[tenant]/website/actions";
 import type { PostFormData } from "@/app/(dashboard)/app/[tenant]/website/actions";
+import { saveAnnouncementAction } from "@/app/(dashboard)/app/[tenant]/pengumuman/actions";
+import type { AnnouncementAudience, AnnouncementUrgency } from "@jalajogja/db";
 import type { SeoValues } from "@/components/seo/seo-panel";
 import type { ContentStatus } from "@jalajogja/db";
 import { generateSlug } from "@/lib/seo";
@@ -80,6 +82,14 @@ export type PostFormProps = {
   };
   categories: Category[];
   tags:       Tag[];
+  // Diisi = formulir yang SAMA dipakai untuk modul Pengumuman (docs/rencana-pengumuman.md):
+  // bagian khusus berita (kategori, tag, penulis, unggulan, SEO) diganti sasaran, urgensi, batas berlaku.
+  announcement?: {
+    audience:  AnnouncementAudience;
+    urgency:   AnnouncementUrgency;
+    expiresOn: string | null;   // ISO
+    canUrgent: boolean;
+  };
 };
 
 // ── StatusBadge ───────────────────────────────────────────────────────────────
@@ -449,8 +459,20 @@ export function PostForm({
   initialData,
   categories,
   tags,
+  announcement,
 }: PostFormProps) {
   const router = useRouter();
+  const permModule = announcement ? "pengumuman" as const : "website" as const;
+  const listPath = announcement ? `/app/${slug}/pengumuman` : `/app/${slug}/website/posts`;
+  const [audience, setAudience] = useState<AnnouncementAudience>(announcement?.audience ?? "members");
+  const [urgency, setUrgency]   = useState<AnnouncementUrgency>(announcement?.urgency ?? "normal");
+  // Tanggal lokal peramban; berlaku sampai akhir hari itu
+  const [expiresOn, setExpiresOn] = useState(() => {
+    if (!announcement?.expiresOn) return "";
+    const d = new Date(announcement.expiresOn);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  });
   const [isPending, startTransition] = useTransition();
 
   // Form state
@@ -535,8 +557,20 @@ export function PostForm({
     };
   }
 
+  async function saveAnnouncement(target: ContentStatus) {
+    const res = await saveAnnouncementAction(slug, postId, {
+      title, slug: postSlug, excerpt, content, coverId, status: target, audience, urgency,
+      expiresAt: expiresOn ? new Date(`${expiresOn}T23:59:59`).toISOString() : null,
+    });
+    if (!res.success) { alert(res.error); return; }
+    setStatus(target);
+    if (postId === null) router.push(`${listPath}/${res.id}/edit`);
+    else router.refresh();
+  }
+
   function handleSave() {
     startTransition(async () => {
+      if (announcement) return saveAnnouncement(status);
       if (postId === null) {
         // Create mode — record belum ada di DB
         const res = await createPostAction(slug, buildPayload());
@@ -552,6 +586,7 @@ export function PostForm({
 
   function handleChangeStatus(target: ContentStatus) {
     startTransition(async () => {
+      if (announcement) return saveAnnouncement(target);
       if (postId === null) {
         const res = await createPostAction(slug, buildPayload(target));
         if (!res.success) { alert(res.error); return; }
@@ -588,10 +623,10 @@ export function PostForm({
       {/* Header */}
       <div className="flex items-center gap-3 px-6 py-3 border-b border-border bg-background sticky top-0 z-10">
         <button
-          onClick={() => router.push(`/app/${slug}/website/posts`)}
+          onClick={() => router.push(listPath)}
           className="text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
-          ← Posts
+          ← {announcement ? "Pengumuman" : "Posts"}
         </button>
         <StatusBadge status={status} />
       </div>
@@ -607,13 +642,18 @@ export function PostForm({
           <Input
             value={title}
             onChange={(e) => handleTitleChange(e.target.value)}
-            placeholder="Judul post..."
+            placeholder={announcement ? "Judul pengumuman..." : "Judul post..."}
             className="text-2xl font-bold border-0 border-b rounded-none px-0 focus-visible:ring-0 h-auto py-2"
           />
 
+          {announcement && audience === "members" ? (
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Globe className="h-3.5 w-3.5 shrink-0" /> Alamat dibuat acak supaya judul khusus anggota tidak terbaca dari tautan.
+            </p>
+          ) : (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Globe className="h-3.5 w-3.5 shrink-0" />
-            <span className="shrink-0">/{slug}/</span>
+            <span className="shrink-0">/{slug}/{announcement ? "pengumuman/" : ""}</span>
             <Input
               value={postSlug}
               onChange={(e) => handleSlugChange(e.target.value)}
@@ -621,6 +661,7 @@ export function PostForm({
               placeholder="slug-url"
             />
           </div>
+          )}
 
           <Textarea
             value={excerpt}
@@ -634,16 +675,18 @@ export function PostForm({
             slug={slug}
             content={content}
             onChange={(json) => setContent(json)}
-            placeholder="Mulai menulis artikel..."
+            placeholder={announcement ? "Tulis isi pengumuman..." : "Mulai menulis artikel..."}
           />
 
-          <SeoPanel
-            slug={slug}
-            values={seoValues}
-            onChange={setSeoValues}
-            contentType="post"
-            title={title}
-          />
+          {!announcement && (
+            <SeoPanel
+              slug={slug}
+              values={seoValues}
+              onChange={setSeoValues}
+              contentType="post"
+              title={title}
+            />
+          )}
         </div>
 
         {/* ── Sidebar kanan ──────────────────────────────────────────── */}
@@ -679,8 +722,49 @@ export function PostForm({
               </Select>
             </div>
 
+            {announcement && (
+              <>
+                <div className="space-y-2">
+                  <SidebarLabel>Sasaran</SidebarLabel>
+                  <Select value={audience} onValueChange={(v) => setAudience(v as AnnouncementAudience)}>
+                    <SelectTrigger className="w-full text-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="members">Khusus anggota</SelectItem>
+                      <SelectItem value="public">Publik</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {audience === "members" ? "Hanya anggota yang sudah masuk." : "Siapa saja yang membuka website."}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <SidebarLabel>Urgensi</SidebarLabel>
+                  <Select value={urgency} onValueChange={(v) => setUrgency(v as AnnouncementUrgency)}>
+                    <SelectTrigger className="w-full text-sm"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="normal">Biasa</SelectItem>
+                      {(announcement.canUrgent || urgency === "urgent") && <SelectItem value="urgent">Urgent</SelectItem>}
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground">
+                    {urgency === "urgent" ? "Muncul sebagai popup, selain di lonceng." : "Masuk lonceng dan menu Pengumuman."}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <SidebarLabel>Berlaku Sampai</SidebarLabel>
+                  <input
+                    type="date"
+                    value={expiresOn}
+                    onChange={(e) => setExpiresOn(e.target.value)}
+                    className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                  <p className="text-xs text-muted-foreground">Kosongkan bila tidak ada batas.</p>
+                </div>
+              </>
+            )}
+
             {/* Tanggal Terbit — hanya tampil saat status published */}
-            {status === "published" && (
+            {!announcement && status === "published" && (
               <div className="space-y-2">
                 <SidebarLabel>Tanggal Terbit</SidebarLabel>
                 <input
@@ -695,6 +779,7 @@ export function PostForm({
               </div>
             )}
 
+            {!announcement && (<>
             <Separator />
 
             {/* Penulis & Editor — byline publik, terpisah dari authorId internal.
@@ -741,6 +826,8 @@ export function PostForm({
                 />
               </button>
             </div>
+
+            </>)}
 
             <Separator />
 
@@ -796,6 +883,7 @@ export function PostForm({
               )}
             </div>
 
+            {!announcement && (<>
             <Separator />
 
             {/* Kategori */}
@@ -821,12 +909,13 @@ export function PostForm({
                 onChange={setSelectedTagIds}
               />
             </div>
+            </>)}
 
           </div>
 
           {/* Tombol aksi — sticky bottom */}
           <div className="p-4 border-t border-border space-y-2 bg-background">
-            <CanSave module="website"><Button
+            <CanSave module={permModule}><Button
               className="w-full gap-1.5"
               onClick={handleSave}
               disabled={isPending}
@@ -835,7 +924,7 @@ export function PostForm({
               {saveIcon}
               {saveLabel}
             </Button></CanSave>
-            <CanSave module="website"><Button
+            <CanSave module={permModule}><Button
               className="w-full gap-1.5"
               onClick={() => handleChangeStatus(actionConfig.target)}
               disabled={isPending}
