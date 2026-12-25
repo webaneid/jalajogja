@@ -1189,7 +1189,7 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
-- **2026-12-25 — Login Google.** Tahap 1 (masuk) live; tahap 2 (daftar + klaim lewat email) selesai kode, BELUM push.
+- **2026-12-25 — Login Google.** Masuk + daftar (klaim lewat email) live, dikonfirmasi user.
   Lepas akun salah klaim (tenant: hanya akun Google tanpa password; platform: semua) — migration **0110 wajib sebelum build**.
   Detail + sisa risiko: `docs/arsitektur-login-google.md`.
 - **2026-12-24 — Upgrade modul Anggota.** Sudah deploy: celah akses, simpan per entri, kunci edit, submenu, reset lewat kode aktivasi (migration 0098+0099).

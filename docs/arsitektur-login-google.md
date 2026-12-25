@@ -1,6 +1,6 @@
 # Daftar & Masuk dengan Google
 
-Status: tahap 1 jalan — dikonfirmasi user dengan akun Google asli (2026-12-25). Commit perbaikan kalimat konfirmasi (8f52f49) belum push. Tahap 2 selesai kode (§ 2.1), belum push, belum dicoba dengan Gmail asli.
+Status: tahap 1 jalan — dikonfirmasi user dengan akun Google asli (2026-12-25). Commit perbaikan kalimat konfirmasi (8f52f49) belum push. Tahap 2 live — login dan daftar dikonfirmasi user (2026-12-25). "Lepas akun" (§ 9) belum dikonfirmasi.
 
 ## 1. Tujuan dan prinsip
 - Fasilitas **tambahan** supaya pendaftar lebih cepat. Daftar biasa, login password, OTP WhatsApp, dan lupa
