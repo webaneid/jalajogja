@@ -208,6 +208,7 @@ export function EventRegisterForm({
     uniqueCode?:        number;
     totalAmount?:       number;
     invoiceId?:         string;
+    onlineLink?:        string | null;
   } | null>(null);
 
   const [isPending, startTransition] = useTransition();
@@ -318,6 +319,7 @@ export function EventRegisterForm({
         uniqueCode:         res.data.uniqueCode,
         totalAmount:        res.data.totalAmount,
         invoiceId:          res.data.invoiceId,
+        onlineLink:         res.data.onlineLink,
       });
 
       // Tampilkan modal donasi jika event gratis + admin aktifkan prompt (alur lama)
@@ -351,6 +353,13 @@ export function EventRegisterForm({
               </p>
             )}
           </div>
+        )}
+
+        {success.onlineLink && (
+          <p className="text-sm text-center">
+            Tautan acara:{" "}
+            <a href={success.onlineLink} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">{success.onlineLink}</a>
+          </p>
         )}
 
         {/* Tiket berbayar — arahkan ke halaman pembayaran invoice */}

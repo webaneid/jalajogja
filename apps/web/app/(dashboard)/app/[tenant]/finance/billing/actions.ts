@@ -1,5 +1,6 @@
 "use server";
 
+import { eventPlace } from "@/lib/event-place";
 import { eq, and, desc, sql, count, inArray, ilike, or } from "drizzle-orm";
 import type { InvoiceStatus } from "@jalajogja/db";
 import { revalidatePath } from "next/cache";
@@ -383,6 +384,8 @@ export async function createInvoiceAction(
               slug:     schema.events.slug,
               startsAt: schema.events.startsAt,
               location: schema.events.location,
+              onlineLink: schema.events.onlineLink,
+              eventType: schema.events.eventType,
             })
             .from(schema.events)
             .where(eq(schema.events.id, reg.eventId))
@@ -401,7 +404,7 @@ export async function createInvoiceAction(
               name:      reg.attendeeName,
               eventName: eventDetail.title,
               eventDate: formatEventDateWib(eventDetail.startsAt, tenantTimezone),
-              location:  eventDetail.location ?? "-",
+              location:  eventPlace(eventDetail),
               regNumber: reg.regNumber,
               eventUrl,
             },
@@ -725,6 +728,8 @@ export async function applyVoucherToInvoiceAction(
             slug:     schema.events.slug,
             startsAt: schema.events.startsAt,
             location: schema.events.location,
+            onlineLink: schema.events.onlineLink,
+            eventType: schema.events.eventType,
           })
           .from(schema.events)
           .where(eq(schema.events.id, reg.eventId))
@@ -743,7 +748,7 @@ export async function applyVoucherToInvoiceAction(
             name:      reg.attendeeName,
             eventName: eventDetail.title,
             eventDate: formatEventDateWib(eventDetail.startsAt, tenantTimezone),
-            location:  eventDetail.location ?? "-",
+            location:  eventPlace(eventDetail),
             regNumber: reg.regNumber,
             eventUrl,
           },
@@ -1416,6 +1421,8 @@ export async function confirmInvoicePaymentAction(
             slug:     schema.events.slug,
             startsAt: schema.events.startsAt,
             location: schema.events.location,
+            onlineLink: schema.events.onlineLink,
+            eventType: schema.events.eventType,
           })
           .from(schema.events)
           .where(eq(schema.events.id, reg.eventId))
@@ -1438,7 +1445,7 @@ export async function confirmInvoicePaymentAction(
             name:      reg.attendeeName,
             eventName: eventDetail.title,
             eventDate: formatEventDateWib(eventDetail.startsAt, tenantTimezone),
-            location:  eventDetail.location ?? "-",
+            location:  eventPlace(eventDetail),
             regNumber: reg.regNumber,
             eventUrl,
           },

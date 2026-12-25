@@ -6,7 +6,6 @@
 import { getSeoExtras } from "@/lib/seo-extras.server";
 import { JsonLd } from "@/components/seo/json-ld";
 import { articleLd, breadcrumbLd } from "@/lib/structured-data";
-import { createHash } from "crypto";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
 import { headers } from "next/headers";
@@ -166,10 +165,7 @@ async function getPost(tenantSlug: string, postSlug: string) {
 
         if (mem?.photoUrl) {
           authorAvatar = mem.photoUrl;
-        } else {
-          const hashHex = createHash("md5").update(au.email.trim().toLowerCase()).digest("hex");
-          authorAvatar  = `https://www.gravatar.com/avatar/${hashHex}?s=64&d=mp`;
-        }
+        }   // tanpa foto → avatar umum; hash email login tidak pernah ditaruh di URL publik
       }
     }
   }

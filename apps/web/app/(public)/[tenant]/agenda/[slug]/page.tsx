@@ -1,4 +1,5 @@
 // Halaman publik event — tanpa auth, siapapun bisa akses dan mendaftar
+import { onlineLinkOf } from "@/lib/event-place";
 import { getSeoExtras } from "@/lib/seo-extras.server";
 import { JsonLd } from "@/components/seo/json-ld";
 import { eventLd, breadcrumbLd } from "@/lib/structured-data";
@@ -721,12 +722,17 @@ export default async function PublicEventPage({
           </a>
         </div>
       )}
-      {event.onlineLink && (event.eventType === "online" || event.eventType === "hybrid") && (
+      {onlineLinkOf(event) && (
         <div className="flex items-start gap-2.5">
           <ExternalLink className="h-4 w-4 mt-0.5 shrink-0 text-primary" />
-          <a href={event.onlineLink} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
-            {event.onlineLink}
-          </a>
+          {/* Tautan daring hanya untuk peserta terkonfirmasi — jangan tampilkan ke pengunjung umum */}
+          {alreadyRegistered?.status === "confirmed" || alreadyRegistered?.status === "attended" ? (
+            <a href={onlineLinkOf(event)!} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
+              {onlineLinkOf(event)}
+            </a>
+          ) : (
+            <span className="text-muted-foreground">Acara daring — tautan diberikan kepada peserta yang pendaftarannya sudah dikonfirmasi.</span>
+          )}
         </div>
       )}
     </div>

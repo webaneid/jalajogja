@@ -11,7 +11,7 @@ import { buildTenantThemeCss, getGoogleFontsUrl } from "@/lib/theme-palette";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
 import { stripTenantPrefix } from "@/lib/strip-tenant-prefix";
 import { TrackingScripts } from "@/components/website/public/tracking-scripts";
-import { readTrackingConfig } from "@/lib/tracking-ids";
+import { getTrackingConfig } from "@/lib/tracking-settings.server";
 import type { Metadata } from "next";
 
 type Params = Promise<{ tenant: string }>;
@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const generalSettings  = await getSettings(tenantClient, "general");
   const siteName         = (generalSettings.site_name   as string | undefined) ?? slug;
   // Verifikasi webmaster (Search Console / Bing) — kode sudah divalidasi regex, lihat lib/tracking-ids.ts
-  const tracking = readTrackingConfig(await getSettings(tenantClient, "seo"));
+  const tracking = await getTrackingConfig(tenantClient);
   const verification: NonNullable<Metadata["verification"]> = {
     ...(tracking.google ? { google: tracking.google } : {}),
     ...(tracking.bing ? { other: { "msvalidate.01": tracking.bing } } : {}),
@@ -86,14 +86,13 @@ export default async function PublicLayout({
 
   const tenantClient = createTenantDb(slug);
 
-  const [generalSettings, websiteSettings, contactSettings, displaySettings, seoSettings] = await Promise.all([
+  const [generalSettings, websiteSettings, contactSettings, displaySettings, tracking] = await Promise.all([
     getSettings(tenantClient, "general"),
     getSettings(tenantClient, "website"),
     getSettings(tenantClient, "contact"),
     getSettings(tenantClient, "display"),
-    getSettings(tenantClient, "seo"),
+    getTrackingConfig(tenantClient),
   ]);
-  const tracking = readTrackingConfig(seoSettings);
 
   const siteName       = (generalSettings.site_name        as string | undefined) ?? tenant.name;
   const tagline        = (generalSettings.tagline           as string | undefined) ?? null;
@@ -198,7 +197,8 @@ export default async function PublicLayout({
       <style dangerouslySetInnerHTML={{ __html: themeCss }} />
 
       {/* GTM / GA4 / Meta Pixel — ID divalidasi, hanya front-end publik */}
-      <TrackingScripts config={tracking} />
+      {/* GTM = JavaScript bebas → hanya di domain milik tenant, tidak pernah di domain bersama */}
+      <TrackingScripts config={{ ...tracking, gtm: isCustomDomain ? tracking.gtm : "" }} />
       {/* Penemuan otomatis RSS oleh pembaca feed */}
       <link rel="alternate" type="application/rss+xml" title="Berita terbaru" href={`${baseUrl}/feed`} />
 

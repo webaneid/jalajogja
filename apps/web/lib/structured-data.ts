@@ -125,12 +125,26 @@ export function eventLd(p: {
 export function localBusinessLd(p: {
   name: string; url: string; description?: string | null; imageUrl?: string | null; logoUrl?: string | null;
   locality?: string | null; region?: string | null; telephone?: string | null; email?: string | null;
-  sameAs?: string[];
+  sameAs?: string[]; type?: "LocalBusiness" | "EducationalOrganization";
 }): Ld {
   return clean({
-    "@context": "https://schema.org", "@type": "LocalBusiness",
+    "@context": "https://schema.org", "@type": p.type ?? "LocalBusiness",
     name: p.name, url: p.url, description: p.description,
     image: p.imageUrl ?? p.logoUrl, logo: p.logoUrl,
+    address: postalAddress({ locality: p.locality, region: p.region }),
+    telephone: p.telephone, email: p.email, sameAs: p.sameAs,
+  });
+}
+
+export function personLd(p: {
+  name: string; url: string; jobTitle?: string | null; description?: string | null; imageUrl?: string | null;
+  organization?: string | null; locality?: string | null; region?: string | null;
+  telephone?: string | null; email?: string | null; sameAs?: string[];
+}): Ld {
+  return clean({
+    "@context": "https://schema.org", "@type": "Person",
+    name: p.name, url: p.url, jobTitle: p.jobTitle, description: p.description, image: p.imageUrl,
+    worksFor: p.organization ? { "@type": "Organization", name: p.organization } : undefined,
     address: postalAddress({ locality: p.locality, region: p.region }),
     telephone: p.telephone, email: p.email, sameAs: p.sameAs,
   });

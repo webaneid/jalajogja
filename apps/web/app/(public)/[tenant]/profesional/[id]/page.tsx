@@ -1,4 +1,8 @@
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
+import { tiptapToPlainText } from "@/lib/seo";
+import { sameAsLinks } from "@/lib/social-url";
+import { personLd, breadcrumbLd } from "@/lib/structured-data";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getProfessionalMeta } from "@/lib/directory-meta.server";
 import { notFound }   from "next/navigation";
 import { eq, and, inArray } from "drizzle-orm";
@@ -238,6 +242,20 @@ export default async function ProfesionalDetailPage({ params }: { params: Params
 
   return (
     <>
+      {/* Hanya data yang memang tampil publik di halaman ini */}
+      <JsonLd data={[
+        personLd({
+          name: row.ownerName, url: pageUrl, jobTitle: titleLine,
+          description: row.description ? tiptapToPlainText(row.description).slice(0, 300) : null,
+          imageUrl: row.ownerPhoto, organization: row.institution, locality: regencyName, region: provinceName,
+          telephone: phone ?? whatsapp, email, sameAs: sameAsLinks(socials),
+        }),
+        breadcrumbLd([
+          { name: seoBase.siteName, url: seoBase.baseUrl },
+          { name: moduleLabel, url: `${seoBase.baseUrl}/profesional` },
+          { name: titleLine, url: pageUrl },
+        ]),
+      ]} />
       {/* ── Mobile shell — full-bleed cover + overlay back/menu, header situs disembunyikan ── */}
       <div className="md:hidden">
         <SingleFeatureImage backHref={`${relativeBaseUrl}/profesional`} navMenu={navMenu} siteName={tenant.name}>

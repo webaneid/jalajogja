@@ -124,12 +124,22 @@ Diperbaiki:
 - Metadata beranda memakai halaman draft.
 - Pelacak tidak lagi dimuat di halaman bertoken (sign, verify, verifikasi, invite, reset-password).
 
-Terbuka (menunggu keputusan pemilik):
-- **High (lama):** container GTM milik tenant = JavaScript bebas di origin yang sama dengan `/app` dan `/platform`.
-- **Medium (lama):** tautan rapat daring event tampil ke semua pengunjung.
-- Low (lama): halaman `/invoice/{uuid}` masih dikirim ke pelacak tenant (dipertahankan agar peristiwa `purchase`
-  Pixel/GTM tetap jalan); halaman Pengaturan SEO bisa dilihat semua pengurus (simpan hanya owner/ketua);
-  URL Gravatar di halaman post memuat hash email pengurus.
+Daftar terbuka dari audit diselesaikan di § 11.
 
-Belum diuji: tampilan admin dan form produk dilihat mata, peristiwa belanja di browser, custom domain, produksi.
-Migration wajib sebelum build: `0114`, `0115` (`0074` sudah jalan di VPS; DB lokal tertinggal, dijalankan ulang).
+## 11. Sisa temuan dibereskan (2026-12-26, keputusan pemilik: "jangan ada yang tersisa")
+
+| Temuan | Penyelesaian |
+|---|---|
+| GTM tenant di origin bersama (High) | GTM hanya dipasang di domain milik tenant. GA4 + Pixel tetap di semua alamat. |
+| Tautan daring publik | Halaman event: hanya peserta `confirmed`/`attended`. Tamu: lewat notifikasi pendaftaran/pengingat (`{{location}}`), tagihan lunas, dan layar sukses tiket gratis. Template notifikasi kustom tanpa `{{location}}` tidak memuatnya. |
+| Alamat tagihan ke pelacak | GA4 memakai alamat samaran; Pixel tidak dimuat, pembelian dikirim lewat gambar tanpa referrer. Menuju tagihan = muat halaman penuh. GTM (domain sendiri) tetap memuat: milik tenant sendiri. Kembali ke tagihan lewat tombol "back" setelah navigasi klien tidak tercakup. |
+| Hash email di URL Gravatar (post, profil anggota) | Dihapus; tanpa foto = avatar umum. |
+| Pengaturan SEO terlihat semua pengurus | Hanya owner/ketua. |
+| Media sosial pesantren/profesional belum dipakai | JSON-LD `EducationalOrganization` dan `Person` dengan `sameAs` (hanya data publik). |
+
+**Bug ditemukan saat uji:** Meta Pixel tidak pernah terpasang sejak fitur pelacakan dibuat — ID angka semua dibaca
+sebagai `number` lalu dibuang (16 digit juga berubah nilai). Kini dibaca sebagai teks (`lib/tracking-settings.server.ts`).
+
+Di luar modul SEO, dicatat: halaman event mencocokkan pendaftaran lewat email akun yang belum diverifikasi.
+
+Belum diuji: tampilan dilihat mata, peristiwa pelacak di browser, custom domain dan notifikasi di produksi.

@@ -8,6 +8,12 @@
 
 ---
 
+## [2026-12-26] Setting jsonb berisi string angka terbaca sebagai `number`
+**Gejala:** ID Meta Pixel tersimpan benar tetapi skrip tidak pernah terpasang.
+**Root cause:** Drizzle + postgres-js mem-parse jsonb dua kali: `"123"` → `123`; di atas 2^53 nilainya berubah.
+**Pencegahan:** untuk setting yang bisa berisi angka saja, baca teksnya (`value #>> '{}'`). Uji fitur integrasi dengan
+melihat hasil di halaman, bukan hanya berhasil tersimpan.
+
 ## [2026-12-26] `notFound()` di halaman tidak melindungi `generateMetadata`
 **Gejala:** `/{tenantA}/usaha/{id milik tenant B}` menjawab 404, tetapi nama usahanya ada di isi respons.
 **Root cause:** metadata dirender terpisah dari badan halaman; query-nya `by id` ke tabel global tanpa `tenant_memberships`.

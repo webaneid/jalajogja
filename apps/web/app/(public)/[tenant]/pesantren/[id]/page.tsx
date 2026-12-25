@@ -1,4 +1,7 @@
 import { PinMap } from "@/components/maps/pin-map";
+import { sameAsLinks } from "@/lib/social-url";
+import { localBusinessLd, breadcrumbLd } from "@/lib/structured-data";
+import { JsonLd } from "@/components/seo/json-ld";
 import { getPesantrenMeta } from "@/lib/directory-meta.server";
 import { publicPin, type Pin } from "@/lib/map-pin";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
@@ -222,6 +225,18 @@ export default async function PesantrenDetailPage({ params }: { params: Params }
 
   return (
     <>
+      {/* Hanya data yang memang tampil publik di halaman ini */}
+      <JsonLd data={[
+        localBusinessLd({
+          type: "EducationalOrganization", name: row.name, url: pageUrl, imageUrl: row.coverUrl,
+          locality: regencyName, region: provinceName, telephone: phone ?? whatsapp, email, sameAs: sameAsLinks(socials),
+        }),
+        breadcrumbLd([
+          { name: seoBase.siteName, url: seoBase.baseUrl },
+          { name: moduleLabel, url: `${seoBase.baseUrl}/pesantren` },
+          { name: row.name, url: pageUrl },
+        ]),
+      ]} />
       {/* ── Mobile shell — full-bleed cover + overlay back/menu, header situs disembunyikan ── */}
       <div className="md:hidden">
         <SingleFeatureImage

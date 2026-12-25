@@ -1,5 +1,6 @@
 "use server";
 
+import { eventPlace, onlineLinkOf } from "@/lib/event-place";
 import { isTenantMember } from "@/lib/tenant-membership.server";
 import { eq, count, inArray, and, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -532,6 +533,7 @@ export async function registerForEventAction(
   totalAmount?:       number;
   paymentId?:         string;
   invoiceId?:         string;
+  onlineLink?:        string | null;
 }>> {
   if (!data.attendeeName.trim())
     return { success: false, error: "Nama peserta wajib diisi." };
@@ -606,6 +608,8 @@ export async function registerForEventAction(
       title:           schema.events.title,
       startsAt:        schema.events.startsAt,
       location:        schema.events.location,
+      onlineLink:      schema.events.onlineLink,
+      eventType:       schema.events.eventType,
       requireApproval: schema.events.requireApproval,
       maxCapacity:     schema.events.maxCapacity,
     })
@@ -817,7 +821,7 @@ export async function registerForEventAction(
           name:      data.attendeeName.trim(),
           eventName: event.title,
           eventDate: formatEventDateWib(event.startsAt, tenantTimezone),
-          location:  event.location ?? "-",
+          location:  eventPlace(event, regStatus === "confirmed"),
           regNumber: regNumber,
           eventUrl,
         },
@@ -827,7 +831,7 @@ export async function registerForEventAction(
     revalidatePath(`/app/${slug}/event/acara/${data.eventId}`);
     return {
       success: true,
-      data: { registrationId: reg.id, registrationNumber: regNumber, isPaid: true },
+      data: { registrationId: reg.id, registrationNumber: regNumber, isPaid: true, onlineLink: regStatus === "confirmed" ? onlineLinkOf(event) : null },
     };
   } catch (err) {
     if (err instanceof Error && (err.message.includes("Kuota") || err.message.includes("Kapasitas") || err.message.includes("sudah terdaftar")))

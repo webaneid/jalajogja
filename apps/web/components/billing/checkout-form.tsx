@@ -375,7 +375,8 @@ export function CheckoutForm({
         voucherPreview?.valid ? voucherInput.trim() : undefined,
       );
       if (res.success) {
-        router.push(`/${slug}/invoice/${res.data.invoiceId}`);
+        // Muat penuh (bukan router.push) supaya pelacak halaman sebelumnya tidak ikut ke halaman tagihan
+        window.location.assign(`/${slug}/invoice/${res.data.invoiceId}`);
       } else if (res.code === "address_not_found") {
         // Alamat tersimpan sudah dihapus (mis. di tab lain) → buang dari daftar & kosongkan pilihan, jangan buntu
         setSavedAddresses((list) => list.filter((a) => a.id !== selectedAddressId));

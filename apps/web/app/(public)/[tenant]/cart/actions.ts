@@ -1,5 +1,6 @@
 "use server";
 
+import { eventPlace } from "@/lib/event-place";
 import { validateLineCouriers } from "@/lib/producer-couriers";
 import { verifyShippingLines, cartFingerprint } from "@/lib/shipping-verify.server";
 import { resolveAddressOwner, getAddress } from "@/lib/address-book.server";
@@ -1223,7 +1224,7 @@ export async function checkoutAction(
 
         for (const reg of txResult.newEventRegs) {
           const [eventDetail] = await tdb
-            .select({ title: schema.events.title, slug: schema.events.slug, startsAt: schema.events.startsAt, location: schema.events.location })
+            .select({ title: schema.events.title, slug: schema.events.slug, startsAt: schema.events.startsAt, location: schema.events.location, onlineLink: schema.events.onlineLink, eventType: schema.events.eventType })
             .from(schema.events)
             .where(eq(schema.events.id, reg.eventId))
             .limit(1);
@@ -1238,7 +1239,7 @@ export async function checkoutAction(
               name:      reg.attendeeName,
               eventName: eventDetail.title,
               eventDate: formatEventDateWib(eventDetail.startsAt, tenantTimezone),
-              location:  eventDetail.location ?? "-",
+              location:  eventPlace(eventDetail),
               regNumber: reg.regNumber,
               eventUrl,
             },

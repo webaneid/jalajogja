@@ -20,10 +20,19 @@ function send(event: CommerceEvent, data: CommerceData): boolean {
   const payload = { currency: "IDR", ...data };
   if (w.gtag) w.gtag("event", event, payload);
   else if (w.dataLayer) w.dataLayer.push({ event, ecommerce: payload });   // hanya GTM
-  w.fbq?.("track", PIXEL_NAME[event], {
-    currency: "IDR", value: data.value, content_type: "product", content_ids: data.items.map((i) => i.item_id),
-  });
-  return !!(w.gtag || w.dataLayer || w.fbq);
+  const ids = data.items.map((i) => i.item_id);
+  const beacon = document.querySelector<HTMLElement>("[data-pixel-beacon]")?.dataset.pixelBeacon;
+  if (beacon) {
+    // Halaman tagihan: kirim tanpa alamat halaman (tanpa referrer)
+    const img = new Image();
+    img.referrerPolicy = "no-referrer";
+    img.src = `https://www.facebook.com/tr?${new URLSearchParams({
+      id: beacon, ev: PIXEL_NAME[event], "cd[currency]": "IDR", "cd[value]": String(data.value), "cd[content_ids]": JSON.stringify(ids),
+    })}`;
+  } else {
+    w.fbq?.("track", PIXEL_NAME[event], { currency: "IDR", value: data.value, content_type: "product", content_ids: ids });
+  }
+  return !!(w.gtag || w.dataLayer || w.fbq || beacon);
 }
 
 /** Skrip pelacak dimuat setelah halaman interaktif — tunggu sebentar bila belum siap. */

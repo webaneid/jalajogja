@@ -1000,3 +1000,6 @@ Semua perbaikan dikelompokkan ke dalam fase-fase terstruktur. Setiap fase wajib 
 ---
 
 > **Dokumen ini telah diperbarui dan dikunci sebagai acuan resmi arsitektur SEO Jalakarta. Pengembangan selanjutnya akan mengeksekusi Fase 4 hingga Fase 7 secara bertahap sesuai spesifikasi di atas.**
+
+> **2026-12-26:** GTM hanya aktif di domain milik tenant; halaman bertoken dan tagihan dibatasi; ID dibaca lewat
+> `getTrackingConfig` (bukan `getSettings`). Lihat `docs/rencana-audit-seo.md` § 11.

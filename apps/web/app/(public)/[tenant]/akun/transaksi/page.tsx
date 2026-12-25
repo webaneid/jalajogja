@@ -6,7 +6,6 @@ import {
   Loader2, Package, Heart, Ticket, Truck, CheckCircle2, Clock,
   Settings2, PackageCheck, ExternalLink, MapPin, ChevronDown, ChevronUp, ArrowLeft,
 } from "lucide-react";
-import Link from "next/link";
 import { confirmDeliveryAction } from "@/app/(public)/[tenant]/actions";
 import { useBaseUrl } from "@/lib/use-base-url";
 
@@ -267,13 +266,13 @@ function OrderCard({ order, slug }: { order: Order; slug: string }) {
           <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${payment.cls}`}>
             {payment.label}
           </span>
-          <Link
+          <a
             href={`/${slug}/invoice/${order.id}`}
             className="flex items-center gap-1 text-xs text-primary hover:underline"
           >
             <ExternalLink size={12} />
             Detail
-          </Link>
+          </a>
         </div>
       </div>
 

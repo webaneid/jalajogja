@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { canManageUsers } from "@/lib/permissions";
 import { createTenantDb } from "@jalajogja/db";
 import { inArray } from "drizzle-orm";
 import { getTenantAccess } from "@/lib/tenant";
@@ -13,7 +14,7 @@ import { SeoHealthCard } from "@/components/settings/seo-health-card";
 import { getSeoHealth } from "@/lib/seo-health.server";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { getSettings } from "@jalajogja/db";
-import { readTrackingConfig } from "@/lib/tracking-ids";
+import { getTrackingConfig } from "@/lib/tracking-settings.server";
 
 export default async function SettingsSeoPage({
   params,
@@ -24,6 +25,9 @@ export default async function SettingsSeoPage({
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
+  if (!canManageUsers(access.tenantUser)) {
+    return <p className="text-sm text-muted-foreground">Pengaturan SEO hanya bisa dibuka oleh pemilik atau ketua.</p>;
+  }
 
   // Sama persis sumber baseUrl yang dipakai Route Handler sitemap sendiri
   // (lib/sitemap-builder.server.ts) — absolut, custom-domain-aware.
@@ -34,7 +38,7 @@ export default async function SettingsSeoPage({
   const tenantClient = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;
   const seoSettings = await getSettings(tenantClient, "seo");
-  const tracking = readTrackingConfig(seoSettings);
+  const tracking = await getTrackingConfig(tenantClient);
   const health = await getSeoHealth(slug, access.tenant.id);
 
   const rows = await tenantDb

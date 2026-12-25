@@ -754,6 +754,7 @@ export function EventForm({ slug, eventId, categories, activeCampaigns, activePr
             {showOnlineLink && (
               <div className="space-y-2">
                 <Label htmlFor="onlineLink">Link Online (Zoom / Meet / dll)</Label>
+                <p className="text-xs text-muted-foreground">Hanya terlihat oleh peserta yang pendaftarannya sudah dikonfirmasi.</p>
                 <Input
                   id="onlineLink"
                   type="url"

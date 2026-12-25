@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
+import { onlineLinkOf } from "@/lib/event-place";
 import { TrackEvent } from "@/components/website/public/track-event";
 import { db, tenants } from "@jalajogja/db";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { createTenantDb, getSettings, findEligibleInstallmentPlan } from "@jalajogja/db";
 import { getTenantTimezone } from "@/lib/tenant-timezone.server";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
@@ -216,6 +217,20 @@ export default async function PublicInvoicePage({ params }: Props) {
     })),
   };
 
+  // Peserta acara daring (termasuk tamu tanpa akun) menerima tautan lewat tagihannya yang sudah lunas
+  const onlineEvents = invoice.status !== "paid" ? [] : await tenantDb
+    .selectDistinct({ title: schema.events.title, onlineLink: schema.events.onlineLink, eventType: schema.events.eventType })
+    .from(schema.eventRegistrations)
+    .innerJoin(schema.events, eq(schema.events.id, schema.eventRegistrations.eventId))
+    .where(and(
+      inArray(schema.eventRegistrations.status, ["confirmed", "attended"]),
+      or(
+        sql`${schema.eventRegistrations.customFields}->>'sourceInvoiceId' = ${invoice.id}`,
+        sql`exists (select 1 from ${schema.invoices} where ${schema.invoices.id} = ${invoice.id}
+          and ${schema.invoices.sourceType} = 'event_registration' and ${schema.invoices.sourceId} = ${schema.eventRegistrations.id})`,
+      ),
+    ));
+
   return (
     <main className="min-h-screen bg-background">
       <div className="max-w-2xl mx-auto px-4 py-10">
@@ -229,6 +244,14 @@ export default async function PublicInvoicePage({ params }: Props) {
             items: invoice.items.map((i) => ({ item_id: i.id, item_name: i.name, price: i.unitPrice, quantity: i.quantity })),
           }} />
         )}
+        {onlineEvents.filter(onlineLinkOf).map((ev) => (
+          <div key={ev.title} className="mb-4 rounded-xl border border-border p-4 text-sm">
+            <p className="font-medium">Tautan acara daring — {ev.title}</p>
+            <a href={onlineLinkOf(ev)!} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">
+              {onlineLinkOf(ev)}
+            </a>
+          </div>
+        ))}
         <InvoicePublicClient slug={slug} invoice={invoice} eligibleInstallmentPlan={eligibleInstallmentPlan} timezone={tenantTimezone} />
 
         <div className="mt-8 flex flex-wrap gap-3">

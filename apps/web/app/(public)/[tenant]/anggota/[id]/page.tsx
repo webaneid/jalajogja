@@ -22,10 +22,8 @@ import { isValidUuid } from "@/lib/is-uuid";
 
 type Params = Promise<{ tenant: string; id: string }>;
 
-function gravatar(email: string) {
-  const hash = createHash("md5").update(email.trim().toLowerCase()).digest("hex");
-  return `https://www.gravatar.com/avatar/${hash}?s=120&d=mp`;
-}
+// Avatar umum untuk anggota tanpa foto — hash email tidak pernah ditaruh di URL publik
+const NO_PHOTO = "https://www.gravatar.com/avatar/?d=mp&s=120";
 
 function Section({ title, icon: Icon, children }: {
   title: string; icon: React.ElementType; children: React.ReactNode;
@@ -259,7 +257,7 @@ export default async function AnggotaProfilePage({ params }: { params: Params })
       <div className="flex items-center gap-5">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={memberRow.photoUrl ?? gravatar(displayEmail ?? memberRow.name)}
+          src={memberRow.photoUrl ?? NO_PHOTO}
           alt={memberRow.name}
           width={80} height={80}
           className="w-20 h-20 rounded-full ring-2 ring-border object-cover shrink-0"

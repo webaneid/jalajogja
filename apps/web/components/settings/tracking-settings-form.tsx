@@ -25,7 +25,7 @@ const FIELDS: { field: TrackingField; label: string; placeholder: string; hint: 
   {
     field: "gtm", label: "Google Tag Manager — Container ID",
     placeholder: "GTM-XXXXXXX",
-    hint: "Ada di pojok kanan atas Tag Manager.",
+    hint: "Ada di pojok kanan atas Tag Manager. Hanya aktif di domain milik organisasi sendiri (lihat Pengaturan Domain); Google Analytics dan Meta Pixel aktif di semua alamat.",
   },
   {
     field: "ga4", label: "Google Analytics 4 — Measurement ID",

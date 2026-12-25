@@ -5,13 +5,16 @@ import { usePathname } from "next/navigation";
 import type { TrackingConfig } from "@/lib/tracking-ids";
 
 // Script pelacakan front-end publik — docs/arsitektur-seo.md § 3.2. Client component (perlu tahu alamat halaman).
-// `config` WAJIB hasil readTrackingConfig() (sudah divalidasi regex) — nilainya aman
+// `config` WAJIB hasil getTrackingConfig() (sudah divalidasi regex) — nilainya aman
 // diinterpolasi ke template tetap di bawah. JANGAN pernah kirim string mentah dari request.
 export function TrackingScripts({ config }: { config: TrackingConfig }) {
   const pathname = usePathname() ?? "";
   // Alamat halaman ini berisi token rahasia — jangan pernah dikirim ke pihak ketiga
   if (/\/(sign|verify|verifikasi|invite|reset-password|aktivasi)(\/|$)/.test(pathname)) return null;
   const { gtm, ga4, pixel } = config;
+  // Alamat tagihan membuka data pembeli: GA4 memakai alamat samaran; Pixel tidak dimuat (pembelian dikirim
+  // lewat gambar tanpa referrer, lib/track.ts). Tautan menuju tagihan WAJIB muat halaman penuh (bukan <Link>).
+  const isInvoice = /\/invoice\//.test(pathname);
   return (
     <>
       {gtm && (
@@ -32,12 +35,14 @@ export function TrackingScripts({ config }: { config: TrackingConfig }) {
         <>
           <Script src={`https://www.googletagmanager.com/gtag/js?id=${ga4}`} strategy="afterInteractive" />
           <Script id="ga4-init" strategy="afterInteractive">{
-            `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga4}');`
+            `window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${ga4}'${isInvoice ? ",{page_location:location.origin+'/invoice',page_referrer:''}" : ""});`
           }</Script>
         </>
       )}
 
-      {pixel && (
+      {pixel && isInvoice && <span hidden data-pixel-beacon={pixel} />}
+
+      {pixel && !isInvoice && (
         <>
           <Script id="meta-pixel-init" strategy="afterInteractive">{
             `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('init','${pixel}');fbq('track','PageView');`

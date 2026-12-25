@@ -1,4 +1,5 @@
 export const dynamic = "force-dynamic";
+import { eventPlace } from "@/lib/event-place";
 import { NextRequest, NextResponse } from "next/server";
 import { db, createTenantDb, tenants } from "@jalajogja/db";
 import { eq, and, sql } from "drizzle-orm";
@@ -38,6 +39,8 @@ export async function GET(request: NextRequest) {
         title:    schema.events.title,
         startsAt: schema.events.startsAt,
         location: schema.events.location,
+        onlineLink: schema.events.onlineLink,
+        eventType:  schema.events.eventType,
       })
       .from(schema.events)
       .where(and(
@@ -78,7 +81,7 @@ export async function GET(request: NextRequest) {
             name:      reg.attendeeName,
             eventName: event.title,
             eventDate: `${eventDate} ${tzLabel(tenantTimezone)}`,
-            location:  event.location ?? "-",
+            location:  eventPlace(event),
             regNumber: reg.registrationNumber,
             eventUrl,
           },
