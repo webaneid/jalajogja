@@ -89,3 +89,22 @@ membolehkan lebih dari satu H1. Gambar share tetap seukuran berkas unggahan (ung
 Belum: override SEO lama yang sudah disimpan admin tetap dipakai apa adanya (kecuali `robots` di halaman utilitas).
 Teks non-SEO di luar halaman tenant (admin `/app`, komentar berkas ekspor WordPress, `From` email cadangan bila
 `SMTP_FROM` kosong) tidak disentuh.
+
+## 9. Rencana tahap 2–6 (disetujui "selesaikan semua", 2026-12-26) — tanpa push sampai teruji
+
+| Tahap | Isi |
+|---|---|
+| 2 | JSON-LD otomatis: `Organization`+`WebSite` (beranda), `BreadcrumbList`, `Article`+penulis, `Product`+`Offer`, `Event`, `LocalBusiness` (usaha, data publik saja). Satu komponen render yang meng-escape `<`. Isian SeoPanel yang selama ini diabaikan (canonical, robots, gambar OG, twitter card) dipatuhi; sitemap membuang konten `noindex`. |
+| 3 | Google produk: kolom merek / GTIN-ISBN / kondisi (migration 0115), umpan `/{slug}/product-feed.xml`, peristiwa `view_item`, `add_to_cart`, `begin_checkout`, `purchase` (hanya bila tenant mengisi ID pelacakan). |
+| 4 | RSS `/{slug}/feed` (dan `/feed` di custom domain); pilihan per tenant izinkan/tolak bot pelatihan AI di `robots.txt`. |
+| 5 | Halaman usaha tipis (deskripsi < 30 karakter) `noindex` + keluar sitemap; lazy-load gambar di kartu publik. |
+| 6 | `/settings/seo`: gambar share default, pemeriksaan kesehatan (deskripsi singkat kosong, logo, konten tanpa deskripsi/gambar), tautan umpan produk + RSS. |
+
+Keputusan yang diambil pelaksana (bisa dibatalkan):
+- Isian "Schema Type / JSON-LD" di SeoPanel **disembunyikan**: schema dibuat otomatis; JSON ketikan bebas = risiko suntikan.
+- Bot AI: default tetap diizinkan (perilaku sekarang).
+- **Tidak** dibuat: `llms.txt` (tidak dipakai Google), teks kebijakan retur/pengiriman (harus dari pemilik toko),
+  perubahan cache halaman (halaman memuat data per pengunjung).
+
+Di luar kode (pemilik): robots Cloudflare di `jalakarta.com`, akun Merchant Center, Search Console, halaman kebijakan
+retur, ukur PageSpeed setelah deploy.
