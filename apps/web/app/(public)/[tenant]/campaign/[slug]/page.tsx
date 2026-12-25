@@ -37,7 +37,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const tenantClient = createTenantDb(slug);
   const { db: tdb, schema } = tenantClient;
   const [campaign] = await tdb
-    .select({ title: schema.campaigns.title, metaTitle: schema.campaigns.metaTitle, metaDesc: schema.campaigns.metaDesc, coverId: schema.campaigns.coverId })
+    .select({ title: schema.campaigns.title, metaTitle: schema.campaigns.metaTitle, metaDesc: schema.campaigns.metaDesc, description: schema.campaigns.description, coverId: schema.campaigns.coverId })
     .from(schema.campaigns).where(and(eq(schema.campaigns.slug, campaignSlug), eq(schema.campaigns.status, "active"))).limit(1);
   if (!campaign) return {};
   let ogImage = base.logoUrl;
@@ -51,8 +51,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   }
   return buildMetadata({
     title:       campaign.metaTitle ?? campaign.title,
-    description: campaign.metaDesc ?? undefined,
+    description: campaign.metaDesc || campaign.description,
     siteName:    base.siteName,
+    siteDescription: base.description,
     canonicalUrl: `${base.baseUrl}/campaign/${campaignSlug}`,
     ogImageUrl:  ogImage,
     ogType:      "article",

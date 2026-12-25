@@ -38,7 +38,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const tenantClient             = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;
   const [product] = await tenantDb
-    .select({ name: schema.products.name, metaTitle: schema.products.metaTitle, metaDesc: schema.products.metaDesc, images: schema.products.images })
+    .select({ name: schema.products.name, metaTitle: schema.products.metaTitle, metaDesc: schema.products.metaDesc, description: schema.products.description, images: schema.products.images })
     .from(schema.products)
     .where(and(eq(schema.products.slug, productSlug), eq(schema.products.status, "active"), producerActiveSql(schema)))
     .limit(1);
@@ -50,8 +50,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const ogImage = firstImg?.variants?.["large"] ?? firstImg?.variants?.["original"] ?? firstImg?.url ?? base.logoUrl;
   return buildMetadata({
     title:       product.metaTitle ?? product.name,
-    description: product.metaDesc ?? undefined,
+    description: product.metaDesc || product.description,
     siteName:    base.siteName,
+    siteDescription: base.description,
     canonicalUrl: `${base.baseUrl}/produk/${productSlug}`,
     ogImageUrl:  ogImage,
     ogType:      "article",

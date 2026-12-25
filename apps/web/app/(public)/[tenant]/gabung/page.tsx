@@ -32,6 +32,8 @@ function extractCoverUrl(images: unknown): string | null {
 
 type Params = Promise<{ tenant: string }>;
 
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function GabungPage({ params }: { params: Params }) {
   const { tenant: slug } = await params;
   const hdrs    = await headers();

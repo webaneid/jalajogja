@@ -51,6 +51,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
     ogTitle:       override?.ogTitle || undefined,
     ogDescription: override?.ogDescription || undefined,
     siteName:      base.siteName,
+    siteDescription: base.description,
     ogImageUrl:    override?.ogImageUrl || base.logoUrl,
     canonicalUrl,
     robots:        override?.robots || undefined,

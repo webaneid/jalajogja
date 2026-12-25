@@ -995,3 +995,10 @@ penulisnya, bukan hanya apakah script sudah disaring.
 ## [2026-12-24] Persetujuan yang isinya bisa berubah setelah dilihat
 Permintaan pending di-update di baris yang sama (ID tetap) → tombol "Setujui" di layar lama menyetujui isi baru.
 Aturan: objek yang menunggu persetujuan bersifat immutable — perubahan isi = baris baru ber-ID baru, yang lama ditutup.
+
+## [2026-12-26] Metadata default di root layout bocor ke situs tenant
+
+`app/layout.tsx` punya `description` platform; setiap halaman tenant yang deskripsinya kosong (`undefined`) mewarisinya —
+9 dari 12 artikel di forbis.id tampil di Google dengan teks platform. Pencegahan: jangan taruh teks/ikon/nama platform
+di root layout atau sebagai cadangan halaman tenant; `buildMetadata` mewajibkan `siteDescription` sehingga cadangan
+selalu milik tenant. Audit SEO harus membaca HTML live, bukan hanya kode.

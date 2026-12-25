@@ -28,7 +28,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   const tenantClient = createTenantDb(slug);
 
   const override = await getPageSeoOverride(tenantClient, slug, "dokumen-archive");
-  let title       = override?.metaTitle || `Dokumen — ${base.siteName}`;
+  let title       = override?.metaTitle || "Dokumen";
   let description = override?.metaDesc || undefined;
   let canonicalUrl = `${base.baseUrl}/dokumen`;
 
@@ -49,6 +49,7 @@ export async function generateMetadata({ params, searchParams }: { params: Param
     ogTitle:       override?.ogTitle || undefined,
     ogDescription: override?.ogDescription || undefined,
     siteName:      base.siteName,
+    siteDescription: base.description,
     ogImageUrl:    override?.ogImageUrl || base.logoUrl,
     canonicalUrl,
     robots:        override?.robots || undefined,

@@ -67,3 +67,25 @@ Data Search Console (butuh akses pemilik), PageSpeed/Core Web Vitals, tenant lai
 - https://developers.google.com/search/docs/appearance/google-discover
 - https://developers.google.com/crawling/docs/google-extended
 - https://support.google.com/merchants/answer/160637
+
+## 8. Tahap 1 — dikerjakan 2026-12-26 (lokal, belum push/deploy)
+
+**Aturan dari pemilik (mengikat): halaman tenant hanya memakai informasi milik tenant — tidak ada nama, teks, atau ikon platform.**
+
+- Cadangan deskripsi: isian SEO → ringkasan/isi konten → "Judul — Deskripsi Singkat" → "Judul — nama tenant"
+  (`resolveDescription`, `lib/seo.ts`). `siteDescription` wajib di `buildMetadata` sehingga lupa mengisi = gagal type-check.
+- Root layout tidak lagi punya deskripsi platform; `lang="id"`. Layout tenant memberi deskripsi + `siteName` sendiri.
+- Atribusi platform dihapus dari 4 footer, linktree, dokumen, verifikasi surat, undangan.
+- Tanpa favicon/logo: ikon polos warna tema (bukan ikon platform).
+- Judul: nama tenant sekali, judul konten tidak dipotong (nama tenant dilepas bila > 70 karakter).
+- `noindex`: login, daftar, lupa/reset kata sandi, checkout, keranjang, akun, undangan, tanda tangan, verifikasi, gabung.
+- `/{slug-beranda}` → 308 ke `/`; sitemap halaman kini memuat beranda + arsip; batas per berkas 5000.
+- `max-image-preview:large`; ukuran `og:image` palsu 1200×630 tidak lagi dicantumkan.
+- Beranda landing tanpa hero berjudul diberi H1 tersembunyi.
+
+Koreksi audit § 1: H1 dobel (versi HP + desktop) **tidak diubah** — hanya satu yang tampil per layar dan Google
+membolehkan lebih dari satu H1. Gambar share tetap seukuran berkas unggahan (unggah ≥1200 px untuk Discover).
+
+Belum: override SEO lama yang sudah disimpan admin tetap dipakai apa adanya (kecuali `robots` di halaman utilitas).
+Teks non-SEO di luar halaman tenant (admin `/app`, komentar berkas ekspor WordPress, `From` email cadangan bila
+`SMTP_FROM` kosong) tidak disentuh.

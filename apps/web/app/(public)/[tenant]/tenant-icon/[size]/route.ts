@@ -3,7 +3,7 @@ import { isActiveTenant } from "@/lib/tenant-active";
 import { parseIconSize, renderTenantIconPng } from "@/lib/tenant-icon.server";
 
 // Ikon PNG persegi per tenant — docs/arsitektur-favicon.md § 3.1. `size` hanya dari daftar tetap.
-// Tanpa sumber ikon → 302 ke ikon platform (cadangan terakhir).
+// Tanpa sumber ikon → ikon polos warna tema tenant (bukan ikon platform).
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ tenant: string; size: string }> },
@@ -14,10 +14,6 @@ export async function GET(
   if (!(await isActiveTenant(slug))) return new NextResponse("Not Found", { status: 404 });
 
   const png = await renderTenantIconPng(slug, size);
-  if (!png) {
-    // Location RELATIF (bukan new URL(.., req.url)) — di balik proxy req.url bisa berisi host internal.
-    return new NextResponse(null, { status: 302, headers: { Location: size >= 180 ? "/apple-icon.png" : "/icon.svg" } });
-  }
   return new NextResponse(new Uint8Array(png), {
     headers: {
       "Content-Type":  "image/png",

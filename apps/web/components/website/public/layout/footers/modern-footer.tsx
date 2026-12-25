@@ -112,10 +112,6 @@ export function ModernFooter({
       <div className="border-t border-white/10 px-4 py-3">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] text-white/50">
           <span>© {year} {siteName}. Seluruh hak cipta dilindungi.</span>
-          {/* Atribusi Jalakarta hanya tampil di domain sendiri — custom domain harus murni tenant-branded */}
-          {baseUrl !== "" && (
-            <span>Jalakarta &mdash; developed with ❤️ by <span className="font-semibold text-white/70">Webane</span></span>
-          )}
         </div>
       </div>
     </footer>

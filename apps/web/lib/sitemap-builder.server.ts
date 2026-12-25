@@ -13,18 +13,19 @@ import { producerActiveSql } from "@jalajogja/db";
 import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import {
-  createTenantDb, db, tenants, tenantMemberships,
+  createTenantDb, db, getSettings, tenants, tenantMemberships,
   memberOwnedPesantren, memberBusinesses, sinergiPrograms,
   type TenantDb,
 } from "@jalajogja/db";
 import { resolvePostHrefs } from "./post-permalink.server";
+import { getEnabledEkosistemModules } from "./ekosistem-modules.server";
 
 export type SitemapEntry = { loc: string; lastmod?: string };
 
 // Cap keamanan sesuai § 4.3 (1.000 URL per file) — pagination multi-file (sitemap-posts-1.xml,
 // -2.xml, dst) BELUM diimplementasikan, di luar scope eksekusi awal ini. Tenant manapun yang
 // tembus 1.000 item per satu tipe konten butuh perluasan terpisah nanti.
-const ENTRY_CAP = 1000;
+const ENTRY_CAP = 5000; // batas protokol 50.000 per berkas
 
 function xmlEscape(s: string): string {
   return s
@@ -100,10 +101,20 @@ export async function fetchPageEntries(tenantClient: TenantDb, baseUrl: string):
     .from(schema.pages)
     .where(eq(schema.pages.status, "published"))
     .limit(ENTRY_CAP);
-  return rows.map((r) => ({ loc: `${baseUrl}/${r.slug}`, lastmod: toIsoDate(r.updatedAt) }));
+  // Halaman yang jadi beranda sudah diwakili URL "/" (fetchArchiveEntries)
+  const homepageSlug = (await getSettings(tenantClient, "website")).homepage_slug;
+  return rows.filter((r) => r.slug !== homepageSlug).map((r) => ({ loc: `${baseUrl}/${r.slug}`, lastmod: toIsoDate(r.updatedAt) }));
 }
 
 /** Program Sinergi yang terbit dan boleh diindeks (tabel di public schema). */
+/** Beranda + halaman arsip. Arsip ekosistem hanya bila modulnya aktif untuk tenant ini. */
+export async function fetchArchiveEntries(tenantClient: TenantDb, baseUrl: string): Promise<SitemapEntry[]> {
+  const modules = await getEnabledEkosistemModules(tenantClient);
+  const paths = ["", "/post", "/produk", "/agenda", "/campaign", "/anggota",
+    ...(["usaha", "pesantren", "profesional"] as const).filter((m) => modules[m]).map((m) => `/${m}`)];
+  return paths.map((p) => ({ loc: `${baseUrl}${p}` }));
+}
+
 export async function fetchProgramEntries(tenantSlug: string, baseUrl: string): Promise<SitemapEntry[]> {
   const rows = await db.select({ slug: sinergiPrograms.slug, updatedAt: sinergiPrograms.updatedAt }).from(sinergiPrograms)
     .innerJoin(tenants, eq(tenants.id, sinergiPrograms.tenantId))

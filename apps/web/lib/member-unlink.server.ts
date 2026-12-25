@@ -118,7 +118,7 @@ export async function unlinkMemberAccount(p: {
   await sendPlatformMail({
     to: member.loginEmail,
     subject: "Sambungan akun anggota dilepas",
-    html: `<p>Sambungan akun Anda dengan data keanggotaan IKPM telah dilepas oleh ${p.actorType === "platform" ? "admin Jalakarta" : "pengurus organisasi"}.</p>
+    html: `<p>Sambungan akun Anda dengan data keanggotaan IKPM telah dilepas oleh ${p.actorType === "platform" ? "admin platform" : "pengurus organisasi"}.</p>
       <p>Bila menurut Anda ini keliru, hubungi pengurus organisasi Anda.</p>`,
   }).catch((e) => console.error("[unlink] email pemberitahuan gagal:", e));
   return { ok: true, accountDeleted };

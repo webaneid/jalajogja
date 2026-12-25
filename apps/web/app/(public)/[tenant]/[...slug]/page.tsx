@@ -189,8 +189,9 @@ async function getPageMetadata(slug: string, pageSlug: string): Promise<Metadata
   const { page, coverUrl } = result;
   return buildMetadata({
     title:         page.metaTitle || page.title,
-    description:   page.metaDesc ?? undefined,
+    description:   page.metaDesc || page.content,
     siteName:      base.siteName,
+    siteDescription: base.description,
     canonicalUrl:  `${base.baseUrl}/${pageSlug}`,
     ogImageUrl:    coverUrl ?? base.logoUrl,
     ogTitle:       page.ogTitle  || undefined,
@@ -282,6 +283,7 @@ async function getProgramMetadata(slug: string, programSlug: string): Promise<Me
     twitterCard: seo.twitterCard,
     robots: seo.robots,
     siteName: base.siteName,
+    siteDescription: base.description,
     canonicalUrl: seo.canonicalUrl || `${base.baseUrl}/${programSlug}`,
     ogImageUrl: ogImage ?? cover ?? base.logoUrl,
   });
@@ -308,6 +310,9 @@ export default async function CatchAllPage({ params }: { params: Params }) {
     return <PostDetailView tenantSlug={tenantSlug} postSlug={resolution.postSlug} />;
   }
   if (resolution.kind === "page") {
+    // Halaman beranda hanya punya satu alamat: "/" — alamat slug-nya (mis. /home) dialihkan permanen
+    const website = await getSettings(createTenantDb(tenantSlug), "website");
+    if (website.homepage_slug === resolution.pageSlug) permanentRedirect((await resolveBaseUrl(tenantSlug)) || "/");
     return renderPage(tenantSlug, resolution.pageSlug);
   }
   if (resolution.kind === "program") {

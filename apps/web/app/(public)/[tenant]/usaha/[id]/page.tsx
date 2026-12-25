@@ -52,6 +52,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title:       b.name,
     description: b.description ?? undefined,
     siteName:    base.siteName,
+    siteDescription: base.description,
     canonicalUrl: `${base.baseUrl}/usaha/${id}`,
     ogImageUrl:  b.coverUrl ?? base.logoUrl,
     ogType:      "article",

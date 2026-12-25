@@ -23,9 +23,10 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ogTitle:       override?.ogTitle || undefined,
     ogDescription: override?.ogDescription || undefined,
     siteName:      base.siteName,
+    siteDescription: base.description,
     ogImageUrl:    override?.ogImageUrl || base.logoUrl,
     canonicalUrl:  `${base.baseUrl}/forgot-password`,
-    robots:        override?.robots || undefined,
+    robots:        "noindex,follow",
   });
 }
 

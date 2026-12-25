@@ -9,6 +9,8 @@ type Params = Promise<{ tenant: string }>;
 // (members.better_auth_user_id dan profiles.better_auth_user_id keduanya null).
 // Harus di LUAR route /akun/* agar tidak terkena layout check yang menyebabkan loop.
 
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function AkunErrorPage({ params }: { params: Params }) {
   const { tenant: slug } = await params;
 

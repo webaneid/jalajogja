@@ -7,6 +7,8 @@ import { CheckCircle2, XCircle, Shield } from "lucide-react";
 import { generateQrDataUrl, buildVerifyUrl } from "@/lib/qr-code";
 import { findProducerTermAcceptance } from "@/lib/producer-terms.server";
 
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function VerifyPage({
   params,
 }: {
@@ -263,7 +265,7 @@ function VerifyLayout({
 
       {/* Footer */}
       <footer className="border-t border-border px-6 py-4 text-center text-xs text-muted-foreground">
-        Sistem surat digital oleh jalakarta · Verifikasi otomatis
+        Verifikasi otomatis surat digital
       </footer>
     </div>
   );

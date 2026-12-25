@@ -46,6 +46,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   return buildMetadata({
     title:       p.name,
     siteName:    base.siteName,
+    siteDescription: base.description,
     canonicalUrl: `${base.baseUrl}/pesantren/${id}`,
     ogImageUrl:  p.coverUrl ?? base.logoUrl,
     ogType:      "article",

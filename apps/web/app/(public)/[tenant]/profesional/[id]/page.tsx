@@ -49,6 +49,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title:       [p.title, p.professionType].filter(Boolean).join(" ") || "Profesional",
     description: p.description ?? undefined,
     siteName:    base.siteName,
+    siteDescription: base.description,
     canonicalUrl: `${base.baseUrl}/profesional/${id}`,
     ogImageUrl:  p.coverUrl ?? base.logoUrl,
     ogType:      "profile",

@@ -59,6 +59,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ogTitle:       doc.ogTitle || undefined,
     ogDescription: doc.ogDescription || undefined,
     siteName:      base.siteName,
+    siteDescription: base.description,
     canonicalUrl:  `${base.baseUrl}/dokumen/view/${docId}`,
     ogImageUrl:    ogImage,
     robots:        doc.robots,
@@ -229,7 +230,7 @@ export default async function PublicDokumenPage({
       </main>
 
       <footer className="border-t border-border mt-12 px-6 py-4 text-center text-xs text-muted-foreground">
-        {tenant.name} · Powered by jalakarta
+        {tenant.name}
       </footer>
     </div>
   );

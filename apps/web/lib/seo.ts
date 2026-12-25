@@ -7,8 +7,7 @@ import {
   DEFAULT_ROBOTS,
   DEFAULT_LOCALE,
   DEFAULT_OG_TYPE,
-  OG_IMAGE_WIDTH,
-  OG_IMAGE_HEIGHT,
+  TITLE_WITH_SITE_MAX,
 } from "./seo-defaults";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -16,8 +15,10 @@ import {
 export interface GenerateMetadataParams {
   /** Judul halaman (tanpa nama site) */
   title: string;
-  /** Deskripsi halaman */
+  /** Deskripsi halaman: isian SEO, ringkasan, atau isi konten (teks biasa / Tiptap JSON) */
   description?: string | null;
+  /** Deskripsi Singkat tenant (Pengaturan → Umum). Wajib dioper supaya cadangan tidak pernah berasal dari platform */
+  siteDescription: string | null;
   /** Nama organisasi / site */
   siteName: string;
   /** URL kanonik penuh, misal "https://ikpm.jalakarta.com/posts/123" */
@@ -135,8 +136,9 @@ export function tiptapToPlainText(body: string | null | undefined): string {
       collectTiptapText(parsed, parts);
       return parts.join("").replace(/\s+/g, " ").trim();
     }
+    return ""; // JSON bukan Tiptap (mis. susunan section landing) — jangan bocor mentah ke meta
   } catch { /* bukan JSON — anggap plain text */ }
-  return body.trim();
+  return body.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 }
 
 /**
@@ -155,24 +157,34 @@ export function generateSlug(title: string): string {
 }
 
 /**
- * Bangun title gabungan: "Judul Halaman | Nama Site"
- * Jika gabungan > 60 karakter, potong pageTitle (bukan siteName).
+ * "Judul Halaman | Nama Site". Nama site tidak diulang bila sudah ada di judul, dan dilepas bila
+ * gabungannya terlalu panjang — judul konten tidak pernah dipotong.
  */
 export function buildTitle(
   pageTitle: string,
   siteName: string,
   separator = TITLE_SEPARATOR,
 ): string {
+  if (pageTitle.toLowerCase().includes(siteName.toLowerCase())) return pageTitle;
   const full = `${pageTitle}${separator}${siteName}`;
-  if (full.length <= TITLE_MAX_LENGTH) return full;
+  return full.length <= TITLE_WITH_SITE_MAX ? full : pageTitle;
+}
 
-  const overhead = separator.length + siteName.length;
-  const allowedPage = TITLE_MAX_LENGTH - overhead;
-  const shortPage = allowedPage > 10
-    ? truncateForSeo(pageTitle, allowedPage)
-    : pageTitle;
-
-  return `${shortPage}${separator}${siteName}`;
+/**
+ * Cadangan meta description — HANYA dari informasi tenant sendiri:
+ * isian/isi konten → "Judul — Deskripsi Singkat tenant" → "Judul — nama tenant".
+ */
+export function resolveDescription(
+  title: string,
+  description: string | null | undefined,
+  siteDescription: string | null,
+  siteName: string,
+): string {
+  const own = tiptapToPlainText(description);
+  if (own) return truncateDesc(own);
+  const org = tiptapToPlainText(siteDescription);
+  if (!org) return truncateDesc(title === siteName ? siteName : `${title} — ${siteName}`);
+  return truncateDesc(title === siteName ? org : `${title} — ${org}`);
 }
 
 // ── Metadata ──────────────────────────────────────────────────────────────────
@@ -184,6 +196,7 @@ export function generateMetadata(params: GenerateMetadataParams): Metadata {
   const {
     title,
     description,
+    siteDescription,
     siteName,
     canonicalUrl,
     ogImageUrl,
@@ -196,7 +209,7 @@ export function generateMetadata(params: GenerateMetadataParams): Metadata {
   } = params;
 
   const fullTitle  = buildTitle(title, siteName);
-  const metaDesc   = description ? truncateDesc(description) : undefined;
+  const metaDesc   = resolveDescription(title, description, siteDescription, siteName);
   const resolvedOgTitle = ogTitle || title;
   const resolvedOgDesc  = ogDescription || metaDesc;
 
@@ -205,8 +218,9 @@ export function generateMetadata(params: GenerateMetadataParams): Metadata {
   const noFollow  = robotsStr?.includes("nofollow")  ?? false;
 
   const metadata: Metadata = {
-    title: fullTitle,
-    ...(metaDesc && { description: metaDesc }),
+    // absolute: template layout tidak boleh menambah nama organisasi untuk kedua kali
+    title: { absolute: fullTitle },
+    description: metaDesc,
     openGraph: {
       type: ogType,
       title: resolvedOgTitle,
@@ -215,7 +229,7 @@ export function generateMetadata(params: GenerateMetadataParams): Metadata {
       locale,
       ...(canonicalUrl && { url: canonicalUrl }),
       ...(ogImageUrl && {
-        images: [{ url: ogImageUrl, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT }],
+        images: [{ url: ogImageUrl }],
       }),
     },
     twitter: {
@@ -223,13 +237,13 @@ export function generateMetadata(params: GenerateMetadataParams): Metadata {
       title: resolvedOgTitle,
       ...(resolvedOgDesc && { description: resolvedOgDesc }),
       ...(ogImageUrl && {
-        images: [{ url: ogImageUrl, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt: resolvedOgTitle }],
+        images: [{ url: ogImageUrl, alt: resolvedOgTitle }],
       }),
     },
     robots: {
       index:  !noIndex,
       follow: !noFollow,
-      googleBot: { index: !noIndex, follow: !noFollow },
+      googleBot: { index: !noIndex, follow: !noFollow, "max-image-preview": "large" },
     },
     ...(canonicalUrl && {
       alternates: { canonical: canonicalUrl },

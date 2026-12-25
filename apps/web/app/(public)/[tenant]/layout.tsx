@@ -10,7 +10,6 @@ import { parseNavMenu } from "@/lib/nav-menu";
 import { buildTenantThemeCss, getGoogleFontsUrl } from "@/lib/theme-palette";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
 import { stripTenantPrefix } from "@/lib/strip-tenant-prefix";
-import { extractOwnObjectPath } from "@/lib/tenant-icon.server";
 import { TrackingScripts } from "@/components/website/public/tracking-scripts";
 import { readTrackingConfig } from "@/lib/tracking-ids";
 import type { Metadata } from "next";
@@ -40,24 +39,22 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   // Ikon tenant (docs/arsitektur-favicon.md § 3.2): PNG persegi dari endpoint /tenant-icon/{ukuran}, bukan URL WebP
   // mentah (iOS butuh PNG; WebP 150px buram). Sumber = favicon, lalu logo. Tanpa sumber → tidak menimpa ikon platform.
-  const hasIcon = !!extractOwnObjectPath(slug, generalSettings.favicon_url) || !!extractOwnObjectPath(slug, generalSettings.logo_url);
   const baseUrl = await resolveBaseUrl(slug);
 
   return {
     title: { default: siteName, template: `%s — ${siteName}` },
     verification,
-    ...(hasIcon
-      ? {
-          icons: {
-            icon: [
-              { url: `${baseUrl}/tenant-icon/32`, sizes: "32x32", type: "image/png" },
-              { url: `${baseUrl}/tenant-icon/48`, sizes: "48x48", type: "image/png" },
-            ],
-            shortcut: `${baseUrl}/tenant-icon/48`,
-            apple: [{ url: `${baseUrl}/tenant-icon/180`, sizes: "180x180", type: "image/png" }],
-          },
-        }
-      : {}),
+    // Semua cadangan milik tenant — halaman tanpa metadata sendiri tidak boleh mewarisi teks/ikon platform
+    description: (generalSettings.site_description as string | undefined)?.trim() || siteName,
+    openGraph: { siteName },
+    icons: {
+      icon: [
+        { url: `${baseUrl}/tenant-icon/32`, sizes: "32x32", type: "image/png" },
+        { url: `${baseUrl}/tenant-icon/48`, sizes: "48x48", type: "image/png" },
+      ],
+      shortcut: `${baseUrl}/tenant-icon/48`,
+      apple: [{ url: `${baseUrl}/tenant-icon/180`, sizes: "180x180", type: "image/png" }],
+    },
     manifest: `${baseUrl}/manifest.webmanifest`,
   };
 }

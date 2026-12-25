@@ -27,6 +27,8 @@ function gravatar(email: string) {
   return `https://www.gravatar.com/avatar/${hash}?s=80&d=mp`;
 }
 
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function AkunLayout({ children, params }: Props) {
   const { tenant: slug } = await params;
   const hdrs    = await headers();

@@ -68,8 +68,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
   return buildMetadata({
     title:          page?.metaTitle || base.tagline || base.siteName,
-    description:    page?.metaDesc  || base.description,
+    description:    page?.metaDesc,
     siteName:       base.siteName,
+    siteDescription: base.description,
     canonicalUrl:   base.baseUrl,
     ogImageUrl,
     ogTitle:        page?.ogTitle       || undefined,
@@ -135,13 +136,19 @@ export default async function PublicHomePage({ params }: { params: Params }) {
   }
 
   if (page.template === "landing") {
+    const body = parseLandingBody(page.content);
+    // Hero berjudul sudah mencetak H1; tambahkan H1 tersembunyi hanya bila tidak ada
+    const hasHeroTitle = body.sections.some((s) => s.type === "hero" && !!(s.data as { title?: string }).title);
     return (
+      <>
+      {!hasHeroTitle && <h1 className="sr-only">{tenant.name}</h1>}
       <LandingTemplate
-        body={parseLandingBody(page.content)}
+        body={body}
         tenantSlug={slug}
         tenantClient={tenantClient}
         baseUrl={baseUrl}
       />
+      </>
     );
   }
 

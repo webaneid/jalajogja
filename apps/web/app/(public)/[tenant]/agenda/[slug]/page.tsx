@@ -148,6 +148,7 @@ export async function generateMetadata({
     title:         event.metaTitle || event.title,
     description:   plainDescription,
     siteName:      base.siteName,
+    siteDescription: base.description,
     canonicalUrl:  `${base.baseUrl}/agenda/${eventSlug}`,
     ogImageUrl:    ogImage,
     ogTitle:       event.ogTitle || undefined,

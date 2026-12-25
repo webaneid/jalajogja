@@ -47,8 +47,26 @@ export async function resolveIconSourcePath(slug: string): Promise<string | null
 const cache = new Map<string, Buffer>();
 const MAX_CACHE = 200;
 
-/** Render ikon PNG persegi. null bila tidak ada sumber / sumber tidak terbaca. */
-export async function renderTenantIconPng(slug: string, size: TenantIconSize): Promise<Buffer | null> {
+/**
+ * Cadangan bila tenant belum punya favicon/logo: lingkaran sewarna tema tenant — TIDAK PERNAH ikon platform.
+ * Tanpa teks supaya tidak bergantung pada font di server.
+ */
+async function renderPlainIcon(slug: string, size: TenantIconSize): Promise<Buffer> {
+  const display = await getSettings(createTenantDb(slug), "display");
+  const raw = display.primary_color as string | undefined;
+  const color = raw && /^#[0-9a-fA-F]{6}$/.test(raw) ? raw : "#64748b";
+  const background = size >= 180 ? '<rect width="100" height="100" fill="#ffffff"/>' : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 100 100">${background}<circle cx="50" cy="50" r="40" fill="${color}"/></svg>`;
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+
+/** Render ikon PNG persegi dari favicon/logo tenant; tanpa sumber yang terbaca → ikon polos warna tema. */
+export async function renderTenantIconPng(slug: string, size: TenantIconSize): Promise<Buffer> {
+  return (await renderFromSource(slug, size)) ?? renderPlainIcon(slug, size);
+}
+
+/** null bila tidak ada sumber / sumber tidak terbaca. */
+async function renderFromSource(slug: string, size: TenantIconSize): Promise<Buffer | null> {
   const path = await resolveIconSourcePath(slug);
   if (!path) return null;
 

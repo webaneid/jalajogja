@@ -13,6 +13,8 @@ const ROLE_LABELS: Record<string, string> = {
   custom:     "Role Kustom",
 };
 
+export const metadata = { robots: { index: false, follow: false } };
+
 export default async function InvitePage({
   params,
   searchParams,
@@ -189,10 +191,6 @@ export default async function InvitePage({
           )}
         </div>
       </main>
-
-      <footer className="border-t border-border px-6 py-4 text-center text-xs text-muted-foreground">
-        Dikelola oleh jalakarta · Platform super-app organisasi
-      </footer>
     </div>
   );
 }

@@ -202,19 +202,6 @@ export function ForcreatorFooter({
         <div className="max-w-7xl mx-auto px-4 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-400">
           <p>© {year} {siteName}. All rights reserved.</p>
 
-          {baseUrl !== "" && (
-            <p className="text-neutral-500">
-              Jalakarta — developed with ❤️ by{" "}
-              <a
-                href="https://webane.net"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-neutral-400 hover:text-white transition-colors font-medium"
-              >
-                Webane
-              </a>
-            </p>
-          )}
         </div>
       </div>
     </footer>

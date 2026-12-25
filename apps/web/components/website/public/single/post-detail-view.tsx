@@ -325,8 +325,9 @@ export async function getPostDetailMetadata(tenantSlug: string, postSlug: string
   const { post, coverUrl } = result;
   return buildMetadata({
     title:          post.metaTitle || post.title,
-    description:    post.metaDesc ?? post.excerpt,
+    description:    post.metaDesc || post.excerpt || post.content,
     siteName:       base.siteName,
+    siteDescription: base.description,
     canonicalUrl:   `${base.baseUrl}${result.href}`,
     ogImageUrl:     coverUrl ?? base.logoUrl,
     ogTitle:        post.ogTitle || undefined,

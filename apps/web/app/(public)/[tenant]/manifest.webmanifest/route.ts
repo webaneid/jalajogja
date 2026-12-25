@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { createTenantDb, getSettings } from "@jalajogja/db";
 import { isActiveTenant } from "@/lib/tenant-active";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
-import { resolveIconSourcePath } from "@/lib/tenant-icon.server";
 
 // Web App Manifest per tenant (Android "Tambahkan ke layar utama"/PWA) — docs/arsitektur-favicon.md § 3.4.
 // Di custom domain, middleware me-rewrite /manifest.webmanifest → /{slug}/manifest.webmanifest.
@@ -17,10 +16,9 @@ export async function GET(
 
   const baseUrl = await resolveBaseUrl(slug);
   const client  = createTenantDb(slug);
-  const [general, display, iconPath] = await Promise.all([
+  const [general, display] = await Promise.all([
     getSettings(client, "general"),
     getSettings(client, "display"),
-    resolveIconSourcePath(slug),
   ]);
 
   const name     = (general.site_name as string | undefined)?.trim() || slug;
@@ -28,15 +26,10 @@ export async function GET(
   const primary  = display.primary_color as string | undefined;
   const startUrl = `${baseUrl}/`;
 
-  const icons = iconPath
-    ? [
-        { src: `${baseUrl}/tenant-icon/192`, sizes: "192x192", type: "image/png", purpose: "any" },
-        { src: `${baseUrl}/tenant-icon/512`, sizes: "512x512", type: "image/png", purpose: "any" },
-      ]
-    : [
-        { src: "/icon.svg", type: "image/svg+xml", sizes: "any" },
-        { src: "/apple-icon.png", type: "image/png", sizes: "180x180" },
-      ];
+  const icons = [
+    { src: `${baseUrl}/tenant-icon/192`, sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: `${baseUrl}/tenant-icon/512`, sizes: "512x512", type: "image/png", purpose: "any" },
+  ];
 
   const manifest = {
     name,

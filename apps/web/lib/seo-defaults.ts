@@ -3,6 +3,7 @@
 // ── Batas panjang teks ────────────────────────────────────────────────────────
 export const TITLE_MAX_LENGTH   = 60;
 export const DESC_MAX_LENGTH    = 160;
+export const TITLE_WITH_SITE_MAX = 70; // lebih panjang dari ini: nama organisasi tidak ditempel
 export const TITLE_SEPARATOR    = " | ";
 
 // ── Nilai default ─────────────────────────────────────────────────────────────
