@@ -1,5 +1,8 @@
 "use server";
 
+import { checkRateLimit, getClientIpFromHeaders } from "@/lib/rate-limit";
+import { assertTicketOnSale, TicketSaleError } from "@/lib/event-ticket-rules.server";
+import { validateAttendee, sanitizeCustomAnswers, type CustomFormField } from "@/lib/event-custom-form";
 import { eventPlace, onlineLinkOf } from "@/lib/event-place";
 import { isTenantMember } from "@/lib/tenant-membership.server";
 import { eq, count, inArray, and, or, sql } from "drizzle-orm";
@@ -10,7 +13,6 @@ import { canEdit, canConfirmPayment, canDelete } from "@/lib/permissions";
 import { auth }           from "@/lib/auth";
 import { headers, cookies } from "next/headers";
 import { normalizePhone } from "@/lib/phone";
-import type { CustomFormField } from "@/lib/event-custom-form";
 import { notifyWa, waAppUrl, waRupiah } from "@/lib/wa-notify";
 import { getTenantTimezone, formatInTz, tzLabel, todayInTz } from "@/lib/tenant-timezone.server";
 import { checkGeneralRegistrationEligibility } from "@/lib/member-eligibility";
@@ -507,6 +509,12 @@ async function resolveEventAccounts(tenantDb: ReturnType<typeof createTenantDb>)
   };
 }
 
+// Pembatas laju pendaftaran publik per IP (longgar: di balik Cloudflare IP bisa dipakai bersama)
+async function registrationRateLimited(): Promise<boolean> {
+  const ip = getClientIpFromHeaders(await headers());
+  return !checkRateLimit(`event-register:${ip}`, 60, 10 * 60_000).allowed;
+}
+
 // ─── Registrasi Event (PUBLIC — tanpa auth) ───────────────────────────────────
 
 export type RegisterData = {
@@ -539,6 +547,7 @@ export async function registerForEventAction(
 }>> {
   if (!data.attendeeName.trim())
     return { success: false, error: "Nama peserta wajib diisi." };
+  if (await registrationRateLimited()) return { success: false, error: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
@@ -586,7 +595,7 @@ export async function registerForEventAction(
   // yang datang hampir bersamaan bisa sama-sama lolos cek di sini sebelum salah satunya insert.
   const identityOr: ReturnType<typeof eq>[] = [];
   if (resolvedMemberId) identityOr.push(eq(schema.eventRegistrations.memberId, resolvedMemberId));
-  if (resolvedEmail)    identityOr.push(eq(schema.eventRegistrations.attendeeEmail, resolvedEmail));
+  if (resolvedEmail)    identityOr.push(sql`lower(${schema.eventRegistrations.attendeeEmail}) = ${resolvedEmail.toLowerCase()}`);
 
   if (identityOr.length > 0) {
     const [existing] = await db
@@ -614,6 +623,8 @@ export async function registerForEventAction(
       eventType:       schema.events.eventType,
       requireApproval: schema.events.requireApproval,
       maxCapacity:     schema.events.maxCapacity,
+      enableCustomForm: schema.events.enableCustomForm,
+      customFormFields: schema.events.customFormFields,
     })
     .from(schema.events)
     .where(and(eq(schema.events.id, data.eventId), eq(schema.events.status, "published")))
@@ -671,6 +682,12 @@ export async function registerForEventAction(
       return { success: false, error: "Tiket ini mengharuskan data pribadi Anda lengkap. Silakan lengkapi data diri Anda di halaman Akun terlebih dahulu." };
   }
 
+  const attendee = validateAttendee(data.attendeeName, normalizePhone(data.attendeePhone), data.attendeeEmail?.trim() || resolvedEmail);
+  if (!attendee.ok) return { success: false, error: attendee.error };
+  const answers = sanitizeCustomAnswers(event.enableCustomForm ? (event.customFormFields as CustomFormField[] | null) ?? [] : [], data.customFieldAnswers);
+  if (!answers.ok) return { success: false, error: answers.error };
+  const today = todayInTz(await getTenantTimezone(tenantDb));
+
   try {
     const regNumber = await generateRegistrationNumber(tenantDb);
     const price     = parseFloat(String(ticket.price));
@@ -679,11 +696,8 @@ export async function registerForEventAction(
 
     // INSERT dalam transaction: lock tiket dulu (FOR UPDATE) untuk cegah race condition kuota
     const [reg] = await db.transaction(async (tx) => {
-      // Lock tiket row — satu request menunggu yang lain selesai
-      await tx.select({ id: schema.eventTickets.id })
-        .from(schema.eventTickets)
-        .where(sql`${schema.eventTickets.id} = ${data.ticketId} FOR UPDATE`)
-        .limit(1);
+      // Aturan penjualan SATU fungsi; mengunci baris event sehingga kuota & kapasitas tidak bisa dilangkahi
+      await assertTicketOnSale(tx, schema, { ticketId: data.ticketId, eventId: data.eventId, today, lock: true });
 
       // Ulangi cek double-daftar SETELAH lock — menutup race condition klik ganda/double-tap.
       // Request kedua yang tadi lolos cek awal (sebelum ada yang insert) sekarang akan
@@ -702,37 +716,7 @@ export async function registerForEventAction(
         if (existingLocked) throw new Error("Kamu sudah terdaftar di event ini.");
       }
 
-      // Cek kuota tiket (di dalam transaction, setelah lock)
-      if (ticket.quota != null) {
-        const [{ used }] = await tx
-          .select({ used: count() })
-          .from(schema.eventRegistrations)
-          .where(and(
-            eq(schema.eventRegistrations.ticketId, data.ticketId),
-            sql`${schema.eventRegistrations.status} != 'cancelled'`
-          ));
-        if (Number(used) >= ticket.quota)
-          throw new Error("Kuota tiket sudah habis.");
-      }
-
-      // Cek kapasitas total event
-      if (event.maxCapacity != null) {
-        const [{ total }] = await tx
-          .select({ total: count() })
-          .from(schema.eventRegistrations)
-          .where(and(
-            eq(schema.eventRegistrations.eventId, data.eventId),
-            sql`${schema.eventRegistrations.status} != 'cancelled'`
-          ));
-        if (Number(total) >= event.maxCapacity)
-          throw new Error("Kapasitas event sudah penuh.");
-      }
-
-      // Simpan custom form answers — sudah divalidasi di client (required check)
-      const customFields =
-        data.customFieldAnswers && Object.keys(data.customFieldAnswers).length > 0
-          ? data.customFieldAnswers
-          : null;
+      const customFields = Object.keys(answers.answers).length > 0 ? answers.answers : null;
 
       return tx
         .insert(schema.eventRegistrations)
@@ -742,9 +726,9 @@ export async function registerForEventAction(
           ticketId:           data.ticketId,
           memberId:           resolvedMemberId,
           profileId:          resolvedProfileId,
-          attendeeName:       data.attendeeName.trim(),
-          attendeePhone:      normalizePhone(data.attendeePhone),
-          attendeeEmail:      data.attendeeEmail?.trim().toLowerCase() ?? null,
+          attendeeName:       attendee.name,
+          attendeePhone:      attendee.phone,
+          attendeeEmail:      data.attendeeEmail?.trim().toLowerCase() || null,
           customFields,
           status:             regStatus,
         })
@@ -836,7 +820,7 @@ export async function registerForEventAction(
       data: { registrationId: reg.id, registrationNumber: regNumber, isPaid: true, onlineLink: regStatus === "confirmed" ? onlineLinkOf(event) : null },
     };
   } catch (err) {
-    if (err instanceof Error && (err.message.includes("Kuota") || err.message.includes("Kapasitas") || err.message.includes("sudah terdaftar")))
+    if (err instanceof TicketSaleError || (err instanceof Error && err.message.includes("sudah terdaftar")))
       return { success: false, error: err.message };
     console.error("[registerForEventAction]", err);
     return { success: false, error: "Gagal mendaftarkan peserta. Silakan coba lagi." };
@@ -861,6 +845,7 @@ export async function addEventTicketToCartAction(
   data: EventCartAttendeeData
 ): Promise<ActionResult<{ cartItemId: string }>> {
   if (!data.attendeeName.trim()) return { success: false, error: "Nama peserta wajib diisi." };
+  if (await registrationRateLimited()) return { success: false, error: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
@@ -889,31 +874,21 @@ export async function addEventTicketToCartAction(
     }
   }
 
-  // Validasi event masih published
-  const [event] = await db
-    .select({ id: schema.events.id, maxCapacity: schema.events.maxCapacity })
-    .from(schema.events)
-    .where(and(eq(schema.events.id, data.eventId), eq(schema.events.status, "published")))
-    .limit(1);
-  if (!event) return { success: false, error: "Event tidak ditemukan atau sudah tidak tersedia." };
-
-  // Validasi tiket aktif
-  const [ticket] = await db
-    .select()
-    .from(schema.eventTickets)
-    .where(and(
-      eq(schema.eventTickets.id,       data.ticketId),
-      eq(schema.eventTickets.eventId,  data.eventId),
-      eq(schema.eventTickets.isActive, true),
-    ))
-    .limit(1);
-  if (!ticket) return { success: false, error: "Tiket tidak ditemukan atau tidak aktif." };
-
-  const now = new Date();
-  if (ticket.saleStartsAt && now < ticket.saleStartsAt)
-    return { success: false, error: "Penjualan tiket belum dimulai." };
-  if (ticket.saleEndsAt && now > ticket.saleEndsAt)
-    return { success: false, error: "Penjualan tiket sudah berakhir." };
+  // Aturan penjualan SATU fungsi (cek awal; penentu akhir = checkoutAction yang mengunci event)
+  let sale: Awaited<ReturnType<typeof assertTicketOnSale>>;
+  try {
+    sale = await assertTicketOnSale(db, schema, {
+      ticketId: data.ticketId, eventId: data.eventId, today: todayInTz(await getTenantTimezone(tenantDb)),
+    });
+  } catch (err) {
+    if (err instanceof TicketSaleError) return { success: false, error: err.message };
+    throw err;
+  }
+  const { event, ticket } = sale;
+  const attendee = validateAttendee(data.attendeeName, normalizePhone(data.attendeePhone), data.attendeeEmail);
+  if (!attendee.ok) return { success: false, error: attendee.error };
+  const answers = sanitizeCustomAnswers(event.enableCustomForm ? (event.customFormFields as CustomFormField[] | null) ?? [] : [], data.customFieldAnswers);
+  if (!answers.ok) return { success: false, error: answers.error };
 
   // Guard: tiket wajib anggota
   if (ticket.requiresMembership) {
@@ -941,19 +916,6 @@ export async function addEventTicketToCartAction(
       return { success: false, error: "Tiket ini mengharuskan Anda login/daftar akun terlebih dahulu." };
     if (!genEligibility.eligible)
       return { success: false, error: "Tiket ini mengharuskan data pribadi Anda lengkap. Silakan lengkapi data diri Anda di halaman Akun terlebih dahulu." };
-  }
-
-  // Soft quota check (tanpa lock — lock final ada di checkout)
-  if (ticket.quota != null) {
-    const [{ used }] = await db
-      .select({ used: count() })
-      .from(schema.eventRegistrations)
-      .where(and(
-        eq(schema.eventRegistrations.ticketId, data.ticketId),
-        sql`${schema.eventRegistrations.status} != 'cancelled'`
-      ));
-    if (Number(used) >= ticket.quota)
-      return { success: false, error: "Kuota tiket sudah habis." };
   }
 
   try {
@@ -991,10 +953,10 @@ export async function addEventTicketToCartAction(
 
     // Simpan data peserta di notes sebagai JSON
     const notes = JSON.stringify({
-      attendeeName:       data.attendeeName.trim(),
-      attendeePhone:      normalizePhone(data.attendeePhone),
-      attendeeEmail:      data.attendeeEmail?.trim() ?? null,
-      customFieldAnswers: data.customFieldAnswers ?? null,
+      attendeeName:       attendee.name,
+      attendeePhone:      attendee.phone,
+      attendeeEmail:      attendee.email,
+      customFieldAnswers: Object.keys(answers.answers).length > 0 ? answers.answers : null,
     });
 
     const price = parseFloat(String(ticket.price));
@@ -1007,7 +969,7 @@ export async function addEventTicketToCartAction(
       .limit(1);
 
     if (existingItem) {
-      await db.update(schema.cartItems).set({ notes }).where(eq(schema.cartItems.id, existingItem.id));
+      await db.update(schema.cartItems).set({ notes, quantity: 1 }).where(eq(schema.cartItems.id, existingItem.id));
       revalidatePath(`/${slug}/keranjang`);
       return { success: true, data: { cartItemId: existingItem.id } };
     }
@@ -1064,14 +1026,17 @@ export async function confirmRegistrationPaymentAction(
     return { success: false, error: "Bukan pembayaran event." };
   if (payment.status === "paid")
     return { success: false, error: "Pembayaran sudah dikonfirmasi sebelumnya." };
+  if (payment.status !== "pending" && payment.status !== "submitted")
+    return { success: false, error: "Pembayaran ini tidak sedang menunggu konfirmasi." };
 
   const [reg] = await db
-    .select({ id: schema.eventRegistrations.id, eventId: schema.eventRegistrations.eventId })
+    .select({ id: schema.eventRegistrations.id, eventId: schema.eventRegistrations.eventId, status: schema.eventRegistrations.status })
     .from(schema.eventRegistrations)
     .where(eq(schema.eventRegistrations.id, payment.sourceId!))
     .limit(1);
 
   if (!reg) return { success: false, error: "Data registrasi tidak ditemukan." };
+  if (reg.status === "cancelled") return { success: false, error: "Pendaftaran ini sudah dibatalkan." };
 
   const mappings      = await resolveEventAccounts(tenantDb);
   const cashAccountId = mappings.cash_default ?? mappings.bank_default;
@@ -1089,21 +1054,32 @@ export async function confirmRegistrationPaymentAction(
   try {
     const tenantTimezone = await getTenantTimezone(tenantDb);
     const txNumber = await generateFinancialNumber(tenantDb, "journal");
+    // Klaim dulu secara atomik — dua klik bersamaan tidak boleh membuat dua jurnal
+    const claimed = await db
+      .update(schema.payments)
+      .set({ status: "paid", updatedAt: new Date() })
+      .where(and(eq(schema.payments.id, paymentId), eq(schema.payments.status, payment.status)))
+      .returning({ id: schema.payments.id });
+    if (claimed.length === 0) return { success: false, error: "Pembayaran sudah dikonfirmasi sebelumnya." };
+
     const transaction = await recordIncome(tenantDb, {
       date:            todayInTz(tenantTimezone),
       description:     `Pembayaran tiket event ${payment.number}`,
       referenceNumber: txNumber,
-      createdBy:       access.userId,
+      createdBy:       access.tenantUser.id,
       amount,
       cashAccountId,
       incomeAccountId,
+    }).catch(async (err) => {
+      await db.update(schema.payments).set({ status: payment.status }).where(eq(schema.payments.id, paymentId));
+      throw err;
     });
 
     await db
       .update(schema.payments)
       .set({
         status:        "paid",
-        confirmedBy:   access.userId,
+        confirmedBy:   access.tenantUser.id,
         confirmedAt:   new Date(),
         transactionId: transaction.id,
         updatedAt:     new Date(),
@@ -1156,6 +1132,8 @@ export async function confirmEventInvoicePaymentAction(
 
   if (!payment)                         return { success: false, error: "Pembayaran tidak ditemukan." };
   if (payment.status === "paid")        return { success: false, error: "Pembayaran sudah diverifikasi." };
+  if (payment.status !== "pending" && payment.status !== "submitted")
+    return { success: false, error: "Pembayaran ini tidak sedang menunggu konfirmasi." };
   if (payment.sourceType !== "invoice") return { success: false, error: "Bukan pembayaran invoice." };
   if (!payment.sourceId)                return { success: false, error: "Invoice tidak ditemukan." };
 
@@ -1170,6 +1148,13 @@ export async function confirmEventInvoicePaymentAction(
   if (inv.status === "cancelled")       return { success: false, error: "Invoice sudah dibatalkan." };
   if (inv.sourceType !== "event_registration") return { success: false, error: "Bukan invoice event." };
   if (!inv.sourceId)                    return { success: false, error: "Registrasi tidak ditemukan." };
+
+  const [invReg] = await db
+    .select({ status: schema.eventRegistrations.status })
+    .from(schema.eventRegistrations)
+    .where(eq(schema.eventRegistrations.id, inv.sourceId))
+    .limit(1);
+  if (invReg?.status === "cancelled")   return { success: false, error: "Pendaftaran ini sudah dibatalkan." };
 
   const payAmount  = parseFloat(String(payment.amount));
 
@@ -1203,6 +1188,13 @@ export async function confirmEventInvoicePaymentAction(
         .where(sql`${schema.invoices.id} = ${inv.id} FOR UPDATE`)
         .limit(1);
       if (!lockedInv || lockedInv.status === "paid" || lockedInv.status === "cancelled") return;
+      // Cek ulang pembayaran di dalam lock — invoice "partial" tidak boleh menghitung bukti yang sama dua kali
+      const [lockedPayment] = await tx
+        .select({ status: schema.payments.status })
+        .from(schema.payments)
+        .where(sql`${schema.payments.id} = ${paymentId} FOR UPDATE`)
+        .limit(1);
+      if (!lockedPayment || (lockedPayment.status !== "pending" && lockedPayment.status !== "submitted")) return;
 
       const paidSoFar  = parseFloat(String(lockedInv.paidAmount));
       const total      = parseFloat(String(lockedInv.total));
@@ -1455,7 +1447,7 @@ export async function checkInRegistrationAction(
 
   await db
     .update(schema.eventRegistrations)
-    .set({ status: "attended", checkedInAt: new Date(), checkedInBy: access.userId, updatedAt: new Date() })
+    .set({ status: "attended", checkedInAt: new Date(), checkedInBy: access.tenantUser.id, updatedAt: new Date() })
     .where(eq(schema.eventRegistrations.id, registrationId));
 
   revalidatePath(`/app/${slug}/event/acara/${reg.eventId}`);
@@ -1523,7 +1515,7 @@ export async function checkInByTokenAction(
 
   await db
     .update(schema.eventRegistrations)
-    .set({ status: "attended", checkedInAt: new Date(), checkedInBy: access.userId, updatedAt: new Date() })
+    .set({ status: "attended", checkedInAt: new Date(), checkedInBy: access.tenantUser.id, updatedAt: new Date() })
     .where(eq(schema.eventRegistrations.id, reg.id));
 
   revalidatePath(`/app/${slug}/event/acara/${eventId}`);

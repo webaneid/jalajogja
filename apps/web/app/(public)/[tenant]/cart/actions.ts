@@ -1,6 +1,8 @@
 "use server";
 
 import { eventPlace } from "@/lib/event-place";
+import { parseTicketAttendee } from "@/lib/event-custom-form";
+import { assertTicketOnSale, TicketSaleError } from "@/lib/event-ticket-rules.server";
 import { validateLineCouriers } from "@/lib/producer-couriers";
 import { verifyShippingLines, cartFingerprint } from "@/lib/shipping-verify.server";
 import { resolveAddressOwner, getAddress } from "@/lib/address-book.server";
@@ -385,6 +387,8 @@ export async function addToCartAction(
   item: CartItemInput
 ): Promise<ActionResult<{ cartItemId: string }>> {
   if (!item.name?.trim()) return { success: false, error: "Nama item tidak boleh kosong." };
+  // Tiket hanya masuk keranjang lewat form pendaftaran event (ada data peserta + aturan penjualan)
+  if (item.itemType === "ticket") return { success: false, error: "Daftar lewat halaman event untuk menambahkan tiket." };
   if ((item.unitPrice ?? 0) < 0) return { success: false, error: "Harga tidak boleh negatif." };
   const requestedQty = item.quantity ?? 1;
   if (!Number.isInteger(requestedQty) || requestedQty < 1) {
@@ -461,6 +465,23 @@ export async function addToCartAction(
   }
 }
 
+// Item keranjang hanya boleh diubah/dihapus oleh pemilik cookie keranjang itu
+async function ownCartItem(
+  db: ReturnType<typeof createTenantDb>["db"],
+  schema: ReturnType<typeof createTenantDb>["schema"],
+  cartItemId: string,
+) {
+  const token = await getSessionToken();
+  if (!token) return null;
+  const [row] = await db
+    .select({ itemType: schema.cartItems.itemType })
+    .from(schema.cartItems)
+    .innerJoin(schema.carts, eq(schema.carts.id, schema.cartItems.cartId))
+    .where(and(eq(schema.cartItems.id, cartItemId), eq(schema.carts.sessionToken, token)))
+    .limit(1);
+  return row ?? null;
+}
+
 // ─── updateCartItemQtyAction ──────────────────────────────────────────────────
 
 export async function updateCartItemQtyAction(
@@ -472,6 +493,9 @@ export async function updateCartItemQtyAction(
 
   try {
     const { db: tenantDb, schema } = createTenantDb(slug);
+    const own = await ownCartItem(tenantDb, schema, cartItemId);
+    if (!own) return { success: false, error: "Item tidak ditemukan di keranjang Anda." };
+    if (own.itemType === "ticket" && quantity !== 1) return { success: false, error: "Satu tiket per pendaftaran." };
     await tenantDb
       .update(schema.cartItems)
       .set({ quantity })
@@ -493,6 +517,7 @@ export async function removeCartItemAction(
 ): Promise<ActionResult> {
   try {
     const { db: tenantDb, schema } = createTenantDb(slug);
+    if (!(await ownCartItem(tenantDb, schema, cartItemId))) return { success: false, error: "Item tidak ditemukan di keranjang Anda." };
     await tenantDb
       .delete(schema.cartItems)
       .where(eq(schema.cartItems.id, cartItemId));
@@ -719,7 +744,7 @@ export async function checkoutAction(
       | {
           invoiceId: string; invoiceNumber: string; total: number; uniqueCode: number; dueDate: string;
           isFullyPaid: boolean; voucherDiscountTotal: number;
-          newEventRegs: Array<{ eventId: string; regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null }>;
+          newEventRegs: Array<{ eventId: string; regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null; confirmed: boolean }>;
         };
 
     const txResult: TxResult = await tdb.transaction(async (tx) => {
@@ -802,7 +827,27 @@ export async function checkoutAction(
         voucherTargetId: string | null;
       }> = [];
 
+      const seatsByEvent = new Map<string, number>(); // kursi event yang sama dalam checkout ini
       for (const item of cartItems) {
+        // Tiket: aturan penjualan dicek ulang di dalam transaksi (event terkunci) sebelum ada penulisan apa pun
+        if (item.itemType === "ticket") {
+          const attendee = parseTicketAttendee("ticket", item.notes);
+          if (!item.itemId || item.quantity !== 1 || !attendee?.attendeeName || (!attendee.attendeePhone && !attendee.attendeeEmail))
+            return { error: `Data tiket "${item.name}" tidak lengkap. Hapus dari keranjang lalu daftar ulang dari halaman event.` };
+          try {
+            const [t] = await tx.select({ eventId: schema.eventTickets.eventId }).from(schema.eventTickets)
+              .where(eq(schema.eventTickets.id, item.itemId)).limit(1);
+            const seats = t?.eventId ? seatsByEvent.get(t.eventId) ?? 0 : 0;
+            const { event } = await assertTicketOnSale(tx, schema, {
+              ticketId: item.itemId, today: todayInTz(tenantTimezone!), lock: true, seatsInRequest: seats,
+            });
+            seatsByEvent.set(event.id, seats + 1);
+          } catch (err) {
+            if (err instanceof TicketSaleError) return { error: `${item.name}: ${err.message}` };
+            throw err;
+          }
+        }
+
         let unitPrice = parseFloat(String(item.unitPrice));
         let mitraId: string | null = null;
         let producerId: string | null = null;
@@ -1151,7 +1196,7 @@ export async function checkoutAction(
       // `if (newStatus === "paid")` di confirmInvoicePaymentAction (finance/billing/actions.ts),
       // duplikasi disengaja (checkoutAction tidak boleh bergantung ke modul finance/billing).
       // TIDAK ada jurnal (recordIncome) — nominal 0, tidak ada uang masuk untuk dicatat.
-      const newEventRegs: Array<{ eventId: string; regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null }> = [];
+      const newEventRegs: Array<{ eventId: string; regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null; confirmed: boolean }> = [];
 
       if (isFullyPaid) {
         // Sync collected_amount kampanye donasi — pakai resolvedItems (sudah di-hitung net-of-
@@ -1239,7 +1284,7 @@ export async function checkoutAction(
               name:      reg.attendeeName,
               eventName: eventDetail.title,
               eventDate: formatEventDateWib(eventDetail.startsAt, tenantTimezone),
-              location:  eventPlace(eventDetail),
+              location:  eventPlace(eventDetail, reg.confirmed),
               regNumber: reg.regNumber,
               eventUrl,
             },

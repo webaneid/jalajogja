@@ -89,3 +89,40 @@ pendaftaran `pending` yang invoicenya batal, dan tiket yang melebihi kuota.
 - E12: email sama tapi bukan milik akun → tanpa QR; milik akun → QR berisi `checkin_token`. Pemindaian di layar check-in belum diuji.
 - E10: admin tetap bisa membuka 6 halaman; peran tanpa izin event tidak melihat data.
 - Belum diperiksa: apakah PDF surat (`api/letters/[id]/generate-pdf`) perlu pengaman jaringan yang sama (di luar modul Event).
+
+## 9. Keputusan pemilik (2026-12-26, disetujui)
+
+- K1: satu tiket per baris keranjang/transaksi (sampai fitur multi-peserta).
+- K2: pendaftaran wajib nomor HP atau email.
+- Super admin = `owner` tenant. Dari layar: setujui/konfirmasi manual, kembalikan pendaftaran gugur/batal, tambah peserta
+  walau kuota penuh (dengan peringatan). Fitur layarnya dikerjakan di tahap 4; aturan kuota tahap 2 HANYA berlaku untuk
+  jalur publik, tidak memblokir jalur admin.
+
+## 10. Tahap 2 — E4, E5, E6, E9 + Low terkait
+
+- Satu aturan penjualan tiket (`lib/event-ticket-rules.server.ts`) untuk daftar langsung, tambah ke keranjang, dan checkout:
+  event `published`, tiket aktif, periode jual, kuota, kapasitas; lock baris event di dalam transaksi; checkout keranjang
+  yang belum lunas ikut dihitung.
+- Jumlah tiket dipaksa 1; tiket hanya masuk keranjang lewat form pendaftaran (ada data peserta).
+- `requireApproval` berlaku di jalur keranjang (status `pending`, tanpa tautan daring).
+- Daftar publik: pembatas laju, HP/email wajib, batas panjang, jawaban form disaring sesuai field event.
+- Konfirmasi pembayaran: hanya status menunggu, dicek ulang di dalam lock.
+- Low: email dibandingkan huruf kecil; aksi keranjang memeriksa pemilik; `generateRegistrationNumber` tidak diekspor;
+  pengingat H-1 memakai tanggal zona tenant. (Check-in status `pending` → tahap 4, butuh tombol setujui di layar check-in.)
+
+### Hasil tahap 2 (lokal, 2026-12-26) — SELESAI
+
+- E4: aturan penjualan SATU fungsi `lib/event-ticket-rules.server.ts`; tiket hanya lewat form pendaftaran; jumlah 1.
+  Uji: periode jual, event draf, kuota habis saat checkout, 3 pendaftar bersamaan pada kuota 1 (satu lolos).
+- E5: tiket gratis + "perlu persetujuan" → menunggu di kedua jalur. Tiket berbayar: konfirmasi pembayaran = persetujuan.
+- E6: pembatas laju 60/10 menit per IP, HP/email wajib, batas panjang, jawaban form disaring di server.
+- E9: konfirmasi ganda → satu jurnal (jalur lama diuji; jalur invoice dijaga lock, belum diuji otomatis).
+- Low selesai: email dedupe tanpa beda huruf, aksi keranjang cek pemilik, pengingat H-1 pakai zona tenant.
+  Temuan Low "generateRegistrationNumber diekspor" KELIRU (tidak diekspor).
+- **E13 (High, ditemukan saat uji):** check-in manual, check-in QR, dan konfirmasi pembayaran alur lama SELALU gagal —
+  `access.userId` (ID teks Better Auth) ditulis ke kolom UUID. Diganti `access.tenantUser.id`.
+- Di luar modul Event: `toko/actions.ts` (konfirmasi pembayaran pesanan lama, ±baris 1213) memakai pola yang sama — belum diubah.
+- Regresi: `apps/web/scripts/smoke-event-audit.ts`.
+
+Batas yang diketahui: tagihan/pendaftaran belum dibayar ikut menahan kuota (tagihan keranjang sampai jatuh tempo 3 hari;
+pendaftaran berbayar langsung sampai dibatalkan — E7, tahap 4). Tagihan yang dibayar setelah jatuh tempo bisa melampaui kuota.

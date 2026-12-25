@@ -241,6 +241,11 @@ export function EventRegisterForm({
       }
     }
 
+    if (!attendeePhone && !attendeeEmail.trim()) {
+      setError("Isi nomor HP atau email yang bisa dihubungi.");
+      return;
+    }
+
     // Validasi required custom form fields
     if (enableCustomForm && customFormFields.length > 0) {
       for (const field of customFormFields) {
@@ -542,8 +547,8 @@ export function EventRegisterForm({
                 value={attendeePhone}
                 onChange={setAttendeePhone}
                 disabled={isPending}
-                optional
               />
+              <p className="text-xs text-muted-foreground">Isi minimal salah satu: nomor HP atau email.</p>
             </div>
 
             <div className="space-y-1.5">

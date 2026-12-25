@@ -1020,3 +1020,9 @@ selalu milik tenant. Audit SEO harus membaca HTML live, bukan hanya kode.
 - **Gejala**: 40 dari 67 halaman publik (lokal) punya dua `<h1>`; dua halaman landing tanpa `<h1>`.
 - **Akar**: layout HP dan desktop ditulis sebagai dua pohon HTML; masing-masing mencetak `<h1>`. CSS menyembunyikan salah satunya, HTML tidak.
 - **Cegah**: `<h1>` hanya di layout HP, desktop `<DesktopTitle>`; isi editor lewat `demoteH1()`; jalankan `scripts/check-h1.ts` setelah menambah halaman publik.
+
+## [2026-12-26] `access.userId` bukan UUID — jangan ditulis ke kolom `*_by`
+
+- `access.userId` = ID Better Auth (teks). Kolom `created_by`/`confirmed_by`/`checked_in_by` = UUID pengurus tenant →
+  pakai `access.tenantUser.id`. Akibat: check-in event selalu gagal tanpa terdeteksi (type-check tidak bisa melihatnya).
+- Uji yang meniru sesi WAJIB memakai bentuk ID asli (teks acak), bukan `null` atau UUID.

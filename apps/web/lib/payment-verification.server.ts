@@ -98,7 +98,7 @@ export async function verifySubmittedPaymentCore(opts: {
   // Kumpulkan registrasi tiket baru (dari auto-create block di bawah) untuk
   // dikirimi notifikasi WA setelah transaction selesai (side-effect di luar tx).
   const newEventRegs: Array<{
-    eventId: string; regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null;
+    eventId: string; regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null; confirmed: boolean;
   }> = [];
 
   // Diisi dari dalam transaction (data invoice yang sudah dikunci) — dipakai untuk notifikasi

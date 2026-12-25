@@ -99,25 +99,29 @@ export function CartClient({ slug, cart }: Props) {
 
               {/* Kontrol qty + harga + hapus */}
               <div className="flex items-center justify-between gap-3 sm:shrink-0 sm:justify-end sm:gap-4">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => handleQty(item.id, item.quantity - 1)}
-                    disabled={pending || item.quantity <= 1}
-                    className="rounded border border-border w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
-                  >
-                    <Minus className="w-3 h-3" />
-                  </button>
-                  <span className="w-8 text-center text-sm tabular-nums">{item.quantity}</span>
-                  <button
-                    type="button"
-                    onClick={() => handleQty(item.id, item.quantity + 1)}
-                    disabled={pending}
-                    className="rounded border border-border w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
-                  >
-                    <Plus className="w-3 h-3" />
-                  </button>
-                </div>
+                {item.itemType === "ticket" ? (
+                  <span className="text-xs text-muted-foreground">1 tiket</span>
+                ) : (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => handleQty(item.id, item.quantity - 1)}
+                      disabled={pending || item.quantity <= 1}
+                      className="rounded border border-border w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+                    >
+                      <Minus className="w-3 h-3" />
+                    </button>
+                    <span className="w-8 text-center text-sm tabular-nums">{item.quantity}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleQty(item.id, item.quantity + 1)}
+                      disabled={pending}
+                      className="rounded border border-border w-7 h-7 flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"
+                    >
+                      <Plus className="w-3 h-3" />
+                    </button>
+                  </div>
+                )}
 
                 <p className="tabular-nums text-sm font-medium sm:w-28 sm:text-right">
                   {formatRp(item.unitPrice * item.quantity)}

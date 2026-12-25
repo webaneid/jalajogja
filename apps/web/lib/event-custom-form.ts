@@ -66,3 +66,41 @@ export function formatFieldValue(value: unknown): string {
   }
   return String(value);
 }
+
+// ─── Validasi isian pendaftar di SERVER (jalur publik) ────────────────────────
+
+/** Nama wajib; minimal salah satu HP atau email. `phone` sudah dinormalisasi pemanggil (null = tidak sah/kosong). */
+export function validateAttendee(name: string, phone: string | null, email: string | null | undefined):
+  { ok: true; name: string; phone: string | null; email: string | null } | { ok: false; error: string } {
+  const cleanName  = String(name ?? "").trim();
+  const cleanEmail = String(email ?? "").trim().toLowerCase() || null;
+  if (!cleanName) return { ok: false, error: "Nama peserta wajib diisi." };
+  if (cleanName.length > 150) return { ok: false, error: "Nama peserta terlalu panjang." };
+  if (cleanEmail && (cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)))
+    return { ok: false, error: "Format email tidak sah." };
+  if (!phone && !cleanEmail) return { ok: false, error: "Isi nomor HP atau email yang bisa dihubungi." };
+  return { ok: true, name: cleanName, phone, email: cleanEmail };
+}
+
+/** Hanya field yang didefinisikan event yang disimpan — kunci lain (mis. sourceInvoiceId) dibuang. */
+export function sanitizeCustomAnswers(fields: CustomFormField[], raw: Record<string, unknown> | null | undefined):
+  { ok: true; answers: Record<string, string | number> } | { ok: false; error: string } {
+  const answers: Record<string, string | number> = {};
+  for (const field of fields) {
+    const value = raw && Object.prototype.hasOwnProperty.call(raw, field.key) ? raw[field.key] : undefined;
+    let clean: string | number | undefined;
+    if (field.type === "number") {
+      const n = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+      if (Number.isFinite(n)) clean = n;
+    } else if (typeof value === "string" && value.trim()) {
+      clean = value.trim();
+      if (clean.length > 500) return { ok: false, error: `Isian "${field.label}" terlalu panjang.` };
+      if (field.type === "select" && !field.options?.includes(clean))
+        return { ok: false, error: `Pilihan "${field.label}" tidak sah.` };
+    }
+    if (clean === undefined) {
+      if (field.required) return { ok: false, error: `Field "${field.label}" wajib diisi.` };
+    } else answers[field.key] = clean;
+  }
+  return { ok: true, answers };
+}

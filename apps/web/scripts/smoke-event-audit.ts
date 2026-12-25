@@ -2,7 +2,7 @@
 //   SMOKE_I_KNOW=1 bun run --preload ./scripts/stub-server-only.ts scripts/smoke-event-audit.ts
 // @ts-ignore -- tipe "bun:test" tidak dipasang; skrip ini hanya dijalankan oleh Bun
 import { mock } from "bun:test";
-import { eq } from "drizzle-orm";
+import { and, eq, inArray, like, or } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { allowedLogoUrl, escapeHtml } from "../lib/certificate-safety";
 
@@ -22,7 +22,10 @@ for (const bad of ["http://127.0.0.1:3002/", "https://169.254.169.254/x", "https
 }
 
 // E1 — event baru menyimpan pengaman tiket
-mock.module("@/lib/tenant", () => ({ getTenantAccess: async () => ({ userId: null, tenantUser: { role: "owner" } }) }));
+const [admin] = await createTenantDb("forcreator").db.select({ id: createTenantDb("forcreator").schema.users.id }).from(createTenantDb("forcreator").schema.users).limit(1);
+if (!admin) { console.error("Butuh minimal satu pengurus di tenant uji."); process.exit(1); }
+mock.module("@/lib/tenant", () => ({ // userId = bentuk ID Better Auth (BUKAN UUID), sama seperti sesi asli
+  getTenantAccess: async () => ({ userId: "Tl6pfabaYjPLDNQmYYvYAO4a4EqND4lZ", tenantUser: { id: admin.id, role: "owner" } }) }));
 mock.module("next/cache", () => ({ revalidatePath: () => {}, revalidateTag: () => {}, unstable_cache: (f: unknown) => f }));
 const { createEventAction } = await import("../app/(dashboard)/app/[tenant]/event/actions");
 const slug = "forcreator";
@@ -40,6 +43,136 @@ if (res.success) {
   check("E1 requiresRegistration tersimpan", t?.requiresRegistration === true);
   await db.delete(schema.eventTickets).where(eq(schema.eventTickets.eventId, res.data.eventId));
   await db.delete(schema.events).where(eq(schema.events.id, res.data.eventId));
+}
+
+// ── Tahap 2 — aturan penjualan tiket (jalur publik) ──────────────────────────
+const jar = new Map<string, string>();
+mock.module("next/headers", () => ({
+  headers: async () => new Headers({ "x-real-ip": "203.0.113.9" }),
+  cookies: async () => ({
+    get: (n: string) => (jar.has(n) ? { value: jar.get(n)! } : undefined),
+    set: (n: string, v: string) => { jar.set(n, v); }, delete: (n: string) => { jar.delete(n); },
+  }),
+}));
+mock.module("@/lib/auth", () => ({ auth: { api: { getSession: async () => null } } }));
+mock.module("@/lib/wa-notify", () => ({ notifyWa: async () => {}, waAppUrl: async () => "http://x", waRupiah: (n: number) => String(n) }));
+
+const ev = await import("../app/(dashboard)/app/[tenant]/event/actions");
+const cart = await import("../app/(public)/[tenant]/cart/actions");
+const { sanitizeCustomAnswers, validateAttendee } = await import("../lib/event-custom-form");
+const { db, schema } = createTenantDb(slug);
+const tag = `uji-audit2-${Date.now()}`;
+const made: string[] = [];
+let n = 0;
+async function makeEvent(o: { quota?: number | null; price?: number; approval?: boolean; endsPast?: boolean; status?: "draft" | "published" } = {}) {
+  const r = await ev.createEventAction(slug, {
+    title: tag, slug: `${tag}-${++n}`, eventType: "offline", status: o.status ?? "published",
+    showAttendeeList: false, showTicketCount: true, requireApproval: !!o.approval, showDonationPrompt: false,
+    enableCustomForm: false, customFormFields: [], showAttendeeStats: false, attendeeStatsBy: [],
+    tickets: [{ name: "T", price: o.price ?? 0, quota: o.quota ?? null, isActive: true, sortOrder: 0,
+      saleEndsAt: o.endsPast ? "2020-01-01T00:00:00Z" : null, requiresMembership: false, requiresRegistration: false }],
+  });
+  if (!r.success) throw new Error(r.error);
+  made.push(r.data.eventId);
+  const [t] = await db.select().from(schema.eventTickets).where(eq(schema.eventTickets.eventId, r.data.eventId));
+  return { eventId: r.data.eventId, ticketId: t!.id };
+}
+const who = (i: number) => ({ attendeeName: `Peserta ${i}`, attendeeEmail: `p${i}-${tag}@example.test` });
+const regsOf = (eventId: string) => db.select().from(schema.eventRegistrations).where(eq(schema.eventRegistrations.eventId, eventId));
+const buyer = () => ({ method: "transfer" as never, name: "Pembeli Uji", phone: `08990${String(Date.now()).slice(-7)}${n}`, email: `beli-${tag}@example.test` });
+
+try {
+  check("HP/email wajib", !validateAttendee("A", null, "").ok);
+  const s = sanitizeCustomAnswers([{ key: "asal", label: "Asal", type: "text", required: true }], { asal: "Jogja", sourceInvoiceId: "x" });
+  check("kunci liar pada jawaban form dibuang", s.ok && JSON.stringify(s.answers) === '{"asal":"Jogja"}');
+  check("field wajib diperiksa di server", !sanitizeCustomAnswers([{ key: "a", label: "A", type: "text", required: true }], {}).ok);
+
+  const past = await makeEvent({ endsPast: true });
+  check("daftar: periode jual lewat ditolak", !(await ev.registerForEventAction(slug, { ...past, ...who(1) })).success);
+  check("keranjang: periode jual lewat ditolak", !(await ev.addEventTicketToCartAction(slug, { ...past, ...who(1) })).success);
+  const draft = await makeEvent({ status: "draft" });
+  check("keranjang: event draf ditolak", !(await ev.addEventTicketToCartAction(slug, { ...draft, ...who(1) })).success);
+
+  const race = await makeEvent({ quota: 1 });
+  const both = await Promise.all([2, 3, 4].map((i) => ev.registerForEventAction(slug, { ...race, ...who(i) })));
+  check("kuota 1, tiga pendaftar bersamaan → satu lolos", both.filter((r) => r.success).length === 1 && (await regsOf(race.eventId)).length === 1);
+
+  check("keranjang: tiket tak bisa disisipkan lewat addToCart",
+    !(await cart.addToCartAction(slug, { itemType: "ticket", itemId: race.ticketId, name: "T", unitPrice: 0 })).success);
+
+  const c = await makeEvent({ quota: 1 });
+  jar.clear();
+  const added = await ev.addEventTicketToCartAction(slug, { ...c, ...who(5) });
+  check("keranjang: tiket masuk", added.success);
+  if (added.success) {
+    check("keranjang: jumlah tiket tidak bisa dinaikkan", !(await cart.updateCartItemQtyAction(slug, added.data.cartItemId, 3)).success);
+    const mine = jar.get("cart_session")!; jar.set("cart_session", "orang-lain");
+    check("keranjang: orang lain tak bisa menghapus", !(await cart.removeCartItemAction(slug, added.data.cartItemId)).success);
+    jar.set("cart_session", mine);
+    await ev.registerForEventAction(slug, { ...c, ...who(6) }); // kuota diambil orang lain dulu
+    const out = await cart.checkoutAction(slug, buyer());
+    check("checkout: kuota habis ditolak", !out.success && /Kuota/.test(out.error));
+  }
+
+  const paid = await makeEvent({ quota: 1, price: 50000 });
+  jar.clear();
+  await ev.addEventTicketToCartAction(slug, { ...paid, ...who(7) });
+  const co = await cart.checkoutAction(slug, buyer());
+  check("checkout berbayar membuat tagihan", co.success);
+  check("tagihan belum lunas menahan kuota", !(await ev.registerForEventAction(slug, { ...paid, ...who(8) })).success);
+  if (co.success) {
+    await db.update(schema.invoices).set({ dueDate: "2020-01-01" }).where(eq(schema.invoices.id, co.data.invoiceId));
+    check("tagihan lewat jatuh tempo melepas kuota", (await ev.registerForEventAction(slug, { ...paid, ...who(8) })).success);
+  }
+
+  const appr = await makeEvent({ approval: true });
+  await ev.registerForEventAction(slug, { ...appr, ...who(9) });
+  jar.clear();
+  await ev.addEventTicketToCartAction(slug, { ...appr, ...who(10) });
+  const co2 = await cart.checkoutAction(slug, buyer());
+  const apprRegs = await regsOf(appr.eventId);
+  check("perlu persetujuan: daftar & keranjang sama-sama menunggu", co2.success && apprRegs.length === 2 && apprRegs.every((r) => r.status === "pending"));
+
+  const chk = await makeEvent();
+  const r1 = await ev.registerForEventAction(slug, { ...chk, ...who(12) });
+  if (r1.success) check("check-in manual oleh admin berhasil", (await ev.checkInRegistrationAction(slug, r1.data.registrationId)).success);
+  await ev.registerForEventAction(slug, { ...chk, ...who(13) });
+  const q = (await regsOf(chk.eventId)).find((r) => r.status === "confirmed");
+  check("check-in lewat QR berhasil", !!q && (await ev.checkInByTokenAction(slug, chk.eventId, q.checkinToken)).success);
+
+  // E9 — konfirmasi ganda
+  const e9 = await makeEvent({ price: 40000 });
+  const reg = await ev.registerForEventAction(slug, { ...e9, ...who(11) });
+  if (reg.success) {
+    const accounts = await db.select({ id: schema.accounts.id }).from(schema.accounts).limit(2);
+    const where = and(eq(schema.settings.key, "account_mappings"), eq(schema.settings.group, "keuangan"));
+    const [old] = await db.select().from(schema.settings).where(where);
+    const value = { cash_default: accounts[0]!.id, event_income: accounts[1]!.id };
+    if (old) await db.update(schema.settings).set({ value }).where(where);
+    else await db.insert(schema.settings).values({ key: "account_mappings", group: "keuangan", value });
+    const [pay] = await db.insert(schema.payments).values({ number: `UJI-${Date.now()}`, sourceType: "event_registration",
+      sourceId: reg.data.registrationId, amount: "40000", method: "transfer", status: "pending" }).returning();
+    const r = await Promise.all([1, 2].map(() => ev.confirmRegistrationPaymentAction(slug, pay!.id)));
+    const journals = await db.select().from(schema.transactions).where(like(schema.transactions.description, `%${pay!.number}%`));
+    check("konfirmasi ganda → satu jurnal", r.filter((x) => x.success).length === 1 && journals.length === 1);
+    for (const j of journals) await db.delete(schema.transactions).where(eq(schema.transactions.id, j.id));
+    await db.delete(schema.payments).where(eq(schema.payments.id, pay!.id));
+    if (old) await db.update(schema.settings).set({ value: old.value }).where(where); else await db.delete(schema.settings).where(where);
+  }
+} finally {
+  const tickets = made.length ? await db.select({ id: schema.eventTickets.id }).from(schema.eventTickets).where(inArray(schema.eventTickets.eventId, made)) : [];
+  const invs = await db.select({ id: schema.invoices.id }).from(schema.invoices).where(or(
+    like(schema.invoices.customerEmail, `%${tag}%`)));
+  for (const i of invs) {
+    await db.delete(schema.invoiceItems).where(eq(schema.invoiceItems.invoiceId, i.id));
+    await db.delete(schema.invoices).where(eq(schema.invoices.id, i.id));
+  }
+  if (tickets.length) await db.delete(schema.cartItems).where(inArray(schema.cartItems.itemId, tickets.map((t) => t.id)));
+  for (const id of made) {
+    await db.delete(schema.eventRegistrations).where(eq(schema.eventRegistrations.eventId, id));
+    await db.delete(schema.eventTickets).where(eq(schema.eventTickets.eventId, id));
+    await db.delete(schema.events).where(eq(schema.events.id, id));
+  }
 }
 console.log(failed ? `GAGAL: ${failed}` : "LULUS");
 process.exit(failed ? 1 : 0);

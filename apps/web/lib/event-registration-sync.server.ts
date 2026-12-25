@@ -85,7 +85,7 @@ export function parseAttendeeFromInvoiceItem(item: { name: string; description: 
     const p = JSON.parse(item.description ?? "{}") as Record<string, unknown>;
     attendeeName  = String(p.attendeeName ?? item.name ?? "Peserta").trim();
     attendeePhone = normalizePhone(p.attendeePhone ? String(p.attendeePhone) : null);
-    attendeeEmail = p.attendeeEmail ? String(p.attendeeEmail) : null;
+    attendeeEmail = p.attendeeEmail ? String(p.attendeeEmail).trim().toLowerCase() : null;
     extraFields   = p.customFieldAnswers ? (p.customFieldAnswers as Record<string, unknown>) : null;
   } catch { /* gunakan default */ }
   return { attendeeName, attendeePhone, attendeeEmail, extraFields };
@@ -94,6 +94,7 @@ export function parseAttendeeFromInvoiceItem(item: { name: string; description: 
 type CreatedEventReg = {
   eventId: string; eventTitle: string; eventSlug: string;
   regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null;
+  confirmed: boolean; // false = menunggu persetujuan pengurus → pesan tidak boleh memuat tautan daring
 };
 
 type ExistingEventReg = {
@@ -147,7 +148,8 @@ export async function createEventRegistrationsFromInvoiceTickets(
     // ada" — supaya admin bisa lihat persis event mana yang dimaksud, bukan cuma pesan
     // generik "sudah tersinkron").
     const [ticket] = await tx
-      .select({ eventId: schema.eventTickets.eventId, eventTitle: schema.events.title, eventSlug: schema.events.slug })
+      .select({ eventId: schema.eventTickets.eventId, eventTitle: schema.events.title, eventSlug: schema.events.slug,
+        requireApproval: schema.events.requireApproval, price: schema.eventTickets.price })
       .from(schema.eventTickets)
       .innerJoin(schema.events, eq(schema.eventTickets.eventId, schema.events.id))
       .where(eq(schema.eventTickets.id, item.itemId))
@@ -186,6 +188,9 @@ export async function createEventRegistrationsFromInvoiceTickets(
 
     const regNumber = await generateEventRegNumber(tenantDb);
 
+    // Tiket gratis mengikuti "perlu persetujuan"; tiket berbayar disetujui lewat konfirmasi pembayaran manual
+    const confirmed = !(ticket.requireApproval && parseFloat(String(ticket.price)) <= 0);
+
     await tx.insert(schema.eventRegistrations).values({
       eventId:             ticket.eventId,
       ticketId:            item.itemId,
@@ -195,13 +200,13 @@ export async function createEventRegistrationsFromInvoiceTickets(
       attendeePhone,
       attendeeEmail,
       registrationNumber:  regNumber,
-      status:              "confirmed",
+      status:              confirmed ? "confirmed" : "pending",
       customFields:        { sourceInvoiceId: invoiceId, ...(extraFields ?? {}) },
     });
 
     result.created.push({
       eventId: ticket.eventId, eventTitle: ticket.eventTitle, eventSlug: ticket.eventSlug,
-      regNumber, attendeeName, attendeePhone, attendeeEmail,
+      regNumber, attendeeName, attendeePhone, attendeeEmail, confirmed,
     });
   }
 

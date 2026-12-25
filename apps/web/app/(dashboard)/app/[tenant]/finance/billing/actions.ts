@@ -404,7 +404,7 @@ export async function createInvoiceAction(
               name:      reg.attendeeName,
               eventName: eventDetail.title,
               eventDate: formatEventDateWib(eventDetail.startsAt, tenantTimezone),
-              location:  eventPlace(eventDetail),
+              location:  eventPlace(eventDetail, reg.confirmed),
               regNumber: reg.regNumber,
               eventUrl,
             },
@@ -748,7 +748,7 @@ export async function applyVoucherToInvoiceAction(
             name:      reg.attendeeName,
             eventName: eventDetail.title,
             eventDate: formatEventDateWib(eventDetail.startsAt, tenantTimezone),
-            location:  eventPlace(eventDetail),
+            location:  eventPlace(eventDetail, reg.confirmed),
             regNumber: reg.regNumber,
             eventUrl,
           },
@@ -1199,7 +1199,7 @@ export async function confirmInvoicePaymentAction(
     // Kumpulkan registrasi tiket baru (dari auto-create block di bawah) untuk
     // dikirimi notifikasi WA setelah transaction selesai (side-effect di luar tx).
     const newEventRegs: Array<{
-      eventId: string; regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null;
+      eventId: string; regNumber: string; attendeeName: string; attendeePhone: string | null; attendeeEmail: string | null; confirmed: boolean;
     }> = [];
 
     // Diisi di dalam transaction jika invoice ini adalah cicilan — dipakai SETELAH commit
@@ -1445,7 +1445,7 @@ export async function confirmInvoicePaymentAction(
             name:      reg.attendeeName,
             eventName: eventDetail.title,
             eventDate: formatEventDateWib(eventDetail.startsAt, tenantTimezone),
-            location:  eventPlace(eventDetail),
+            location:  eventPlace(eventDetail, reg.confirmed),
             regNumber: reg.regNumber,
             eventUrl,
           },

@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
       .from(schema.events)
       .where(and(
         eq(schema.events.status, "published"),
-        sql`${schema.events.startsAt}::date = ${tomorrowStr}`,
+        sql`(${schema.events.startsAt} AT TIME ZONE ${tenantTimezone})::date = ${tomorrowStr}`,
       ));
 
     for (const event of tomorrowEvents) {
