@@ -76,8 +76,8 @@ export function ProgramPublic({ slug, baseUrl, programSlug, showBusinessLink, ca
 }
 
 function InquiryForm({ slug, programSlug, categories }: { slug: string; programSlug: string; categories: Props["categories"] }) {
-  const [v, setV] = useState({ categoryId: "", name: "", whatsapp: "", message: "", website: "" });
-  const [state, setState] = useState<{ sent?: boolean; error?: string }>({});
+  const [v, setV] = useState({ categoryId: "", name: "", whatsapp: "", message: "", hp_field: "" });
+  const [state, setState] = useState<{ sent?: boolean; hasParticipants?: boolean; error?: string }>({});
   const [pending, start] = useTransition();
   const set = (patch: Partial<typeof v>) => setV((x) => ({ ...x, ...patch }));
 
@@ -85,13 +85,17 @@ function InquiryForm({ slug, programSlug, categories }: { slug: string; programS
     <section id="kebutuhan" className="max-w-xl space-y-3 rounded-xl border border-border p-4 md:p-6">
       <h2 className="text-xl font-bold">Sampaikan kebutuhan Anda</h2>
       {state.sent ? (
-        <p className="text-sm">Terima kasih. Kebutuhan Anda sudah diteruskan, peserta kami akan menghubungi lewat WhatsApp.</p>
+        <p className="text-sm">
+          Terima kasih. {state.hasParticipants === false
+            ? "Kebutuhan Anda diteruskan ke pengurus untuk dicarikan anggota yang sesuai."
+            : "Kebutuhan Anda sudah tercatat dan bisa dilihat peserta. Mereka akan menghubungi lewat WhatsApp."}
+        </p>
       ) : (
         <form className="space-y-3 text-sm" onSubmit={(e) => {
           e.preventDefault();
           start(async () => {
             const res = await sendProgramInquiryAction(slug, { programSlug, ...v });
-            setState(res.ok ? { sent: true } : { error: res.error });
+            setState(res.ok ? { sent: true, hasParticipants: res.hasParticipants } : { error: res.error });
           });
         }}>
           <p className="text-muted-foreground">Belum menemukan yang pas? Tulis saja, kami teruskan ke peserta yang sesuai.</p>
@@ -100,8 +104,8 @@ function InquiryForm({ slug, programSlug, categories }: { slug: string; programS
           <Input value={v.name} maxLength={80} placeholder="Nama Anda / lembaga *" onChange={(e) => set({ name: e.target.value })} />
           <PhoneInput label="Nomor WhatsApp" required value={v.whatsapp} onChange={(whatsapp) => set({ whatsapp })} />
           <Textarea value={v.message} maxLength={1000} rows={4} placeholder="Kebutuhan Anda *" onChange={(e) => set({ message: e.target.value })} />
-          <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website"
-            value={v.website} onChange={(e) => set({ website: e.target.value })} />
+          <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="hp_field"
+            value={v.hp_field} onChange={(e) => set({ hp_field: e.target.value })} />
           <p className="text-xs text-muted-foreground">Nama dan nomor Anda diteruskan ke pengurus dan peserta kategori tersebut, disimpan paling lama 6 bulan.</p>
           {state.error && <p className="text-red-600" role="alert">{state.error}</p>}
           <button type="submit" disabled={pending} className="btn btn-primary btn-md">{pending ? "Mengirim..." : "Kirim kebutuhan"}</button>

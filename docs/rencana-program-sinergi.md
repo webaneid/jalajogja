@@ -127,3 +127,17 @@ Hasil audit (0 Critical, 1 High, 1 Medium, 6 Low) dan tindakannya:
 
 Deploy: migration `0112` WAJIB sebelum build (tanpa tabel itu, alamat satu segmen selain halaman akan error).
 
+
+### 12.1 Anti-banjir (2026-12-25, audit kedua: 0 Critical, 1 High, 4 Medium, 6 Low)
+
+Berlaku: batas simpan di DB (10/jam dan 50/hari per program, 100/hari per tenant, 3/hari per nomor), kiriman kembar
+diabaikan, per pengunjung 20 percobaan dan 3 kiriman per jam; email ke peserta (maks 5), ke email organisasi
+(1/jam per program, 6/hari), 2/hari per penerima, 20/hari per tenant, 40 total; tautan/domain/email ditolak; peringatan
+"belum diverifikasi"; pengurus bisa menghapus kiriman; klik dihitung sekali per pengunjung per hari.
+Kategori tanpa peserta: email organisasi bertanda "belum ada peserta".
+
+**Masih terbuka:**
+- (High) Penyerang dengan beberapa IP masih bisa membuat formulir "penuh" bagi pengunjung asli. Penangkalnya captcha
+  (Cloudflare Turnstile) — butuh site key + secret key dari akun Cloudflare.
+- Nginx belum memakai `real_ip_header CF-Connecting-IP`: di jalakarta.com pengunjung berbagi jatah per IP edge.
+- Filter tautan tidak sempurna; nomor pengirim tidak diverifikasi.

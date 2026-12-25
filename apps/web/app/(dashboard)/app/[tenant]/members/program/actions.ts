@@ -68,3 +68,11 @@ export async function removeListingAsAdminAction(slug: string, listingId: string
   if (res.ok) refresh(slug);
   return res;
 }
+
+export async function removeInquiryAction(slug: string, id: string) {
+  const tenant = await access(slug);
+  if (!tenant) return DENIED;
+  const res = await program.removeInquiry(tenant, id);
+  if (res.ok) refresh(slug);
+  return res;
+}

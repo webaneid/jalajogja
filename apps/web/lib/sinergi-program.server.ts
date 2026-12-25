@@ -7,7 +7,7 @@ import { and, asc, count, desc, eq, gte, ilike, inArray, lt, ne, sql } from "dri
 import {
   db, members, contacts, addresses, memberBusinesses, refRegencies, tenantMemberships, createTenantDb,
   sinergiPrograms as P, sinergiProgramCategories as C, sinergiProgramListings as L,
-  sinergiProgramInquiries as Q, sinergiProgramClicks as K,
+  sinergiProgramInquiries as Q, sinergiProgramClicks as K, getSetting,
 } from "@jalajogja/db";
 import { tenantMembershipConditions, isTenantMember } from "@/lib/tenant-membership.server";
 import { publishSourceAnnouncement, removeSourceAnnouncement } from "@/lib/announcements.server";
@@ -23,10 +23,15 @@ export type Result<T = object> = ({ ok: true } & T) | { ok: false; error: string
 
 export const SOURCE = "program_sinergi";
 // Email program berbagi kuota platform dengan reset password & tagihan SEMUA tenant — sengaja kecil
-const MAIL_PER_INQUIRY = 5, MAIL_PER_TENANT_DAY = 20, MAIL_ALL_DAY = 40, DAY = 86_400_000;
+const MAIL_PER_RECIPIENT_DAY = 2, MAIL_PER_INQUIRY = 5, MAIL_PER_TENANT_DAY = 20, MAIL_ALL_DAY = 40, MAIL_ORG_TENANT_DAY = 6;
+// Batas simpan kebutuhan (di database, tidak hilang saat restart dan tidak bergantung IP)
+const INQUIRY_PROGRAM_HOUR = 10, INQUIRY_PROGRAM_DAY = 50, INQUIRY_TENANT_DAY = 100, INQUIRY_NUMBER_DAY = 3;
+const HOUR = 3_600_000, DAY = 86_400_000;
+const mailSlot = (tenantId: string) => checkRateLimit(`program-mail:${tenantId}`, MAIL_PER_TENANT_DAY, DAY).allowed
+  && checkRateLimit("program-mail", MAIL_ALL_DAY, DAY).allowed;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
-const text = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
+const text = (v: unknown, max: number) => (typeof v === "string" ? v : "").replaceAll("\0", "").trim().slice(0, max);
 const SIX_MONTHS = 183 * 86_400_000;
 
 // ─── Program ─────────────────────────────────────────────────────────────────
@@ -366,12 +371,16 @@ export async function whatsappTarget(tenant: ProgramTenant, listingId: string, c
 
 export type InquiryInput = { programSlug: string; categoryId: string; name: string; whatsapp: string; message: string };
 
-/** Hapus data pengunjung yang lewat 6 bulan (semua program). Juga dipanggil cron harian. */
+/** Hapus data pengunjung yang lewat 6 bulan (semua program). Dipanggil cron harian. */
 export const purgeOldInquiries = () => db.delete(Q).where(lt(Q.createdAt, new Date(Date.now() - SIX_MONTHS)));
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-export async function createInquiry(tenant: ProgramTenant, input: InquiryInput): Promise<Result<{ sent: number }>> {
+/** Domain polos ("bit.ly/x", "situs.com") pun dijadikan tautan oleh aplikasi email — tolak semuanya. */
+const hasLink = (s: string) => /https?:|www\.|@|\b[a-z0-9-]+\.(com|net|org|id|co|io|ly|me|gl|xyz|top|site|link|info|biz|app|shop|online|store|click)\b/i.test(s.normalize("NFKC"));
+
+/** `allow` = jatah kirim per pengunjung; baru dipotong setelah isian lolos, supaya salah ketik tidak mengunci. */
+export async function createInquiry(tenant: ProgramTenant, input: InquiryInput, allow: () => boolean = () => true): Promise<Result<{ sent: number; hasParticipants: boolean }>> {
   const program = await getPublishedProgram(tenant.id, text(input.programSlug, 80));
   if (!program || !isUuid(input.categoryId)) return { ok: false, error: "Program tidak tersedia." };
   const [category] = await db.select({ id: C.id, name: C.name }).from(C)
@@ -384,42 +393,70 @@ export async function createInquiry(tenant: ProgramTenant, input: InquiryInput):
   if (!whatsapp || !/^\+\d{9,15}$/.test(whatsapp)) return { ok: false, error: "Nomor WhatsApp tidak valid." };
   if (message.length < 10) return { ok: false, error: "Ceritakan kebutuhan Anda (minimal 10 huruf)." };
 
-  if (/https?:|www\./i.test(`${name} ${message}`)) return { ok: false, error: "Tulis kebutuhan tanpa tautan/alamat website." };
+  if (hasLink(`${name} ${message}`)) return { ok: false, error: "Tulis kebutuhan tanpa tautan, email, atau alamat website." };
+  if (!allow()) return { ok: false, error: "Terlalu banyak kiriman. Coba lagi beberapa saat." };
 
-  await purgeOldInquiries();
-  const full = await db.transaction(async (tx) => {
-    // Kunci per program supaya kiriman bersamaan tidak menembus batas
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${program.id}))`);
-    const since = gte(Q.createdAt, new Date(Date.now() - DAY));
-    const [{ total }] = await tx.select({ total: count() }).from(Q).where(and(eq(Q.programId, program.id), since));
-    const [{ same }] = await tx.select({ same: count() }).from(Q).where(and(eq(Q.programId, program.id), eq(Q.whatsapp, whatsapp), since));
-    if (total >= 50 || same >= 3) return true;
+  const state = await db.transaction(async (tx) => {
+    // Kunci per tenant supaya kiriman bersamaan tidak menembus batas
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"program-inquiry:" + tenant.id}))`);
+    const day = gte(Q.createdAt, new Date(Date.now() - DAY));
+    const mine = eq(Q.programId, program.id);
+    const total = async (where: ReturnType<typeof and>) => {
+      const [r] = await tx.select({ n: count() }).from(Q).innerJoin(P, eq(P.id, Q.programId))
+        .where(and(eq(P.tenantId, tenant.id), where));
+      return r!.n;
+    };
+    // Kiriman kembar (tombol ditekan berulang / skrip mengulang) tidak disimpan dan tidak diemail lagi
+    if (await total(and(mine, day, eq(Q.message, message), eq(Q.whatsapp, whatsapp)))) return "duplicate" as const;
+    if (await total(day) >= INQUIRY_TENANT_DAY
+      || await total(and(mine, day)) >= INQUIRY_PROGRAM_DAY
+      || await total(and(mine, gte(Q.createdAt, new Date(Date.now() - HOUR)))) >= INQUIRY_PROGRAM_HOUR
+      || await total(and(mine, day, eq(Q.whatsapp, whatsapp))) >= INQUIRY_NUMBER_DAY) return "full" as const;
     await tx.insert(Q).values({ programId: program.id, categoryId: category.id, name, whatsapp, message });
-    return false;
+    return "saved" as const;
   });
-  if (full) return { ok: false, error: "Batas kiriman tercapai. Silakan hubungi salah satu peserta langsung." };
+  if (state === "full") return { ok: false, error: "Formulir sedang ramai. Coba lagi nanti atau hubungi salah satu peserta langsung." };
 
-  const recipients = await db.selectDistinct({ email: contacts.email }).from(L)
+  const recipients = await db.selectDistinct({ memberId: L.memberId, email: contacts.email }).from(L)
     .innerJoin(memberBusinesses, eq(memberBusinesses.id, L.businessId))
     .innerJoin(members, eq(members.id, L.memberId))
-    .innerJoin(contacts, eq(contacts.id, members.contactId))
+    .leftJoin(contacts, eq(contacts.id, members.contactId))
     .where(and(eq(L.programId, program.id), eq(L.categoryId, category.id), publicListing(tenant)));
+  const hasParticipants = recipients.length > 0;
+  if (state === "duplicate") return { ok: true, sent: 0, hasParticipants };
+
+  const orgSetting = await getSetting(createTenantDb(tenant.slug), "contact_email", "contact");
+  const orgEmail = typeof orgSetting === "string" ? orgSetting.trim() : "";
   // Acak supaya bergiliran; yang tidak kebagian email tetap melihat kebutuhan ini di akunnya
-  const picked = recipients.filter((r) => r.email).sort(() => Math.random() - 0.5).slice(0, MAIL_PER_INQUIRY)
-    .filter(() => checkRateLimit(`program-mail:${tenant.id}`, MAIL_PER_TENANT_DAY, DAY).allowed
-      && checkRateLimit("program-mail", MAIL_ALL_DAY, DAY).allowed);
-  // Tidak ditunggu: pengunjung tak perlu menunggu email
-  void Promise.all(picked.map((r) =>
-    sendPlatformMail({
-      to: r.email!,
-      fromName: tenant.name,
-      subject: `Kebutuhan baru: ${category.name} — ${program.title}`,
-      html: `<p>Ada pengunjung yang membutuhkan <b>${esc(category.name)}</b> lewat ${esc(program.title)}.</p>
+  const picked = recipients.map((r) => r.email).filter((e): e is string => !!e)
+    .sort(() => Math.random() - 0.5).slice(0, MAIL_PER_INQUIRY);
+  // Email organisasi: paling banyak 1 per program per jam, beberapa per hari — kiriman lain dilihat di halaman program
+  if (orgEmail && checkRateLimit(`program-org:${program.id}`, 1, HOUR).allowed
+    && checkRateLimit(`program-org-day:${tenant.id}`, MAIL_ORG_TENANT_DAY, DAY).allowed) picked.unshift(orgEmail);
+  const to = picked.filter((address) => checkRateLimit(`program-to:${address}`, MAIL_PER_RECIPIENT_DAY, DAY).allowed && mailSlot(tenant.id));
+
+  const html = `<p>Ada pengunjung yang membutuhkan <b>${esc(category.name)}</b> lewat ${esc(program.title)}.</p>
+${hasParticipants ? "" : "<p><b>Belum ada peserta di kategori ini.</b> Mohon pengurus mencarikan anggota yang cocok.</p>"}
 <p>Nama: ${esc(name)}<br>WhatsApp: <a href="https://wa.me/${toWaDigits(whatsapp)}">${esc(whatsapp)}</a></p>
 <p>${esc(message).replace(/\n/g, "<br>")}</p>
-<p>Silakan hubungi langsung. Data ini hanya untuk menanggapi kebutuhan tersebut.</p>`,
-    }).catch((err) => console.error("[program mail]", err))));
-  return { ok: true, sent: picked.length };
+<p><b>Kiriman publik, belum diverifikasi.</b> Jangan mentransfer uang atau memberikan kode OTP kepada pengirim.</p>
+<p>Data ini hanya untuk menanggapi kebutuhan tersebut.</p>`;
+  // Tidak ditunggu: pengunjung tak perlu menunggu email
+  void Promise.all(to.map((address) => sendPlatformMail({
+    to: address,
+    fromName: tenant.name,
+    subject: `${hasParticipants ? "Kebutuhan baru" : "Kebutuhan baru (belum ada peserta)"}: ${category.name} — ${program.title}`,
+    html,
+  }).catch((err) => console.error("[program mail]", err))));
+  return { ok: true, sent: to.length, hasParticipants };
+}
+
+/** Pengurus membuang kiriman sampah. */
+export async function removeInquiry(tenant: ProgramTenant, id: string): Promise<Result> {
+  if (!isUuid(id)) return { ok: false, error: "Data tidak ditemukan." };
+  const rows = await db.delete(Q).where(and(eq(Q.id, id), inArray(Q.programId,
+    db.select({ id: P.id }).from(P).where(eq(P.tenantId, tenant.id))))).returning({ id: Q.id });
+  return rows.length ? { ok: true } : { ok: false, error: "Data tidak ditemukan." };
 }
 
 const inquiryFields = { id: Q.id, name: Q.name, whatsapp: Q.whatsapp, message: Q.message, createdAt: Q.createdAt, category: C.name };

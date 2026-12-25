@@ -98,10 +98,27 @@ try {
   // kebutuhan pengunjung
   const kirim = (extra: object = {}) => lib.createInquiry(t1!, { programSlug: "tes-program-uji", categoryId: kasur!.id, name: "Pondok Uji", whatsapp: "081234567890", message: "Butuh 100 kasur santri", ...extra });
   cek("kebutuhan tidak valid ditolak", !(await kirim({ whatsapp: "abc" })).ok && !(await kirim({ message: "x" })).ok && !(await kirim({ categoryId: pid })).ok);
+  cek("domain polos, email, huruf lebar ditolak", !(await kirim({ message: "cek bit.ly/abc sekarang" })).ok
+    && !(await kirim({ message: "masuk situs-palsu.com/login ya" })).ok && !(await kirim({ message: "email saya a@b.co ya" })).ok
+    && !(await kirim({ message: "masuk ｓｉｔｕｓ．ｃｏｍ sekarang" })).ok);
+  cek("isian bukan teks ditolak", !(await kirim({ name: { a: 1 } as unknown as string })).ok);
+  let jatah = 0;
+  await lib.createInquiry(t1!, { programSlug: "tes-program-uji", categoryId: kasur!.id, name: "x", whatsapp: "081234567890", message: "Butuh 100 kasur santri" }, () => !++jatah);
+  cek("salah isi tidak memotong jatah kirim", jatah === 0);
   cek("kebutuhan terkirim", (await kirim()).ok);
   cek("kebutuhan berisi tautan ditolak", !(await kirim({ message: "buka http://jahat.test sekarang" })).ok);
-  await kirim(); await kirim();
-  cek("nomor sama dibatasi 3 per hari", !(await kirim()).ok);
+  await kirim({ message: "Butuh 100 bantal santri" }); await kirim({ message: "Butuh 100 lemari santri" }); await kirim({ message: "Butuh 100 meja santri" });
+  cek("nomor sama dibatasi 3 per hari", !(await kirim({ message: "Butuh 100 kursi santri" })).ok);
+  await db.delete(sinergiProgramInquiries).where(eq(sinergiProgramInquiries.programId, pid));
+  await kirim();
+  const jumlah = async () => (await db.select().from(sinergiProgramInquiries).where(eq(sinergiProgramInquiries.programId, pid))).length;
+  const sebelum = await jumlah();
+  cek("kiriman kembar tidak disimpan", (await kirim()).ok && (await jumlah()) === sebelum);
+  const kosong = await kirim({ categoryId: web!.id, message: "Butuh pembuatan website pondok" });
+  cek("kategori tanpa peserta ditandai", kosong.ok && kosong.hasParticipants === false);
+  await db.delete(sinergiProgramInquiries).where(eq(sinergiProgramInquiries.programId, pid));
+  const banyak = await Promise.all(Array.from({ length: 25 }, (_, i) => kirim({ whatsapp: `0812000000${String(i).padStart(2, "0")}`, message: `Banjir kiriman nomor ${i}` })));
+  cek("banjir 25 kiriman serentak: berhenti di 10 per jam", banyak.filter((r) => r.ok).length === 10 && (await jumlah()) === 10);
   await db.delete(sinergiProgramInquiries).where(eq(sinergiProgramInquiries.programId, pid));
   await kirim();
   cek("peserta kategori melihatnya", (await lib.memberInquiries(t1!.id, a.memberId)).length === 1);
@@ -111,6 +128,10 @@ try {
   await isi({ type: "admin" }, a, { categoryId: web!.id }, la.id);
   cek("pindah kategori: kebutuhan kategori lama hilang", (await lib.memberInquiries(t1!.id, a.memberId)).length === 0);
 
+  const [satu] = await lib.listInquiries(pid);
+  cek("tenant lain tidak bisa menghapus kiriman", !(await lib.removeInquiry(t2!, satu!.id)).ok);
+  cek("pengurus menghapus kiriman", (await lib.removeInquiry(t1!, satu!.id)).ok && (await lib.listInquiries(pid)).length === 0);
+  await kirim({ message: "Butuh 100 kasur santri lagi" });
   cek("kategori berpeserta tidak bisa dihapus", !(await lib.saveProgram(t1!, pid, { ...base, title: "TES PROGRAM Uji", slug: "tes-program-uji", status: "published", categories: [{ id: kasur!.id, name: "Kasur" }] })).ok);
   cek("menukar nama kategori", (await lib.saveProgram(t1!, pid, { ...base, title: "TES PROGRAM Uji", slug: "tes-program-uji", status: "published", categories: [{ id: kasur!.id, name: "Website" }, { id: web!.id, name: "Kasur" }] })).ok);
 
