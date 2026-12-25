@@ -11,7 +11,8 @@ Bedanya dengan direktori usaha: disusun menurut **kebutuhan pasar**, hanya beris
 Bedanya dengan Sinergi (`rencana-sinergi-anggota.md`): itu antar-anggota, ini anggota ke publik.
 
 ## 2. Isi satu program
-- Judul, alamat (slug), pengantar, gambar bagikan, status draf/terbit.
+- Nama program, alamat (slug), **deskripsi dengan editor yang sama dengan tulisan website**, gambar, status
+  draf/terbit.
 - **Kategori kebutuhan** buatan tenant ("Perlengkapan Asrama", "Pelatihan", "Website", "Magang/PKL").
 - Saringan **daerah** (kabupaten/kota dari data usaha), untuk program seperti wisata.
 - Peserta: usaha + kategori + **penawaran singkat**. Satu usaha boleh di lebih dari satu kategori.
@@ -77,10 +78,18 @@ diisi oleh anggota/admin, persetujuan nomor), `sinergi_program_inquiries`,
   jangka waktu tertentu.
 - Alamat program tidak bentrok dengan halaman, post, atau rute tetap.
 
-## 9. Tahapan usulan
-1. Program + kategori + **formulir keikutsertaan diisi admin** + halaman publik + hitung klik. (Sudah bisa disebar.)
-2. Formulir yang sama di akun anggota.
+## 9. Tahapan (urutan dari user)
+1. **Mesin program:** nama, kategori, deskripsi (editor), terbit. Setelah terbit muncul **pemberitahuan di akun
+   anggota** yang membuka halaman baca program.
+2. **Formulir keikutsertaan** (satu komponen: admin dan anggota) + halaman publik + hitung klik.
 3. Formulir "Sampaikan kebutuhan".
+
+Tahap 1 dan 2 sebaiknya naik ke server bersamaan, supaya anggota yang diberi tahu bisa langsung ikut.
+
+### 9.1 Pemberitahuan
+Belum ada sistem pengumuman umum; yang ada hanya tanda "baru" Sinergi. Untuk program: tanda angka di menu
+akun + kartu "Program baru" di beranda akun, hilang setelah dibuka. Hanya untuk anggota tenant itu. Tanpa
+WhatsApp massal. Pusat notifikasi umum tidak dibuat sekarang.
 
 ## 10. Belum diputuskan (saran dalam kurung)
 1. Peserta yang ikut sendiri langsung tampil atau disetujui pengurus dulu? (disetujui dulu)
