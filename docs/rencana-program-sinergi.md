@@ -90,11 +90,40 @@ Tahap 1 dan 2 sebaiknya naik ke server bersamaan, supaya anggota yang diberi tah
 Memakai mesin Pengumuman (`rencana-pengumuman.md` § 5): program terbit → lonceng anggota. **Pengumuman
 dikerjakan lebih dulu.**
 
-## 10. Belum diputuskan (saran dalam kurung)
-1. Peserta yang ikut sendiri langsung tampil atau disetujui pengurus dulu? (disetujui dulu)
-2. Profesional ikut juga, atau hanya usaha? (keduanya; usaha dulu di tahap 1)
-3. Magang/PKL cukup kategori dengan kuota dan periode, atau pendaftaran santri? (kategori dulu)
-4. Bolehkah admin mengisikan anggota yang belum punya akun? (boleh, dengan aturan nomor § 3)
-5. Berapa lama data kebutuhan pengunjung disimpan? (6 bulan)
+## 10. Keputusan (2026-12-25, saran dipakai; user: "gass poll sampai selesai")
+1. Yang ikut sendiri **disetujui pengurus dulu**; yang diisikan pengurus langsung tampil.
+2. Usaha dulu (profesional menyusul). 3. Magang/PKL = kategori.
+4. Pengurus boleh mengisikan anggota yang belum punya akun. 5. Data pengunjung disimpan 6 bulan.
 
-Tidak termasuk: transaksi/pembayaran, ulasan, keikutsertaan berbayar.
+Tidak termasuk: transaksi/pembayaran, ulasan, keikutsertaan berbayar, sitemap.
+
+## 11. Rincian pembuatan
+- Tabel di schema `public` dengan `tenant_id` (merujuk usaha anggota yang global) — migration 0112.
+- Alamat `/{tenant}/{slug-program}` lewat rute tangkap-semua: halaman website menang, lalu program, lalu post.
+  Slug ditolak bila rute tetap, halaman, atau post sudah memakainya.
+- Anggota mengubah penawaran/kategori → kembali menunggu persetujuan.
+- Nomor WhatsApp **tidak pernah ada di halaman**: tombol menuju `/api/program/wa` yang mencatat klik lalu
+  mengalihkan ke WhatsApp, hanya bila nomor diizinkan (persetujuan peserta atau nomor usaha publik).
+- Kartu hanya tampil bila: program terbit, disetujui, usaha aktif, pemiliknya masih anggota aktif.
+- "Sampaikan kebutuhan": batas 3/jam per alamat IP, 50/hari per program, kolom jebakan bot; email ke peserta
+  kategori (maksimal 30). Anggota hanya melihat kebutuhan yang masuk sesudah ia disetujui.
+
+## 12. Status (2026-12-25) — kode selesai, BELUM push/deploy
+
+Teruji: `apps/web/scripts/smoke-sinergi-program.ts`, type-check, build, dan uji browser lokal (buat + terbitkan program,
+admin mengisikan peserta, halaman publik, formulir kebutuhan, halaman anggota, tombol WhatsApp + hitung klik).
+Belum diuji di browser: unggah gambar/galeri program, formulir ikut dari sisi anggota, HP, custom domain, email sungguhan.
+
+Hasil audit (0 Critical, 1 High, 1 Medium, 6 Low) dan tindakannya:
+- Kuota email platform (High): maks 5 penerima per kiriman (acak bergiliran), 20 email/hari per tenant, 40 total
+  (di memori, ulang dari nol saat restart); maks 3 kiriman per nomor per hari; pesan tidak boleh berisi tautan.
+  Peserta yang tidak kebagian email tetap melihat kebutuhan di akunnya.
+- Retensi 6 bulan: ikut cron harian `cleanup-pengajuan-produsen` (tidak perlu baris crontab baru).
+- Persetujuan WhatsApp melekat pada nomor (`wa_consent_number`): nomor diganti → tombol mati sampai disetujui lagi.
+- Batas 50/hari per program atomik; usaha nonaktif tidak melihat kebutuhan; alamat program didahulukan atas halaman
+  website yang dibuat belakangan dengan alamat sama (halaman itu tidak tampil — editor halaman belum memperingatkan).
+- Diterima sebagai risiko: nomor yang sudah disetujui bisa dikumpulkan lewat tombol WhatsApp (dibatasi 30/menit per IP);
+  angka klik bisa digelembungkan; menghapus kategori ikut menghapus kebutuhan masuknya (tertulis di formulir).
+
+Deploy: migration `0112` WAJIB sebelum build (tanpa tabel itu, alamat satu segmen selain halaman akan error).
+

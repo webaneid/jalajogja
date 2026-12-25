@@ -25,6 +25,8 @@ import { ContactTemplate } from "@/components/website/public/contact-template";
 import { LinktreeTemplate } from "@/components/website/public/linktree-template";
 import { parseLandingBody, parseContactBody, parseLinktreeBody } from "@/lib/page-templates";
 import type { Metadata } from "next";
+import { getPublishedProgram, programCover } from "@/lib/sinergi-program.server";
+import { ProgramPage } from "@/components/program/program-page";
 import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
@@ -40,6 +42,7 @@ type Params = Promise<{ tenant: string; slug: string[] }>;
 type Resolution =
   | { kind: "page"; pageSlug: string }
   | { kind: "post"; postSlug: string }
+  | { kind: "program"; programSlug: string }
   | { kind: "redirect"; to: string }
   | { kind: "none" };
 
@@ -85,7 +88,7 @@ const resolveSlugKind = cache(async (tenantSlug: string, joinedSegments: string)
   // error.tsx boundary di route group ini) — bukan 404 rapi seperti seharusnya. Pola sama
   // getPage()'s tenant.isActive check di file ini juga.
   const [tenantRow] = await db
-    .select({ isActive: tenants.isActive })
+    .select({ id: tenants.id, isActive: tenants.isActive })
     .from(tenants)
     .where(eq(tenants.slug, tenantSlug))
     .limit(1);
@@ -96,6 +99,8 @@ const resolveSlugKind = cache(async (tenantSlug: string, joinedSegments: string)
 
   if (segments.length === 1) {
     const slug = segments[0]!;
+    // Program dulu: halaman yang dibuat belakangan tidak boleh mengambil alih link yang sudah disebar
+    if (await getPublishedProgram(tenantRow.id, slug)) return { kind: "program", programSlug: slug };
     if (await pageExists(tenantClient, slug)) return { kind: "page", pageSlug: slug };
 
     const permalink = await getTenantPermalink(tenantClient);
@@ -260,12 +265,28 @@ async function renderPage(slug: string, pageSlug: string) {
 
 // ── Metadata + Page ──────────────────────────────────────────────────────────────
 
+// Judul + gambar rapi saat link program disebar
+async function getProgramMetadata(slug: string, programSlug: string): Promise<Metadata> {
+  const [tenant] = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, slug)).limit(1);
+  const program = tenant ? await getPublishedProgram(tenant.id, programSlug) : null;
+  if (!program) return {};
+  const [base, cover] = await Promise.all([getTenantSeoBase(slug), programCover(slug, program.coverId)]);
+  return buildMetadata({
+    title: program.title,
+    description: program.excerpt ?? undefined,
+    siteName: base.siteName,
+    canonicalUrl: `${base.baseUrl}/${programSlug}`,
+    ogImageUrl: cover ?? base.logoUrl,
+  });
+}
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { tenant: tenantSlug, slug: segments } = await params;
   const resolution = await resolveSlugKind(tenantSlug, segments.join("/"));
 
   if (resolution.kind === "page") return getPageMetadata(tenantSlug, resolution.pageSlug);
   if (resolution.kind === "post") return getPostDetailMetadata(tenantSlug, resolution.postSlug);
+  if (resolution.kind === "program") return getProgramMetadata(tenantSlug, resolution.programSlug);
   return {};
 }
 
@@ -281,6 +302,9 @@ export default async function CatchAllPage({ params }: { params: Params }) {
   }
   if (resolution.kind === "page") {
     return renderPage(tenantSlug, resolution.pageSlug);
+  }
+  if (resolution.kind === "program") {
+    return <ProgramPage slug={tenantSlug} programSlug={resolution.programSlug} baseUrl={await resolveBaseUrl(tenantSlug)} />;
   }
   notFound();
 }

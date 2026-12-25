@@ -8,6 +8,7 @@ import { eq } from "drizzle-orm";
 import { db, tenants } from "@jalajogja/db";
 import { cleanupTenantApplications, emptyReport } from "@/lib/producer-application-cleanup.server";
 import { pgErrorCode } from "@/lib/pg-error";
+import { purgeOldInquiries } from "@/lib/sinergi-program.server";
 
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -31,6 +32,12 @@ export async function GET(request: NextRequest) {
       else { tenantsFailed.push(t.slug); console.error("[cleanup-pengajuan-produsen] tenant gagal:", t.slug, e instanceof Error ? e.message : "unknown"); }
     }
   }
+  // Menumpang cron harian ini: data pengunjung Program Sinergi dihapus setelah 6 bulan
+  try { await purgeOldInquiries(); }
+  catch (e) {
+    if (pgErrorCode(e) !== "42P01") { tenantsFailed.push("program-sinergi"); console.error("[cleanup program inquiry]", e instanceof Error ? e.message : "unknown"); }
+  }
+
   // Kegagalan harus "bising": 500 bila ada objek gagal dihapus / tenant gagal (curl -f di crontab ikut gagal, log cron berisi laporan)
   const hasFailure = total.failed > 0 || tenantsFailed.length > 0;
   return NextResponse.json({ ...total, tenantsSkipped, tenantsFailed }, { status: hasFailure ? 500 : 200 });

@@ -77,6 +77,10 @@ export default async function SinergiPage({ params, searchParams }: {
         </p>
       </div>
 
+      <a href={`${baseUrl}/akun/sinergi/program`} className="btn btn-primary btn-md mr-2">
+        Program Sinergi
+      </a>
+
       {papanBaru !== null && (
         <a href={`${baseUrl}/akun/sinergi/papan`} className="btn btn-outline-primary btn-md">
           Papan Kebutuhan{papanBaru > 0 && ` (${papanBaru} baru)`}
