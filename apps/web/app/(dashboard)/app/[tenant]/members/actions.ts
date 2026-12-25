@@ -24,7 +24,8 @@ import {
 import { getTenantAccess } from "@/lib/tenant";
 import { claimEditLock, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { saveBusinesses, saveEducations, savePesantren, saveProfessionals, type ProfessionalInput } from "@/lib/member-data/collections.server";
-import { canEdit, canDelete } from "@/lib/permissions";
+import { canEdit, canDelete, canManageMembership } from "@/lib/permissions";
+import { canTenantUnlink, unlinkMemberAccount } from "@/lib/member-unlink.server";
 import { canControlMemberIdentity, IDENTITY_DENIED_MESSAGE } from "@/lib/member-access.server";
 import { normalizePhone }  from "@/lib/phone";
 import { issueActivationCode, CODE_HOURS } from "@/lib/activation-code.server";
@@ -907,6 +908,27 @@ export async function issueActivationCodeAction(
   } catch (err) {
     console.error("[issueActivationCodeAction]", err);
     return { success: false, error: "Gagal membuat kode." };
+  }
+}
+
+// ── Lepas akun (salah klaim) — docs/arsitektur-login-google.md § 9 ────────────────
+export async function unlinkMemberAccountAction(slug: string, memberId: string, reason: string, clearPhones: boolean, newEmail?: string) {
+  const access = await getTenantAccess(slug);
+  if (!access || !canManageMembership(access.tenantUser)) return { success: false, error: "Akses ditolak." };
+  try {
+    if (!(await canTenantUnlink(access.tenant.id, memberId, access.userId)))
+      return { success: false, error: "Akun anggota ini tidak bisa dilepas dari sini." };
+    const r = await unlinkMemberAccount({
+      memberId, reason: String(reason), clearPhones: clearPhones === true,
+      actorType: "tenant", actorId: access.userId, tenantId: access.tenant.id,
+      newEmail: newEmail ? String(newEmail) : undefined,
+    });
+    if (!r.ok) return { success: false, error: r.error };
+    revalidatePath(`/app/${slug}/members/${memberId}`);
+    return { success: true };
+  } catch (err) {
+    console.error("[unlinkMemberAccountAction]", err);
+    return { success: false, error: "Gagal melepas akun." };
   }
 }
 

@@ -93,3 +93,35 @@ pendaftar walau password direset.
   (c) klaim di tenant cabang mengganti cabang utama (sama dengan daftar biasa); (d) dua pendaftaran bersamaan
   dengan nomor sama masih bisa lolos.
 - Skrip: `scripts/smoke-google-register.ts` (tiga aturan dan empat temuan audit pernah terlihat gagal).
+
+## 9. Lepas akun (pemulihan salah klaim)
+Masalah: bila orang yang salah mengklaim data anggota, kode aktivasi hanya terkirim ke email login mereka.
+
+| Siapa | Boleh melepas |
+|---|---|
+| Admin platform (owner/admin, bukan staff) — `/platform/anggota` | semua anggota berakun |
+| Owner/ketua/sekretaris tenant — halaman edit anggota | akun **Google tanpa password**, milik anggota tenant itu (dibuat admin/import, daftar sendiri, atau cabang utamanya) dengan keanggotaan lain hanya otomatis selain cabang; bukan pengurus/produsen/akun sendiri |
+
+Yang dilakukan (satu transaksi):
+1. Sambungan anggota ↔ akun diputus; sesi dan sambungan Google dicabut; kode aktivasi lama dibuang.
+2. Email kontak dikosongkan bila sama dengan email akun yang dilepas (supaya tidak diklaim ulang). Nomor HP/WA
+   hanya dikosongkan bila admin mencentangnya.
+3. Akun login yang tidak punya kaitan lain (bukan pengurus, produsen, atau akun umum) **dihapus** supaya emailnya
+   bebas. Data anggota tidak ada yang dihapus.
+4. Dicatat di `public.member_account_unlinks` (migration 0110): siapa, kapan, alasan, email/nomor lama.
+5. Email pemberitahuan ke alamat akun yang dilepas.
+
+Sesudahnya: admin membetulkan email, lalu memberi kode aktivasi seperti biasa.
+Tidak dikerjakan: membatalkan perubahan data yang sempat dibuat orang yang salah; tombol pasang kembali.
+Uji: `scripts/smoke-unlink-account.ts`.
+Keduanya boleh sekaligus mengisi email pemilik yang benar (dicatat), sehingga pemiliknya bisa Daftar dengan Google.
+
+### Audit (2026-12-25): 0 Critical, 1 High, 2 Medium, 3 Low
+Diperbaiki: hak tenant dipersempit (tabel di atas) supaya cabang lain tidak bisa melepas dan tidak ada jalan
+buntu; platform bisa mengisi email pengganti; pemeriksaan hapus akun di dalam transaksi; permintaan perubahan
+tertunda dibatalkan.
+**High diputuskan user (opsi B, "tenant harus mandiri"):** tenant hanya boleh melepas akun Google tanpa
+password. Sisa risiko yang diterima: admin tenant bisa mengambil alih akun sah yang hanya memakai Google
+(tercatat + email pemberitahuan). Orang salah yang sempat membuat password harus ditangani platform.
+Verifikasi ulang: tidak ada Critical/High baru. Sisa Low: balapan edit cabang utama + hapus keanggotaan
+import (belum diuji). Belum diuji di browser.

@@ -25,13 +25,14 @@ import {
   decryptPii,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit } from "@/lib/permissions";
+import { canEdit, canManageMembership } from "@/lib/permissions";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { getTaxonomyOverrides } from "@/lib/taxonomy-overrides.server";
 import { MemberEditShell } from "@/components/members/member-edit-shell";
 import { getPesantrenRows, getProfessionalRows } from "@/lib/member-data/queries.server";
 import { toPesantrenEntry } from "@/lib/member-data/pesantren-entry";
 import { ActivationSection } from "@/components/members/activation-section";
+import { UnlinkSection } from "@/components/members/unlink-section";
 import type { EducationEntry } from "@/components/members/wizard/step3-education";
 import type { BusinessEntry } from "@/components/members/wizard/step4-business";
 import type { Step1DefaultValues } from "@/components/members/wizard/step1-identity";
@@ -362,6 +363,9 @@ export default async function EditMemberPage({
           memberId={memberId}
           hasAccount={!!memberRow.betterAuthUserId}
         />
+        {memberRow.betterAuthUserId && canManageMembership(access.tenantUser) && (
+          <UnlinkSection slug={slug} tenantId={access.tenant.id} memberId={memberId} actorUserId={access.userId} />
+        )}
       </div>
     </div>
   );

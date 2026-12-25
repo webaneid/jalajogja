@@ -50,7 +50,7 @@ export async function holdsStaffRole(memberId: string): Promise<boolean> {
 }
 
 /** Anggota yang DIBUAT (bukan sekadar ditautkan) oleh import tenant ini. */
-async function createdByImport(tenantId: string, memberId: string): Promise<boolean> {
+export async function createdByImport(tenantId: string, memberId: string): Promise<boolean> {
   const [row] = await db
     .select({ id: importBatchRows.id })
     .from(importBatchRows)
