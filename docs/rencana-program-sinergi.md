@@ -87,9 +87,8 @@ diisi oleh anggota/admin, persetujuan nomor), `sinergi_program_inquiries`,
 Tahap 1 dan 2 sebaiknya naik ke server bersamaan, supaya anggota yang diberi tahu bisa langsung ikut.
 
 ### 9.1 Pemberitahuan
-Belum ada sistem pengumuman umum; yang ada hanya tanda "baru" Sinergi. Untuk program: tanda angka di menu
-akun + kartu "Program baru" di beranda akun, hilang setelah dibuka. Hanya untuk anggota tenant itu. Tanpa
-WhatsApp massal. Pusat notifikasi umum tidak dibuat sekarang.
+Memakai mesin Pengumuman (`rencana-pengumuman.md` § 5): program terbit → lonceng anggota. **Pengumuman
+dikerjakan lebih dulu.**
 
 ## 10. Belum diputuskan (saran dalam kurung)
 1. Peserta yang ikut sendiri langsung tampil atau disetujui pengurus dulu? (disetujui dulu)
