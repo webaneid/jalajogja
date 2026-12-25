@@ -1,4 +1,7 @@
 import { notFound } from "next/navigation";
+import { JsonLd } from "@/components/seo/json-ld";
+import { organizationLd, websiteLd } from "@/lib/structured-data";
+import { getTenantOrgInfo } from "@/lib/structured-data.server";
 import { eq } from "drizzle-orm";
 import { createTenantDb, db, tenants, getSettings } from "@jalajogja/db";
 import { publicUrl } from "@/lib/minio";
@@ -54,7 +57,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   }
 
   // Resolve OG image URL jika ada ogImageId di page
-  let ogImageUrl = base.logoUrl;
+  let ogImageUrl = base.shareImage;
   if (page?.ogImageId) {
     const tenantClient             = createTenantDb(slug);
     const { db: tenantDb, schema } = tenantClient;
@@ -71,6 +74,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description:    page?.metaDesc,
     siteName:       base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl:   base.baseUrl,
     ogImageUrl,
     ogTitle:        page?.ogTitle       || undefined,
@@ -78,7 +82,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   });
 }
 
-export default async function PublicHomePage({ params }: { params: Params }) {
+async function HomeContent({ params }: { params: Params }) {
   const { tenant: slug } = await params;
   const baseUrl = await resolveBaseUrl(slug);
 
@@ -195,5 +199,18 @@ export default async function PublicHomePage({ params }: { params: Params }) {
       tenantSlug={slug}
       baseUrl={baseUrl}
     />
+  );
+}
+
+/** Beranda + profil organisasi (schema.org) milik tenant. */
+export default async function PublicHomePage({ params }: { params: Params }) {
+  const { tenant: slug } = await params;
+  const content = await HomeContent({ params }); // notFound() untuk tenant tidak aktif terjadi di sini
+  const org = await getTenantOrgInfo(slug);
+  return (
+    <>
+      <JsonLd data={[organizationLd(org), websiteLd(org)]} />
+      {content}
+    </>
   );
 }

@@ -1,4 +1,4 @@
-import { safeHref } from "@/lib/safe-url";
+import { socialHref } from "@/lib/social-url";
 import {
   FaFacebook, FaInstagram, FaLinkedin, FaXTwitter, FaTiktok, FaGlobe, FaYoutube, FaWhatsapp,
 } from "react-icons/fa6";
@@ -27,10 +27,9 @@ export interface SocialLinksValue {
 }
 
 type PlatformDef = {
-  key:       keyof SocialLinksValue;
-  icon:      IconType;
-  label:     string;
-  buildHref: (v: string) => string;
+  key:   keyof SocialLinksValue;
+  icon:  IconType;
+  label: string;
 };
 
 // Warna resmi brand per platform — dipakai saat variant="brand" (mis. footer).
@@ -46,14 +45,14 @@ export const SOCIAL_BRAND_COLORS: Partial<Record<keyof SocialLinksValue, string>
 };
 
 const PLATFORMS: PlatformDef[] = [
-  { key: "website",   icon: FaGlobe,     label: "Website",     buildHref: (v) => v },
-  { key: "instagram", icon: FaInstagram, label: "Instagram",   buildHref: (v) => `https://instagram.com/${v}` },
-  { key: "facebook",  icon: FaFacebook,  label: "Facebook",    buildHref: (v) => (v.startsWith("http") ? v : `https://facebook.com/${v}`) },
-  { key: "linkedin",  icon: FaLinkedin,  label: "LinkedIn",    buildHref: (v) => v },
-  { key: "twitter",   icon: FaXTwitter,  label: "X (Twitter)", buildHref: (v) => `https://x.com/${v}` },
-  { key: "tiktok",    icon: FaTiktok,    label: "TikTok",      buildHref: (v) => `https://tiktok.com/@${v}` },
-  { key: "youtube",   icon: FaYoutube,   label: "YouTube",     buildHref: (v) => v },
-  { key: "whatsapp",  icon: FaWhatsapp,  label: "WhatsApp",    buildHref: (v) => v },
+  { key: "website",   icon: FaGlobe,     label: "Website" },
+  { key: "instagram", icon: FaInstagram, label: "Instagram" },
+  { key: "facebook",  icon: FaFacebook,  label: "Facebook" },
+  { key: "linkedin",  icon: FaLinkedin,  label: "LinkedIn" },
+  { key: "twitter",   icon: FaXTwitter,  label: "X (Twitter)" },
+  { key: "tiktok",    icon: FaTiktok,    label: "TikTok" },
+  { key: "youtube",   icon: FaYoutube,   label: "YouTube" },
+  { key: "whatsapp",  icon: FaWhatsapp,  label: "WhatsApp" },
 ];
 
 const SIZE_CLASS = {
@@ -76,8 +75,7 @@ export function SocialLinks({
   className?: string;
 }) {
   const active = PLATFORMS.flatMap((p) => {
-    const raw = value[p.key]?.trim();
-    const href = raw ? safeHref(p.buildHref(raw)) : null;   // juga melindungi data lama
+    const href = socialHref(p.key, value[p.key]);   // juga melindungi data lama
     return href ? [{ ...p, href }] : [];
   });
 

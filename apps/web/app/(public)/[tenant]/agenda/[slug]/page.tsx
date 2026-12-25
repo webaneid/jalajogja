@@ -1,4 +1,7 @@
 // Halaman publik event — tanpa auth, siapapun bisa akses dan mendaftar
+import { getSeoExtras } from "@/lib/seo-extras.server";
+import { JsonLd } from "@/components/seo/json-ld";
+import { eventLd, breadcrumbLd } from "@/lib/structured-data";
 import { isTenantMember } from "@/lib/tenant-membership.server";
 import { producerActiveSql } from "@jalajogja/db";
 import { createTenantDb, db, tenants, members, contacts, profiles, tenantMemberships, getSettings, addresses, refRegencies, refProvinces, refProfessions } from "@jalajogja/db";
@@ -123,14 +126,14 @@ export async function generateMetadata({
         coverId:       schema.events.coverId,
       })
       .from(schema.events)
-      .where(eq(schema.events.slug, eventSlug))
+      .where(and(eq(schema.events.slug, eventSlug), eq(schema.events.status, "published"))) // draft tidak boleh bocor
       .limit(1)
       .then((r) => r[0]),
     getTenantSeoBase(slug),
   ]);
   if (!event) return {};
 
-  let ogImage = base.logoUrl;
+  let ogImage = base.shareImage;
   if (event.coverId) {
     const [media] = await tenantDb
       .select({ path: schema.media.path, variants: schema.media.variants })
@@ -149,11 +152,13 @@ export async function generateMetadata({
     description:   plainDescription,
     siteName:      base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl:  `${base.baseUrl}/agenda/${eventSlug}`,
     ogImageUrl:    ogImage,
     ogTitle:       event.ogTitle || undefined,
     ogDescription: event.ogDescription || undefined,
     ogType:        "article",
+    ...(await getSeoExtras(slug, "events", eventSlug)),
   });
 }
 
@@ -885,8 +890,25 @@ export default async function PublicEventPage({
     </>
   );
 
+  const eventUrl = `${seoBase.baseUrl}/agenda/${eventSlug}`;
+
   return (
     <>
+      <JsonLd data={[
+        eventLd({
+          name: event.title, url: eventUrl, imageUrl: coverUrl,
+          description: tiptapToPlainText(event.description).slice(0, 5000),
+          startsAt: event.startsAt, endsAt: event.endsAt,
+          location: event.location, locationDetail: event.locationDetail,
+          organizer: { name: seoBase.siteName, url: seoBase.baseUrl },
+          prices: tickets.map((t) => parseFloat(String(t.price))),
+        }),
+        breadcrumbLd([
+          { name: seoBase.siteName, url: seoBase.baseUrl },
+          { name: "Agenda", url: `${seoBase.baseUrl}/agenda` },
+          { name: event.title, url: eventUrl },
+        ]),
+      ]} />
       {/* ── Mobile shell — gambar full-bleed + overlay back/menu, urutan beda dari desktop ── */}
       <div className="md:hidden">
         <SingleFeatureImage

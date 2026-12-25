@@ -3,6 +3,9 @@
 // DUA route: folder statis /post/{slug} (mode permalink "default") DAN catch-all [...slug]
 // (mode permalink post_name/date_name/category_name/category_date_name). Pure code motion —
 // JANGAN ubah logic apa pun di sini tanpa alasan yang sama-sama berlaku untuk kedua route.
+import { getSeoExtras } from "@/lib/seo-extras.server";
+import { JsonLd } from "@/components/seo/json-ld";
+import { articleLd, breadcrumbLd } from "@/lib/structured-data";
 import { createHash } from "crypto";
 import { notFound } from "next/navigation";
 import { after } from "next/server";
@@ -328,11 +331,13 @@ export async function getPostDetailMetadata(tenantSlug: string, postSlug: string
     description:    post.metaDesc || post.excerpt || post.content,
     siteName:       base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl:   `${base.baseUrl}${result.href}`,
-    ogImageUrl:     coverUrl ?? base.logoUrl,
+    ogImageUrl:     coverUrl ?? base.shareImage,
     ogTitle:        post.ogTitle || undefined,
     ogDescription:  post.ogDesc  || undefined,
     ogType:         "article",
+    ...(await getSeoExtras(tenantSlug, "posts", postSlug)),
   });
 }
 
@@ -452,6 +457,19 @@ export async function PostDetailView({ tenantSlug, postSlug }: { tenantSlug: str
 
   return (
     <>
+      <JsonLd data={[
+        articleLd({
+          headline: post.title, url: pageUrl, description: post.metaDesc || post.excerpt, imageUrl: coverUrl,
+          publishedAt: post.publishedAt, updatedAt: post.updatedAt, authorName,
+          publisher: { name: seoBase.siteName, url: seoBase.baseUrl, logoUrl: seoBase.logoUrl },
+        }),
+        breadcrumbLd([
+          { name: seoBase.siteName, url: seoBase.baseUrl },
+          { name: "Berita", url: `${seoBase.baseUrl}/post` },
+          ...(post.categoryName && post.categorySlug ? [{ name: post.categoryName, url: `${seoBase.baseUrl}/post?category=${post.categorySlug}` }] : []),
+          { name: post.title, url: pageUrl },
+        ]),
+      ]} />
       {/* ── Mobile shell — beda dari desktop, bukan cuma reflow ── */}
       <div className="md:hidden">
         <SingleFeatureImage

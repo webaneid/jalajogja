@@ -50,8 +50,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: p.description ?? undefined,
     siteName:    base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl: `${base.baseUrl}/profesional/${id}`,
-    ogImageUrl:  p.coverUrl ?? base.logoUrl,
+    ogImageUrl:  p.coverUrl ?? base.shareImage,
     ogType:      "profile",
   });
 }

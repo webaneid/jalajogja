@@ -50,8 +50,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description:  cat?.metaDesc  || `Produk kategori ${cat?.name ?? categorySlug} dari ${base.siteName}`,
     siteName:     base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl: `${base.baseUrl}/produk/kategori/${categorySlug}`,
-    ogImageUrl:   base.logoUrl,
+    ogImageUrl:   base.shareImage,
   });
 }
 

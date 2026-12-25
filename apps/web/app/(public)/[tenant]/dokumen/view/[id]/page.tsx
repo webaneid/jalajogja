@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   // Dokumen tidak ada atau internal — jangan bocorkan metadata sama sekali
   if (!doc || doc.visibility !== "public") return {};
 
-  let ogImage = base.logoUrl;
+  let ogImage = base.shareImage;
   if (doc.ogImageId) {
     const [media] = await tdb
       .select({ path: schema.media.path, variants: schema.media.variants })
@@ -60,6 +60,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ogDescription: doc.ogDescription || undefined,
     siteName:      base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl:  `${base.baseUrl}/dokumen/view/${docId}`,
     ogImageUrl:    ogImage,
     robots:        doc.robots,

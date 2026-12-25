@@ -11,7 +11,7 @@
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { producerActiveSql } from "@jalajogja/db";
 import "server-only";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, sql, type AnyColumn } from "drizzle-orm";
 import {
   createTenantDb, db, getSettings, tenants, tenantMemberships,
   memberOwnedPesantren, memberBusinesses, sinergiPrograms,
@@ -35,6 +35,9 @@ function xmlEscape(s: string): string {
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&apos;");
 }
+
+// Konten yang ditandai noindex tidak boleh diiklankan lewat sitemap
+const notNoindex = (column: AnyColumn) => sql`coalesce(${column}, 'index,follow') not like 'noindex%'`;
 
 function toIsoDate(d: Date | string | null | undefined): string | undefined {
   if (!d) return undefined;
@@ -87,7 +90,7 @@ export async function fetchPostEntries(tenantClient: TenantDb, baseUrl: string):
     })
     .from(schema.posts)
     .leftJoin(schema.postCategories, eq(schema.postCategories.id, schema.posts.categoryId))
-    .where(eq(schema.posts.status, "published"))
+    .where(and(eq(schema.posts.status, "published"), notNoindex(schema.posts.robots)))
     .limit(ENTRY_CAP);
 
   const withHref = await resolvePostHrefs(tenantClient, rows);
@@ -99,7 +102,7 @@ export async function fetchPageEntries(tenantClient: TenantDb, baseUrl: string):
   const rows = await tenantDb
     .select({ slug: schema.pages.slug, updatedAt: schema.pages.updatedAt })
     .from(schema.pages)
-    .where(eq(schema.pages.status, "published"))
+    .where(and(eq(schema.pages.status, "published"), notNoindex(schema.pages.robots)))
     .limit(ENTRY_CAP);
   // Halaman yang jadi beranda sudah diwakili URL "/" (fetchArchiveEntries)
   const homepageSlug = (await getSettings(tenantClient, "website")).homepage_slug;
@@ -129,7 +132,7 @@ export async function fetchProductEntries(tenantClient: TenantDb, baseUrl: strin
   const rows = await tenantDb
     .select({ slug: schema.products.slug, updatedAt: schema.products.updatedAt })
     .from(schema.products)
-    .where(and(eq(schema.products.status, "active"), producerActiveSql(schema)))
+    .where(and(and(eq(schema.products.status, "active"), producerActiveSql(schema)), notNoindex(schema.products.robots)))
     .limit(ENTRY_CAP);
   return rows.map((r) => ({ loc: `${baseUrl}/produk/${r.slug}`, lastmod: toIsoDate(r.updatedAt) }));
 }
@@ -139,7 +142,7 @@ export async function fetchEventEntries(tenantClient: TenantDb, baseUrl: string)
   const rows = await tenantDb
     .select({ slug: schema.events.slug, updatedAt: schema.events.updatedAt })
     .from(schema.events)
-    .where(eq(schema.events.status, "published"))
+    .where(and(eq(schema.events.status, "published"), notNoindex(schema.events.robots)))
     .limit(ENTRY_CAP);
   return rows.map((r) => ({ loc: `${baseUrl}/agenda/${r.slug}`, lastmod: toIsoDate(r.updatedAt) }));
 }
@@ -149,7 +152,7 @@ export async function fetchCampaignEntries(tenantClient: TenantDb, baseUrl: stri
   const rows = await tenantDb
     .select({ slug: schema.campaigns.slug, updatedAt: schema.campaigns.updatedAt })
     .from(schema.campaigns)
-    .where(eq(schema.campaigns.status, "active"))
+    .where(and(eq(schema.campaigns.status, "active"), notNoindex(schema.campaigns.robots)))
     .limit(ENTRY_CAP);
   return rows.map((r) => ({ loc: `${baseUrl}/campaign/${r.slug}`, lastmod: toIsoDate(r.updatedAt) }));
 }
@@ -159,7 +162,7 @@ export async function fetchDocumentEntries(tenantClient: TenantDb, baseUrl: stri
   const rows = await tenantDb
     .select({ id: schema.documents.id, updatedAt: schema.documents.updatedAt })
     .from(schema.documents)
-    .where(eq(schema.documents.visibility, "public"))
+    .where(and(eq(schema.documents.visibility, "public"), notNoindex(schema.documents.robots)))
     .limit(ENTRY_CAP);
   return rows.map((r) => ({ loc: `${baseUrl}/dokumen/view/${r.id}`, lastmod: toIsoDate(r.updatedAt) }));
 }

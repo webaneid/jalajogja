@@ -34,7 +34,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ogDescription: override?.ogDescription || undefined,
     siteName:      base.siteName,
     siteDescription: base.description,
-    ogImageUrl:    override?.ogImageUrl || base.logoUrl,
+    twitterSite: base.twitterSite,
+    ogImageUrl:    override?.ogImageUrl || base.shareImage,
     canonicalUrl:  `${base.baseUrl}/anggota`,
     robots:        override?.robots || undefined,
   });

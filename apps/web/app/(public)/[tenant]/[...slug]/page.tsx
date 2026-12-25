@@ -13,6 +13,7 @@
 //      diabaikan untuk lookup, sama alasannya)
 //   5. Tidak ketemu apa pun di atas → cek legacy_url_redirects, redirect 308 kalau ketemu
 //   6. Semua gagal → notFound()
+import { getSeoExtras } from "@/lib/seo-extras.server";
 import { cache } from "react";
 import { notFound, permanentRedirect } from "next/navigation";
 import { eq, and } from "drizzle-orm";
@@ -192,10 +193,12 @@ async function getPageMetadata(slug: string, pageSlug: string): Promise<Metadata
     description:   page.metaDesc || page.content,
     siteName:      base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl:  `${base.baseUrl}/${pageSlug}`,
-    ogImageUrl:    coverUrl ?? base.logoUrl,
+    ogImageUrl:    coverUrl ?? base.shareImage,
     ogTitle:       page.ogTitle  || undefined,
     ogDescription: page.ogDescription || undefined,
+    ...(await getSeoExtras(slug, "pages", pageSlug)),
   });
 }
 
@@ -284,8 +287,9 @@ async function getProgramMetadata(slug: string, programSlug: string): Promise<Me
     robots: seo.robots,
     siteName: base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl: seo.canonicalUrl || `${base.baseUrl}/${programSlug}`,
-    ogImageUrl: ogImage ?? cover ?? base.logoUrl,
+    ogImageUrl: ogImage ?? cover ?? base.shareImage,
   });
 }
 

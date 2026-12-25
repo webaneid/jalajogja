@@ -29,6 +29,8 @@ export interface GenerateMetadataParams {
   ogTitle?: string | null;
   /** Override deskripsi OG (default = description) */
   ogDescription?: string | null;
+  /** Akun X tenant ("@nama") untuk twitter:site */
+  twitterSite?: string | null;
   /** Twitter card type */
   twitterCard?: "summary" | "summary_large_image";
   /**
@@ -40,58 +42,6 @@ export interface GenerateMetadataParams {
   locale?: string;
   /** og:type, default "website" — nilai yang valid: "website" | "article" | "profile" | dll */
   ogType?: "website" | "article" | "book" | "profile" | "music.song" | "music.album" | "music.playlist" | "music.radio_station" | "video.movie" | "video.episode" | "video.tv_show" | "video.other";
-}
-
-export interface ArticleJsonLdParams {
-  headline: string;
-  description?: string | null;
-  imageUrl?: string | null;
-  authorName?: string | null;
-  publishedAt?: Date | string | null;
-  updatedAt?: Date | string | null;
-  siteUrl: string;
-  articleUrl: string;
-  publisherName: string;
-  publisherLogoUrl?: string | null;
-  /** "Article" | "NewsArticle" | "BlogPosting" */
-  schemaType?: string;
-}
-
-export interface ProductJsonLdParams {
-  name: string;
-  description?: string | null;
-  imageUrls?: string[];
-  sku?: string | null;
-  price: number | string;
-  currency?: string;
-  availability?: "InStock" | "OutOfStock" | "PreOrder";
-  brandName?: string;
-  productUrl: string;
-  /** "Product" | "SoftwareApplication" */
-  schemaType?: string;
-}
-
-export interface OrganizationJsonLdParams {
-  name: string;
-  description?: string | null;
-  url: string;
-  logoUrl?: string | null;
-  /** Array URL sosial media */
-  sameAs?: string[];
-  email?: string | null;
-  telephone?: string | null;
-  address?: {
-    streetAddress?: string;
-    addressLocality?: string;
-    addressRegion?: string;
-    postalCode?: string;
-    addressCountry?: string;
-  };
-}
-
-export interface BreadcrumbItem {
-  name: string;
-  url: string;
 }
 
 // ── Helpers teks ──────────────────────────────────────────────────────────────
@@ -203,6 +153,7 @@ export function generateMetadata(params: GenerateMetadataParams): Metadata {
     ogTitle,
     ogDescription,
     twitterCard = DEFAULT_TWITTER_CARD,
+    twitterSite,
     robots: robotsStr = DEFAULT_ROBOTS,
     locale = DEFAULT_LOCALE,
     ogType = DEFAULT_OG_TYPE,
@@ -234,6 +185,7 @@ export function generateMetadata(params: GenerateMetadataParams): Metadata {
     },
     twitter: {
       card: twitterCard,
+      ...(twitterSite && { site: twitterSite }),
       title: resolvedOgTitle,
       ...(resolvedOgDesc && { description: resolvedOgDesc }),
       ...(ogImageUrl && {
@@ -251,137 +203,4 @@ export function generateMetadata(params: GenerateMetadataParams): Metadata {
   };
 
   return metadata;
-}
-
-// ── JSON-LD generators ────────────────────────────────────────────────────────
-
-/** JSON-LD untuk artikel / post */
-export function generateArticleJsonLd(params: ArticleJsonLdParams): string {
-  const {
-    headline,
-    description,
-    imageUrl,
-    authorName,
-    publishedAt,
-    updatedAt,
-    siteUrl,
-    articleUrl,
-    publisherName,
-    publisherLogoUrl,
-    schemaType = "Article",
-  } = params;
-
-  const ld: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": schemaType,
-    headline: truncateTitle(headline),
-    url: articleUrl,
-    mainEntityOfPage: { "@type": "WebPage", "@id": articleUrl },
-    publisher: {
-      "@type": "Organization",
-      name: publisherName,
-      url: siteUrl,
-      ...(publisherLogoUrl && {
-        logo: { "@type": "ImageObject", url: publisherLogoUrl },
-      }),
-    },
-  };
-
-  if (description) ld.description = truncateDesc(description);
-  if (imageUrl)    ld.image = imageUrl;
-  if (authorName)  ld.author = { "@type": "Person", name: authorName };
-  if (publishedAt) ld.datePublished = new Date(publishedAt).toISOString();
-  if (updatedAt)   ld.dateModified  = new Date(updatedAt).toISOString();
-
-  return JSON.stringify(ld);
-}
-
-/** JSON-LD untuk produk toko */
-export function generateProductJsonLd(params: ProductJsonLdParams): string {
-  const {
-    name,
-    description,
-    imageUrls,
-    sku,
-    price,
-    currency = "IDR",
-    availability = "InStock",
-    brandName,
-    productUrl,
-    schemaType = "Product",
-  } = params;
-
-  const availabilityUrl: Record<string, string> = {
-    InStock:  "https://schema.org/InStock",
-    OutOfStock: "https://schema.org/OutOfStock",
-    PreOrder: "https://schema.org/PreOrder",
-  };
-
-  const ld: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": schemaType,
-    name,
-    url: productUrl,
-    offers: {
-      "@type": "Offer",
-      price: String(price),
-      priceCurrency: currency,
-      availability: availabilityUrl[availability] ?? availabilityUrl.InStock,
-      url: productUrl,
-    },
-  };
-
-  if (description)       ld.description = truncateDesc(description);
-  if (imageUrls?.length) ld.image = imageUrls.length === 1 ? imageUrls[0] : imageUrls;
-  if (sku)               ld.sku = sku;
-  if (brandName)         ld.brand = { "@type": "Brand", name: brandName };
-
-  return JSON.stringify(ld);
-}
-
-/** JSON-LD untuk profil organisasi */
-export function generateOrganizationJsonLd(params: OrganizationJsonLdParams): string {
-  const { name, description, url, logoUrl, sameAs, email, telephone, address } = params;
-
-  const ld: Record<string, unknown> = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name,
-    url,
-  };
-
-  if (description)    ld.description = truncateDesc(description);
-  if (logoUrl)        ld.logo = { "@type": "ImageObject", url: logoUrl };
-  if (sameAs?.length) ld.sameAs = sameAs;
-  if (email)          ld.email = email;
-  if (telephone)      ld.telephone = telephone;
-
-  if (address) {
-    ld.address = {
-      "@type": "PostalAddress",
-      ...(address.streetAddress  && { streetAddress:  address.streetAddress }),
-      ...(address.addressLocality && { addressLocality: address.addressLocality }),
-      ...(address.addressRegion  && { addressRegion:  address.addressRegion }),
-      ...(address.postalCode     && { postalCode:     address.postalCode }),
-      ...(address.addressCountry && { addressCountry: address.addressCountry }),
-    };
-  }
-
-  return JSON.stringify(ld);
-}
-
-/** JSON-LD untuk breadcrumb navigasi */
-export function generateBreadcrumbJsonLd(items: BreadcrumbItem[]): string {
-  const ld = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: items.map((item, idx) => ({
-      "@type": "ListItem",
-      position: idx + 1,
-      name: item.name,
-      item: item.url,
-    })),
-  };
-
-  return JSON.stringify(ld);
 }

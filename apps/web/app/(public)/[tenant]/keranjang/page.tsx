@@ -147,7 +147,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ogDescription: override?.ogDescription || undefined,
     siteName:      base.siteName,
     siteDescription: base.description,
-    ogImageUrl:    override?.ogImageUrl || base.logoUrl,
+    twitterSite: base.twitterSite,
+    ogImageUrl:    override?.ogImageUrl || base.shareImage,
     canonicalUrl:  `${base.baseUrl}/keranjang`,
     robots:        "noindex,follow",
   });

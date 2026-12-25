@@ -50,7 +50,8 @@ export async function generateMetadata({ params, searchParams }: { params: Param
     ogDescription: override?.ogDescription || undefined,
     siteName:      base.siteName,
     siteDescription: base.description,
-    ogImageUrl:    override?.ogImageUrl || base.logoUrl,
+    twitterSite: base.twitterSite,
+    ogImageUrl:    override?.ogImageUrl || base.shareImage,
     canonicalUrl,
     robots:        override?.robots || undefined,
   });

@@ -1,4 +1,7 @@
 import { PinMap } from "@/components/maps/pin-map";
+import { JsonLd } from "@/components/seo/json-ld";
+import { localBusinessLd, breadcrumbLd } from "@/lib/structured-data";
+import { sameAsLinks } from "@/lib/social-url";
 import { publicPin, type Pin } from "@/lib/map-pin";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { notFound }   from "next/navigation";
@@ -53,8 +56,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: b.description ?? undefined,
     siteName:    base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl: `${base.baseUrl}/usaha/${id}`,
-    ogImageUrl:  b.coverUrl ?? base.logoUrl,
+    ogImageUrl:  b.coverUrl ?? base.shareImage,
     ogType:      "article",
   });
 }
@@ -243,8 +247,24 @@ export default async function UsahaDetailPage({ params }: { params: Params }) {
     <Image src={logoImg} alt={row.name} fill className="object-contain p-8 sm:p-12" unoptimized />
   ) : null;
 
+  const businessUrl = `${seoBase.baseUrl}/usaha/${id}`;
+
   return (
     <>
+      {/* Hanya data yang memang tampil publik di halaman ini (kontak sesuai pilihan anggota) */}
+      <JsonLd data={[
+        localBusinessLd({
+          name: row.name, url: businessUrl, description: row.description,
+          imageUrl: row.coverUrl, logoUrl: row.logoUrl,
+          locality: regencyName, region: provinceName,
+          telephone: phone ?? whatsapp, email, sameAs: sameAsLinks(socials),
+        }),
+        breadcrumbLd([
+          { name: seoBase.siteName, url: seoBase.baseUrl },
+          { name: moduleLabel, url: `${seoBase.baseUrl}/usaha` },
+          { name: row.name, url: businessUrl },
+        ]),
+      ]} />
       {/* ── Mobile shell — full-bleed cover + overlay back/menu, header situs disembunyikan ── */}
       <div className="md:hidden">
         <SingleFeatureImage backHref={`${relativeBaseUrl}/usaha`} navMenu={navMenu} siteName={tenant.name}>

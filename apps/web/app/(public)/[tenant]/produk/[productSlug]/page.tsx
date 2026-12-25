@@ -1,4 +1,8 @@
 import { notFound }                from "next/navigation";
+import { getSeoExtras } from "@/lib/seo-extras.server";
+import { JsonLd } from "@/components/seo/json-ld";
+import { productLd, breadcrumbLd } from "@/lib/structured-data";
+import { tiptapToPlainText } from "@/lib/seo";
 import { producerActiveSql } from "@jalajogja/db";
 import { eq, desc, and, inArray } from "drizzle-orm";
 import { resolveVariantPriceRanges } from "@/lib/product-variation-price.server";
@@ -47,15 +51,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const firstImg = Array.isArray(product.images) && product.images.length > 0
     ? (product.images[0] as { variants?: Record<string, string>; url?: string })
     : null;
-  const ogImage = firstImg?.variants?.["large"] ?? firstImg?.variants?.["original"] ?? firstImg?.url ?? base.logoUrl;
+  const ogImage = firstImg?.variants?.["large"] ?? firstImg?.variants?.["original"] ?? firstImg?.url ?? base.shareImage;
   return buildMetadata({
     title:       product.metaTitle ?? product.name,
     description: product.metaDesc || product.description,
     siteName:    base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl: `${base.baseUrl}/produk/${productSlug}`,
     ogImageUrl:  ogImage,
     ogType:      "article",
+    ...(await getSeoExtras(slug, "products", productSlug)),
   });
 }
 
@@ -335,8 +341,29 @@ export default async function ProdukDetailPage({
   const navMenu = await getPublicNavMenu(tenantClient, slug, relativeBaseUrl);
   const pageUrl = `${seoBase.baseUrl}/produk/${productSlug}`;
 
+  // Data terstruktur memakai harga PUBLIK — bukan harga anggota milik pengunjung yang sedang login
+  const publicPrices = isVariable && variations.length > 0
+    ? variations.map((v) => resolveSellingPrice(v, "public", row.memberPriceTenantOnly))
+    : [publicSellingPrice(row)];
+
   return (
     <div className="py-10 px-4">
+      <JsonLd data={[
+        productLd({
+          name: row.name, url: pageUrl, sku: row.sku,
+          images: rawImages.map((img) => img.variants?.["square-large"] ?? img.url),
+          description: tiptapToPlainText(row.description).slice(0, 5000),
+          priceMin: Math.min(...publicPrices), priceMax: Math.max(...publicPrices),
+          inStock: isVariable ? variations.some((v) => v.stock > 0) : (availableStock ?? row.stock) > 0,
+          sellerName: businessName ?? seoBase.siteName,
+        }),
+        breadcrumbLd([
+          { name: seoBase.siteName, url: seoBase.baseUrl },
+          { name: "Produk", url: `${seoBase.baseUrl}/produk` },
+          ...(row.categoryName && row.categorySlug ? [{ name: row.categoryName, url: `${seoBase.baseUrl}/produk/kategori/${row.categorySlug}` }] : []),
+          { name: row.name, url: pageUrl },
+        ]),
+      ]} />
       <div className="max-w-7xl mx-auto space-y-12">
 
         {/* Breadcrumb — desktop saja, mobile sudah punya tombol back di overlay */}

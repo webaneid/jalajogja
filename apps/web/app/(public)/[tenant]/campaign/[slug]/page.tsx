@@ -1,4 +1,5 @@
 import { notFound }            from "next/navigation";
+import { getSeoExtras } from "@/lib/seo-extras.server";
 import { eq, desc, and, inArray } from "drizzle-orm";
 import { renderBody }              from "@/lib/letter-render";
 import { createTenantDb, db, tenants, members, contacts, getSettings } from "@jalajogja/db";
@@ -40,7 +41,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     .select({ title: schema.campaigns.title, metaTitle: schema.campaigns.metaTitle, metaDesc: schema.campaigns.metaDesc, description: schema.campaigns.description, coverId: schema.campaigns.coverId })
     .from(schema.campaigns).where(and(eq(schema.campaigns.slug, campaignSlug), eq(schema.campaigns.status, "active"))).limit(1);
   if (!campaign) return {};
-  let ogImage = base.logoUrl;
+  let ogImage = base.shareImage;
   if (campaign.coverId) {
     const [media] = await tdb.select({ path: schema.media.path, variants: schema.media.variants })
       .from(schema.media).where(eq(schema.media.id, campaign.coverId)).limit(1);
@@ -54,9 +55,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     description: campaign.metaDesc || campaign.description,
     siteName:    base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl: `${base.baseUrl}/campaign/${campaignSlug}`,
     ogImageUrl:  ogImage,
     ogType:      "article",
+    ...(await getSeoExtras(slug, "campaigns", campaignSlug)),
   });
 }
 

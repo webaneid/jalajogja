@@ -162,7 +162,7 @@ export function SeoPanel({
   values,
   onChange,
   restricted = false,
-  noSchema = false,
+  noSchema = true, // schema.org dibuat otomatis per jenis halaman (lib/structured-data.ts)
 }: SeoPanelProps) {
   const [isOpen,         setIsOpen]         = useState(false);
   const [snippetMode,    setSnippetMode]     = useState<"desktop" | "mobile">("desktop");

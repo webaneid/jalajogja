@@ -47,8 +47,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     title:       p.name,
     siteName:    base.siteName,
     siteDescription: base.description,
+    twitterSite: base.twitterSite,
     canonicalUrl: `${base.baseUrl}/pesantren/${id}`,
-    ogImageUrl:  p.coverUrl ?? base.logoUrl,
+    ogImageUrl:  p.coverUrl ?? base.shareImage,
     ogType:      "article",
   });
 }
