@@ -61,6 +61,15 @@ try {
   cek("anggota tidak bisa ikut program draf", !(await isi({ type: "member", memberId: a.memberId }, a, { consent: true })).ok);
   await terbit();
   cek("terbit: ada lonceng anggota", (await lonceng()) === 1);
+  const { fetchProgramEntries } = await import("@/lib/sitemap-builder.server");
+  const diSitemap = async () => (await fetchProgramEntries(SLUG, "https://x.test")).some((e) => e.loc === "https://x.test/tes-program-uji");
+  cek("terbit: masuk sitemap", await diSitemap());
+  const seoSimpan = (seo: object) => lib.saveProgram(t1!, pid, { ...base, title: "TES PROGRAM Uji", slug: "tes-program-uji", status: "published", categories: [{ id: kasur!.id, name: "Kasur" }, { id: web!.id, name: "Website" }], seo });
+  await seoSimpan({ metaTitle: "Judul SEO", robots: "noindex", canonicalUrl: "javascript:alert(1)", ogImageId: pid, asing: "x" });
+  const seo = (await lib.getProgramById(t1!.id, pid))!.seo as Record<string, unknown>;
+  cek("SEO tersimpan, nilai berbahaya/asing dibuang", seo.metaTitle === "Judul SEO" && seo.canonicalUrl === "" && seo.ogImageId === null && !("asing" in seo));
+  cek("noindex: keluar dari sitemap", !(await diSitemap()));
+  await seoSimpan({ robots: "index,follow" });
 
   cek("usaha tenant lain ditolak", !(await isi({ type: "admin" }, x)).ok);
   cek("data usaha kurang ditolak", !(await isi({ type: "admin" }, c)).ok);

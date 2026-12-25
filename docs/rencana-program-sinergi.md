@@ -187,3 +187,14 @@ menjadi pengumuman.
 - Sudah ikut (termasuk diisikan pengurus): halaman publik menampilkan "Ubah keikutsertaan saya"; di akun hanya
   Ubah / Berhenti ikut. Konsekuensi: anggota tidak bisa menambah usaha/kategori kedua sendiri (pengurus masih bisa).
 - Belum: alur "Daftar sekarang" dari halaman login tidak membawa tujuan.
+
+## 16. SEO dan sitemap (2026-12-26)
+
+- Kolom `sinergi_programs.seo` (jsonb, migration `0114`): meta title/desc, keyword, OG title/desc/image, twitter card,
+  canonical, robots. Kosong = judul, ringkasan, dan gambar program.
+- Admin: `SeoPanel` di form program, tanpa isian Schema (aplikasi belum mencetak JSON-LD di halaman mana pun).
+- Sitemap: program terbit yang bukan `noindex` ikut di `sitemap-pages.xml` dan `page-sitemap.xml`.
+- Server memvalidasi: canonical hanya http(s), robots/twitter card dari daftar tetap, OG image harus media tenant itu.
+
+**Status § 16:** selesai kode. Teruji lokal: meta di halaman publik, kedua sitemap, noindex, pembersihan isian.
+BELUM: panel SEO admin di browser, push, deploy.

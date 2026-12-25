@@ -9,6 +9,7 @@ import {
   sinergiPrograms as P, sinergiProgramCategories as C, sinergiProgramListings as L,
   sinergiProgramInquiries as Q, sinergiProgramClicks as K, getSetting,
 } from "@jalajogja/db";
+import type { ProgramSeo } from "@jalajogja/db";
 import { tenantMembershipConditions, isTenantMember } from "@/lib/tenant-membership.server";
 import { publishSourceAnnouncement, removeSourceAnnouncement } from "@/lib/announcements.server";
 import { generateSlug } from "@/lib/seo";
@@ -36,7 +37,28 @@ const SIX_MONTHS = 183 * 86_400_000;
 
 // ─── Program ─────────────────────────────────────────────────────────────────
 
-export type ProgramInput = {
+/** Bersihkan isian SEO dari form; hanya kunci yang dikenal yang disimpan. */
+async function cleanSeo(tenantSlug: string, input: ProgramSeo): Promise<ProgramSeo> {
+  const canonical = text(input.canonicalUrl, 300);
+  return {
+    metaTitle: text(input.metaTitle, 150), metaDesc: text(input.metaDesc, 300), focusKeyword: text(input.focusKeyword, 80),
+    ogTitle: text(input.ogTitle, 150), ogDescription: text(input.ogDescription, 300),
+    ogImageId: await ownMediaId(tenantSlug, input.ogImageId),
+    twitterCard: input.twitterCard === "summary" ? "summary" : "summary_large_image",
+    canonicalUrl: /^https?:\/\/[^\s"'<>]+$/i.test(canonical) ? canonical : "",
+    robots: input.robots === "noindex" || input.robots === "noindex,nofollow" ? input.robots : "index,follow",
+  };
+}
+
+/** ID media hanya diterima bila milik tenant ini. */
+async function ownMediaId(tenantSlug: string, id: unknown): Promise<string | null> {
+  if (typeof id !== "string" || !isUuid(id)) return null;
+  const { db: tdb, schema } = createTenantDb(tenantSlug);
+  const [m] = await tdb.select({ id: schema.media.id }).from(schema.media).where(eq(schema.media.id, id)).limit(1);
+  return m?.id ?? null;
+}
+
+export type ProgramInput = { seo?: ProgramSeo;
   title: string; slug: string; excerpt: string; content: string | null; coverId: string | null;
   status: "draft" | "published" | "archived";
   categories: { id?: string; name: string }[];
@@ -81,12 +103,8 @@ export async function saveProgram(tenant: ProgramTenant, id: string | null, inpu
   const taken = await slugTaken(tenant, slug, id);
   if (taken) return { ok: false, error: `Alamat "${slug}" sudah dipakai ${taken}.` };
 
-  let coverId: string | null = null;
-  if (isUuid(input.coverId)) {
-    const { db: tdb, schema } = createTenantDb(tenant.slug);
-    const [m] = await tdb.select({ id: schema.media.id }).from(schema.media).where(eq(schema.media.id, input.coverId)).limit(1);
-    coverId = m?.id ?? null;
-  }
+  const coverId = await ownMediaId(tenant.slug, input.coverId);
+  const seo = input.seo && typeof input.seo === "object" ? await cleanSeo(tenant.slug, input.seo) : undefined;
 
   // Kategori yang dihapus tidak boleh membawa serta keikutsertaan anggota
   if (id) {
@@ -101,6 +119,7 @@ export async function saveProgram(tenant: ProgramTenant, id: string | null, inpu
 
   const values = {
     title, slug, excerpt: text(input.excerpt, 300) || null, content, coverId, status: input.status,
+    ...(seo && { seo }),
     publishedAt: input.status === "published" ? (existing?.publishedAt ?? new Date()) : null,
     updatedAt: new Date(),
   };

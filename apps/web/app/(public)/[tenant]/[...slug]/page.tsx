@@ -270,13 +270,20 @@ async function getProgramMetadata(slug: string, programSlug: string): Promise<Me
   const [tenant] = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, slug)).limit(1);
   const program = tenant ? await getPublishedProgram(tenant.id, programSlug) : null;
   if (!program) return {};
-  const [base, cover] = await Promise.all([getTenantSeoBase(slug), programCover(slug, program.coverId)]);
+  const seo = program.seo;
+  const [base, ogImage, cover] = await Promise.all([
+    getTenantSeoBase(slug), programCover(slug, seo.ogImageId ?? null), programCover(slug, program.coverId),
+  ]);
   return buildMetadata({
-    title: program.title,
-    description: program.excerpt ?? undefined,
+    title: seo.metaTitle || program.title,
+    description: seo.metaDesc || program.excerpt || undefined,
+    ogTitle: seo.ogTitle || undefined,
+    ogDescription: seo.ogDescription || undefined,
+    twitterCard: seo.twitterCard,
+    robots: seo.robots,
     siteName: base.siteName,
-    canonicalUrl: `${base.baseUrl}/${programSlug}`,
-    ogImageUrl: cover ?? base.logoUrl,
+    canonicalUrl: seo.canonicalUrl || `${base.baseUrl}/${programSlug}`,
+    ogImageUrl: ogImage ?? cover ?? base.logoUrl,
   });
 }
 

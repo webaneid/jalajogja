@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TiptapEditor } from "@/components/editor/tiptap-editor";
 import { MediaPicker, type MediaItem } from "@/components/media/media-picker";
+import { SeoPanel, type SeoValues } from "@/components/seo/seo-panel";
 import { generateSlug } from "@/lib/seo";
 import { deleteProgramAction, saveProgramAction } from "@/app/(dashboard)/app/[tenant]/members/program/actions";
 
@@ -19,7 +20,7 @@ type Props = {
   canDeleteProgram: boolean;
   initial: {
     title: string; slug: string; excerpt: string; content: string | null; coverId: string | null; coverUrl: string | null;
-    status: Status; categories: { id?: string; name: string }[];
+    status: Status; categories: { id?: string; name: string }[]; seo?: Partial<SeoValues>;
   };
 };
 
@@ -37,6 +38,11 @@ export function ProgramForm({ slug, programId, canDeleteProgram, initial }: Prop
     (initial.categories.length ? initial.categories : [{ name: "" }]).map((c) => ({ ...c, key: c.id ?? crypto.randomUUID() })),
   );
   const [picker, setPicker] = useState(false);
+  const [seo, setSeo] = useState<SeoValues>({
+    metaTitle: "", metaDesc: "", focusKeyword: "", ogTitle: "", ogDescription: "", ogImageId: null, ogImageUrl: null,
+    twitterCard: "summary_large_image", canonicalUrl: "", robots: "index,follow", schemaType: "WebPage", structuredData: "",
+    ...initial.seo,
+  });
   const [askDelete, setAskDelete] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -44,6 +50,11 @@ export function ProgramForm({ slug, programId, canDeleteProgram, initial }: Prop
     setMessage("");
     const res = await saveProgramAction(slug, programId, {
       title, slug: address, excerpt, content, coverId: cover.id, status,
+      seo: {
+        metaTitle: seo.metaTitle, metaDesc: seo.metaDesc, focusKeyword: seo.focusKeyword, ogTitle: seo.ogTitle,
+        ogDescription: seo.ogDescription, ogImageId: seo.ogImageId, twitterCard: seo.twitterCard,
+        canonicalUrl: seo.canonicalUrl, robots: seo.robots,
+      },
       categories: categories.map(({ id, name }) => ({ id, name })),
     });
     if (!res.ok) { setMessage(res.error); return; }
@@ -99,6 +110,8 @@ export function ProgramForm({ slug, programId, canDeleteProgram, initial }: Prop
           <Plus className="h-4 w-4 mr-1" />Tambah kategori
         </Button>
       </div>
+
+      <SeoPanel slug={slug} contentType="page" title={title} content={content ?? ""} values={seo} onChange={setSeo} noSchema />
 
       <div className="space-y-1 text-sm">
         <span className="font-medium">Status</span>

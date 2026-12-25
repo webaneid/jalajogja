@@ -1,4 +1,10 @@
-import { pgTable, uuid, text, integer, date, timestamp, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, uuid, text, integer, date, timestamp, primaryKey, jsonb } from "drizzle-orm/pg-core";
+
+export type ProgramSeo = {
+  metaTitle?: string; metaDesc?: string; focusKeyword?: string; ogTitle?: string; ogDescription?: string;
+  ogImageId?: string | null; twitterCard?: "summary" | "summary_large_image";
+  canonicalUrl?: string; robots?: "index,follow" | "noindex" | "noindex,nofollow";
+};
 
 // Program Sinergi (docs/rencana-program-sinergi.md). FK dan unique ada di migration 0112.
 export const sinergiPrograms = pgTable("sinergi_programs", {
@@ -9,6 +15,7 @@ export const sinergiPrograms = pgTable("sinergi_programs", {
   excerpt:     text("excerpt"),
   content:     text("content"),
   coverId:     uuid("cover_id"),
+  seo:         jsonb("seo").$type<ProgramSeo>().notNull().default({}),
   status:      text("status", { enum: ["draft", "published", "archived"] }).notNull().default("draft"),
   publishedAt: timestamp("published_at", { withTimezone: true }),
   createdAt:   timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

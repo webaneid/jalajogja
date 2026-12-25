@@ -63,6 +63,8 @@ export interface SeoPanelProps {
   onChange: (values: SeoValues) => void;
   /** Mode Produsen: OG Image (butuh Media Library tenant), Canonical, Robots & Schema disembunyikan — server juga mengabaikannya. */
   restricted?: boolean;
+  /** Sembunyikan Schema Type + JSON-LD (halaman yang tidak mencetaknya). */
+  noSchema?: boolean;
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -160,6 +162,7 @@ export function SeoPanel({
   values,
   onChange,
   restricted = false,
+  noSchema = false,
 }: SeoPanelProps) {
   const [isOpen,         setIsOpen]         = useState(false);
   const [snippetMode,    setSnippetMode]     = useState<"desktop" | "mobile">("desktop");
@@ -486,7 +489,7 @@ export function SeoPanel({
               </div>
 
               {/* Schema Type */}
-              <div className="space-y-1.5">
+              {!noSchema && <><div className="space-y-1.5">
                 <Label>Schema Type</Label>
                 {contentType === "product" ? (
                   <div className="flex h-9 w-full items-center rounded-md border border-input bg-muted/50 px-3 text-sm text-muted-foreground cursor-not-allowed">
@@ -516,7 +519,7 @@ export function SeoPanel({
                 <p className="text-xs text-muted-foreground">
                   Override JSON-LD otomatis. Kosongkan untuk menggunakan generator bawaan.
                 </p>
-              </div>
+              </div></>}
             </TabsContent>}
           </Tabs>
         </div>

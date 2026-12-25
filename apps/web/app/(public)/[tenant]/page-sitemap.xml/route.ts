@@ -1,6 +1,6 @@
 import { isActiveTenant } from "@/lib/tenant-active";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
-import { fetchPageEntries, buildUrlsetXml, xmlResponse, getTenantClient } from "@/lib/sitemap-builder.server";
+import { fetchPageEntries, fetchProgramEntries, buildUrlsetXml, xmlResponse, getTenantClient } from "@/lib/sitemap-builder.server";
 
 // Strategi B (alias Yoast) — data SAMA dengan sitemap-pages.xml — docs/arsitektur-seo.md § 4.4.
 export async function GET(
@@ -10,6 +10,9 @@ export async function GET(
   const { tenant: slug } = await params;
   if (!(await isActiveTenant(slug))) return new Response("Not Found", { status: 404 });
   const base = await getTenantSeoBase(slug);
-  const entries = await fetchPageEntries(getTenantClient(slug), base.baseUrl);
+  const entries = [
+    ...await fetchPageEntries(getTenantClient(slug), base.baseUrl),
+    ...await fetchProgramEntries(slug, base.baseUrl),
+  ];
   return xmlResponse(buildUrlsetXml(entries));
 }

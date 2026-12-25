@@ -11,10 +11,10 @@
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { producerActiveSql } from "@jalajogja/db";
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   createTenantDb, db, tenants, tenantMemberships,
-  memberOwnedPesantren, memberBusinesses,
+  memberOwnedPesantren, memberBusinesses, sinergiPrograms,
   type TenantDb,
 } from "@jalajogja/db";
 import { resolvePostHrefs } from "./post-permalink.server";
@@ -99,6 +99,16 @@ export async function fetchPageEntries(tenantClient: TenantDb, baseUrl: string):
     .select({ slug: schema.pages.slug, updatedAt: schema.pages.updatedAt })
     .from(schema.pages)
     .where(eq(schema.pages.status, "published"))
+    .limit(ENTRY_CAP);
+  return rows.map((r) => ({ loc: `${baseUrl}/${r.slug}`, lastmod: toIsoDate(r.updatedAt) }));
+}
+
+/** Program Sinergi yang terbit dan boleh diindeks (tabel di public schema). */
+export async function fetchProgramEntries(tenantSlug: string, baseUrl: string): Promise<SitemapEntry[]> {
+  const rows = await db.select({ slug: sinergiPrograms.slug, updatedAt: sinergiPrograms.updatedAt }).from(sinergiPrograms)
+    .innerJoin(tenants, eq(tenants.id, sinergiPrograms.tenantId))
+    .where(and(eq(tenants.slug, tenantSlug), eq(sinergiPrograms.status, "published"),
+      sql`coalesce(${sinergiPrograms.seo}->>'robots', 'index,follow') not like 'noindex%'`))
     .limit(ENTRY_CAP);
   return rows.map((r) => ({ loc: `${baseUrl}/${r.slug}`, lastmod: toIsoDate(r.updatedAt) }));
 }

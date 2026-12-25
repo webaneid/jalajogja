@@ -1193,7 +1193,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   **2026-12-26, commit lokal BELUM push:** batas anti-banjir, email pengurus, hapus kiriman, tampilan kartu + filter,
   Cloudflare Turnstile (env `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY`, kosong = mati), paginasi, formulir jadi popup
   yang HANYA sampai ke pengurus, pesan WhatsApp terisi. **Migration 0113 wajib di VPS.** Kunci Turnstile sudah ada di lokal,
-  belum dikonfirmasi di VPS. Detail: `docs/rencana-program-sinergi.md` § 12–14.
+  belum dikonfirmasi di VPS. Sudah push sampai `42cb6a95`. **SEO + sitemap (§ 16): commit lokal, BELUM push; migration
+  0114 wajib sebelum build.** Detail: `docs/rencana-program-sinergi.md` § 12–16.
 - **2026-12-25 — Pengumuman + lonceng** (sudah push). Migration **0111 wajib sebelum build**. Belum dikonfirmasi user di
   produksi. Detail: `docs/rencana-pengumuman.md`.
 - **2026-12-25 — Login Google.** Masuk + daftar (klaim lewat email) live, dikonfirmasi user.

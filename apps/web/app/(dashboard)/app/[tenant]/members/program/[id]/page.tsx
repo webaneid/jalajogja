@@ -20,6 +20,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
     getCategories(program.id), listListings(program.id), listInquiries(program.id),
     programCover(slug, program.coverId), resolveBaseUrl(slug),
   ]);
+  const ogImageUrl = await programCover(slug, program.seo.ogImageId ?? null);
   const editable = canEdit(access.tenantUser, "anggota");
 
   return (
@@ -54,6 +55,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
             initial={{
               title: program.title, slug: program.slug, excerpt: program.excerpt ?? "", content: program.content,
               coverId: program.coverId, coverUrl, status: program.status, categories,
+              seo: { ...program.seo, ogImageUrl },
             }}
           />
         </section>
