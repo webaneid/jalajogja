@@ -201,6 +201,9 @@ export function CampaignDetailClient({
     });
     if (res.success) {
       window.location.href = `/${tenantSlug}/invoice/${res.data.invoiceId}`;
+    } else if (res.code === "otp_required" || !(memberPhone || phone)) {
+      // Verifikasi nomor / isian nomor ada di halaman keranjang — popup ini tidak punya kolomnya
+      window.location.href = `/${tenantSlug}/keranjang`;
     } else {
       setPopupError(res.error);
       setPopup(isLoggedIn || isKnown ? "ask" : "guest");

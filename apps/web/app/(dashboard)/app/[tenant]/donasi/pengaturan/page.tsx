@@ -1,3 +1,4 @@
+import { hasReadAccess } from "@/lib/permissions";
 import { redirect }                   from "next/navigation";
 import { getTenantAccess }             from "@/lib/tenant";
 import { createTenantDb, getSettings } from "@jalajogja/db";
@@ -15,6 +16,7 @@ export default async function DonationSettingsPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!hasReadAccess(access.tenantUser, "donasi")) redirect(`/app/${slug}/dashboard`);
 
   const tenantClient = createTenantDb(slug);
   const settings     = await getSettings(tenantClient, "donasi");

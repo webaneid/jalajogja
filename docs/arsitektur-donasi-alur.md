@@ -286,3 +286,8 @@ Transitions:
 | Silent account creation | Tidak — guest tetap guest, tidak auto-buat akun |
 | Tracking guest lintas sesi | Tidak bisa — unless mereka daftar akun |
 | Priority jika phone ada di dua tabel | `members` > `profiles` |
+
+## Pembaruan 2026-12-26
+
+Checkout **mewajibkan nomor HP**. Bila popup ekspres tidak punya nomor, atau nomor terdaftar butuh OTP, pengunjung
+dialihkan ke `/{slug}/keranjang` (donasinya sudah ada di keranjang). Nominal minimum Rp 10.000.

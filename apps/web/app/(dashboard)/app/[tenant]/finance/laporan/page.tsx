@@ -1,3 +1,4 @@
+import { todayInTz, getTenantTimezone } from "@/lib/tenant-timezone.server";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -35,7 +36,7 @@ export default async function LaporanPage({
         </p>
       </div>
 
-      <LaporanClient slug={slug} accounts={accounts} />
+      <LaporanClient slug={slug} accounts={accounts} today={todayInTz(await getTenantTimezone(createTenantDb(slug)))} />
     </div>
   );
 }

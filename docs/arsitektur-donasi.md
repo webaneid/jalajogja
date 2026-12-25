@@ -6,6 +6,19 @@ dalam rentang tanggal; minimal Rp 10.000 (`lib/donation-rules.ts`); `default_amo
 qurban (hewan ÷ patungan + biaya sembelih) dari server; tiap donasi baris keranjang sendiri, jumlah 1; keranjang publik
 hanya menerima produk dan donasi.
 
+## Pencatatan pengurus, biaya sembelih, penyaluran (2026-12-26)
+
+Berlaku menggantikan isi § 5, § 13a (Jalur A), § 15d bila berbeda.
+
+- Input donasi pengurus (menu Donasi dan Keuangan → Pemasukan) membuat **tagihan** (`source_type='manual'`, item
+  donasi ber-`itemId` campaign) + pembayaran `submitted` — `lib/manual-donation.server.ts`. Konfirmasi memakai inti
+  verifikasi yang sama dengan donasi publik. Tabel `donations` **tidak ditulis lagi**; data lama tetap bisa
+  dikonfirmasi/dibatalkan dari menu Donasi (tidak dari Billing).
+- Biaya sembelih = baris tagihan `custom` terpisah → pendapatan organisasi, tidak ikut "terkumpul".
+- Penyaluran: Keuangan → Pengeluaran → "Penyaluran Donasi" per campaign → setujui → bayar → debit Dana Titipan.
+- **Belum ada:** stok dan peserta qurban (slot tidak berkurang saat dibayar) — sesi pengembangan qurban.
+  Bagian § 11b/§ 15/§ 16 soal itu adalah rancangan, bukan kode.
+
 ## Status
 > **Audit 2026-12-26:** ada selisih dengan kode (terutama qurban) — lihat `docs/audit-donasi-2026-12.md` § 5.
 > **IMPLEMENTED** — modul sudah dibangun dan berjalan. Update dokumen ini setiap ada perubahan arsitektur.

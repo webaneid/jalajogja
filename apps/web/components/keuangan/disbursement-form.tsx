@@ -6,20 +6,23 @@ import {
   createDisbursementAction,
   type DisbursementData,
 } from "@/app/(dashboard)/app/[tenant]/finance/actions";
+import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { CanSave } from "@/components/dashboard/permission-context";
 
 type Props = {
   slug: string;
+  campaigns: ComboboxOption[];
 };
 
 const PURPOSE_OPTIONS: { value: DisbursementData["purposeType"]; label: string }[] = [
   { value: "expense",  label: "Beban Operasional" },
+  { value: "donation_payout", label: "Penyaluran Donasi" },
   { value: "grant",    label: "Bantuan / Hibah" },
   { value: "transfer", label: "Transfer Antar Rekening" },
   { value: "manual",   label: "Manual (Lainnya)" },
 ];
 
-export function DisbursementForm({ slug }: Props) {
+export function DisbursementForm({ slug, campaigns }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -31,6 +34,7 @@ export function DisbursementForm({ slug }: Props) {
   const [recipientBank,    setRecipientBank]    = useState("");
   const [recipientAccount, setRecipientAccount] = useState("");
   const [note,             setNote]             = useState("");
+  const [campaignId,       setCampaignId]       = useState("");
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -42,8 +46,14 @@ export function DisbursementForm({ slug }: Props) {
       return;
     }
 
+    if (purposeType === "donation_payout" && !campaignId) {
+      setError("Pilih campaign yang dananya disalurkan.");
+      return;
+    }
+
     const data: DisbursementData = {
       purposeType,
+      campaignId: purposeType === "donation_payout" ? campaignId : undefined,
       amount: amountNum,
       method,
       recipientName: recipientName.trim(),
@@ -84,6 +94,16 @@ export function DisbursementForm({ slug }: Props) {
           ))}
         </div>
       </div>
+
+      {purposeType === "donation_payout" && (
+        <div>
+          <label className="block text-sm font-medium mb-1">
+            Campaign <span className="text-destructive">*</span>
+          </label>
+          <Combobox options={campaigns} value={campaignId} onValueChange={(v) => setCampaignId(v ?? "")} placeholder="Pilih campaign..." />
+          <p className="mt-1 text-xs text-muted-foreground">Mengurangi Dana Titipan, tidak dihitung sebagai beban.</p>
+        </div>
+      )}
 
       {/* Jumlah */}
       <div>

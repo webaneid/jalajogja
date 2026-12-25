@@ -335,6 +335,7 @@ export async function previewVoucherAction(
     // dihitung dari harga yang sama dengan yang nanti ditagih.
     const previewSession = await auth.api.getSession({ headers: await headers() });
     const priceTier      = await resolveViewerTier(previewSession?.user?.id, slug);
+    const resolvedCartIds: (string | null)[] = []; // sejajar dengan voucherResolvedItems
     const voucherResolvedItems: ResolvedCartItemForVoucher[] = [];
     for (const item of cartItems) {
       let unitPrice = parseFloat(String(item.unitPrice));
@@ -352,8 +353,18 @@ export async function previewVoucherAction(
             .select({ price: schema.eventTickets.price })
             .from(schema.eventTickets).where(eq(schema.eventTickets.id, item.itemId)).limit(1);
           if (ticket) unitPrice = parseFloat(String(ticket.price));
+        } else if (item.itemType === "donation") {
+          // Sama dengan checkout: biaya sembelih qurban adalah baris terpisah
+          const donation = await resolveDonationItem(createTenantDb(slug), { campaignId: item.itemId, amount: unitPrice, notes: item.notes });
+          if (donation.ok) voucherTargetId = donation.animalId ?? donation.campaignId;
+          if (donation.ok && donation.fee > 0) {
+            unitPrice = donation.unitPrice - donation.fee;
+            resolvedCartIds.push(null); // baris biaya tidak punya item keranjang sendiri
+            voucherResolvedItems.push({ itemType: "custom", itemId: null, unitPrice: donation.fee, quantity: 1, mitraId: null, producerId: null });
+          }
         }
       }
+      resolvedCartIds.push(item.id);
       voucherResolvedItems.push({ itemType: item.itemType, itemId: voucherTargetId, unitPrice, quantity: item.quantity, mitraId, producerId: previewProducerId });
     }
     // Promo Produsen (K23): persentase bagian tenant TERKINI dipakai sebagai batas potongan — sama dengan checkout.
@@ -369,7 +380,8 @@ export async function previewVoucherAction(
 
     const perItemDiscount: Record<string, number> = {};
     result.perItemDiscount.forEach((discount, index) => {
-      perItemDiscount[cartItems[index].id] = discount;
+      const cartItemId = resolvedCartIds[index];
+      if (cartItemId) perItemDiscount[cartItemId] = discount;
     });
 
     return {
@@ -395,6 +407,9 @@ export async function addToCartAction(
   if (item.itemType !== "product" && item.itemType !== "donation") return { success: false, error: "Item tidak dikenal." };
   if (!Number.isFinite(item.unitPrice) || item.unitPrice < 0) return { success: false, error: "Harga tidak valid." };
   const requestedQty = item.itemType === "donation" ? 1 : (item.quantity ?? 1);
+  const ip = getClientIpFromHeaders(await headers());
+  if (!checkRateLimit(`cart-add:${ip}`, 120, 10 * 60_000).allowed)
+    return { success: false, error: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." };
   if (!Number.isInteger(requestedQty) || requestedQty < 1) {
     return { success: false, error: "Kuantitas tidak valid." };
   }
@@ -708,7 +723,7 @@ export async function checkoutAction(
       : sessionSelf;
     const provenMemberId  = proven?.memberId  ?? null;
     const provenProfileId = proven?.profileId ?? null;
-    let customerName = customer.name?.trim() || identity.resolvedName || "";
+    let customerName = (customer.name?.trim() || identity.resolvedName || "").slice(0, 100); // dikirim ulang lewat notifikasi
 
     if (!customerName) {
       customerName = customer.phone?.trim() || customer.email?.trim() || "Guest";
@@ -856,6 +871,7 @@ export async function checkoutAction(
         let voucherTargetId = item.itemId;
         let name = item.name;
         let donationNotes: string | null | undefined;
+        let slaughterFee = 0;
 
         if (item.itemId) {
           if (item.itemType === "product") {
@@ -910,9 +926,11 @@ export async function checkoutAction(
             const donation = await resolveDonationItem(sameTx, { campaignId: item.itemId, amount: unitPrice, notes: item.notes });
             if (!donation.ok) return { error: `${item.name}: ${donation.error} Hapus dari keranjang lalu coba lagi.` };
             if (item.quantity !== 1) return { error: `"${item.name}" tidak valid. Hapus dari keranjang lalu tambahkan lagi.` };
-            unitPrice = donation.unitPrice;
+            slaughterFee = donation.fee;
+            unitPrice = donation.unitPrice - donation.fee;
             name = donation.name;
             donationNotes = donation.notes;
+            voucherTargetId = donation.animalId ?? donation.campaignId;
           } else {
             return { error: `"${item.name}" tidak valid. Hapus dari keranjang lalu coba lagi.` };
           }
@@ -939,6 +957,14 @@ export async function checkoutAction(
           forGabungRegistration: item.forGabungRegistration,
           voucherTargetId,
         });
+        // Biaya sembelih: baris sendiri → dijurnal sebagai pendapatan, tidak ikut terkumpul
+        if (slaughterFee > 0) {
+          resolvedItems.push({
+            itemType: "custom", itemId: null, name: `Biaya sembelih — ${name}`, notes: null,
+            unitPrice: slaughterFee, quantity: 1, mitraId: null, producerId: null,
+            forGabungRegistration: false, voucherTargetId: null,
+          });
+        }
       }
 
       // ── Produsen tiap baris pengiriman (ADR-0005) — SEBELUM penulisan apa pun: `return { error }` di dalam transaksi ini
@@ -1372,10 +1398,16 @@ export async function submitPaymentProofAction(
     notes?:       string;
   }
 ): Promise<ActionResult<{ paymentId: string }>> {
+  // Publik tanpa login: batasi laju (tiap kiriman memicu notifikasi), dan bukti hanya boleh URL http(s)
+  const ip = getClientIpFromHeaders(await headers());
+  if (!checkRateLimit(`bukti:${ip}`, 30, 10 * 60_000).allowed)
+    return { success: false, error: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." };
+  if (data.proofUrl && !isSafeExternalUrl(data.proofUrl)) return { success: false, error: "Alamat bukti transfer tidak valid." };
+
   await lapseUnpaidTicketInvoices(slug);
 
   try {
-    if (!data.amount || data.amount <= 0)
+    if (!Number.isFinite(data.amount) || data.amount <= 0)
       return { success: false, error: "Nominal transfer harus lebih dari 0." };
 
     const tenantDb = createTenantDb(slug);

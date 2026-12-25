@@ -20,6 +20,7 @@ export function DonationPromptModal({ tenantSlug, campaignId, campaignTitle, amo
   const [custom,   setCustom]     = useState("");
   const [added,    setAdded]      = useState(false);
   const [error,    setError]      = useState("");
+  const [anon,     setAnon]       = useState(false);
   const [pending,  startTransition] = useTransition();
 
   const nominal = fixed ?? (custom ? (parseInt(custom.replace(/\D/g, ""), 10) || 0) : (selected ?? 0));
@@ -33,6 +34,7 @@ export function DonationPromptModal({ tenantSlug, campaignId, campaignTitle, amo
         itemId:    campaignId,
         name:      campaignTitle,
         unitPrice: nominal,
+        notes:     anon ? "Anonim" : undefined,
       });
       if (res.success) {
         setAdded(true);
@@ -92,6 +94,11 @@ export function DonationPromptModal({ tenantSlug, campaignId, campaignTitle, amo
             className="w-full rounded-md border border-input bg-background pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>}
+
+        <label className="flex items-center justify-center gap-2 text-xs text-muted-foreground cursor-pointer">
+          <input type="checkbox" checked={anon} onChange={e => setAnon(e.target.checked)} className="h-3.5 w-3.5 rounded accent-primary" />
+          Sembunyikan nama (anonim)
+        </label>
 
         {error && <p className="text-sm text-destructive text-center">{error}</p>}
 

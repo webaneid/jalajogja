@@ -41,7 +41,7 @@ export type LinkedInvoiceItem = {
 
 export type CreateLinkedInvoiceInput = {
   sourceType:    InvoiceSourceType;
-  sourceId:      string;
+  sourceId:      string | null; // null = tagihan manual tanpa sumber
   customerName:  string;
   customerPhone?: string | null;
   customerEmail?: string | null;

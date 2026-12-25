@@ -1,12 +1,18 @@
 "use server";
 
-import { eq, and, sql, count } from "drizzle-orm";
+import { eq, and, sql, count, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { createTenantDb, recordIncome, generateFinancialNumber, createLinkedInvoice, syncInvoicePayment, upsertSetting, getSettings } from "@jalajogja/db";
+import { createTenantDb, recordIncome, generateFinancialNumber, syncInvoicePayment, upsertSetting, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit, canConfirmPayment, canDelete } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import { donationAmountError, donationMinMessage } from "@/lib/donation-rules";
+import { createManualDonationInvoice, type ManualDonationInput, assertLegacyDonationInvoiceOpen } from "@/lib/manual-donation.server";
+import { verifySubmittedPaymentCore } from "@/lib/payment-verification.server";
+import { cancelInvoiceInTx } from "@/lib/event-registration-lifecycle.server";
+import { getTenantTimezone, todayInTz } from "@/lib/tenant-timezone.server";
+import { resolveAccountMappingsForBilling } from "@/app/(dashboard)/app/[tenant]/finance/actions";
+import { isUuid } from "@/lib/address-book";
 import { CAMPAIGN_ARCHIVE_CARD_DESIGN_IDS, type CampaignArchiveCardDesignId } from "@/lib/campaign-archive-card-designs";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -42,21 +48,7 @@ export type CampaignData = {
   schemaType?:    string | null;
 };
 
-export type DonationData = {
-  campaignId?:     string | null;
-  donationType:    "donasi" | "zakat" | "wakaf" | "qurban";
-  memberId?:       string | null;
-  donorName:       string;
-  donorPhone?:     string | null;
-  donorEmail?:     string | null;
-  donorMessage?:   string | null;
-  isAnonymous:     boolean;
-  // Payment fields
-  amount:          number;
-  method:          "cash" | "transfer" | "qris";
-  bankAccountRef?: string | null;
-  qrisAccountRef?: string | null;
-};
+export type DonationData = ManualDonationInput;
 
 // ─── Helper ───────────────────────────────────────────────────────────────────
 
@@ -66,64 +58,6 @@ function revalidateDonasi(slug: string) {
   revalidatePath(`/app/${slug}/donasi/transaksi`);
 }
 
-// Generate DON-YYYYMM-NNNNN — atomic SELECT FOR UPDATE via donation_sequences
-async function generateDonationNumber(
-  tenantDb: ReturnType<typeof createTenantDb>,
-  now = new Date()
-): Promise<string> {
-  const { db, schema } = tenantDb;
-  const year   = now.getFullYear();
-  const month  = now.getMonth() + 1;
-  const yyyymm = `${year}${String(month).padStart(2, "0")}`;
-
-  const nextNumber = await db.transaction(async (tx) => {
-    const rows = await tx
-      .select()
-      .from(schema.donationSequences)
-      .where(
-        sql`${schema.donationSequences.year}  = ${year}
-        AND ${schema.donationSequences.month} = ${month}
-        FOR UPDATE`
-      );
-
-    if (rows.length === 0) {
-      await tx.insert(schema.donationSequences).values({ year, month, counter: 1 });
-      return 1;
-    }
-
-    const next = rows[0].counter + 1;
-    await tx
-      .update(schema.donationSequences)
-      .set({ counter: next })
-      .where(eq(schema.donationSequences.id, rows[0].id));
-    return next;
-  });
-
-  return `DON-${yyyymm}-${String(nextNumber).padStart(5, "0")}`;
-}
-
-// Resolusi akun donasi dari account_mappings settings
-async function resolveDonationAccounts(tenantDb: ReturnType<typeof createTenantDb>) {
-  const { db, schema } = tenantDb;
-  const [row] = await db
-    .select({ value: schema.settings.value })
-    .from(schema.settings)
-    .where(and(
-      eq(schema.settings.key,   "account_mappings"),
-      eq(schema.settings.group, "keuangan")
-    ))
-    .limit(1);
-
-  const m = (row?.value && typeof row.value === "object")
-    ? (row.value as Record<string, string | null>)
-    : {};
-
-  return {
-    cash_default: (m.cash_default ?? null) as string | null,
-    bank_default: (m.bank_default ?? null) as string | null,
-    dana_titipan: (m.dana_titipan ?? null) as string | null,  // 2200 Dana Titipan
-  };
-}
 
 // ─── Campaign Actions ─────────────────────────────────────────────────────────
 
@@ -316,14 +250,20 @@ export async function deleteCampaignAction(
   if (!canDelete(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa menghapus campaign." };
 
+  if (!isUuid(campaignId)) return { success: false, error: "Campaign tidak ditemukan." };
   const { db, schema } = createTenantDb(slug);
 
-  const [{ total }] = await db
-    .select({ total: count() })
-    .from(schema.donations)
-    .where(eq(schema.donations.campaignId, campaignId));
+  // Donasi lama + donasi lewat tagihan (semua status: yang belum dibayar pun masih bisa dibayar) + penyaluran
+  const [[legacy], [invoiced], [paidOut]] = await Promise.all([
+    db.select({ n: count() }).from(schema.donations).where(eq(schema.donations.campaignId, campaignId)),
+    db.select({ n: count() }).from(schema.invoiceItems)
+      .where(and(eq(schema.invoiceItems.itemType, "donation"), eq(schema.invoiceItems.itemId, campaignId))),
+    db.select({ n: count() }).from(schema.disbursements)
+      .where(and(eq(schema.disbursements.purposeType, "donation_payout"), eq(schema.disbursements.purposeId, campaignId))),
+  ]);
+  const total = Number(legacy.n) + Number(invoiced.n) + Number(paidOut.n);
 
-  if (Number(total) > 0)
+  if (total > 0)
     return { success: false, error: `Campaign sudah memiliki ${total} donasi dan tidak bisa dihapus. Arsipkan saja.` };
 
   await db.delete(schema.campaigns).where(eq(schema.campaigns.id, campaignId));
@@ -335,104 +275,95 @@ export async function deleteCampaignAction(
 // ─── Donation Actions ─────────────────────────────────────────────────────────
 
 /**
- * Buat donasi baru (admin entry manual).
- * 1. Generate DON-YYYYMM-NNNNN
- * 2. INSERT donations
- * 3. Generate 620-PAY-YYYYMM-NNNNN + unique_code (hanya untuk transfer)
- * 4. INSERT payments (source_type='donation', source_id=donations.id)
+ * Donasi yang diinput pengurus → tagihan + pembayaran menunggu konfirmasi (lib/manual-donation.server.ts).
  */
 export async function createDonationAction(
   slug: string,
   data: DonationData
-): Promise<ActionResult<{
-  donationId:  string;
-  paymentId:   string;
-  uniqueCode:  number;
-  totalAmount: number;
-}>> {
+): Promise<ActionResult<{ invoiceId: string; uniqueCode: number; totalAmount: number }>> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!(canEdit(access.tenantUser, "donasi"))) return { success: false, error: "Akses ditolak." };
 
-  if (!data.donorName.trim()) return { success: false, error: "Nama donatur wajib diisi." };
-  if (!data.amount || data.amount <= 0) return { success: false, error: "Nominal donasi tidak valid." };
-
-  const tenantDb   = createTenantDb(slug);
-  const { db, schema } = tenantDb;
-  const donorPhone = normalizePhone(data.donorPhone);
-
   try {
-    const donationNumber = await generateDonationNumber(tenantDb);
-    const paymentNumber  = await generateFinancialNumber(tenantDb, "payment");
-    // Unique code hanya untuk transfer manual — membantu identifikasi di mutasi bank
-    const uniqueCode  = data.method === "transfer" ? Math.floor(Math.random() * 999) + 1 : 0;
-    const totalAmount = data.amount + uniqueCode;
-
-    const [donation] = await db
-      .insert(schema.donations)
-      .values({
-        donationNumber,
-        campaignId:   data.campaignId   ?? null,
-        donationType: data.donationType,
-        memberId:     data.memberId     ?? null,
-        donorName:    data.donorName.trim(),
-        donorPhone,
-        donorEmail:   data.donorEmail   ?? null,
-        donorMessage: data.donorMessage ?? null,
-        isAnonymous:  data.isAnonymous,
-      })
-      .returning({ id: schema.donations.id });
-
-    const [payment] = await db
-      .insert(schema.payments)
-      .values({
-        number:         paymentNumber,
-        sourceType:     "donation",
-        sourceId:       donation.id,
-        amount:         String(data.amount),
-        uniqueCode,
-        method:         data.method,
-        bankAccountRef: data.bankAccountRef ?? null,
-        qrisAccountRef: data.qrisAccountRef ?? null,
-        // Cash langsung submitted — tidak perlu tunggu bukti transfer
-        status:         data.method === "cash" ? "submitted" : "pending",
-        memberId:       data.memberId ?? null,
-        payerName:      data.donorName.trim(),
-      })
-      .returning({ id: schema.payments.id });
-
-    // Buat invoice universal untuk donasi ini
-    await createLinkedInvoice(tenantDb, {
-      sourceType:    "donation",
-      sourceId:      donation.id,
-      customerName:  data.donorName.trim(),
-      customerPhone: donorPhone,
-      customerEmail: data.donorEmail ?? null,
-      memberId:      data.memberId   ?? null,
-      items: [{
-        itemType:  "donation",
-        name:      `Donasi${data.donationType !== "donasi" ? ` (${data.donationType})` : ""}`,
-        unitPrice: data.amount,
-        quantity:  1,
-      }],
-    });
-
+    const res = await createManualDonationInvoice(slug, data, access.tenantUser.id);
+    if (!res.ok) return { success: false, error: res.error };
     revalidateDonasi(slug);
-    return {
-      success: true,
-      data: { donationId: donation.id, paymentId: payment.id, uniqueCode, totalAmount },
-    };
+    return { success: true, data: { invoiceId: res.invoiceId, uniqueCode: res.uniqueCode, totalAmount: res.totalAmount } };
   } catch (err) {
     console.error("[createDonationAction]", err);
     return { success: false, error: "Gagal mencatat donasi." };
   }
 }
 
+/** Konfirmasi tagihan donasi buatan pengurus — pengurus modul Donasi boleh, tanpa akses Keuangan. */
+export async function confirmDonationInvoiceAction(slug: string, invoiceId: string): Promise<ActionResult> {
+  const access = await getTenantAccess(slug);
+  if (!access) return { success: false, error: "Akses ditolak." };
+  if (!canConfirmPayment(access.tenantUser, "donasi"))
+    return { success: false, error: "Anda tidak berhak mengkonfirmasi donasi." };
+  if (!isUuid(invoiceId)) return { success: false, error: "Tagihan tidak ditemukan." };
+
+  const found = await findManualDonationInvoice(slug, invoiceId);
+  if (!found) return { success: false, error: "Ini bukan donasi input pengurus. Konfirmasi dari Keuangan → Billing." };
+  const { db, schema } = createTenantDb(slug);
+  const [invoice] = await db.select({ total: schema.invoices.total, uniqueCode: schema.invoices.uniqueCode }).from(schema.invoices)
+    .where(eq(schema.invoices.id, invoiceId)).limit(1);
+  const [payment] = await db.select({ id: schema.payments.id, amount: schema.payments.amount }).from(schema.payments)
+    .where(and(eq(schema.payments.sourceType, "invoice"), eq(schema.payments.sourceId, invoiceId), eq(schema.payments.status, "submitted")))
+    .limit(1);
+  if (!payment) return { success: false, error: "Tidak ada pembayaran yang menunggu konfirmasi." };
+  // Bukti dari halaman tagihan publik boleh bernominal lain — yang begitu diperiksa di Billing
+  if (Number(payment.amount) !== Number(invoice.total) + (invoice.uniqueCode ?? 0))
+    return { success: false, error: "Nominal bukti berbeda dari tagihan. Periksa dan konfirmasi dari Keuangan → Billing." };
+
+  const res = await verifySubmittedPaymentCore({
+    slug, paymentId: payment.id, verifiedAmount: parseFloat(String(payment.amount)), actorUserId: access.tenantUser.id,
+  });
+  if (res.success) revalidateDonasi(slug);
+  return res;
+}
+
+export async function cancelDonationInvoiceAction(slug: string, invoiceId: string): Promise<ActionResult> {
+  const access = await getTenantAccess(slug);
+  if (!access) return { success: false, error: "Akses ditolak." };
+  if (!canConfirmPayment(access.tenantUser, "donasi"))
+    return { success: false, error: "Anda tidak berhak membatalkan donasi." };
+  if (!isUuid(invoiceId) || !(await findManualDonationInvoice(slug, invoiceId)))
+    return { success: false, error: "Ini bukan donasi input pengurus." };
+
+  const { db, schema } = createTenantDb(slug);
+  try {
+    await db.transaction(async (tx) => {
+      const [inv] = await tx.select().from(schema.invoices)
+        .where(sql`${schema.invoices.id} = ${invoiceId} FOR UPDATE`).limit(1);
+      if (!inv || inv.status === "paid" || inv.status === "partial" || inv.status === "cancelled")
+        throw new Error("Donasi ini sudah diproses, tidak bisa dibatalkan.");
+      await tx.update(schema.payments).set({ status: "cancelled", updatedAt: new Date() })
+        .where(and(eq(schema.payments.sourceType, "invoice"), eq(schema.payments.sourceId, invoiceId), inArray(schema.payments.status, ["pending", "submitted"])));
+      await cancelInvoiceInTx(tx, schema, inv, "Dibatalkan pengurus");
+    });
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Gagal membatalkan donasi." };
+  }
+  revalidateDonasi(slug);
+  return { success: true, data: undefined };
+}
+
+/** Tagihan `manual` yang berisi donasi (boleh + biaya sembelih). */
+async function findManualDonationInvoice(slug: string, invoiceId: string) {
+  const { db, schema } = createTenantDb(slug);
+  const rows = await db.select({ sourceType: schema.invoices.sourceType, itemType: schema.invoiceItems.itemType, name: schema.invoiceItems.name })
+    .from(schema.invoices)
+    .innerJoin(schema.invoiceItems, eq(schema.invoiceItems.invoiceId, schema.invoices.id))
+    .where(eq(schema.invoices.id, invoiceId));
+  return rows.length > 0 && rows.every((r) => r.sourceType === "manual" && (r.itemType === "donation" || (r.itemType === "custom" && r.name.startsWith("Biaya sembelih"))))
+    && rows.some((r) => r.itemType === "donation");
+}
+
 /**
- * Konfirmasi donasi oleh admin — atomic:
- * 1. payments.status → paid
- * 2. campaigns.collected_amount += amount (jika ada campaign)
- * 3. recordIncome() → jurnal: debit Kas, kredit Dana Titipan (2200)
+ * Konfirmasi donasi LAMA (tabel donations) — satu transaksi:
+ * lock pembayaran → jurnal (debit kas/bank sesuai metode, kredit Dana Titipan) → terkumpul → tagihan terkait.
  */
 export async function confirmDonationAction(
   slug: string,
@@ -442,96 +373,53 @@ export async function confirmDonationAction(
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canConfirmPayment(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa mengkonfirmasi donasi." };
+  if (!isUuid(paymentId)) return { success: false, error: "Data pembayaran tidak ditemukan." };
 
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
-
-  const [payment] = await db
-    .select()
-    .from(schema.payments)
-    .where(eq(schema.payments.id, paymentId))
-    .limit(1);
-
-  if (!payment) return { success: false, error: "Data pembayaran tidak ditemukan." };
-  if (payment.sourceType !== "donation") return { success: false, error: "Bukan pembayaran donasi." };
-  if (payment.status === "paid") return { success: false, error: "Donasi sudah dikonfirmasi sebelumnya." };
-
-  const [donation] = await db
-    .select({ id: schema.donations.id, campaignId: schema.donations.campaignId })
-    .from(schema.donations)
-    .where(eq(schema.donations.id, payment.sourceId!))
-    .limit(1);
-
-  if (!donation) return { success: false, error: "Data donasi tidak ditemukan." };
-
-  const mappings       = await resolveDonationAccounts(tenantDb);
-  const cashAccountId  = mappings.cash_default ?? mappings.bank_default;
-  const incomeAccountId = mappings.dana_titipan;
-
-  if (!cashAccountId || !incomeAccountId) {
-    return {
-      success: false,
-      error:  "Mapping akun Dana Titipan belum dikonfigurasi. Atur di Keuangan → Akun → Mapping.",
-    };
-  }
-
-  const amount = parseFloat(String(payment.amount));
+  const timezone = await getTenantTimezone(tenantDb);
 
   try {
-    const txNumber = await generateFinancialNumber(tenantDb, "journal");
+    await db.transaction(async (tx) => {
+      const inTx = { ...tenantDb, db: tx as unknown as typeof tenantDb.db };
+      const [payment] = await tx.select().from(schema.payments)
+        .where(sql`${schema.payments.id} = ${paymentId} FOR UPDATE`).limit(1);
+      if (!payment || payment.sourceType !== "donation") throw new Error("Data pembayaran tidak ditemukan.");
+      if (payment.status !== "pending" && payment.status !== "submitted") throw new Error("Donasi ini sudah diproses.");
+      const [donation] = await tx.select({ id: schema.donations.id, campaignId: schema.donations.campaignId })
+        .from(schema.donations).where(eq(schema.donations.id, payment.sourceId!)).limit(1);
+      if (!donation) throw new Error("Data donasi tidak ditemukan.");
+      await assertLegacyDonationInvoiceOpen(tx, schema, donation.id);
 
-    const transaction = await recordIncome(tenantDb, {
-      date:            new Date().toISOString().slice(0, 10),
-      description:     `Donasi masuk ${payment.number} - Dana Titipan`,
-      referenceNumber: txNumber,
-      createdBy:       access.tenantUser.id,
-      amount,
-      cashAccountId,
-      incomeAccountId,
+      const { cashAccountId, incomeAccountId } = await resolveAccountMappingsForBilling(inTx, payment.method, "donation");
+      if (!cashAccountId || !incomeAccountId)
+        throw new Error("Mapping akun kas/bank atau Dana Titipan belum dikonfigurasi. Atur di Keuangan → Akun → Mapping.");
+
+      const amount = parseFloat(String(payment.amount));
+      const transaction = await recordIncome(inTx, {
+        date:            todayInTz(timezone),
+        description:     `Donasi masuk ${payment.number} - Dana Titipan`,
+        referenceNumber: await generateFinancialNumber(inTx, "journal"),
+        createdBy:       access.tenantUser.id,
+        amount,
+        cashAccountId,
+        incomeAccountId,
+      });
+      await tx.update(schema.payments)
+        .set({ status: "paid", confirmedBy: access.tenantUser.id, confirmedAt: new Date(), transactionId: transaction.id, updatedAt: new Date() })
+        .where(eq(schema.payments.id, paymentId));
+      if (donation.campaignId) {
+        await tx.update(schema.campaigns)
+          .set({ collectedAmount: sql`collected_amount + ${String(amount)}`, updatedAt: new Date() })
+          .where(eq(schema.campaigns.id, donation.campaignId));
+      }
+      await syncInvoicePayment(inTx, { sourceType: "donation", sourceId: donation.id, paymentId, amount });
     });
-
-    await db
-      .update(schema.payments)
-      .set({
-        status:        "paid",
-        confirmedBy:   access.tenantUser.id,
-        confirmedAt:   new Date(),
-        transactionId: transaction.id,
-        updatedAt:     new Date(),
-      })
-      .where(eq(schema.payments.id, paymentId));
-
-    // Atomic increment collected_amount — pakai sql raw, bukan read-then-write
-    if (donation.campaignId) {
-      await db
-        .update(schema.campaigns)
-        .set({
-          collectedAmount: sql`collected_amount + ${String(amount)}`,
-          updatedAt:       new Date(),
-        })
-        .where(eq(schema.campaigns.id, donation.campaignId));
-    }
-
-    // Sync invoice yang terhubung ke donasi ini
-    await syncInvoicePayment(tenantDb, {
-      sourceType: "donation",
-      sourceId:   donation.id,
-      paymentId:  paymentId,
-      amount,
-    });
-
     revalidateDonasi(slug);
-    if (donation.campaignId) {
-      revalidatePath(`/app/${slug}/donasi/campaign/${donation.campaignId}`);
-      // Revalidate public campaign pages
-      const [c] = await db.select({ slug: schema.campaigns.slug })
-        .from(schema.campaigns).where(eq(schema.campaigns.id, donation.campaignId)).limit(1);
-      if (c) revalidatePath(`/app/${slug}/campaign/${c.slug}`);
-    }
     return { success: true, data: undefined };
   } catch (err) {
     console.error("[confirmDonationAction]", err);
-    return { success: false, error: "Gagal mengkonfirmasi donasi." };
+    return { success: false, error: err instanceof Error ? err.message : "Gagal mengkonfirmasi donasi." };
   }
 }
 
@@ -639,27 +527,26 @@ export async function cancelDonationAction(
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canConfirmPayment(access.tenantUser, "donasi"))
     return { success: false, error: "Hanya admin yang bisa membatalkan donasi." };
+  if (!isUuid(donationId)) return { success: false, error: "Data pembayaran tidak ditemukan." };
 
   const { db, schema } = createTenantDb(slug);
-
-  const [payment] = await db
-    .select({ id: schema.payments.id, status: schema.payments.status })
-    .from(schema.payments)
-    .where(and(
-      eq(schema.payments.sourceType, "donation"),
-      eq(schema.payments.sourceId,   donationId)
-    ))
-    .limit(1);
-
-  if (!payment) return { success: false, error: "Data pembayaran tidak ditemukan." };
-  if (payment.status === "paid")
-    return { success: false, error: "Donasi sudah dikonfirmasi, tidak bisa dibatalkan." };
-
-  await db
-    .update(schema.payments)
-    .set({ status: "cancelled", updatedAt: new Date() })
-    .where(eq(schema.payments.id, payment.id));
-
+  try {
+    await db.transaction(async (tx) => {
+      const [payment] = await tx.select({ id: schema.payments.id, status: schema.payments.status }).from(schema.payments)
+        .where(sql`${schema.payments.sourceType} = 'donation' AND ${schema.payments.sourceId} = ${donationId} FOR UPDATE`).limit(1);
+      if (!payment) throw new Error("Data pembayaran tidak ditemukan.");
+      if (payment.status === "paid") throw new Error("Donasi sudah dikonfirmasi, tidak bisa dibatalkan.");
+      await tx.update(schema.payments).set({ status: "cancelled", updatedAt: new Date() })
+        .where(eq(schema.payments.id, payment.id));
+      const [inv] = await tx.select().from(schema.invoices)
+        .where(sql`${schema.invoices.sourceType} = 'donation' AND ${schema.invoices.sourceId} = ${donationId} FOR UPDATE`).limit(1);
+      if (inv?.status === "paid" || inv?.status === "partial")
+        throw new Error("Tagihan donasi ini sudah dibayar lewat Billing, tidak bisa dibatalkan dari sini.");
+      if (inv && inv.status !== "cancelled") await cancelInvoiceInTx(tx, schema, inv, "Donasi dibatalkan");
+    });
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Gagal membatalkan donasi." };
+  }
   revalidateDonasi(slug);
   return { success: true, data: undefined };
 }
@@ -726,8 +613,9 @@ export async function saveQurbanConfigAction(
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canEdit(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
 
-  if (config.slaughterFees.domba < 0 || config.slaughterFees.kambing < 0 || config.slaughterFees.sapi < 0)
-    return { success: false, error: "Biaya administrasi tidak boleh negatif." };
+  const fees = [config.slaughterFees.domba, config.slaughterFees.kambing, config.slaughterFees.sapi];
+  if (fees.some((f) => !Number.isInteger(f) || f < 0))
+    return { success: false, error: "Biaya sembelih harus angka bulat dan tidak boleh negatif." };
 
   const tenantClient = createTenantDb(slug);
   await upsertSetting(tenantClient, "qurban_config", "donasi", {
@@ -761,36 +649,38 @@ export async function saveQurbanAnimalsAction(
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canEdit(access.tenantUser, "donasi")) return { success: false, error: "Akses ditolak." };
 
+  if (!isUuid(campaignId)) return { success: false, error: "Campaign tidak ditemukan." };
   for (const a of animals) {
-    if (a.price <= 0) return { success: false, error: `Harga ${a.animalType} harus lebih dari 0.` };
-    if (a.stock < 0)  return { success: false, error: `Stok ${a.animalType} tidak boleh negatif.` };
+    if (!["domba", "kambing", "sapi"].includes(a.animalType)) return { success: false, error: "Jenis hewan tidak dikenal." };
+    if (!Number.isInteger(a.price) || a.price <= 0) return { success: false, error: `Harga ${a.animalType} harus angka bulat lebih dari 0.` };
+    if (!Number.isInteger(a.stock) || a.stock < 0) return { success: false, error: `Stok ${a.animalType} tidak valid.` };
     if (a.animalType === "sapi" && a.split !== null && ![5, 7].includes(a.split))
       return { success: false, error: "Patungan sapi hanya boleh 5 atau 7 orang." };
   }
+  if (new Set(animals.map((a) => a.animalType)).size !== animals.length)
+    return { success: false, error: "Satu jenis hewan hanya boleh sekali." };
 
   const { db, schema } = createTenantDb(slug);
+  const [campaign] = await db.select({ campaignType: schema.campaigns.campaignType }).from(schema.campaigns)
+    .where(eq(schema.campaigns.id, campaignId)).limit(1);
+  if (campaign?.campaignType !== "qurban") return { success: false, error: "Campaign ini bukan qurban." };
 
-  // Delete lama yang belum ada peserta, insert/update baru
-  // Simpel: delete all non-booked lalu insert ulang
-  await db.delete(schema.qurbanAnimals)
-    .where(and(
-      eq(schema.qurbanAnimals.campaignId, campaignId),
-      eq(schema.qurbanAnimals.booked, 0),
-    ));
-
-  if (animals.length > 0) {
-    await db.insert(schema.qurbanAnimals).values(
-      animals.map(a => ({
-        campaignId: campaignId,
-        animalType: a.animalType,
-        price:      String(a.price),
-        stock:      a.stock,
-        booked:     0,
-        split:      a.animalType === "sapi" ? (a.split ?? 7) : null,
-        isActive:   a.isActive,
-      }))
-    );
-  }
+  // Baris lama diperbarui di tempat: ID-nya dipakai keranjang dan voucher
+  await db.transaction(async (tx) => {
+    const existing = await tx.select().from(schema.qurbanAnimals).where(eq(schema.qurbanAnimals.campaignId, campaignId));
+    for (const a of animals) {
+      const values = {
+        price: String(a.price), stock: a.stock, isActive: a.isActive,
+        split: a.animalType === "sapi" ? (a.split ?? 7) : null,
+      };
+      const old = existing.find((e) => e.animalType === a.animalType);
+      if (old) await tx.update(schema.qurbanAnimals).set(values).where(eq(schema.qurbanAnimals.id, old.id));
+      else await tx.insert(schema.qurbanAnimals).values({ campaignId, animalType: a.animalType, booked: 0, ...values });
+    }
+    const keep = new Set(animals.map((a) => a.animalType));
+    const gone = existing.filter((e) => !keep.has(e.animalType) && e.booked === 0).map((e) => e.id);
+    if (gone.length) await tx.delete(schema.qurbanAnimals).where(inArray(schema.qurbanAnimals.id, gone));
+  });
 
   revalidateDonasi(slug);
   return { success: true };

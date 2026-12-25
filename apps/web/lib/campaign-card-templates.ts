@@ -6,7 +6,8 @@ export type QurbanAnimalType = "domba" | "kambing" | "sapi";
 export type CampaignCardInfoBlock =
   | { kind: "progress"; collected: number; target: number | null; percent: number | null }
   | { kind: "qurban_tersedia"; minPrice: number; availableTypes: QurbanAnimalType[]; remainingSlots: number }
-  | { kind: "qurban_habis" };
+  | { kind: "qurban_habis" }
+  | { kind: "tersembunyi" };   // pengurus mematikan "Tampilkan jumlah terkumpul"
 
 export type CampaignCardData = {
   id:              string;
@@ -92,4 +93,10 @@ export function daysRemaining(endsAt: string | null): number | null {
   if (!endsAt) return null;
   const diff = new Date(endsAt).getTime() - Date.now();
   return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+}
+
+/** "Tampilkan jumlah terkumpul" dimatikan → angka tidak dikirim ke browser sama sekali. */
+export function hideCampaignAmount(card: CampaignCardData, showAmount: boolean): CampaignCardData {
+  if (showAmount || card.campaignType === "qurban") return card;
+  return { ...card, collectedAmount: "0", progressPercent: null, infoBlock: { kind: "tersembunyi" } };
 }

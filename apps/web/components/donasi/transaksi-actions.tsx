@@ -5,17 +5,17 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { CheckCircle2, XCircle } from "lucide-react";
-import { confirmDonationAction, cancelDonationAction } from "@/app/(dashboard)/app/[tenant]/donasi/actions";
+import {
+  confirmDonationAction, cancelDonationAction, confirmDonationInvoiceAction, cancelDonationInvoiceAction,
+} from "@/app/(dashboard)/app/[tenant]/donasi/actions";
 
-type Props = {
-  slug:          string;
-  donationId:    string;
-  paymentId:     string;
-  paymentStatus: string;
-  campaignId:    string | null;
-};
+// Donasi lama: donationId + paymentId. Donasi input pengurus (tagihan): invoiceId.
+type Props =
+  | { slug: string; paymentStatus: string; invoiceId: string; donationId?: undefined; paymentId?: undefined }
+  | { slug: string; paymentStatus: string; donationId: string; paymentId: string; invoiceId?: undefined };
 
-export function TransaksiActions({ slug, donationId, paymentId, paymentStatus, campaignId }: Props) {
+export function TransaksiActions(props: Props) {
+  const { slug, paymentStatus } = props;
   const router = useRouter();
   const [isConfirming, startConfirm] = useTransition();
   const [isCancelling, startCancel]  = useTransition();
@@ -24,7 +24,9 @@ export function TransaksiActions({ slug, donationId, paymentId, paymentStatus, c
   function handleConfirm() {
     setConfirmError(null);
     startConfirm(async () => {
-      const res = await confirmDonationAction(slug, paymentId);
+      const res = props.invoiceId
+        ? await confirmDonationInvoiceAction(slug, props.invoiceId)
+        : await confirmDonationAction(slug, props.paymentId!);
       if (res.success) router.refresh();
       else setConfirmError(res.error ?? "Gagal mengkonfirmasi donasi.");
     });
@@ -33,8 +35,11 @@ export function TransaksiActions({ slug, donationId, paymentId, paymentStatus, c
   function handleCancel() {
     if (!confirm("Batalkan donasi ini?")) return;
     startCancel(async () => {
-      const res = await cancelDonationAction(slug, donationId);
+      const res = props.invoiceId
+        ? await cancelDonationInvoiceAction(slug, props.invoiceId)
+        : await cancelDonationAction(slug, props.donationId!);
       if (res.success) router.refresh();
+      else setConfirmError(res.error);
     });
   }
 

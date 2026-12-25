@@ -1,3 +1,4 @@
+import { hasReadAccess } from "@/lib/permissions";
 import { createTenantDb, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect, notFound } from "next/navigation";
@@ -15,6 +16,7 @@ export default async function CampaignEditPage({
   const { tenant: slug, id: campaignId } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!hasReadAccess(access.tenantUser, "donasi")) redirect(`/app/${slug}/dashboard`);
 
   const tenantClient             = createTenantDb(slug);
   const { db, schema }          = tenantClient;

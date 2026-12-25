@@ -1,3 +1,4 @@
+import { todayInTz, getTenantTimezone } from "@/lib/tenant-timezone.server";
 import { canWrite } from "@/lib/permissions";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -48,7 +49,7 @@ export default async function JurnalNewPage({
         </p>
       </div>
 
-      <JournalForm slug={slug} accounts={accounts} />
+      <JournalForm slug={slug} accounts={accounts} today={todayInTz(await getTenantTimezone(createTenantDb(slug)))} />
     </div>
   );
 }

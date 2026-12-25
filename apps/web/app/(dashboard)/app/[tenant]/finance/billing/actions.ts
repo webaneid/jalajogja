@@ -1235,6 +1235,7 @@ export async function confirmInvoicePaymentAction(
       if (!lockedInv) throw new Error("Invoice tidak ditemukan.");
       if (lockedInv.status === "paid")      throw new Error("Invoice sudah lunas.");
       if (lockedInv.status === "cancelled") throw new Error("Invoice dibatalkan.");
+      if (lockedInv.sourceType === "donation") throw new Error("Ini tagihan donasi input lama. Konfirmasi dari menu Donasi → Transaksi.");
       const linked = await findLinkedRegistrations(tx, schema, lockedInv);
       if (linked.length > 0 && linked.every((r) => r.status === "cancelled"))
         throw new Error("Pendaftaran pada tagihan ini sudah dibatalkan. Kembalikan dulu di daftar pendaftar event, atau tolak pembayarannya.");
@@ -1471,7 +1472,7 @@ export async function confirmInvoicePaymentAction(
     revalidateBilling(slug);
     return { success: true, data: { paymentId } };
   } catch (err) {
-    if (err instanceof Error && (err.message.includes("lunas") || err.message.includes("dibatalkan") || err.message.includes("menunggu verifikasi")))
+    if (err instanceof Error && (err.message.includes("lunas") || err.message.includes("dibatalkan") || err.message.includes("menunggu verifikasi") || err.message.includes("input lama")))
       return { success: false, error: err.message };
     console.error("[confirmInvoicePaymentAction]", err);
     return { success: false, error: "Gagal mencatat pembayaran." };

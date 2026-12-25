@@ -6,6 +6,9 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { TransaksiActions } from "@/components/donasi/transaksi-actions";
 import { displayPhone } from "@/lib/phone";
+import { InvoiceDonationDetail } from "@/components/donasi/invoice-donation-detail";
+import { hasReadAccess } from "@/lib/permissions";
+import { isUuid } from "@/lib/address-book";
 
 function formatRupiah(amount: string | null | number) {
   const n = typeof amount === "string" ? parseFloat(amount) : (amount ?? 0);
@@ -54,13 +57,17 @@ export default async function TransaksiDetailPage({
 
   const { db, schema } = createTenantDb(slug);
 
+  if (!hasReadAccess(access.tenantUser, "donasi")) redirect(`/app/${slug}/dashboard`);
+  if (!isUuid(donationId)) notFound();
+
   const [donation] = await db
     .select()
     .from(schema.donations)
     .where(eq(schema.donations.id, donationId))
     .limit(1);
 
-  if (!donation) notFound();
+  // Bukan donasi lama → tagihan donasi buatan pengurus
+  if (!donation) return <InvoiceDonationDetail slug={slug} invoiceId={donationId} />;
 
   // Campaign info
   let campaignTitle: string | null = null;
@@ -175,7 +182,6 @@ export default async function TransaksiDetailPage({
             donationId={donationId}
             paymentId={payment.id}
             paymentStatus={payment.status}
-            campaignId={campaignId}
           />
         </div>
       )}

@@ -1,5 +1,9 @@
 "use server";
 
+import { assertLegacyDonationInvoiceOpen } from "@/lib/manual-donation.server";
+import { isUuid } from "@/lib/address-book";
+import { createManualDonationInvoice } from "@/lib/manual-donation.server";
+import { todayInTz } from "@/lib/tenant-timezone.server";
 import { eq, and, sql, gte, lte, desc, isNull, or, ilike, ne, inArray, count } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, getTenantTimezone } from "@jalajogja/db";
@@ -9,6 +13,7 @@ import { normalizePhone } from "@/lib/phone";
 import {
   recordJournal,
   recordIncome,
+  syncInvoicePayment,
   recordExpense,
   generateFinancialNumber,
 } from "@jalajogja/db";
@@ -379,35 +384,58 @@ export async function confirmPaymentAction(
     // confirmedBy/createdBy di tabel finance bertipe uuid, lihat lesson CLAUDE.md
     // "[2025-05] UUID vs nanoid — Bug Kritis di Finance Actions".
     const userId = access.tenantUser.id;
+    const timezone = await getTenantTimezone(tenantDb);
 
-    // Buat journal entry otomatis
-    const txNumber = await generateFinancialNumber(tenantDb, "journal");
-    const transaction = await recordIncome(tenantDb, {
-      date:            new Date().toISOString().slice(0, 10),
-      description:     `Konfirmasi pembayaran ${payment.number}`,
-      referenceNumber: txNumber,
-      createdBy:       userId,
-      amount,
-      cashAccountId,
-      incomeAccountId,
+    // Lock + periksa ulang: klik ganda tidak boleh menghasilkan dua jurnal
+    await db.transaction(async (tx) => {
+      const inTx = { ...tenantDb, db: tx as unknown as typeof tenantDb.db };
+      const [locked] = await tx.select({ status: schema.payments.status }).from(schema.payments)
+        .where(sql`${schema.payments.id} = ${paymentId} FOR UPDATE`).limit(1);
+      if (!locked || ["paid", "cancelled", "failed", "rejected"].includes(locked.status))
+        throw new Error("Pembayaran ini sudah diproses.");
+      if (payment.sourceType === "donation" && payment.sourceId)
+        await assertLegacyDonationInvoiceOpen(tx, schema, payment.sourceId);
+
+      const transaction = await recordIncome(inTx, {
+        date:            todayInTz(timezone),
+        description:     `Konfirmasi pembayaran ${payment.number}`,
+        referenceNumber: await generateFinancialNumber(inTx, "journal"),
+        createdBy:       userId,
+        amount,
+        cashAccountId,
+        incomeAccountId,
+      });
+
+      // Update status payment
+      await tx
+        .update(schema.payments)
+        .set({
+          status:        "paid",
+          confirmedBy:   userId,
+          confirmedAt:   new Date(),
+          transactionId: transaction.id,
+          updatedAt:     new Date(),
+        })
+        .where(eq(schema.payments.id, paymentId));
+
+      // Donasi lama: terkumpul campaign ikut naik, tagihan terkait ikut lunas
+      if (payment.sourceType === "donation" && payment.sourceId) {
+        const [donation] = await tx.select({ campaignId: schema.donations.campaignId }).from(schema.donations)
+          .where(eq(schema.donations.id, payment.sourceId)).limit(1);
+        if (donation?.campaignId) {
+          await tx.update(schema.campaigns)
+            .set({ collectedAmount: sql`collected_amount + ${String(amount)}`, updatedAt: new Date() })
+            .where(eq(schema.campaigns.id, donation.campaignId));
+        }
+        await syncInvoicePayment(inTx, { sourceType: "donation", sourceId: payment.sourceId, paymentId, amount });
+      }
     });
-
-    // Update status payment
-    await db
-      .update(schema.payments)
-      .set({
-        status:        "paid",
-        confirmedBy:   userId,
-        confirmedAt:   new Date(),
-        transactionId: transaction.id,
-        updatedAt:     new Date(),
-      })
-      .where(eq(schema.payments.id, paymentId));
 
     revalidateFinance(slug);
     return { success: true, data: undefined };
   } catch (err) {
     console.error("[confirmPaymentAction]", err);
+    if (err instanceof Error && err.message.includes("sudah diproses")) return { success: false, error: err.message };
     return { success: false, error: "Gagal mengkonfirmasi pembayaran." };
   }
 }
@@ -440,7 +468,7 @@ export async function rejectPaymentAction(
   if (payment.sourceType === "invoice")
     return { success: false, error: "Pembayaran ini berasal dari invoice — tolak dari halaman detail invoice (Keuangan → Billing → Invoice), bukan dari sini." };
 
-  await db
+  const rejected = await db
     .update(schema.payments)
     .set({
       status:        "rejected",
@@ -449,7 +477,9 @@ export async function rejectPaymentAction(
       rejectionNote: reason.trim(),
       updatedAt:     new Date(),
     })
-    .where(eq(schema.payments.id, paymentId));
+    .where(and(eq(schema.payments.id, paymentId), inArray(schema.payments.status, ["pending", "submitted"])))
+    .returning({ id: schema.payments.id });
+  if (rejected.length === 0) return { success: false, error: "Pembayaran ini sudah diproses." };
 
   revalidateFinance(slug);
   return { success: true, data: undefined };
@@ -691,31 +721,21 @@ export async function createLinkedPaymentAction(
       payerName = order.customerName ?? "Pelanggan";
 
     } else if (data.sourceType === "donation") {
-      if (!data.campaignId)
-        return { success: false, error: "Campaign harus dipilih." };
-      if (!data.donorName?.trim())
-        return { success: false, error: "Nama donatur wajib diisi." };
-      if (!data.donationAmount || data.donationAmount <= 0)
-        return { success: false, error: "Jumlah donasi harus lebih dari 0." };
-
-      // Buat record donasi
-      const donNum = await generateFinancialNumber(tenantDb, "payment");
-      const [donation] = await db
-        .insert(schema.donations)
-        .values({
-          donationNumber: donNum.replace("PAY", "DON"),
-          campaignId:     data.campaignId,
-          memberId:       data.memberId ?? null,
-          donorName:      data.donorName.trim(),
-          donorPhone:     normalizePhone(data.donorPhone),
-          donorEmail:     data.donorEmail?.trim() ?? null,
-          donorMessage:   data.notes?.trim() ?? null,
-        })
-        .returning({ id: schema.donations.id });
-
-      sourceId  = donation.id;
-      amount    = data.donationAmount;
-      payerName = data.donorName.trim();
+      // Satu jalur dengan menu Donasi: tagihan + pembayaran menunggu konfirmasi
+      if (!data.campaignId) return { success: false, error: "Campaign harus dipilih." };
+      const [c] = await db.select({ campaignType: schema.campaigns.campaignType }).from(schema.campaigns)
+        .where(eq(schema.campaigns.id, data.campaignId)).limit(1);
+      if (c?.campaignType === "qurban")
+        return { success: false, error: "Qurban dicatat lewat menu Donasi → Input Donasi (biaya sembelih dipisah)." };
+      const res = await createManualDonationInvoice(slug, {
+        campaignId: data.campaignId, donationType: "donasi", memberId: data.memberId ?? null,
+        donorName: data.donorName ?? "", donorPhone: data.donorPhone, donorEmail: data.donorEmail,
+        donorMessage: data.notes, amount: data.donationAmount ?? 0, method: data.method,
+        payerBank: data.payerBank, transferDate: data.transferDate, proofUrl: data.proofUrl,
+      }, access.tenantUser.id);
+      if (!res.ok) return { success: false, error: res.error };
+      revalidateFinance(slug);
+      return { success: true, data: { paymentId: res.paymentId } };
 
     } else if (data.sourceType === "event_registration") {
       if (!data.sourceId)
@@ -776,7 +796,8 @@ export async function createLinkedPaymentAction(
 // ─── PENGELUARAN (Disbursements) ─────────────────────────────────────────────
 
 export type DisbursementData = {
-  purposeType: "expense" | "grant" | "transfer" | "manual";
+  purposeType: "expense" | "grant" | "transfer" | "manual" | "donation_payout";
+  campaignId?: string; // wajib untuk penyaluran donasi
   amount: number;
   method: "cash" | "transfer";
   recipientName: string;
@@ -801,6 +822,19 @@ export async function createDisbursementAction(
   const tenantDb = createTenantDb(slug);
   const { db, schema } = tenantDb;
 
+  if (!["expense", "grant", "transfer", "manual", "donation_payout"].includes(data.purposeType))
+    return { success: false, error: "Jenis pengeluaran tidak dikenal." };
+  let purposeId: string | null = null;
+  if (data.purposeType === "donation_payout") {
+    const [campaign] = data.campaignId && isUuid(data.campaignId)
+      ? await db.select({ id: schema.campaigns.id }).from(schema.campaigns).where(eq(schema.campaigns.id, data.campaignId)).limit(1)
+      : [];
+    if (!campaign) return { success: false, error: "Pilih campaign yang dananya disalurkan." };
+    const left = await campaignFundsLeft(db, schema, campaign.id, ["draft", "approved", "paid"]);
+    if (data.amount > left) return { success: false, error: `Melebihi dana campaign yang belum disalurkan (Rp ${left.toLocaleString("id-ID")}).` };
+    purposeId = campaign.id;
+  }
+
   try {
     const number = await generateFinancialNumber(tenantDb, "disbursement");
 
@@ -809,7 +843,7 @@ export async function createDisbursementAction(
       .values({
         number,
         purposeType:      data.purposeType,
-        purposeId:        null,
+        purposeId,
         amount:           data.amount.toFixed(2),
         method:           data.method,
         recipientName:    data.recipientName.trim(),
@@ -888,7 +922,8 @@ export async function markDisbursementPaidAction(
   try {
     const mappings = await resolveAccountMappings(tenantDb);
     const cashAccountId    = pickCashAccount(dis.method, mappings);
-    const expenseAccountId = mappings.expense_default;
+    // Penyaluran donasi mengurangi titipan (kewajiban), bukan beban organisasi
+    const expenseAccountId = dis.purposeType === "donation_payout" ? mappings.dana_titipan : mappings.expense_default;
 
     if (!cashAccountId || !expenseAccountId) {
       return {
@@ -898,35 +933,63 @@ export async function markDisbursementPaidAction(
     }
 
     const amount = parseFloat(String(dis.amount));
-    const txNumber = await generateFinancialNumber(tenantDb, "journal");
+    const timezone = await getTenantTimezone(tenantDb);
 
-    const transaction = await recordExpense(tenantDb, {
-      date:            new Date().toISOString().slice(0, 10),
-      description:     `Pengeluaran ${dis.number} — ${dis.recipientName}`,
-      referenceNumber: txNumber,
-      createdBy:       access.tenantUser.id, // UUID, bukan nanoid — lihat lesson CLAUDE.md
-      amount,
-      expenseAccountId,
-      cashAccountId,
+    // Lock + periksa ulang: klik ganda tidak boleh menghasilkan dua jurnal
+    await db.transaction(async (tx) => {
+      const inTx = { ...tenantDb, db: tx as unknown as typeof tenantDb.db };
+      const [locked] = await tx.select({ status: schema.disbursements.status }).from(schema.disbursements)
+        .where(sql`${schema.disbursements.id} = ${disbursementId} FOR UPDATE`).limit(1);
+      if (locked?.status !== "approved") throw new Error("Pengeluaran ini sudah diproses.");
+      if (dis.purposeType === "donation_payout" && dis.purposeId) {
+        // Kunci campaign: dua penyaluran berbeda tidak boleh bersama-sama melampaui dana
+        await tx.select({ id: schema.campaigns.id }).from(schema.campaigns).where(eq(schema.campaigns.id, dis.purposeId)).for("update");
+        const left = await campaignFundsLeft(inTx.db, schema, dis.purposeId, ["paid"]);
+        if (amount > left) throw new Error("Pengeluaran ini melebihi dana campaign yang belum disalurkan.");
+      }
+
+      const transaction = await recordExpense(inTx, {
+        date:            todayInTz(timezone),
+        description:     `Pengeluaran ${dis.number} — ${dis.recipientName}`,
+        referenceNumber: await generateFinancialNumber(inTx, "journal"),
+        createdBy:       access.tenantUser.id, // UUID, bukan nanoid — lihat lesson CLAUDE.md
+        amount,
+        expenseAccountId,
+        cashAccountId,
+      });
+
+      await tx
+        .update(schema.disbursements)
+        .set({
+          status:        "paid",
+          paidAt:        new Date(),
+          proofUrl:      proofUrl ?? null,
+          transactionId: transaction.id,
+          updatedAt:     new Date(),
+        })
+        .where(eq(schema.disbursements.id, disbursementId));
     });
-
-    await db
-      .update(schema.disbursements)
-      .set({
-        status:        "paid",
-        paidAt:        new Date(),
-        proofUrl:      proofUrl ?? null,
-        transactionId: transaction.id,
-        updatedAt:     new Date(),
-      })
-      .where(eq(schema.disbursements.id, disbursementId));
 
     revalidateFinance(slug);
     return { success: true, data: undefined };
   } catch (err) {
     console.error("[markDisbursementPaidAction]", err);
+    if (err instanceof Error && err.message.startsWith("Pengeluaran ini")) return { success: false, error: err.message };
     return { success: false, error: "Gagal menandai pengeluaran sebagai dibayar." };
   }
+}
+
+/** Terkumpul dikurangi penyaluran berstatus tertentu — dana yang masih boleh disalurkan. */
+async function campaignFundsLeft(
+  db: ReturnType<typeof createTenantDb>["db"], schema: ReturnType<typeof createTenantDb>["schema"],
+  campaignId: string, statuses: ("draft" | "approved" | "paid")[],
+): Promise<number> {
+  const [campaign] = await db.select({ collected: schema.campaigns.collectedAmount }).from(schema.campaigns)
+    .where(eq(schema.campaigns.id, campaignId)).limit(1);
+  const [out] = await db.select({ total: sql<string>`coalesce(sum(${schema.disbursements.amount}), 0)` }).from(schema.disbursements)
+    .where(and(eq(schema.disbursements.purposeType, "donation_payout"), eq(schema.disbursements.purposeId, campaignId),
+      inArray(schema.disbursements.status, statuses)));
+  return Number(campaign?.collected ?? 0) - Number(out?.total ?? 0);
 }
 
 export async function cancelDisbursementAction(
@@ -949,10 +1012,12 @@ export async function cancelDisbursementAction(
   if (!["draft", "approved"].includes(dis.status))
     return { success: false, error: "Pengeluaran tidak bisa dibatalkan pada status ini." };
 
-  await db
+  const cancelled = await db
     .update(schema.disbursements)
     .set({ status: "cancelled", updatedAt: new Date() })
-    .where(eq(schema.disbursements.id, disbursementId));
+    .where(and(eq(schema.disbursements.id, disbursementId), inArray(schema.disbursements.status, ["draft", "approved"])))
+    .returning({ id: schema.disbursements.id });
+  if (cancelled.length === 0) return { success: false, error: "Pengeluaran ini sudah diproses." };
 
   revalidateFinance(slug);
   return { success: true, data: undefined };

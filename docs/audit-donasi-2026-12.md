@@ -96,3 +96,43 @@ Belum diuji di browser: banner keranjang/agenda, popup setelah daftar event, wid
 - Qurban tidak bisa dipilih sebagai syarat iuran forum.
 - Sebelum deploy, cek per tenant (SELECT): campaign dengan `default_amount < 10000` (donasinya akan ditolak sampai
   nominalnya diubah); invoice donasi lunas di bawah Rp 10.000.
+
+## 9. Sisa pekerjaan (disetujui 2026-12-26: publik, admin, dan laporan keuangan; push bila sudah matang)
+
+- **Donasi manual admin (K3, D7):** menu Donasi dan Keuangan → Pemasukan membuat **tagihan** (`source_type='manual'`,
+  item donasi ber-`itemId` campaign) + pembayaran `submitted`; konfirmasi lewat inti verifikasi yang sama dengan donasi
+  publik (jurnal Dana Titipan, terkumpul, daftar donatur). Tabel `donations` tidak ditulis lagi.
+- **Data lama (D6):** konfirmasi/batal donasi lama jadi atomik (lock), akun sesuai metode, tanggal zona tenant, tagihan
+  ikut batal; tagihan lama tidak bisa dikonfirmasi dari Billing (mencegah jurnal dobel).
+- **Biaya sembelih (K4):** saat checkout dan input manual jadi baris tagihan terpisah (`custom`) → pendapatan, bukan
+  Dana Titipan, tidak ikut terkumpul.
+- **Penyaluran (K5/D13):** pengeluaran jenis "Penyaluran Donasi" per campaign → debit Dana Titipan.
+- D9–D12, D14, temuan Low. **Tetap ditunda:** stok & peserta qurban (D5), sesi pengembangan qurban.
+
+**Status sisa pekerjaan (2026-12-26): selesai kode.** Tanpa migration.
+
+- Donasi manual, data lama, biaya sembelih, penyaluran: sesuai rencana di atas.
+- D9: pembatas laju per IP untuk tambah keranjang (120/10 mnt) dan unggah bukti (30/10 mnt), bukti wajib URL http(s),
+  nama pemesan maksimal 100 karakter.
+- D10: semua halaman admin donasi punya penjaga izin sendiri. D11: campaign berdonasi tidak bisa dihapus.
+- D12: popup ekspres mengarah ke keranjang bila perlu OTP atau nomor HP belum ada.
+- D14: "Tampilkan jumlah terkumpul" mati → angka dan progres tidak dikirim ke arsip, landing, "campaign lainnya",
+  dan nominal per donatur.
+- Low: opsi anonim di banner donasi; voucher bertarget hewan qurban kini cocok; label "Penyaluran Donasi";
+  tanggal bawaan form jurnal dan laporan memakai zona waktu tenant.
+- Uji: type-check, build, `smoke-donation-audit.ts`, `smoke-donation-admin.ts` (jurnal, saldo, konfirmasi ganda,
+  laporan), browser lokal (input admin → konfirmasi, penyaluran sampai dibayar, neraca saldo, donasi publik sampai tagihan).
+- Belum diuji di browser: banner keranjang/agenda, popup setelah daftar event, widget gabung forum, form qurban,
+  pengalihan D12 untuk tamu.
+
+## 10. Audit keamanan akhir (2026-12-26)
+
+`security-auditor`: 0 Critical, 0 High, 1 Medium, 7 Low — **semua diperbaiki** (uji ulang lulus; tidak diaudit ulang):
+donasi lama yang tagihannya sudah lunas/batal tidak bisa dikonfirmasi atau dibatalkan lagi; preview voucher qurban;
+nominal bukti harus sama dengan tagihan untuk konfirmasi dari menu Donasi; menu Donasi hanya menyentuh tagihan donasi
+(+ biaya sembelih); penjaga izin `pemasukan/[id]`; penyaluran tidak boleh melebihi dana campaign; tolak/batal tidak bisa
+menimpa status yang sudah diproses; pesan penolakan tagihan lama kini tampil.
+
+Terbuka: total di bagian hero masih menjumlahkan semua campaign, termasuk yang jumlahnya disembunyikan (angka gabungan).
+
+Sebelum/sesudah deploy (VPS): `MINIO_PUBLIC_URL` harus berawalan `http(s)://` (bukti bayar publik kini divalidasi).

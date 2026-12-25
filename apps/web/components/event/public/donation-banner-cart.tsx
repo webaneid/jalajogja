@@ -36,6 +36,7 @@ export function DonationBannerCart({ tenantSlug, campaigns, linkedProduct }: Pro
   const [donationAdded, setDonationAdded] = useState(false);
   const [productAdded,  setProductAdded]  = useState(false);
   const [error,         setError]         = useState("");
+  const [anon,          setAnon]          = useState(false);
   const [donPending,    startDonTransition]  = useTransition();
   const [prodPending,   startProdTransition] = useTransition();
 
@@ -58,6 +59,7 @@ export function DonationBannerCart({ tenantSlug, campaigns, linkedProduct }: Pro
         itemId:    campaign.campaignId,
         name:      campaign.campaignTitle,
         unitPrice: finalNominal,
+        notes:     anon ? "Anonim" : undefined,
       });
       if (res.success) setDonationAdded(true);
       else setError(res.error);
@@ -147,6 +149,11 @@ export function DonationBannerCart({ tenantSlug, campaigns, linkedProduct }: Pro
               className="w-full rounded-md border border-input bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>}
+
+          <label className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer">
+            <input type="checkbox" checked={anon} onChange={e => setAnon(e.target.checked)} className="h-3.5 w-3.5 rounded accent-primary" />
+            Sembunyikan nama (anonim)
+          </label>
 
           {error && <p className="text-xs text-destructive">{error}</p>}
 

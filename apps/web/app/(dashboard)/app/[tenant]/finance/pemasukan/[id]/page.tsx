@@ -1,3 +1,4 @@
+import { hasReadAccess } from "@/lib/permissions";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect, notFound } from "next/navigation";
@@ -67,6 +68,7 @@ export default async function PemasukanDetailPage({
   const { tenant: slug, id } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!hasReadAccess(access.tenantUser, "keuangan")) redirect(`/app/${slug}/dashboard`);
 
   const { db, schema } = createTenantDb(slug);
 
@@ -173,7 +175,13 @@ export default async function PemasukanDetailPage({
       {/* Aksi admin */}
       <div className="rounded-lg border border-border bg-card p-4 space-y-3">
         <h2 className="font-medium text-sm">Tindakan Admin</h2>
-        <PaymentActions slug={slug} paymentId={payment.id} status={payment.status} />
+        {payment.sourceType === "invoice" && payment.sourceId ? (
+          <Link href={`/app/${slug}/finance/billing/invoice/${payment.sourceId}`} className="text-sm font-medium text-primary hover:underline">
+            Konfirmasi atau tolak dari halaman tagihan →
+          </Link>
+        ) : (
+          <PaymentActions slug={slug} paymentId={payment.id} status={payment.status} />
+        )}
       </div>
     </div>
   );

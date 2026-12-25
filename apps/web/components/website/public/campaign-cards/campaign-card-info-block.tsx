@@ -25,6 +25,8 @@ export function CampaignCardInfoBlock({ info, layout }: Props) {
     );
   }
 
+  if (info.kind === "tersembunyi") return null;
+
   if (info.kind === "qurban_habis") {
     return <p className="text-xs text-muted-foreground italic">Hewan qurban sudah habis</p>;
   }

@@ -13,7 +13,7 @@ import { CampaignDetailTabs }  from "@/components/donasi/public/campaign-detail-
 import type { DonorEntry }     from "@/components/donasi/public/campaign-detail-tabs";
 import { CampaignArchiveCards } from "@/components/website/public/campaign-cards/campaign-archive-cards";
 import type { CampaignCardData } from "@/lib/campaign-card-templates";
-import { CAMPAIGN_TYPE_LABELS, CAMPAIGN_TYPE_COLORS, buildProgressInfoBlock } from "@/lib/campaign-card-templates";
+import { CAMPAIGN_TYPE_LABELS, CAMPAIGN_TYPE_COLORS, buildProgressInfoBlock, hideCampaignAmount } from "@/lib/campaign-card-templates";
 import { resolveQurbanInfoBlocks } from "@/lib/campaign-info-block";
 import { resolveDonorCounts } from "@/lib/campaign-donor-count";
 import { CAMPAIGN_ARCHIVE_CARD_DESIGN_IDS, type CampaignArchiveCardDesignId } from "@/lib/campaign-archive-card-designs";
@@ -169,7 +169,7 @@ export default async function CampaignDetailPage({
     const legacy: DonorEntry[] = legacyRows.map(r => ({
       donorName:   (r.isAnonymous ?? false) ? "Anonim" : (r.donorName ?? "Donatur"),
       isAnonymous: r.isAnonymous ?? false,
-      amount:      r.amount,
+      amount:      campaign.showAmount ? r.amount : null,
       createdAt:   r.createdAt.toISOString(),
     }));
 
@@ -178,7 +178,7 @@ export default async function CampaignDetailPage({
       return {
         donorName:   isAnon ? "Anonim" : (r.customerName ?? "Donatur"),
         isAnonymous: isAnon,
-        amount:      r.amount,
+        amount:      campaign.showAmount ? r.amount : null,
         createdAt:   r.createdAt.toISOString(),
       };
     });
@@ -238,7 +238,7 @@ export default async function CampaignDetailPage({
       id: schema.campaigns.id, title: schema.campaigns.title, slug: schema.campaigns.slug,
       description: schema.campaigns.description, campaignType: schema.campaigns.campaignType,
       coverId: schema.campaigns.coverId, targetAmount: schema.campaigns.targetAmount,
-      collectedAmount: schema.campaigns.collectedAmount, endsAt: schema.campaigns.endsAt,
+      collectedAmount: schema.campaigns.collectedAmount, showAmount: schema.campaigns.showAmount, endsAt: schema.campaigns.endsAt,
       categoryName: schema.campaignCategories.name,
     })
     .from(schema.campaigns)
@@ -264,7 +264,7 @@ export default async function CampaignDetailPage({
     relatedCampaigns = filteredRows.map(r => {
       const col = parseFloat(r.collectedAmount ?? "0");
       const tgt = r.targetAmount ? parseFloat(r.targetAmount) : null;
-      return {
+      return hideCampaignAmount({
         id:              r.id, title: r.title, slug: r.slug, description: r.description,
         campaignType:    (r.campaignType ?? "donasi") as CampaignCardData["campaignType"],
         coverUrl:        r.coverId ? (relCoverMap.get(r.coverId) ?? null) : null,
@@ -278,7 +278,7 @@ export default async function CampaignDetailPage({
           ? (qurbanInfoMap.get(r.id) ?? { kind: "qurban_habis" as const })
           : buildProgressInfoBlock(col, tgt),
         donorCount:      donorCountMap.get(r.id) ?? 0,
-      };
+      }, r.showAmount);
     });
   }
 

@@ -146,6 +146,7 @@ export async function verifySubmittedPaymentCore(opts: {
       if (!inv)                       throw new Error("Invoice tidak ditemukan.");
       if (inv.status === "paid")      throw new Error("Invoice sudah lunas.");
       if (inv.status === "cancelled") throw new Error("Invoice sudah dibatalkan.");
+      if (inv.sourceType === "donation") throw new Error("Ini tagihan donasi input lama. Konfirmasi dari menu Donasi → Transaksi.");
       const linked = await findLinkedRegistrations(tx, schema, inv);
       if (linked.length > 0 && linked.every((r) => r.status === "cancelled"))
         throw new Error("Pendaftaran pada tagihan ini sudah dibatalkan. Kembalikan dulu di daftar pendaftar event, atau tolak pembayarannya.");
@@ -363,7 +364,7 @@ export async function verifySubmittedPaymentCore(opts: {
     revalidateBilling(slug);
     return { success: true, data: undefined };
   } catch (err) {
-    if (err instanceof Error && (err.message.includes("sudah diproses") || err.message.includes("lunas") || err.message.includes("dibatalkan")))
+    if (err instanceof Error && (err.message.includes("sudah diproses") || err.message.includes("lunas") || err.message.includes("dibatalkan") || err.message.includes("input lama")))
       return { success: false, error: err.message };
     console.error("[verifySubmittedPaymentCore]", err);
     return { success: false, error: "Gagal memverifikasi pembayaran." };

@@ -33,6 +33,8 @@ import { CanSave } from "@/components/dashboard/permission-context";
 
 type Campaign = { id: string; title: string; campaignType: string };
 
+const rupiah = (n: number) => new Intl.NumberFormat("id-ID").format(n);
+
 export type DonationFormProps = {
   slug:            string;
   campaigns:       Campaign[];
@@ -67,10 +69,11 @@ export function DonationForm({ slug, campaigns, defaultCampaignId }: DonationFor
   const [donorMessage,  setDonorMessage]  = useState("");
   const [isAnonymous,   setIsAnonymous]   = useState(false);
   const [amount,        setAmount]        = useState("");
+  const [slaughterFee,  setSlaughterFee]  = useState("");
   const [method,        setMethod]        = useState<DonationData["method"]>("cash");
   const [error,         setError]         = useState<string | null>(null);
   const [success,       setSuccess]       = useState<{
-    donationId:  string;
+    invoiceId:   string;
     uniqueCode:  number;
     totalAmount: number;
   } | null>(null);
@@ -98,6 +101,7 @@ export function DonationForm({ slug, campaigns, defaultCampaignId }: DonationFor
         donorMessage: donorMessage || null,
         isAnonymous,
         amount:       n,
+        slaughterFee: selectedCampaign?.campaignType === "qurban" ? Number(slaughterFee) || 0 : 0,
         method,
       });
 
@@ -107,7 +111,7 @@ export function DonationForm({ slug, campaigns, defaultCampaignId }: DonationFor
       }
 
       setSuccess({
-        donationId:  res.data.donationId,
+        invoiceId:   res.data.invoiceId,
         uniqueCode:  res.data.uniqueCode,
         totalAmount: res.data.totalAmount,
       });
@@ -132,19 +136,17 @@ export function DonationForm({ slug, campaigns, defaultCampaignId }: DonationFor
             </div>
           )}
           <p className="text-sm text-muted-foreground">
-            {method === "cash"
-              ? "Donasi tunai langsung ditandai sebagai perlu konfirmasi."
-              : "Minta donatur transfer dan upload bukti. Konfirmasi setelah terima."}
+            Donasi menunggu konfirmasi. Buka detailnya untuk menandai uang sudah diterima.
           </p>
         </div>
         <div className="flex gap-3">
-          <Link href={`/app/${slug}/donasi/transaksi/${success.donationId}`}>
+          <Link href={`/app/${slug}/donasi/transaksi/${success.invoiceId}`}>
             <Button variant="outline">Lihat Detail</Button>
           </Link>
           <Button onClick={() => {
             setSuccess(null);
             setDonorName(""); setDonorPhone(""); setDonorEmail(""); setDonorMessage("");
-            setAmount(""); setIsAnonymous(false);
+            setAmount(""); setSlaughterFee(""); setIsAnonymous(false);
           }}>
             Input Donasi Lagi
           </Button>
@@ -335,6 +337,18 @@ export function DonationForm({ slug, campaigns, defaultCampaignId }: DonationFor
             />
           </div>
         </div>
+
+        {selectedCampaign?.campaignType === "qurban" && (
+          <div className="space-y-2">
+            <Label htmlFor="slaughterFee">Biaya Sembelih (Rp)</Label>
+            <Input id="slaughterFee" type="number" min={0} value={slaughterFee}
+              onChange={(e) => setSlaughterFee(e.target.value)} placeholder="0" />
+            <p className="text-xs text-muted-foreground">
+              Di luar nominal qurban. Dicatat sebagai pendapatan, bukan dana titipan.
+              {Number(amount) > 0 && Number(slaughterFee) > 0 && ` Total diterima Rp ${rupiah(Number(amount) + Number(slaughterFee))}.`}
+            </p>
+          </div>
+        )}
 
         {/* Metode — Combobox */}
         <div className="space-y-2">

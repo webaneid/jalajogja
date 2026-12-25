@@ -1,5 +1,7 @@
 import { canWrite } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
+import { createTenantDb } from "@jalajogja/db";
+import { and, eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
@@ -14,6 +16,23 @@ export default async function PengeluaranNewPage({
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
   if (!canWrite(access.tenantUser, "keuangan")) redirect(`/app/${slug}/dashboard`);
+
+  // Campaign untuk "Penyaluran Donasi" + berapa yang sudah terkumpul dan disalurkan
+  const { db, schema } = createTenantDb(slug);
+  const [campaigns, payouts] = await Promise.all([
+    db.select({ id: schema.campaigns.id, title: schema.campaigns.title, collected: schema.campaigns.collectedAmount })
+      .from(schema.campaigns).orderBy(schema.campaigns.title),
+    db.select({ id: schema.disbursements.purposeId, total: sql<string>`coalesce(sum(${schema.disbursements.amount}), 0)` })
+      .from(schema.disbursements)
+      .where(and(eq(schema.disbursements.purposeType, "donation_payout"), eq(schema.disbursements.status, "paid")))
+      .groupBy(schema.disbursements.purposeId),
+  ]);
+  const paid = new Map(payouts.map((p) => [p.id, Number(p.total)]));
+  const rupiah = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
+  const campaignOptions = campaigns.map((c) => ({
+    value: c.id,
+    label: `${c.title} — terkumpul ${rupiah(Number(c.collected ?? 0))}, disalurkan ${rupiah(paid.get(c.id) ?? 0)}`,
+  }));
 
   return (
     <div className="p-6 space-y-6">
@@ -34,7 +53,7 @@ export default async function PengeluaranNewPage({
         </p>
       </div>
 
-      <DisbursementForm slug={slug} />
+      <DisbursementForm slug={slug} campaigns={campaignOptions} />
     </div>
   );
 }

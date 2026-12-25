@@ -1,7 +1,7 @@
 import { eq, desc, and, inArray } from "drizzle-orm";
 import { getSettings, type TenantDb } from "@jalajogja/db";
 import { publicUrl } from "@/lib/minio";
-import { buildProgressInfoBlock, type CampaignCardData } from "@/lib/campaign-card-templates";
+import { buildProgressInfoBlock, type CampaignCardData, hideCampaignAmount } from "@/lib/campaign-card-templates";
 import { resolveQurbanInfoBlocks } from "@/lib/campaign-info-block";
 import { resolveDonorCounts } from "@/lib/campaign-donor-count";
 import type { CampaignsSectionData, CampaignsSectionDesignId, CampaignsSectionProps } from "@/lib/campaigns-section-designs";
@@ -41,6 +41,7 @@ async function fetchCampaigns(
       coverId:         schema.campaigns.coverId,
       targetAmount:    schema.campaigns.targetAmount,
       collectedAmount: schema.campaigns.collectedAmount,
+      showAmount:      schema.campaigns.showAmount,
       endsAt:          schema.campaigns.endsAt,
       categoryName:    schema.campaignCategories.name,
     })
@@ -69,7 +70,7 @@ async function fetchCampaigns(
   return rows.map(r => {
     const collected = parseFloat(r.collectedAmount ?? "0");
     const target    = r.targetAmount ? parseFloat(r.targetAmount) : null;
-    return {
+    return hideCampaignAmount({
       id:              r.id,
       title:           r.title,
       slug:            r.slug,
@@ -86,7 +87,7 @@ async function fetchCampaigns(
         ? (qurbanInfoMap.get(r.id) ?? { kind: "qurban_habis" as const })
         : buildProgressInfoBlock(collected, target),
       donorCount:      donorCountMap.get(r.id) ?? 0,
-    };
+    }, r.showAmount);
   });
 }
 

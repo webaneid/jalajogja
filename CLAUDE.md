@@ -1191,6 +1191,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2026-12-26 — Audit modul Donasi: selesai kode, tanpa migration.** Input donasi pengurus kini lewat tagihan (tabel
+  `donations` benar-benar legacy), biaya sembelih terpisah, penyaluran donasi lewat Pengeluaran. **Ditunda:** stok + peserta
+  qurban (sesi qurban). Detail: `docs/audit-donasi-2026-12.md`.
 - **2026-12-25 — Program Sinergi** (Anggota → Program Sinergi). Sudah push + deploy (`0f99199`, migration 0112).
   **2026-12-26, commit lokal BELUM push:** batas anti-banjir, email pengurus, hapus kiriman, tampilan kartu + filter,
   Cloudflare Turnstile (env `TURNSTILE_SITE_KEY`/`TURNSTILE_SECRET_KEY`, kosong = mati), paginasi, formulir jadi popup

@@ -26,6 +26,7 @@ type AccountOption = {
 type Props = {
   slug:     string;
   accounts: AccountOption[];
+  today:    string; // YYYY-MM-DD zona waktu tenant
 };
 
 const REPORT_TYPES = [
@@ -415,13 +416,10 @@ function exportCsv(reportType: ReportType, result: ReportData) {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-export function LaporanClient({ slug, accounts }: Props) {
+export function LaporanClient({ slug, accounts, today }: Props) {
   const [reportType, setReportType] = useState<ReportType>("neraca");
-  const [startDate,  setStartDate]  = useState(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-01`;
-  });
-  const [endDate,    setEndDate]    = useState(() => new Date().toISOString().slice(0, 10));
+  const [startDate,  setStartDate]  = useState(`${today.slice(0, 8)}01`);
+  const [endDate,    setEndDate]    = useState(today);
   const [accountId,  setAccountId]  = useState("");
 
   const [result,  setResult]  = useState<ReportData | null>(null);

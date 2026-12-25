@@ -18,6 +18,7 @@ type AccountOption = {
 type Props = {
   slug: string;
   accounts: AccountOption[];
+  today:    string; // YYYY-MM-DD zona waktu tenant
 };
 
 type EntryRow = {
@@ -34,12 +35,12 @@ function newRow(): EntryRow {
   return { key: rowKey++, accountId: "", type: "debit", amount: "", note: "" };
 }
 
-export function JournalForm({ slug, accounts }: Props) {
+export function JournalForm({ slug, accounts, today }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
 
-  const [date,        setDate]        = useState(new Date().toISOString().slice(0, 10));
+  const [date,        setDate]        = useState(today);
   const [description, setDescription] = useState("");
   const [entries, setEntries] = useState<EntryRow[]>([
     { ...newRow(), type: "debit" },

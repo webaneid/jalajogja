@@ -5,7 +5,7 @@ import { createTenantDb, db, tenants, getSettings } from "@jalajogja/db";
 import { publicUrl }          from "@/lib/minio";
 import { CampaignArchiveCards } from "@/components/website/public/campaign-cards/campaign-archive-cards";
 import type { CampaignCardData } from "@/lib/campaign-card-templates";
-import { CAMPAIGN_TYPE_LABELS, buildProgressInfoBlock } from "@/lib/campaign-card-templates";
+import { CAMPAIGN_TYPE_LABELS, buildProgressInfoBlock, hideCampaignAmount } from "@/lib/campaign-card-templates";
 import { resolveQurbanInfoBlocks } from "@/lib/campaign-info-block";
 import { resolveDonorCounts } from "@/lib/campaign-donor-count";
 import { CAMPAIGN_ARCHIVE_CARD_DESIGN_IDS, type CampaignArchiveCardDesignId } from "@/lib/campaign-archive-card-designs";
@@ -107,6 +107,7 @@ export default async function CampaignArchivePage({
       coverId:         schema.campaigns.coverId,
       targetAmount:    schema.campaigns.targetAmount,
       collectedAmount: schema.campaigns.collectedAmount,
+      showAmount:      schema.campaigns.showAmount,
       endsAt:          schema.campaigns.endsAt,
       categoryName:    schema.campaignCategories.name,
     })
@@ -133,7 +134,7 @@ export default async function CampaignArchivePage({
   const campaigns: CampaignCardData[] = rows.map(r => {
     const collected = parseFloat(r.collectedAmount ?? "0");
     const target    = r.targetAmount ? parseFloat(r.targetAmount) : null;
-    return {
+    return hideCampaignAmount({
       id:              r.id,
       title:           r.title,
       slug:            r.slug,
@@ -150,7 +151,7 @@ export default async function CampaignArchivePage({
         ? (qurbanInfoMap.get(r.id) ?? { kind: "qurban_habis" as const })
         : buildProgressInfoBlock(collected, target),
       donorCount:      donorCountMap.get(r.id) ?? 0,
-    };
+    }, r.showAmount);
   });
 
   // Desain kartu arsip — lihat docs/arsitektur-donasi.md § 14l

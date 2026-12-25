@@ -1,3 +1,4 @@
+import { hasReadAccess } from "@/lib/permissions";
 import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -37,6 +38,7 @@ export default async function TransaksiListPage({
   const { q, status }    = await searchParams;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!hasReadAccess(access.tenantUser, "donasi")) redirect(`/app/${slug}/dashboard`);
 
   const { db, schema } = createTenantDb(slug);
 
@@ -64,6 +66,7 @@ export default async function TransaksiListPage({
       isAnonymous:    schema.donations.isAnonymous,
       itemName:       schema.invoiceItems.name,
       itemTotal:      schema.invoiceItems.total,
+      itemNote:       schema.invoiceItems.description,
       campaignTitle:  schema.campaigns.title,
     })
     .from(schema.invoiceItems)
@@ -169,14 +172,16 @@ export default async function TransaksiListPage({
                 const nomor    = r.donationNumber ?? r.invoiceNumber;
                 const detailHref = isAdmin
                   ? `/app/${slug}/donasi/transaksi/${r.donationId}`
-                  : `/app/${slug}/finance/billing/invoice/${r.invoiceId}`;
+                  : r.sourceType === "manual"
+                    ? `/app/${slug}/donasi/transaksi/${r.invoiceId}`
+                    : `/app/${slug}/finance/billing/invoice/${r.invoiceId}`;
                 return (
                   <tr key={`${r.invoiceId}-${r.itemName}`} className="hover:bg-muted/20 transition-colors">
                     <td className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
                       {nomor}
                     </td>
                     <td className="px-4 py-3">
-                      {r.isAnonymous
+                      {r.isAnonymous || r.itemNote === "Anonim"
                         ? <span className="italic text-muted-foreground text-xs">Anonim</span>
                         : r.customerName}
                     </td>

@@ -40,6 +40,7 @@ const STATUS_COLOR: Record<string, string> = {
 const PURPOSE_LABEL: Record<string, string> = {
   refund:   "Pengembalian Dana",
   expense:  "Beban Operasional",
+  donation_payout: "Penyaluran Donasi",
   grant:    "Bantuan / Hibah",
   transfer: "Transfer Antar Rekening",
   manual:   "Manual (Lainnya)",

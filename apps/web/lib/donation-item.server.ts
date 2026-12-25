@@ -7,7 +7,8 @@ const ANIMAL_LABEL: Record<string, string> = { domba: "Domba", kambing: "Kambing
 
 export type DonationItemInput = { campaignId: string | null | undefined; amount: number; notes: string | null | undefined };
 export type DonationItem =
-  | { ok: true; campaignId: string; name: string; unitPrice: number; notes: string | null }
+  // unitPrice = yang dibayar; fee = bagian biaya sembelih di dalamnya (pendapatan, bukan donasi)
+  | { ok: true; campaignId: string; name: string; unitPrice: number; fee: number; notes: string | null; animalId?: string }
   | { ok: false; error: string };
 
 /**
@@ -40,11 +41,12 @@ export async function resolveDonationItem(tenantDb: TenantDb, input: DonationIte
     const price = parseFloat(String(animal.price));
     const fee = Number(config?.slaughter_fees?.[animal.animalType] ?? 0);
     const unitPrice = (animal.split ? Math.ceil(price / animal.split) : Math.ceil(price)) + fee;
-    if (!Number.isFinite(unitPrice) || unitPrice <= 0) return { ok: false, error: "Harga hewan belum diatur pengurus." };
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0 || !Number.isInteger(fee) || fee < 0) return { ok: false, error: "Harga hewan belum diatur pengurus." };
     return {
-      ok: true, campaignId: campaign.id, unitPrice,
+      ok: true, campaignId: campaign.id, unitPrice, fee,
       name: `Qurban ${ANIMAL_LABEL[animal.animalType] ?? animal.animalType} — ${campaign.title}`,
       notes: `Atas nama: ${atasNama}; animalId: ${animal.id}`,
+      animalId: animal.id,
     };
   }
 
@@ -54,7 +56,7 @@ export async function resolveDonationItem(tenantDb: TenantDb, input: DonationIte
   if (fixed != null && input.amount !== fixed)
     return { ok: false, error: `Nominal donasi campaign ini tetap Rp ${fixed.toLocaleString("id-ID")}.` };
   return {
-    ok: true, campaignId: campaign.id, name: campaign.title, unitPrice: input.amount,
+    ok: true, campaignId: campaign.id, name: campaign.title, unitPrice: input.amount, fee: 0,
     notes: input.notes === "Anonim" ? "Anonim" : null,
   };
 }
