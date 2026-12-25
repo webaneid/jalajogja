@@ -1,4 +1,5 @@
 import { createTenantDb } from "@jalajogja/db";
+import { hasReadAccess } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
@@ -12,6 +13,8 @@ export default async function KategoriEventPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  // Izin diperiksa di halaman juga — layout bukan batas keamanan (render parsial RSC)
+  if (!hasReadAccess(access.tenantUser, "event")) redirect(`/app/${slug}/dashboard`);
 
   const { db, schema } = createTenantDb(slug);
 

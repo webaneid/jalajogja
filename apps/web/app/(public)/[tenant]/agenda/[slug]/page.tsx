@@ -515,6 +515,9 @@ export default async function PublicEventPage({
     attendeePhone:      string | null;
     attendeeEmail:      string | null;
     ticketId:           string | null;
+    memberId:           string | null;
+    profileId:          string | null;
+    checkinToken:       string;
   } | null = null;
   let resolvedMemberId:  string | null = null;
   let resolvedProfileId: string | null = null;
@@ -574,6 +577,9 @@ export default async function PublicEventPage({
           attendeePhone:      schema.eventRegistrations.attendeePhone,
           attendeeEmail:      schema.eventRegistrations.attendeeEmail,
           ticketId:           schema.eventRegistrations.ticketId,
+          memberId:           schema.eventRegistrations.memberId,
+          profileId:          schema.eventRegistrations.profileId,
+          checkinToken:       schema.eventRegistrations.checkinToken,
         })
         .from(schema.eventRegistrations)
         .where(and(
@@ -629,18 +635,11 @@ export default async function PublicEventPage({
       registeredTicketName = found?.name ?? null;
     }
 
-    // Konten QR: teks terstruktur agar mudah dibaca scanner apapun
-    const lines = [
-      `EVENT: ${event.title}`,
-      `TIKET: ${registeredTicketName ?? "—"}`,
-      `NO: ${alreadyRegistered.registrationNumber}`,
-      `NAMA: ${alreadyRegistered.attendeeName}`,
-      alreadyRegistered.attendeePhone ? `HP: ${displayPhone(alreadyRegistered.attendeePhone)}` : null,
-      alreadyRegistered.attendeeEmail ? `EMAIL: ${alreadyRegistered.attendeeEmail}` : null,
-      `STATUS: ${alreadyRegistered.status.toUpperCase()}`,
-    ].filter(Boolean).join("\n");
-
-    ticketQrDataUrl = await generateQrDataUrl(lines, "#111827");
+    // QR check-in (token asli) HANYA untuk pendaftaran milik akun ini — kecocokan email saja tidak cukup
+    const isOwner =
+      (!!resolvedMemberId  && alreadyRegistered.memberId  === resolvedMemberId) ||
+      (!!resolvedProfileId && alreadyRegistered.profileId === resolvedProfileId);
+    if (isOwner) ticketQrDataUrl = await generateQrDataUrl(alreadyRegistered.checkinToken, "#111827");
   }
 
   // Donation prompt data

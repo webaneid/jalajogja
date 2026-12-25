@@ -1,4 +1,5 @@
 import { redirect }                   from "next/navigation";
+import { hasReadAccess } from "@/lib/permissions";
 import { getTenantAccess }             from "@/lib/tenant";
 import { createTenantDb, getSettings } from "@jalajogja/db";
 import { EventArchiveDesignForm }      from "@/components/event/event-archive-design-form";
@@ -12,6 +13,8 @@ export default async function EventSettingsPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  // Izin diperiksa di halaman juga — layout bukan batas keamanan (render parsial RSC)
+  if (!hasReadAccess(access.tenantUser, "event")) redirect(`/app/${slug}/dashboard`);
 
   const tenantClient = createTenantDb(slug);
   const settings     = await getSettings(tenantClient, "event");

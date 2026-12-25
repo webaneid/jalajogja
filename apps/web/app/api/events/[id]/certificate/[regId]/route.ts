@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, db, getSettings, tenants } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
 import { chromium } from "playwright";
+import { allowedLogoUrl, escapeHtml } from "@/lib/certificate-safety";
 import { getTenantAccess } from "@/lib/tenant";
 import { uploadFile, publicUrl, buildPath, ensureBucket } from "@/lib/minio";
 import { notifyWa } from "@/lib/wa-notify";
@@ -33,6 +34,16 @@ function buildCertificateHtml({
   ticketName:         string;
   registrationNumber: string;
 }): string {
+  // SEMUA nilai di bawah berasal dari isian bebas (termasuk nama pendaftar publik) → wajib di-escape
+  orgName       = escapeHtml(orgName);
+  eventTitle    = escapeHtml(eventTitle);
+  eventDate     = escapeHtml(eventDate);
+  eventLocation = escapeHtml(eventLocation);
+  attendeeName  = escapeHtml(attendeeName);
+  ticketName    = escapeHtml(ticketName);
+  registrationNumber = escapeHtml(registrationNumber);
+  orgLogo       = orgLogo ? escapeHtml(orgLogo) : null;
+
   const logoHtml = orgLogo
     ? `<img src="${orgLogo}" alt="${orgName}" style="height:60px; object-fit:contain; display:block; margin:0 auto 12px;" />`
     : "";
@@ -220,7 +231,7 @@ export async function POST(
     .where(eq(schema.eventRegistrations.id, registrationId))
     .limit(1);
 
-  if (!reg) {
+  if (!reg || reg.eventId !== eventId) {
     return NextResponse.json({ error: "Registrasi tidak ditemukan" }, { status: 404 });
   }
 
@@ -255,7 +266,7 @@ export async function POST(
 
   const generalSettings = await getSettings(tenantClient, "general");
   const orgName   = (generalSettings["site_name"] as string | undefined) ?? tenantRow?.name ?? "";
-  const orgLogo   = (generalSettings["logo_url"]  as string | undefined) ?? null;
+  const orgLogo   = allowedLogoUrl((generalSettings["logo_url"] as string | undefined) ?? null);
 
   // Format tanggal event — timezone dinamis dari setting tenant, bukan timezone server.
   const tenantTimezone = await getTenantTimezone(tenantClient);
@@ -279,7 +290,9 @@ export async function POST(
   let browser;
   try {
     browser = await chromium.launch({ args: ["--no-sandbox", "--disable-setuid-sandbox"] });
-    const page = await browser.newPage();
+    // Tanpa JavaScript, dan tanpa akses jaringan selain logo
+    const page = await browser.newPage({ javaScriptEnabled: false });
+    await page.route("**/*", (route) => (orgLogo && route.request().url() === orgLogo ? route.continue() : route.abort()));
     await page.setContent(html, { waitUntil: "networkidle" });
     const rawPdf = await page.pdf({
       width:  "297mm",

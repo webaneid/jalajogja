@@ -271,6 +271,8 @@ export async function createEventAction(
           saleStartsAt: t.saleStartsAt ? new Date(t.saleStartsAt) : null,
           saleEndsAt:   t.saleEndsAt   ? new Date(t.saleEndsAt)   : null,
           sortOrder:    t.sortOrder,
+          requiresMembership:   t.requiresMembership,
+          requiresRegistration: t.requiresRegistration,
         }))
       );
     }

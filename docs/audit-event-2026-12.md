@@ -65,3 +65,27 @@ Keputusan pemilik:
 
 Data produksi yang perlu dicek dulu (SELECT saja): event dengan tiket yang seharusnya terbatas (akibat E1),
 pendaftaran `pending` yang invoicenya batal, dan tiket yang melebihi kuota.
+
+## 7. Arahan pemilik (2026-12-26)
+
+- Push hanya setelah SEMUA temuan audit modul ini diperbaiki dan teruji.
+- Admin tertinggi tenant harus punya otoritas penuh untuk memperbaiki keadaan dari layar (banyak pengguna tidak teknis).
+  Berlaku untuk rancangan tahap 2 dan 4.
+
+## 8. Tahap 1 — E1, E2, E12, E10
+
+| # | Perbaikan |
+|---|---|
+| E1 | `createEventAction` menyimpan `requiresMembership` + `requiresRegistration` |
+| E2 | Sertifikat: semua teks di-escape, JavaScript Chromium dimatikan, permintaan jaringan diblokir selain logo; sekalian L: pendaftaran harus milik event tersebut |
+| E12 | QR di halaman agenda berisi `checkin_token`, HANYA bila pendaftaran tertaut ke `memberId`/`profileId` sesi (bukan sekadar email sama) |
+| E10 | Tiap halaman admin event memeriksa `hasReadAccess(event)` sendiri |
+
+### Hasil tahap 1 (server lokal, 2026-12-26) — SELESAI
+
+- E1: `scripts/smoke-event-audit.ts` — event baru menyimpan kedua pengaman tiket (lulus).
+- E2: sertifikat dibuat dengan nama berisi `<img>`, `<script>`, `<iframe>` ke alamat internal: 0 permintaan
+  (kontrol tanpa pengaman: 3 permintaan). Pendaftaran milik event lain → 404.
+- E12: email sama tapi bukan milik akun → tanpa QR; milik akun → QR berisi `checkin_token`. Pemindaian di layar check-in belum diuji.
+- E10: admin tetap bisa membuka 6 halaman; peran tanpa izin event tidak melihat data.
+- Belum diperiksa: apakah PDF surat (`api/letters/[id]/generate-pdf`) perlu pengaman jaringan yang sama (di luar modul Event).
