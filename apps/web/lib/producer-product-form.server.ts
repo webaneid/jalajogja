@@ -29,7 +29,7 @@ const EMPTY_SEO = {
 /** initialData untuk produk BARU (status bawaan draft — K32). */
 export function emptyProducerInitialData(producerId: string): ProductFormProps["initialData"] {
   return {
-    name: "", productSlug: "", sku: "", description: "", price: 0, publicPrice: null, memberPrice: null, memberPriceTenantOnly: false,
+    name: "", productSlug: "", sku: "", brand: "", gtin: "", condition: "new", description: "", price: 0, publicPrice: null, memberPrice: null, memberPriceTenantOnly: false,
     stock: 0, weightGram: null, originId: null, freeShippingMode: "none", freeShippingProvinces: [], freeShippingCities: [],
     pickupLocationName: null, pickupAddress: null, pickupMapsUrl: null, images: [], categoryId: null, producerId,
     status: "draft", productType: "simple", attributeGroups: [], variations: [], seo: EMPTY_SEO,
@@ -45,7 +45,7 @@ export function producerInitialData(product: NonNullable<ProductRow>, variations
   const s = (v: unknown) => (v === null || v === undefined ? "" : String(v));
   return {
     ...emptyProducerInitialData(product.producerId ?? ""),
-    name: product.name, productSlug: product.slug, sku: product.sku ?? "", description: product.description ?? "",
+    name: product.name, productSlug: product.slug, sku: product.sku ?? "", brand: product.brand ?? "", gtin: product.gtin ?? "", condition: product.condition, description: product.description ?? "",
     price: n(product.price) ?? 0, publicPrice: n(product.publicPrice), memberPrice: n(product.memberPrice),
     stock: product.stock, weightGram: product.weightGram ?? null, originId: product.originId ?? null,
     images: Array.isArray(product.images) ? (product.images as ProductImage[]) : [],

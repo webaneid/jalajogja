@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { TrackEvent } from "@/components/website/public/track-event";
 import { db, tenants } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
 import { createTenantDb, getSettings, findEligibleInstallmentPlan } from "@jalajogja/db";
@@ -221,6 +222,13 @@ export default async function PublicInvoicePage({ params }: Props) {
         <div className="mb-6">
           <p className="text-sm text-muted-foreground">{tenant.name}</p>
         </div>
+        {/* Pembayaran dikonfirmasi manual — pembelian dicatat saat pembeli membuka tagihan yang sudah lunas */}
+        {invoice.status === "paid" && (
+          <TrackEvent event="purchase" onceKey={`purchase:${invoice.id}`} data={{
+            transaction_id: invoice.invoiceNumber, value: invoice.total,
+            items: invoice.items.map((i) => ({ item_id: i.id, item_name: i.name, price: i.unitPrice, quantity: i.quantity })),
+          }} />
+        )}
         <InvoicePublicClient slug={slug} invoice={invoice} eligibleInstallmentPlan={eligibleInstallmentPlan} timezone={tenantTimezone} />
 
         <div className="mt-8 flex flex-wrap gap-3">

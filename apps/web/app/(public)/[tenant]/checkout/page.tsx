@@ -1,4 +1,5 @@
 import { cookies, headers } from "next/headers";
+import { TrackEvent } from "@/components/website/public/track-event";
 import { loadProducerCouriers } from "@/lib/producer-couriers.server";
 import { resolveAddressOwner, listAddresses } from "@/lib/address-book.server";
 import { notFound, redirect } from "next/navigation";
@@ -183,6 +184,7 @@ export default async function CheckoutPage({ params }: Props) {
         </a>
       </div>
       <h1 className="text-xl font-semibold mb-6">Checkout</h1>
+      <TrackEvent event="begin_checkout" data={{ value: cart.subtotal, items: cart.items.map((i) => ({ item_id: i.itemId ?? i.id, item_name: i.name, price: i.unitPrice, quantity: i.quantity })) }} />
       <CheckoutForm
         slug={slug}
         cart={cart}

@@ -24,7 +24,7 @@ const ok = (n: string, v: boolean, x = "") => { console.log((v ? "PASS " : "FAIL
 
 // ── Bagian MURNI ──
 const SEO0 = { metaTitle: null, metaDesc: null, focusKeyword: null, ogTitle: null, ogDescription: null, twitterCard: "summary_large_image" as const };
-const EXTRA = { status: "active" as const, originId: null, productType: "simple" as const, attributeGroups: [] as never[], variations: [] as never[], slug: null, sku: null, seo: SEO0, freeShipping: { mode: "none" as const, provinces: [] as never[], cities: [] as never[] } };
+const EXTRA = { brand: null as string | null, gtin: null as string | null, condition: "new" as const, status: "active" as const, originId: null, productType: "simple" as const, attributeGroups: [] as never[], variations: [] as never[], slug: null, sku: null, seo: SEO0, freeShipping: { mode: "none" as const, provinces: [] as never[], cities: [] as never[] } };
 const valid = { name: "Sajadah Uji", description: "", categoryId: null, images: [{ mediaId: randomUUID(), alt: "a" }], publicPrice: 100000, memberPrice: 90000, stock: 5, weightGram: 500 };
 ok("parse: input sah", parseProductInput(valid).ok);
 ok("parse: bukan objek ditolak", !parseProductInput(null).ok && !parseProductInput("x").ok && !parseProductInput([]).ok);
@@ -377,6 +377,8 @@ try {
   // ── Slug / SKU / SEO / gambar & tabel di deskripsi (permintaan user 2026-11-03) ──
   ok("parse: slug tidak valid ditolak", !parseProductInput({ ...valid, slug: "Ada Spasi!" }).ok && !parseProductInput({ ...valid, slug: "-x-" }).ok);
   ok("parse: slug/SKU/SEO sah diterima", (() => { const r = parseProductInput({ ...valid, slug: "sajadah-uji", sku: "SJD-1", seo: { metaTitle: "T", metaDesc: "D", twitterCard: "summary" } }); return r.ok && r.value.slug === "sajadah-uji" && r.value.sku === "SJD-1" && r.value.seo.twitterCard === "summary"; })());
+  ok("parse: ISBN sah diterima (strip diabaikan), merek dirapikan", (() => { const r = parseProductInput({ ...valid, gtin: "978-602-03-3295-6", brand: "  Gontor   Press ", condition: "used" }); return r.ok && r.value.gtin === "9786020332956" && r.value.brand === "Gontor Press" && r.value.condition === "used"; })());
+  ok("parse: barcode salah ditolak, kondisi asing jadi baru", !parseProductInput({ ...valid, gtin: "9786020332957" }).ok && (() => { const r = parseProductInput({ ...valid, condition: "x" }); return r.ok && r.value.condition === "new"; })());
   ok("parse: meta terlalu panjang ditolak", !parseProductInput({ ...valid, seo: { metaDesc: "x".repeat(400) } }).ok);
   ok("parse: canonical/robots/ogImage dari klien diabaikan", (() => { const r = parseProductInput({ ...valid, seo: { canonicalUrl: "https://evil.example", robots: "noindex", ogImageId: randomUUID() } }); return r.ok && !("canonicalUrl" in r.value.seo) && !("robots" in r.value.seo) && !("ogImageId" in r.value.seo); })());
   const b1Sku = `SMOKE-B1-${randomUUID().slice(0, 6)}`;

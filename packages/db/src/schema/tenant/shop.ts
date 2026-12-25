@@ -91,6 +91,10 @@ export function createProductsTable(s: ReturnType<typeof pgSchema>) {
     // Variasi produk
     productType:     text("product_type",     { enum: PRODUCT_TYPES }).notNull().default("simple"),
     attributeGroups: jsonb("attribute_groups").$type<AttributeGroup[]>(),  // null jika simple
+    // Identitas produk untuk Google (migration 0115)
+    brand:     text("brand"),
+    gtin:      text("gtin"),              // barcode / ISBN
+    condition: text("condition").notNull().default("new"),   // new | used | refurbished
     // Pengiriman
     weightGram: integer("weight_gram"),    // berat produk (gram), wajib untuk produk mitra
     // Kota asal pengiriman — override opsional dari default toko, KHUSUS produk tenant sendiri

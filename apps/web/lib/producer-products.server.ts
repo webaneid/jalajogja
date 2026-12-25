@@ -398,6 +398,9 @@ export async function createProducerProduct(access: ProducerAccessLite, input: P
         const [row] = await tx.insert(P).values({
           slug:        input.slug ?? buildProductSlug(input.name, randomUUID().slice(0, 8)),
           sku:         input.sku,
+          brand:       input.brand,
+          gtin:        input.gtin,
+          condition:   input.condition,
           ...SEO_COLS(input.seo),
           ...FREE_COLS(input.freeShipping),
           name:        input.name,
@@ -463,6 +466,9 @@ export async function updateProducerProduct(access: ProducerAccessLite, productI
       name:        input.name,
       ...(input.slug ? { slug: input.slug } : {}),   // kosong = slug lama dipertahankan (tautan publik tidak putus)
       sku:         input.sku,
+      brand:       input.brand,
+      gtin:        input.gtin,
+      condition:   input.condition,
       ...SEO_COLS(input.seo),
       ...FREE_COLS(input.freeShipping),
       description: input.description || null,

@@ -1108,6 +1108,9 @@ export async function createTenantSchemaInDb(
                                     CHECK (seller_type IN ('tenant','mitra')),
         mitra_id     UUID,                      -- FK → mitras.id (set setelah tabel mitras dibuat)
         weight_gram  INTEGER,                   -- berat produk (gram), wajib untuk produk mitra
+        brand        TEXT,
+        gtin         TEXT,                      -- barcode / ISBN
+        condition    TEXT NOT NULL DEFAULT 'new',
         origin_id         UUID           REFERENCES "${s}".shipping_origins(id) ON DELETE RESTRICT,  -- asal kirim produk; NULL = asal utama pemilik (0088)
         free_shipping_mode      TEXT NOT NULL DEFAULT 'none'
                                  CHECK (free_shipping_mode IN ('none','all','regions')),

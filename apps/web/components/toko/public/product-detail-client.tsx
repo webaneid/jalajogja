@@ -1,5 +1,6 @@
 "use client";
 
+import { trackCommerce } from "@/lib/track";
 import { useState, useEffect, useTransition } from "react";
 import { ShoppingCart, Minus, Plus, Store, Truck } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -225,6 +226,7 @@ export function ProductDetailClient({
     });
 
     if (result.success) {
+      trackCommerce("add_to_cart", { value: unitPrice * quantity, items: [{ item_id: product.id, item_name: itemName, price: unitPrice, quantity }] });
       setAdded(true);
       setTimeout(() => setAdded(false), 2500);
       setShowAddedDialog(true);

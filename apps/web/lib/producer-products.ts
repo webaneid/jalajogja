@@ -1,6 +1,7 @@
 // Bagian MURNI (tanpa DB/jaringan, aman diimpor klien) dari fitur "Produsen mengelola produk sendiri".
 // Docs: docs/arsitektur-produk-produsen.md § 12 (K21–K29). Semua nilai dari klien dianggap TIDAK TEPERCAYA:
 // parseProductInput menerima `unknown` karena Server Action bisa dipanggil dengan JSON bebas.
+import { cleanBrand, cleanCondition, parseGtin, type ProductCondition } from "./product-identity";
 import { isValidUuid } from "@/lib/is-uuid";
 
 export const PRODUCER_PRODUCT_LIMITS = {
@@ -63,6 +64,9 @@ export type ProducerProductInput = {
   freeShipping: ProducerFreeShippingInput;
   slug:        string | null;                // null/"" = dibuat otomatis dari nama + akhiran acak
   sku:         string | null;
+  brand:       string | null;
+  gtin:        string | null;
+  condition:   ProductCondition;
   seo:         ProducerSeoInput;
   description: string;                       // JSON Tiptap ("" = kosong)
   categoryId:  string | null;
@@ -292,6 +296,9 @@ export function parseProductInput(input: unknown): Parsed<ProducerProductInput> 
   if (imgRes.value.length < L.imagesMin) return { ok: false, error: "Minimal 1 foto produk." };
   const images = imgRes.value;
 
+  const gtinRes = parseGtin(input.gtin);
+  if (!gtinRes.ok) return gtinRes;
+
   const publicPrice = toMoney(input.publicPrice);
   if (publicPrice === null || !(publicPrice > 0)) return { ok: false, error: "Harga jual wajib diisi." };
   if (publicPrice > L.priceMax) return { ok: false, error: "Harga jual terlalu besar." };
@@ -383,7 +390,7 @@ export function parseProductInput(input: unknown): Parsed<ProducerProductInput> 
 
   const seo: ProducerSeoInput = { metaTitle: mt.value, metaDesc: md.value, focusKeyword: fk.value, ogTitle: ot.value, ogDescription: od.value, twitterCard: rs.twitterCard === "summary" ? "summary" : "summary_large_image" };
 
-  return { ok: true, value: { name, freeShipping, slug, sku, seo, description, categoryId, images, publicPrice, memberPrice, stock: productType === "variable" ? 0 : stock, weightGram, status, originId, productType, attributeGroups, variations } };
+  return { ok: true, value: { name, freeShipping, slug, sku, brand: cleanBrand(input.brand), gtin: gtinRes.value, condition: cleanCondition(input.condition), seo, description, categoryId, images, publicPrice, memberPrice, stock: productType === "variable" ? 0 : stock, weightGram, status, originId, productType, attributeGroups, variations } };
 }
 
 /**

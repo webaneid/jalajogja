@@ -20,6 +20,7 @@ import { SeoPanel } from "@/components/seo/seo-panel";
 import { MediaPicker, type MediaItem } from "@/components/media/media-picker";
 import { MemberMediaPicker, type MemberMediaItem } from "@/components/media/member-media-picker";
 import { computeBaseCost } from "@/lib/producer-products";
+import { BRAND_MAX, PRODUCT_CONDITIONS, PRODUCT_CONDITION_LABELS } from "@/lib/product-identity";
 import { buildVariationCombos } from "@/lib/variation-combos";
 import { FreeShippingPicker, type FreeShippingMode, type FreeShippingRegion } from "@/components/toko/free-shipping-picker";
 import {
@@ -72,6 +73,9 @@ export type ProductFormProps = {
     name:            string;
     productSlug:     string;
     sku:             string;
+    brand:           string;
+    gtin:            string;
+    condition:       string;
     description:     string;
     price:           number;
     publicPrice:     number | null;
@@ -277,6 +281,9 @@ export function ProductForm({
   const [name,        setName]        = useState(initialData.name);
   const [productSlug, setProductSlug] = useState(initialData.productSlug);
   const [sku,         setSku]         = useState(initialData.sku);
+  const [brand,       setBrand]       = useState(initialData.brand);
+  const [gtin,        setGtin]        = useState(initialData.gtin);
+  const [condition,   setCondition]   = useState(initialData.condition);
   const [description, setDescription] = useState(initialData.description);
   const [price,           setPrice]           = useState(String(initialData.price));
   const [publicPrice,     setPublicPrice]     = useState(initialData.publicPrice != null ? String(initialData.publicPrice) : "");
@@ -349,6 +356,7 @@ export function ProductForm({
       const toImg = (i: ProductImage) => ({ mediaId: i.id, alt: i.alt || name.trim() });
       const payload = {
         name: name.trim(), slug: productSlug.trim(), sku: sku.trim() || null,
+        brand, gtin, condition,
         freeShipping: { mode: freeShippingMode, provinces: freeShippingProvinces, cities: freeShippingCities },
         seo: { metaTitle: seo.metaTitle, metaDesc: seo.metaDesc, focusKeyword: seo.focusKeyword, ogTitle: seo.ogTitle, ogDescription: seo.ogDescription, twitterCard: seo.twitterCard },
         description: description || "", categoryId: categoryId === "none" ? null : categoryId,
@@ -385,6 +393,7 @@ export function ProductForm({
       name:            name.trim(),
       slug:            productSlug.trim(),
       sku:             sku.trim() || null,
+      brand, gtin, condition,
       description:     description || null,
       price:           priceNum,
       publicPrice:     publicPrice ? (parseFloat(publicPrice) || null) : null,
@@ -537,6 +546,23 @@ export function ProductForm({
                 value={sku}
                 onChange={(e) => setSku(e.target.value)}
                 placeholder="mis. PRD-001"
+              />
+            </div>
+            {/* Identitas untuk pencarian Google — opsional */}
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1">Merek / penerbit (opsional)</label>
+              <Input value={brand} onChange={(e) => setBrand(e.target.value)} maxLength={BRAND_MAX} placeholder="mis. Gontor Press" />
+            </div>
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1">Barcode / ISBN (opsional)</label>
+              <Input value={gtin} onChange={(e) => setGtin(e.target.value)} inputMode="numeric" placeholder="angka di bawah barcode" />
+            </div>
+            <div>
+              <label className="block text-xs text-muted-foreground mb-1">Kondisi</label>
+              <Combobox
+                options={PRODUCT_CONDITIONS.map((c) => ({ value: c, label: PRODUCT_CONDITION_LABELS[c] }))}
+                value={condition}
+                onValueChange={(v) => setCondition(v || "new")}
               />
             </div>
           </div>

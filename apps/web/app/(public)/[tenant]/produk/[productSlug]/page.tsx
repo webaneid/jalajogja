@@ -1,4 +1,5 @@
 import { notFound }                from "next/navigation";
+import { TrackEvent } from "@/components/website/public/track-event";
 import { getSeoExtras } from "@/lib/seo-extras.server";
 import { JsonLd } from "@/components/seo/json-ld";
 import { productLd, breadcrumbLd } from "@/lib/structured-data";
@@ -98,6 +99,9 @@ export default async function ProdukDetailPage({
       slug:            schema.products.slug,
       description:     schema.products.description,
       sku:             schema.products.sku,
+      brand:           schema.products.brand,
+      gtin:            schema.products.gtin,
+      condition:       schema.products.condition,
       price:           schema.products.price,
       publicPrice:     schema.products.publicPrice,
       memberPrice:     schema.products.memberPrice,
@@ -348,9 +352,10 @@ export default async function ProdukDetailPage({
 
   return (
     <div className="py-10 px-4">
+      <TrackEvent event="view_item" data={{ value: Math.min(...publicPrices), items: [{ item_id: row.id, item_name: row.name, price: Math.min(...publicPrices), quantity: 1 }] }} />
       <JsonLd data={[
         productLd({
-          name: row.name, url: pageUrl, sku: row.sku,
+          name: row.name, url: pageUrl, sku: row.sku, brand: row.brand, gtin: row.gtin, condition: row.condition,
           images: rawImages.map((img) => img.variants?.["square-large"] ?? img.url),
           description: tiptapToPlainText(row.description).slice(0, 5000),
           priceMin: Math.min(...publicPrices), priceMax: Math.max(...publicPrices),

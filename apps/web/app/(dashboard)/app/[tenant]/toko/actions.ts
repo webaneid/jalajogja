@@ -1,5 +1,6 @@
 "use server";
 
+import { cleanBrand, cleanCondition, parseGtin } from "@/lib/product-identity";
 import { validateLineCouriers } from "@/lib/producer-couriers";
 import { verifyShippingLines } from "@/lib/shipping-verify.server";
 import { loadProducerCouriers, loadTenantCouriers } from "@/lib/producer-couriers.server";
@@ -42,6 +43,9 @@ export type ProductData = {
   name:            string;
   slug:            string;
   sku?:            string | null;
+  brand?:          string | null;
+  gtin?:           string | null;
+  condition?:      string | null;
   description?:    string | null;
   price:           number;
   publicPrice?:    number | null;
@@ -443,6 +447,9 @@ export async function updateProductAction(
 
   if (dup) return { success: false, error: "Slug sudah digunakan produk lain." };
 
+  const gtin = parseGtin(data.gtin);
+  if (!gtin.ok) return { success: false, error: gtin.error };
+
   try {
     await db
       .update(schema.products)
@@ -450,6 +457,9 @@ export async function updateProductAction(
         name:        data.name.trim(),
         slug:        data.slug.trim(),
         sku:         data.sku?.trim() || null,
+        brand:       cleanBrand(data.brand),
+        gtin:        gtin.value,
+        condition:   cleanCondition(data.condition),
         description: data.description ?? null,
         price:           data.price.toFixed(2),
         publicPrice:     data.publicPrice  != null ? data.publicPrice.toFixed(2)  : null,
