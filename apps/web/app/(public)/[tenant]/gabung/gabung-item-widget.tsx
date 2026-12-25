@@ -37,6 +37,7 @@ type CampaignInfo = {
   title:      string;
   coverUrl:   string | null;
   amounts:    number[];
+  fixed:      number | null;
   alreadyInCart: boolean;
 };
 
@@ -52,6 +53,7 @@ export function GabungItemWidget({ tenantSlug, required, product, campaign }: Pr
   const [selectedNominal, setSelectedNominal] = useState<number | null>(null);
   const [customNominal,   setCustomNominal]   = useState("");
   const [donationAdded,   setDonationAdded]   = useState(false);
+  const [error,           setError]           = useState("");
   const [productAdded,    setProductAdded]    = useState(false);
   const [popupOpen,       setPopupOpen]       = useState(false);
   const [donPending,  startDonTransition]  = useTransition();
@@ -59,12 +61,13 @@ export function GabungItemWidget({ tenantSlug, required, product, campaign }: Pr
 
   if (!product && !campaign) return null;
 
-  const finalNominal = customNominal
+  const finalNominal = campaign?.fixed ?? (customNominal
     ? (parseInt(customNominal.replace(/\D/g, ""), 10) || 0)
-    : (selectedNominal ?? 0);
+    : (selectedNominal ?? 0));
 
   function handleAddDonation() {
     if (!campaign || finalNominal <= 0) return;
+    setError("");
     startDonTransition(async () => {
       const res = await addToCartAction(tenantSlug, {
         itemType:  "donation",
@@ -76,6 +79,8 @@ export function GabungItemWidget({ tenantSlug, required, product, campaign }: Pr
       if (res.success) {
         setDonationAdded(true);
         router.refresh();
+      } else {
+        setError(res.error);
       }
     });
   }
@@ -146,7 +151,7 @@ export function GabungItemWidget({ tenantSlug, required, product, campaign }: Pr
                 </div>
               )}
 
-              <div className="relative">
+              {campaign.fixed == null && <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">Rp</span>
                 <input
                   type="text"
@@ -156,7 +161,9 @@ export function GabungItemWidget({ tenantSlug, required, product, campaign }: Pr
                   placeholder="Nominal lain..."
                   className="w-full rounded-md border border-input bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
                 />
-              </div>
+              </div>}
+
+              {error && <p className="text-xs text-destructive">{error}</p>}
 
               <button
                 type="button"

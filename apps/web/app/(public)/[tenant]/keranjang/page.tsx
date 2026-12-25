@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { donationChoices } from "@/lib/donation-rules";
 import { notFound } from "next/navigation";
 import { db, tenants, getSettings, publicSellingPrice, type TenantDb } from "@jalajogja/db";
 import { eq, inArray, and } from "drizzle-orm";
@@ -15,7 +16,7 @@ import { resolveMediaUrl } from "@/lib/minio";
 import type { Metadata } from "next";
 import { isActiveTenant } from "@/lib/tenant-active";
 
-type CampaignBanner = { campaignId: string; campaignTitle: string; amounts: number[] };
+type CampaignBanner = { campaignId: string; campaignTitle: string; amounts: number[]; fixed: number | null };
 type ProductBanner  = {
   productId:   string;
   productTitle: string;
@@ -263,7 +264,7 @@ export default async function KeranjangPage({ params }: Props) {
 
         if (campaignIds.length > 0) {
           const campaigns = await tenantDb
-            .select({ id: schema.campaigns.id, title: schema.campaigns.title })
+            .select({ id: schema.campaigns.id, title: schema.campaigns.title, campaignType: schema.campaigns.campaignType, defaultAmount: schema.campaigns.defaultAmount })
             .from(schema.campaigns)
             .where(
               and(
@@ -278,11 +279,12 @@ export default async function KeranjangPage({ params }: Props) {
 
           // Kampanye yang donasinya sudah ada di keranjang tidak ditawarkan lagi
           const donated = new Set(cart?.items.filter((i) => i.itemType === "donation").map((i) => i.itemId));
-          for (const campaign of campaigns.filter((c) => !donated.has(c.id))) {
+          // Qurban tidak ditawarkan di banner — harus pilih hewan di halaman campaign
+          for (const campaign of campaigns.filter((c) => !donated.has(c.id) && c.campaignType !== "qurban")) {
             donationBanners.push({
               campaignId:    campaign.id,
               campaignTitle: campaign.title,
-              amounts,
+              ...donationChoices(amounts, campaign.defaultAmount),
             });
           }
         }

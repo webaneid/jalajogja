@@ -6,6 +6,7 @@ import { parseTicketAttendee } from "@/lib/event-custom-form";
 import { assertTicketOnSale, TicketSaleError } from "@/lib/event-ticket-rules.server";
 import { validateLineCouriers } from "@/lib/producer-couriers";
 import { verifyShippingLines, cartFingerprint } from "@/lib/shipping-verify.server";
+import { resolveDonationItem } from "@/lib/donation-item.server";
 import { resolveAddressOwner, getAddress } from "@/lib/address-book.server";
 import { isUuid } from "@/lib/address-book";
 import { loadProducerCouriers, loadTenantCouriers } from "@/lib/producer-couriers.server";
@@ -390,8 +391,10 @@ export async function addToCartAction(
   if (!item.name?.trim()) return { success: false, error: "Nama item tidak boleh kosong." };
   // Tiket hanya masuk keranjang lewat form pendaftaran event (ada data peserta + aturan penjualan)
   if (item.itemType === "ticket") return { success: false, error: "Daftar lewat halaman event untuk menambahkan tiket." };
-  if ((item.unitPrice ?? 0) < 0) return { success: false, error: "Harga tidak boleh negatif." };
-  const requestedQty = item.quantity ?? 1;
+  // Keranjang publik hanya menerima produk dan donasi ("custom" hanya untuk tagihan buatan pengurus)
+  if (item.itemType !== "product" && item.itemType !== "donation") return { success: false, error: "Item tidak dikenal." };
+  if (!Number.isFinite(item.unitPrice) || item.unitPrice < 0) return { success: false, error: "Harga tidak valid." };
+  const requestedQty = item.itemType === "donation" ? 1 : (item.quantity ?? 1);
   if (!Number.isInteger(requestedQty) || requestedQty < 1) {
     return { success: false, error: "Kuantitas tidak valid." };
   }
@@ -406,10 +409,17 @@ export async function addToCartAction(
       if (resolved && !resolved.producerActive) return { success: false, error: "Produk ini sedang tidak tersedia." };
     }
 
+    // Donasi: nama, nominal, dan catatan ditentukan server
+    if (item.itemType === "donation") {
+      const donation = await resolveDonationItem(createTenantDb(slug), { campaignId: item.itemId, amount: item.unitPrice, notes: item.notes });
+      if (!donation.ok) return { success: false, error: donation.error };
+      item = { ...item, itemId: donation.campaignId, name: donation.name, unitPrice: donation.unitPrice, notes: donation.notes ?? undefined };
+    }
+
     const cartId = await getOrCreateCart(tenantDb, schema);
 
-    // Jika item_id sama sudah ada → update qty saja
-    if (item.itemId) {
+    // Produk yang sama → tambah jumlah. Donasi TIDAK pernah digabung (nominal/atas nama/anonim bisa berbeda).
+    if (item.itemId && item.itemType === "product") {
       const [existing] = await tenantDb
         .select({ id: schema.cartItems.id, quantity: schema.cartItems.quantity })
         .from(schema.cartItems)
@@ -497,6 +507,7 @@ export async function updateCartItemQtyAction(
     const own = await ownCartItem(tenantDb, schema, cartItemId);
     if (!own) return { success: false, error: "Item tidak ditemukan di keranjang Anda." };
     if (own.itemType === "ticket" && quantity !== 1) return { success: false, error: "Satu tiket per pendaftaran." };
+    if (own.itemType === "donation" && quantity !== 1) return { success: false, error: "Untuk berdonasi lagi, tambahkan dari halaman campaign." };
     await tenantDb
       .update(schema.cartItems)
       .set({ quantity })
@@ -843,6 +854,8 @@ export async function checkoutAction(
         let mitraId: string | null = null;
         let producerId: string | null = null;
         let voucherTargetId = item.itemId;
+        let name = item.name;
+        let donationNotes: string | null | undefined;
 
         if (item.itemId) {
           if (item.itemType === "product") {
@@ -893,14 +906,23 @@ export async function checkoutAction(
               if (!reg.eligible)   return { error: `Tiket "${item.name}" mengharuskan data pribadi Anda lengkap. Lengkapi dulu di halaman Akun.` };
             }
             unitPrice = parseFloat(String(ticket.price));
+          } else if (item.itemType === "donation") {
+            const donation = await resolveDonationItem(sameTx, { campaignId: item.itemId, amount: unitPrice, notes: item.notes });
+            if (!donation.ok) return { error: `${item.name}: ${donation.error} Hapus dari keranjang lalu coba lagi.` };
+            if (item.quantity !== 1) return { error: `"${item.name}" tidak valid. Hapus dari keranjang lalu tambahkan lagi.` };
+            unitPrice = donation.unitPrice;
+            name = donation.name;
+            donationNotes = donation.notes;
+          } else {
+            return { error: `"${item.name}" tidak valid. Hapus dari keranjang lalu coba lagi.` };
           }
-        } else if (item.itemType === "product" || item.itemType === "ticket") {
-          // Item produk/tiket tanpa itemId = tidak bisa divalidasi harganya → tolak.
+        } else {
+          // Item tanpa itemId = harganya tidak bisa divalidasi → tolak.
           return { error: `"${item.name}" tidak valid. Hapus dari keranjang lalu coba lagi.` };
         }
 
         // Pemilik tiket = identitas TERBUKTI saja (sesi / nomor lolos OTP), ditulis server ke data peserta
-        let notes = item.notes ?? null;
+        let notes = donationNotes !== undefined ? donationNotes : (item.notes ?? null);
         if (item.itemType === "ticket") {
           notes = JSON.stringify({ ...parseTicketAttendee("ticket", notes), ownerMemberId: provenMemberId, ownerProfileId: provenProfileId });
         }
@@ -908,7 +930,7 @@ export async function checkoutAction(
         resolvedItems.push({
           itemType:  item.itemType,
           itemId:    item.itemId,
-          name:      item.name,
+          name,
           notes,
           unitPrice,
           quantity:  item.quantity,

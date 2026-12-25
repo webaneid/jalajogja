@@ -1,5 +1,11 @@
 # Arsitektur: Modul Donasi / Infaq
 
+## Validasi item donasi publik (2026-12-26)
+Satu aturan `apps/web/lib/donation-item.server.ts` dipakai `addToCartAction` dan `checkoutAction`: campaign `active` dan
+dalam rentang tanggal; minimal Rp 10.000 (`lib/donation-rules.ts`); `default_amount` = nominal terkunci; nama dan harga
+qurban (hewan ÷ patungan + biaya sembelih) dari server; tiap donasi baris keranjang sendiri, jumlah 1; keranjang publik
+hanya menerima produk dan donasi.
+
 ## Status
 > **Audit 2026-12-26:** ada selisih dengan kode (terutama qurban) — lihat `docs/audit-donasi-2026-12.md` § 5.
 > **IMPLEMENTED** — modul sudah dibangun dan berjalan. Update dokumen ini setiap ada perubahan arsitektur.

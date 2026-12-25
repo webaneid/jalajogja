@@ -99,8 +99,8 @@ export function CartClient({ slug, cart }: Props) {
 
               {/* Kontrol qty + harga + hapus */}
               <div className="flex items-center justify-between gap-3 sm:shrink-0 sm:justify-end sm:gap-4">
-                {item.itemType === "ticket" ? (
-                  <span className="text-xs text-muted-foreground">1 tiket</span>
+                {item.itemType === "ticket" || item.itemType === "donation" ? (
+                  <span className="text-xs text-muted-foreground">{item.itemType === "donation" ? "1 donasi" : "1 tiket"}</span>
                 ) : (
                   <div className="flex items-center gap-1">
                     <button

@@ -1,4 +1,5 @@
 // Halaman publik event — tanpa auth, siapapun bisa akses dan mendaftar
+import { donationChoices } from "@/lib/donation-rules";
 import { DesktopTitle } from "@/components/website/public/desktop-title";
 import { onlineLinkOf } from "@/lib/event-place";
 import { getSeoExtras } from "@/lib/seo-extras.server";
@@ -642,21 +643,21 @@ export default async function PublicEventPage({
   }
 
   // Donation prompt data
-  type DonationPromptData = { campaignId: string; campaignTitle: string; amounts: number[] } | null;
+  type DonationPromptData = { campaignId: string; campaignTitle: string; amounts: number[]; fixed: number | null } | null;
   let donationPrompt: DonationPromptData = null;
   if (event.showDonationPrompt && event.linkedCampaignId) {
     const [campaign] = await tenantDb
-      .select({ id: schema.campaigns.id, title: schema.campaigns.title })
+      .select({ id: schema.campaigns.id, title: schema.campaigns.title, campaignType: schema.campaigns.campaignType, defaultAmount: schema.campaigns.defaultAmount })
       .from(schema.campaigns)
       .where(and(eq(schema.campaigns.id, event.linkedCampaignId), eq(schema.campaigns.status, "active")))
       .limit(1);
-    if (campaign) {
+    if (campaign && campaign.campaignType !== "qurban") {
       const donasiSettings = await getSettings(createTenantDb(tenantSlug), "donasi");
       const dc = donasiSettings.donation_config as { recommended_amounts?: number[] } | undefined;
       donationPrompt = {
         campaignId:    campaign.id,
         campaignTitle: campaign.title,
-        amounts:       dc?.recommended_amounts ?? [10000, 25000, 50000, 100000],
+        ...donationChoices(dc?.recommended_amounts ?? [10000, 25000, 50000, 100000], campaign.defaultAmount),
       };
     }
   }

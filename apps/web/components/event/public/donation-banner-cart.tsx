@@ -8,6 +8,7 @@ type CampaignBanner = {
   campaignId:    string;
   campaignTitle: string;
   amounts:       number[];
+  fixed:         number | null; // "Nominal Tetap" campaign
 };
 
 type ProductBanner = {
@@ -34,6 +35,7 @@ export function DonationBannerCart({ tenantSlug, campaigns, linkedProduct }: Pro
   const [custom,        setCustom]        = useState("");
   const [donationAdded, setDonationAdded] = useState(false);
   const [productAdded,  setProductAdded]  = useState(false);
+  const [error,         setError]         = useState("");
   const [donPending,    startDonTransition]  = useTransition();
   const [prodPending,   startProdTransition] = useTransition();
 
@@ -43,12 +45,13 @@ export function DonationBannerCart({ tenantSlug, campaigns, linkedProduct }: Pro
   if (dismissed || (!hasCampaigns && !hasProduct)) return null;
 
   const campaign    = hasCampaigns ? campaigns[selected] : null;
-  const finalNominal = custom
+  const finalNominal = campaign?.fixed ?? (custom
     ? (parseInt(custom.replace(/\D/g, ""), 10) || 0)
-    : (nominal ?? 0);
+    : (nominal ?? 0));
 
   function handleAddDonation() {
     if (!campaign || finalNominal <= 0) return;
+    setError("");
     startDonTransition(async () => {
       const res = await addToCartAction(tenantSlug, {
         itemType:  "donation",
@@ -57,6 +60,7 @@ export function DonationBannerCart({ tenantSlug, campaigns, linkedProduct }: Pro
         unitPrice: finalNominal,
       });
       if (res.success) setDonationAdded(true);
+      else setError(res.error);
     });
   }
 
@@ -98,7 +102,7 @@ export function DonationBannerCart({ tenantSlug, campaigns, linkedProduct }: Pro
             <div className="relative">
               <select
                 value={selected}
-                onChange={e => { setSelected(Number(e.target.value)); setNominal(null); setCustom(""); }}
+                onChange={e => { setSelected(Number(e.target.value)); setNominal(null); setCustom(""); setError(""); setDonationAdded(false); }}
                 className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm pr-8 appearance-none focus:outline-none focus:ring-1 focus:ring-ring"
               >
                 {campaigns.map((c, i) => (
@@ -132,7 +136,7 @@ export function DonationBannerCart({ tenantSlug, campaigns, linkedProduct }: Pro
             </div>
           )}
 
-          <div className="relative">
+          {campaign.fixed == null && <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">Rp</span>
             <input
               type="text"
@@ -142,7 +146,9 @@ export function DonationBannerCart({ tenantSlug, campaigns, linkedProduct }: Pro
               placeholder="Nominal lain..."
               className="w-full rounded-md border border-input bg-background pl-8 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
             />
-          </div>
+          </div>}
+
+          {error && <p className="text-xs text-destructive">{error}</p>}
 
           <button
             type="button"

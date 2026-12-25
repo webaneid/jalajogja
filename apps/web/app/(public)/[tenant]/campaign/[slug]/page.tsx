@@ -1,4 +1,5 @@
 import { DesktopTitle } from "@/components/website/public/desktop-title";
+import { donationChoices } from "@/lib/donation-rules";
 import { notFound }            from "next/navigation";
 import { getSeoExtras } from "@/lib/seo-extras.server";
 import { eq, desc, and, inArray } from "drizzle-orm";
@@ -305,7 +306,10 @@ export default async function CampaignDetailPage({
         campaignTitle={campaign.title}
         campaignType={campaign.campaignType as "donasi"|"zakat"|"wakaf"|"qurban"}
         tenantSlug={slug}
-        recommendedAmounts={recommendedAmounts}
+        {...(() => {
+          const c = donationChoices(recommendedAmounts, campaign.defaultAmount);
+          return { recommendedAmounts: c.amounts, fixedAmount: c.fixed };
+        })()}
         qurbanAnimals={qurbanAnimals}
         slaughterFees={slaughterFees}
         defaultName={defaultName}

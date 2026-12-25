@@ -71,3 +71,28 @@ Keputusan pemilik:
 - **K5** buat pencatatan penyaluran dana donasi? Saran: ya.
 
 Cek data produksi (SELECT saja) sebelum tahap 1: invoice donasi Rp 0, qurban bernominal janggal, jurnal donasi ganda.
+
+## 7. Keputusan pemilik (2026-12-26)
+
+- K1: qurban dipakai, tetapi stok/peserta (D5) dikerjakan di **sesi pengembangan donasi** tersendiri.
+- K2: donasi minimum **Rp 10.000**. K3: ya. K4: biaya sembelih **harus dipisah**. K5: boleh, sesi tersendiri (D13).
+
+## 8. Tahap 1 — D1, D2, D3, D4, D8, D15
+
+- Satu aturan di `lib/donation-item.server.ts`, dipakai `addToCartAction` dan `checkoutAction`: campaign ada, `active`,
+  dalam rentang tanggal; nominal angka bulat-wajar ≥ Rp 10.000; "Nominal Tetap" dikunci bila diisi; nama dari database.
+- Qurban: harga dihitung server (harga hewan ÷ patungan + biaya sembelih); klien hanya memilih hewan.
+- Donasi selalu baris baru di keranjang (tidak digabung), jumlahnya 1.
+- Keranjang publik hanya menerima produk dan donasi ("custom" hanya jalur admin).
+- Syarat iuran forum tidak terpenuhi oleh item Rp 0.
+- Form donasi (halaman campaign, banner keranjang/agenda, gabung forum) mengikuti nominal tetap dan minimum, serta
+  menampilkan pesan bila ditolak. Banner tidak menawarkan campaign qurban.
+
+**Status tahap 1 (2026-12-26): selesai kode, belum di-push/deploy.** Type-check, build, `scripts/smoke-donation-audit.ts`
+(25 uji) lulus; browser: pesan minimum, tambah donasi, keranjang. Audit keamanan: 0 Critical/High/Medium, 3 Low.
+Belum diuji di browser: banner keranjang/agenda, popup setelah daftar event, widget gabung forum, qurban.
+
+- Voucher donasi 100% tetap memenuhi syarat iuran forum (dianggap pembebasan yang sengaja diberikan pengurus).
+- Qurban tidak bisa dipilih sebagai syarat iuran forum.
+- Sebelum deploy, cek per tenant (SELECT): campaign dengan `default_amount < 10000` (donasinya akan ditolak sampai
+  nominalnya diubah); invoice donasi lunas di bawah Rp 10.000.

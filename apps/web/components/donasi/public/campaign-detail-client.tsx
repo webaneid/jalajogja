@@ -1,5 +1,6 @@
 "use client";
 
+import { donationAmountError, donationMinMessage } from "@/lib/donation-rules";
 import { useState, useEffect, useTransition } from "react";
 import { addToCartAction, checkoutAction } from "@/app/(public)/[tenant]/cart/actions";
 import { formatRp } from "@/lib/campaign-card-templates";
@@ -27,6 +28,7 @@ type Props = {
   tenantSlug:         string;
   // Donasi reguler
   recommendedAmounts: number[];
+  fixedAmount:        number | null; // "Nominal Tetap" campaign
   // Qurban
   qurbanAnimals:      QurbanAnimal[];
   slaughterFees:      SlaughterFees;
@@ -49,7 +51,7 @@ type PopupState = "hidden" | "ask" | "guest" | "processing";
 
 export function CampaignDetailClient({
   campaignId, campaignTitle, campaignType, tenantSlug,
-  recommendedAmounts, qurbanAnimals, slaughterFees, defaultName,
+  recommendedAmounts, fixedAmount, qurbanAnimals, slaughterFees, defaultName,
   isLoggedIn, memberPhone = "", memberEmail = "",
   forGabungRegistration = false,
 }: Props) {
@@ -132,7 +134,7 @@ export function CampaignDetailClient({
 
   const donationAmount = isQurban
     ? totalQurban
-    : (customAmount ? (parseInt(customAmount.replace(/\D/g, ""), 10) || 0) : (selectedAmount ?? 0));
+    : fixedAmount ?? (customAmount ? (parseInt(customAmount.replace(/\D/g, ""), 10) || 0) : (selectedAmount ?? 0));
 
   function availableSlots(a: QurbanAnimal): number {
     if (a.animalType === "sapi" && a.split) return (a.stock * a.split) - a.booked;
@@ -156,7 +158,8 @@ export function CampaignDetailClient({
       if (!selectedAnimalId) { setError("Pilih jenis hewan terlebih dahulu."); return; }
       if (!atasNama.trim())  { setError("Nama shohibul qurban wajib diisi."); return; }
     } else {
-      if (donationAmount <= 0) { setError("Masukkan nominal donasi."); return; }
+      const amountError = donationAmountError(donationAmount);
+      if (amountError) { setError(amountError); return; }
     }
 
     const itemName = isQurban && selectedAnimal
@@ -429,7 +432,9 @@ export function CampaignDetailClient({
       )}
 
       {/* 2. Custom nominal */}
-      <div className="space-y-1.5">
+      {fixedAmount != null ? (
+        <p className="text-sm text-muted-foreground">Nominal donasi campaign ini tetap <span className="font-semibold text-foreground">{formatRp(fixedAmount)}</span>.</p>
+      ) : <div className="space-y-1.5">
         <label className="block text-sm text-muted-foreground">Nominal lain</label>
         <div className="relative">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
@@ -440,7 +445,8 @@ export function CampaignDetailClient({
             className={`${inputCls} pl-9`}
           />
         </div>
-      </div>
+        <p className="text-xs text-muted-foreground">{donationMinMessage}</p>
+      </div>}
 
       {/* 3. Nomor HP — di atas Nama Donatur, hanya non-login */}
       {!isLoggedIn && (

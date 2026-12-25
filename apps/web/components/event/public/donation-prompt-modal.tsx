@@ -9,21 +9,24 @@ type Props = {
   campaignId:    string;
   campaignTitle: string;
   amounts:       number[];          // dari settings.donation_config.recommended_amounts
+  fixed:         number | null;     // "Nominal Tetap" campaign
   onClose:       () => void;
 };
 
 function formatRp(n: number) { return `Rp ${n.toLocaleString("id-ID")}`; }
 
-export function DonationPromptModal({ tenantSlug, campaignId, campaignTitle, amounts, onClose }: Props) {
+export function DonationPromptModal({ tenantSlug, campaignId, campaignTitle, amounts, fixed, onClose }: Props) {
   const [selected, setSelected]   = useState<number | null>(amounts[0] ?? null);
   const [custom,   setCustom]     = useState("");
   const [added,    setAdded]      = useState(false);
+  const [error,    setError]      = useState("");
   const [pending,  startTransition] = useTransition();
 
-  const nominal = custom ? (parseInt(custom.replace(/\D/g, ""), 10) || 0) : (selected ?? 0);
+  const nominal = fixed ?? (custom ? (parseInt(custom.replace(/\D/g, ""), 10) || 0) : (selected ?? 0));
 
   function handleDonate() {
     if (nominal <= 0) return;
+    setError("");
     startTransition(async () => {
       const res = await addToCartAction(tenantSlug, {
         itemType:  "donation",
@@ -36,6 +39,8 @@ export function DonationPromptModal({ tenantSlug, campaignId, campaignTitle, amo
         setTimeout(() => {
           window.location.href = `/${tenantSlug}/keranjang`;
         }, 1000);
+      } else {
+        setError(res.error);
       }
     });
   }
@@ -77,7 +82,7 @@ export function DonationPromptModal({ tenantSlug, campaignId, campaignTitle, amo
         )}
 
         {/* Custom nominal */}
-        <div className="relative">
+        {fixed == null && <div className="relative">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">Rp</span>
           <input
             type="text" inputMode="numeric"
@@ -86,7 +91,9 @@ export function DonationPromptModal({ tenantSlug, campaignId, campaignTitle, amo
             placeholder="Nominal lain..."
             className="w-full rounded-md border border-input bg-background pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
           />
-        </div>
+        </div>}
+
+        {error && <p className="text-sm text-destructive text-center">{error}</p>}
 
         <div className="flex gap-2">
           <button

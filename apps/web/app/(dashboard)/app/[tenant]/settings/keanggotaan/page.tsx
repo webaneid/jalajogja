@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq, ne } from "drizzle-orm";
 import { getTenantAccess } from "@/lib/tenant";
 import { createTenantDb, getSetting } from "@jalajogja/db";
 import { MembershipConfigForm } from "@/components/settings/membership-config-form";
@@ -43,7 +43,8 @@ export default async function KeanggotaanSettingsPage({
       .orderBy(schema.products.name),
     db.select({ id: schema.campaigns.id, title: schema.campaigns.title })
       .from(schema.campaigns)
-      .where(eq(schema.campaigns.status, "active"))
+      // Qurban tidak bisa jadi syarat iuran: harus pilih hewan, tidak bisa dipenuhi dari /gabung
+      .where(and(eq(schema.campaigns.status, "active"), ne(schema.campaigns.campaignType, "qurban")))
       .orderBy(schema.campaigns.title),
   ]);
 

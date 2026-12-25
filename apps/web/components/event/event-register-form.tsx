@@ -124,6 +124,7 @@ export type EventRegisterFormProps = {
     campaignId:    string;
     campaignTitle: string;
     amounts:       number[];
+    fixed:         number | null;
   } | null;
   // Produk terkait (opsional — jika admin set linkedProductId)
   linkedProductId?:    string | null;
@@ -759,6 +760,7 @@ export function EventRegisterForm({
         campaignId={donationPrompt.campaignId}
         campaignTitle={donationPrompt.campaignTitle}
         amounts={donationPrompt.amounts}
+        fixed={donationPrompt.fixed}
         onClose={() => setShowDonationModal(false)}
       />
     )}

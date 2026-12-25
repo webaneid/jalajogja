@@ -51,6 +51,7 @@ type PaidItemRow = {
   itemRowId: string;
   itemType:  string;
   itemId:    string | null;
+  unitPrice: string;
   flagged:   boolean;
 };
 
@@ -81,6 +82,7 @@ async function gatherPaidItems(
       itemRowId: schema.invoiceItems.id,
       itemType:  schema.invoiceItems.itemType,
       itemId:    schema.invoiceItems.itemId,
+      unitPrice: schema.invoiceItems.unitPrice,
       flagged:   schema.invoiceItems.forGabungRegistration,
     })
     .from(schema.invoiceItems)
@@ -94,7 +96,8 @@ async function gatherPaidItems(
   const matchesProduct  = (r: PaidItemRow) =>
     r.itemType === "product" && !!r.itemId && productRelevantIds.has(r.itemId);
   const matchesCampaign = (r: PaidItemRow) =>
-    r.itemType === "donation" && !!r.itemId && r.itemId === config.requiredCampaignId;
+    r.itemType === "donation" && !!r.itemId && r.itemId === config.requiredCampaignId
+    && parseFloat(String(r.unitPrice)) > 0; // donasi Rp 0 bukan pembayaran iuran
 
   return { rows, matchesProduct, matchesCampaign };
 }

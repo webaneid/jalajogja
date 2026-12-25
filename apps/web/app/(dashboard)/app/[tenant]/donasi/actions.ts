@@ -6,6 +6,7 @@ import { createTenantDb, recordIncome, generateFinancialNumber, createLinkedInvo
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit, canConfirmPayment, canDelete } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
+import { donationAmountError, donationMinMessage } from "@/lib/donation-rules";
 import { CAMPAIGN_ARCHIVE_CARD_DESIGN_IDS, type CampaignArchiveCardDesignId } from "@/lib/campaign-archive-card-designs";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -166,6 +167,8 @@ export async function createCampaignAction(
 
   if (!data.title.trim()) return { success: false, error: "Judul campaign wajib diisi." };
   if (!data.slug.trim())  return { success: false, error: "Slug campaign wajib diisi." };
+  if (data.defaultAmount != null && donationAmountError(data.defaultAmount))
+    return { success: false, error: `Nominal Tetap: ${donationAmountError(data.defaultAmount)}` };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -220,6 +223,8 @@ export async function updateCampaignAction(
     return { success: false, error: "Hanya admin yang bisa mengubah campaign." };
 
   if (!data.title.trim()) return { success: false, error: "Judul campaign wajib diisi." };
+  if (data.defaultAmount != null && donationAmountError(data.defaultAmount))
+    return { success: false, error: `Nominal Tetap: ${donationAmountError(data.defaultAmount)}` };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -671,8 +676,8 @@ export async function saveDonationSettingsAction(
 
   if (recommendedAmounts.length > 4)
     return { success: false, error: "Maksimal 4 rekomendasi nominal." };
-  if (recommendedAmounts.some(n => n <= 0))
-    return { success: false, error: "Nominal harus lebih dari 0." };
+  if (recommendedAmounts.some(n => donationAmountError(n)))
+    return { success: false, error: donationMinMessage };
 
   const tenantClient = createTenantDb(slug);
   const sorted = [...recommendedAmounts].sort((a, b) => a - b);

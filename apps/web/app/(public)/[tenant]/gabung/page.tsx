@@ -1,4 +1,5 @@
 import { redirect }      from "next/navigation";
+import { donationChoices } from "@/lib/donation-rules";
 import { headers, cookies } from "next/headers";
 import { eq, and }       from "drizzle-orm";
 import { auth }          from "@/lib/auth";
@@ -167,7 +168,7 @@ export default async function GabungPage({ params }: { params: Params }) {
     variationData?: { variations: ProductVariationData[]; attrGroups: AttributeGroup[]; images: ViewerImage[] };
   };
   type CampaignWidgetData = {
-    campaignId: string; title: string; coverUrl: string | null; amounts: number[]; alreadyInCart: boolean;
+    campaignId: string; title: string; coverUrl: string | null; amounts: number[]; fixed: number | null; alreadyInCart: boolean;
   };
 
   let productWidget:  ProductWidgetData  | null = null;
@@ -259,7 +260,7 @@ export default async function GabungPage({ params }: { params: Params }) {
 
     if (config.requiredCampaignId) {
       const [c] = await tdb
-        .select({ title: schema.campaigns.title, coverId: schema.campaigns.coverId })
+        .select({ title: schema.campaigns.title, coverId: schema.campaigns.coverId, defaultAmount: schema.campaigns.defaultAmount })
         .from(schema.campaigns)
         .where(eq(schema.campaigns.id, config.requiredCampaignId))
         .limit(1);
@@ -277,7 +278,7 @@ export default async function GabungPage({ params }: { params: Params }) {
         const dc = donasiSettings.donation_config as { recommended_amounts?: number[] } | undefined;
         campaignWidget = {
           campaignId: config.requiredCampaignId, title: c.title, coverUrl,
-          amounts: dc?.recommended_amounts ?? [10000, 25000, 50000, 100000],
+          ...donationChoices(dc?.recommended_amounts ?? [10000, 25000, 50000, 100000], c.defaultAmount),
           alreadyInCart: false,
         };
       }
