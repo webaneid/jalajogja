@@ -374,6 +374,10 @@ export async function PostDetailView({ tenantSlug, postSlug }: { tenantSlug: str
   const bodySegments = splitPostBodySegments(post.content, { imageBaseUrl, tenantSlug, baseUrl: relativeBaseUrl });
   const relatedPosts = await getRelatedPosts(tenantClient, tenantSlug, post.id, tagIds, categoryId);
 
+  // "Diperbarui" hanya bila diubah di HARI lain setelah terbit (dua objek Date selalu "tidak sama" bila dibandingkan !==)
+  const dayOf = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: timezone });
+  const wasUpdated = !!post.updatedAt && !!post.publishedAt
+    && post.updatedAt > post.publishedAt && dayOf(post.updatedAt) !== dayOf(post.publishedAt);
   const fmtUpdated = (date: Date) =>
     new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(date);
 
@@ -424,8 +428,8 @@ export async function PostDetailView({ tenantSlug, postSlug }: { tenantSlug: str
       {/* Footer */}
       <div className="mt-12 pt-6 border-t border-border text-xs text-muted-foreground flex items-center justify-between">
         <span>Diterbitkan oleh {tenantName}</span>
-        {post.updatedAt && post.updatedAt !== post.publishedAt && (
-          <span>Diperbarui {fmtUpdated(post.updatedAt)}</span>
+        {wasUpdated && (
+          <span>Diperbarui <time dateTime={post.updatedAt!.toISOString()}>{fmtUpdated(post.updatedAt!)}</time></span>
         )}
       </div>
 
@@ -479,7 +483,7 @@ export async function PostDetailView({ tenantSlug, postSlug }: { tenantSlug: str
           {post.categoryName && <CategoryPill label={post.categoryName} />}
           <h1 className="text-2xl font-bold tracking-tight leading-tight">{post.title}</h1>
           {post.publishedAt && (
-            <p className="text-sm text-muted-foreground">{formatPostDate(post.publishedAt, timezone)}</p>
+            <p className="text-sm text-muted-foreground"><time dateTime={post.publishedAt.toISOString()}>{formatPostDate(post.publishedAt, timezone)}</time></p>
           )}
           {authorName && (
             <div className="flex items-center gap-3">
@@ -534,7 +538,7 @@ export async function PostDetailView({ tenantSlug, postSlug }: { tenantSlug: str
               {/* 3. Meta date */}
               {post.publishedAt && (
                 <p className="text-sm text-muted-foreground">
-                  {formatPostDate(post.publishedAt, timezone)}
+                  <time dateTime={post.publishedAt.toISOString()}>{formatPostDate(post.publishedAt, timezone)}</time>
                 </p>
               )}
 

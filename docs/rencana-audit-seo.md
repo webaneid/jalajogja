@@ -143,3 +143,10 @@ sebagai `number` lalu dibuang (16 digit juga berubah nilai). Kini dibaca sebagai
 Di luar modul SEO, dicatat: halaman event mencocokkan pendaftaran lewat email akun yang belum diverifikasi.
 
 Belum diuji: tampilan dilihat mata, peristiwa pelacak di browser, custom domain dan notifikasi di produksi.
+
+## 12. Uji silang dengan `auditseo` (2026-12-26)
+
+Scanner statis memberi 52 (800 berkas, batas bawaan) atau 67 (semua berkas) pada kode yang sama — sebagian temuan
+keliru (mencocokkan teks, bukan halaman hasil render). Dua temuan nyata diperbaiki: tanggal artikel memakai `<time>`,
+dan label "Diperbarui" hanya tampil bila diubah di hari lain setelah terbit (sebelumnya selalu tampil).
+Belum dibuat: halaman profil penulis, IndexNow, FAQ, kebijakan retur, `llms.txt`.
