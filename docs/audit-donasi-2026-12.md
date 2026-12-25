@@ -1,0 +1,73 @@
+# Audit Modul Donasi / Infaq (2026-12-26)
+
+Metode: baca kode, dibandingkan dengan `arsitektur-donasi.md` dan `arsitektur-donasi-alur.md`; audit keamanan oleh
+`security-auditor` (read-only). **Belum ada yang diuji di runtime, belum ada kode yang diubah.** Path relatif `apps/web/`.
+
+Singkatan: CART `(public)/[tenant]/cart/actions.ts` · DON `(dashboard)/app/[tenant]/donasi/actions.ts` ·
+BILL/FIN = actions Billing/Keuangan.
+
+## 1. Temuan High
+
+| # | Temuan | Lokasi |
+|---|---|---|
+| D1 | Item donasi tidak divalidasi server: nominal, nama, `itemId` diterima dari klien. Campaign draft/ditutup/lewat tanggal tetap bisa didonasi; qurban sapi bisa dipesan Rp1.000 (harga hewan hanya dihitung di browser) | CART `addToCartAction`, `checkoutAction` |
+| D2 | Donasi Rp 0 langsung `paid` tanpa verifikasi; nama bebas tampil di daftar donatur publik, notifikasi terkirim ke nomor/email pilihan pengirim | CART |
+| D3 | Akibat D2: syarat iuran forum bisa dilewati (aktivasi tidak memeriksa nominal) | `lib/forum-activation.server.ts` |
+| D4 | Keranjang menggabungkan donasi ke campaign sama jadi `quantity`+1: nominal baru, hewan lain, atas nama, dan pilihan "Anonim" dibuang (100rb + 10rb ditagih 200rb) | CART:412-437 |
+| D5 | Stok qurban tidak pernah berkurang, peserta/grup sapi tidak pernah dicatat (tidak ada kode penulisnya) | seluruh `app/` |
+| D6 | Konfirmasi donasi manual lama: tanpa lock/transaksi (jurnal & terkumpul bisa dobel), status `cancelled` bisa dikonfirmasi, transfer/QRIS masuk akun Kas | DON `confirmDonationAction` |
+| D7 | Jalur donasi manual lama bisa dijurnal dua kali (Billing + Donasi), batal tidak membatalkan tagihan; donasi lewat Keuangan tidak menambah terkumpul | DON, FIN, BILL |
+
+## 2. Temuan Medium
+
+| # | Temuan |
+|---|---|
+| D8 | `unitPrice` NaN diterima (dampak ke DB: dugaan) |
+| D9 | Unggah bukti & keranjang tanpa pembatas laju; nama/pesan bebas bisa dikirim lewat WA/email tenant |
+| D10 | Halaman admin donasi hanya dijaga izin di `layout.tsx` (pola E10 di Event) |
+| D11 | Campaign yang sudah punya donasi lewat keranjang tetap bisa dihapus (hanya tabel lama yang dihitung) |
+| D12 | Donatur tamu dengan nomor terdaftar buntu: checkout minta OTP, popup tidak punya kolomnya |
+| D13 | Penyaluran dana donasi tidak bisa dicatat: form pengeluaran tak punya pilihan itu; "Disalurkan" selalu kosong, Dana Titipan tak pernah berkurang |
+| D14 | "Sembunyikan jumlah terkumpul" hanya berlaku di halaman detail; kartu arsip & landing tetap menampilkan |
+| D15 | "Nominal Tetap" campaign disimpan tetapi **tidak dipakai** halaman publik: donatur bebas memilih nominal |
+
+## 3. Temuan Low
+
+Hewan qurban disimpan hapus-lalu-isi tanpa transaksi (ID berganti tiap simpan) · `proofUrl` tanpa validasi ·
+input donasi admin multi-insert tanpa transaksi · email mentah bisa menautkan invoice ke anggota lain (backlog lama) ·
+banner donasi tanpa opsi anonim · voucher bertarget hewan qurban tidak pernah cocok (keranjang memakai ID campaign).
+
+## 4. Yang sudah baik
+
+Aksi admin memakai `getTenantAccess` + helper izin; tidak ada akses lintas tenant; konfirmasi lewat invoice memakai
+lock dan `collected_amount` naik atomik ke Dana Titipan; deskripsi campaign disaring; query publik hanya campaign aktif.
+
+## 5. Selisih dokumen dan kode
+
+| Dokumen mengatakan | Kenyataan |
+|---|---|
+| Qurban: `itemId` = hewan, slot diisi saat konfirmasi, daftar peserta, `createQurbanOrderAction` (§11b, §15, §16 bertanda ✅) | `itemId` = campaign; tidak ada slot/peserta/aksi itu (D5) |
+| §15d biaya sembelih → Pendapatan Jasa, harga hewan → Dana Titipan | Seluruhnya Dana Titipan |
+| §14f nominal terkunci bila `default_amount` diisi | Tidak diterapkan (D15) |
+| §13a penyaluran dicatat lewat Pengeluaran `donation_payout` | Pilihan itu tidak ada di form (D13) |
+| `CLAUDE.md`: tabel `donations` hanya data lama | Input manual admin masih menulisnya (§13a menyebut jalur ini aktif) |
+| §4 route `(dashboard)/[tenant]`, publik `donasi/[slug]` "belum diimplementasi"; tanpa `pengaturan` | `(dashboard)/app/[tenant]`, publik `/campaign/[slug]` sudah ada |
+| Alur: nomor HP opsional | Checkout ekspres mewajibkan nomor HP (D12) |
+
+## 6. Rencana perbaikan (menunggu persetujuan)
+
+| Tahap | Isi |
+|---|---|
+| 1 | D1, D2, D3, D4, D8, D15: satu fungsi validasi donasi untuk keranjang dan checkout |
+| 2 | D6, D7: satu jalur pencatatan donasi manual |
+| 3 | D5 + qurban (stok, peserta, biaya sembelih), Low terkait |
+| 4 | D9–D14, sisa Low, luruskan dokumen |
+
+Keputusan pemilik:
+- **K1** qurban dipakai? Bangun stok + peserta, atau sembunyikan dulu. Saran: bangun.
+- **K2** nominal donasi minimum. Saran: Rp 10.000.
+- **K3** input donasi manual admin dipindah ke jalur tagihan (data lama tetap terbaca). Saran: ya.
+- **K4** biaya sembelih dipisah sebagai pendapatan organisasi? Saran: ya, sesuai dokumen.
+- **K5** buat pencatatan penyaluran dana donasi? Saran: ya.
+
+Cek data produksi (SELECT saja) sebelum tahap 1: invoice donasi Rp 0, qurban bernominal janggal, jurnal donasi ganda.

@@ -1,6 +1,7 @@
 # Arsitektur: Modul Donasi / Infaq
 
 ## Status
+> **Audit 2026-12-26:** ada selisih dengan kode (terutama qurban) — lihat `docs/audit-donasi-2026-12.md` § 5.
 > **IMPLEMENTED** — modul sudah dibangun dan berjalan. Update dokumen ini setiap ada perubahan arsitektur.
 
 ---
