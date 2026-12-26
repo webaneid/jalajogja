@@ -71,5 +71,16 @@ export const PROFESSION_TYPES_BY_CATEGORY: Record<ProfessionCategory, string[]> 
 };
 
 export const EMPLOYMENT_TYPES = [
-  "Praktik Mandiri", "Karyawan/Pegawai", "Pemilik Firma/Klinik/Kantor", "Freelance/Konsultan Lepas",
+  "ASN/PPPK", "Honorer", "TNI/Polri", "Pegawai BUMN/BUMD", "Pegawai Swasta", "Yayasan/Pesantren/Lembaga",
+  "Praktik Mandiri", "Freelance/Konsultan Lepas", "Pemilik Firma/Klinik/Kantor",
 ] as const;
+/** Nilai lama: tetap sah bila sudah tersimpan, tidak ditawarkan untuk isian baru. */
+export const LEGACY_EMPLOYMENT_TYPE = "Karyawan/Pegawai";
+
+export const EDUCATION_CATEGORY = "Pendidikan & Akademik";
+export const EDUCATION_LEVELS = [
+  "PAUD/TK", "SD/MI", "SMP/MTs", "SMA/MA/SMK", "Pesantren/KMI", "Perguruan Tinggi", "Kursus/Nonformal",
+] as const;
+
+/** Nama panjang untuk form dan panduan pendaftaran (direktori publik tetap "Profesional"). */
+export const PROFESSIONAL_LONG_LABEL = "Profesional / ASN / Pegawai / Pendidik";

@@ -262,7 +262,7 @@ export default async function AkunPage({ params }: { params: Params }) {
       { href: `${baseUrl}/akun/pesantren`,   icon: BookOpen,   label: resolveEkosistemModuleLabel("pesantren", moduleLabels),   desc: "Data keterlibatan pesantren", moduleKey: "pesantren" },
       ...(isProducer ? [{ href: `/app/${slug}/portal-produsen`, icon: Factory, label: "Produsen", desc: "Dashboard produsen" }] : []),
       { href: `${baseUrl}/akun/usaha`,       icon: Building2,  label: resolveEkosistemModuleLabel("usaha", moduleLabels),       desc: "Data usaha & bisnis",         moduleKey: "usaha" },
-      { href: `${baseUrl}/akun/profesional`, icon: Briefcase,  label: resolveEkosistemModuleLabel("profesional", moduleLabels), desc: "Data profesi & kredensial",   moduleKey: "profesional" },
+      { href: `${baseUrl}/akun/profesional`, icon: Briefcase,  label: resolveEkosistemModuleLabel("profesional", moduleLabels), desc: "ASN, pegawai, pendidik, jasa profesional",   moduleKey: "profesional" },
       { href: `${baseUrl}/akun/media`,       icon: ImageIcon,  label: "Foto Saya",   desc: "Kelola foto yang Anda upload" },
     ] as Array<{ href: string; icon: React.ElementType; label: string; desc: string; moduleKey?: EkosistemModule; highlight?: boolean }>
   ).filter((item) => !item.moduleKey || enabledModulesConfig[item.moduleKey]);

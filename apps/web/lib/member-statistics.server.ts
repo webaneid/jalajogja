@@ -6,6 +6,7 @@ import {
   addresses, refRegencies, refProfessions,
   memberBusinesses, memberOwnedPesantren, memberProfessionals,
 } from "@jalajogja/db";
+import { publicProfessional } from "@/lib/professional-visibility.server";
 
 // Ekstraksi MURNI dari app/(public)/[tenant]/statistik/page.tsx (2026-08-07) — query logic
 // dipindah apa adanya, zero perubahan behavior. Dipakai bersama oleh halaman publik per-tenant
@@ -257,7 +258,7 @@ export async function computeMemberStatistics(tenantId: string) {
     .select({ type: memberProfessionals.professionType, total: sql<number>`count(*)` })
     .from(memberProfessionals)
     .innerJoin(tenantMemberships, and(eq(tenantMemberships.memberId, memberProfessionals.memberId), scopeClause))
-    .where(eq(memberProfessionals.isActive, true))
+    .where(publicProfessional())
     .groupBy(memberProfessionals.professionType)
     .orderBy(sql`count(*) desc`)
     .limit(10);
@@ -268,7 +269,7 @@ export async function computeMemberStatistics(tenantId: string) {
     .innerJoin(tenantMemberships, and(eq(tenantMemberships.memberId, memberProfessionals.memberId), scopeClause))
     .leftJoin(addresses,    eq(addresses.id,    memberProfessionals.addressId))
     .leftJoin(refRegencies, eq(refRegencies.id, addresses.regencyId))
-    .where(and(eq(memberProfessionals.isActive, true), sql`${refRegencies.id} IS NOT NULL`))
+    .where(and(publicProfessional(), sql`${refRegencies.id} IS NOT NULL`))
     .groupBy(refRegencies.name)
     .orderBy(sql`count(*) desc`)
     .limit(10);

@@ -14,7 +14,7 @@ import type { EkosistemModulesConfig } from "@/lib/ekosistem-modules";
 // (perilaku lama). Kalau dikirim, opsi yang dimatikan admin tenant ini disembunyikan — lihat
 // lib/ekosistem-modules.ts + docs/arsitektur-ekosistem.md.
 const OPTIONS = [
-  { moduleKey: "profesional" as const, href: "/akun/profesional", icon: Briefcase, label: "Saya seorang profesional" },
+  { moduleKey: "profesional" as const, href: "/akun/profesional", icon: Briefcase, label: "Saya profesional, ASN, pegawai, atau pendidik" },
   { moduleKey: "usaha"       as const, href: "/akun/usaha",       icon: Building2, label: "Saya memiliki usaha" },
   { moduleKey: "pesantren"   as const, href: "/akun/pesantren",   icon: BookOpen,  label: "Saya memiliki lembaga pendidikan/kursus" },
 ];

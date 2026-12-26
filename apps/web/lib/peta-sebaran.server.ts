@@ -8,6 +8,7 @@ import {
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { resolveEkosistemModuleLabel, type EkosistemModulesConfig, type EkosistemModuleLabels } from "@/lib/ekosistem-modules";
 import type { PetaLayer, PetaPoint } from "@/lib/peta-sebaran";
+import { publicProfessional } from "@/lib/professional-visibility.server";
 
 // Peta sebaran publik (docs/rencana-peta.md § 2): jumlah per kabupaten/kota, cakupan sama dengan
 // computeMemberStatistics (tenant_memberships tenant ini; tenant "pusat" otomatis berisi semua anggota).
@@ -70,7 +71,7 @@ export async function computePetaSebaran(
     .innerJoin(tenantMemberships, and(eq(tenantMemberships.memberId, memberProfessionals.memberId), scope))
     .leftJoin(addresses, domestic(memberProfessionals.addressId))
     .leftJoin(refRegencies, eq(refRegencies.id, addresses.regencyId))
-    .where(eq(memberProfessionals.isActive, true))
+    .where(publicProfessional())
     .groupBy(...group) : null;
 
   const [a, u, p, r] = await Promise.all([anggota, usaha, pesantren, profesional]);

@@ -61,8 +61,11 @@ async function loadRows(viewerId: string): Promise<Row[]> {
         FROM public.member_businesses WHERE is_active
       UNION ALL
       SELECT 'profesional', id, member_id, profession_type, offered_tags, needed_tags,
-             jsonb_build_array(profession_type), address_id, contact_id, NULL, NULL, NULL, NULL
-        FROM public.member_professionals WHERE is_active
+             CASE WHEN offers_service IS FALSE THEN '[]'::jsonb ELSE jsonb_build_array(profession_type) END,
+             address_id, contact_id, NULL, NULL, NULL, NULL
+        FROM public.member_professionals
+       -- Tanpa jasa = data internal: hanya pemiliknya sendiri (kebutuhannya tetap dicarikan)
+       WHERE is_active AND (offers_service IS NOT FALSE OR member_id = ${viewerId})
       UNION ALL
       SELECT 'pesantren', id, member_id, name, offered_tags, needed_tags, '[]'::jsonb, address_id, contact_id, NULL, NULL, NULL, NULL
         FROM public.member_owned_pesantren

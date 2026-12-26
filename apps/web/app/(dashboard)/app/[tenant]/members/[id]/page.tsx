@@ -544,6 +544,10 @@ export default async function MemberDetailPage({
                       <p className="text-xs text-muted-foreground">
                         {[p.professionCategory, p.specialization, p.institution, p.addressRegencyName ?? p.addressCountry].filter(Boolean).join(" · ")}
                       </p>
+                      <p className="text-xs text-muted-foreground">
+                        {[p.employmentType, p.position, p.educationLevel, p.teachingSubject,
+                          p.offersService === null ? null : p.offersService ? "Membuka jasa" : "Tidak membuka jasa"].filter(Boolean).join(" · ")}
+                      </p>
                       {p.description && <p className="mt-1 text-sm">{p.description}</p>}
                     </li>
                   ))}

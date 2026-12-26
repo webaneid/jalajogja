@@ -41,8 +41,17 @@ export const memberProfessionals = pgTable("member_professionals", {
 
   // ── Konteks kerja ──────────────────────────────────────────────────────────
   employmentType: text("employment_type", {
-    enum: ["Praktik Mandiri", "Karyawan/Pegawai", "Pemilik Firma/Klinik/Kantor", "Freelance/Konsultan Lepas"],
+    enum: [
+      "ASN/PPPK", "Honorer", "TNI/Polri", "Pegawai BUMN/BUMD", "Pegawai Swasta", "Yayasan/Pesantren/Lembaga",
+      "Praktik Mandiri", "Freelance/Konsultan Lepas", "Pemilik Firma/Klinik/Kantor",
+      "Karyawan/Pegawai", // nilai lama
+    ],
   }),
+  // NULL = data sebelum 2026-12-26 (tetap tampil). false = hanya data, tidak tampil di direktori publik.
+  offersService:   boolean("offers_service"),
+  position:        text("position"),         // jabatan
+  educationLevel:  text("education_level"),  // khusus bidang Pendidikan
+  teachingSubject: text("teaching_subject"), // mata pelajaran / keahlian
   institution: text("institution"),   // tempat praktik/bekerja
   startYear:   integer("start_year"), // tahun mulai berkarir (opsional)
 

@@ -13,6 +13,8 @@ import { normalizePhone } from "@/lib/phone";
 import { normalizeBusinessSector } from "@/lib/business-sectors";
 import { safeLinkInput } from "@/lib/safe-url";
 import { canonicalizeTerms } from "@/lib/ecosystem-terms.server";
+import { professionalError } from "@/lib/professional-rules";
+import { PROFESSION_CATEGORIES } from "@/lib/professional-types";
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -48,7 +50,11 @@ export type ProfessionalInput = Entry & Contactish & Addressish & Socialish & {
   title?: string; professionCategory?: string; professionType?: string; specialization?: string;
   description?: string; offeredTags?: string[]; neededTags?: string[]; licenseType?: string;
   licenseNumber?: string; employmentType?: string; institution?: string; startYear?: number; coverUrl?: string;
+  offersService?: boolean; position?: string; educationLevel?: string; teachingSubject?: string;
 };
+
+/** Isian ditolak — pesannya aman ditampilkan ke pengisi. */
+export class ProfessionalInputError extends Error {}
 export type EducationInput = Entry & {
   level: string; institutionName?: string; major?: string | null; startYear?: number | null;
   endYear?: number | null; isGontor: boolean; gontorCampus?: string | null;
@@ -235,18 +241,61 @@ export async function savePesantren(memberId: string, input: PesantrenInput[]) {
   );
 }
 
+/** Bentuk isian dari client tidak dipercaya: tolak yang bukan teks/angka wajar sebelum apa pun ditulis. */
+function assertProfessionalShape(e: unknown): asserts e is ProfessionalInput {
+  const bad = () => { throw new ProfessionalInputError("Data tidak valid."); };
+  if (!e || typeof e !== "object") bad();
+  const r = e as Record<string, unknown>;
+  const limits: Record<string, number> = {
+    title: 100, professionCategory: 100, professionType: 200, specialization: 200, description: 3000,
+    licenseType: 100, licenseNumber: 100, employmentType: 100, institution: 200, position: 200,
+    educationLevel: 100, teachingSubject: 200, coverUrl: 1000, addressDetail: 500, addressCountry: 100,
+  };
+  for (const [key, max] of Object.entries(limits)) {
+    const v = r[key];
+    if (v != null && (typeof v !== "string" || v.length > max)) bad();
+  }
+  if (r.offersService != null && typeof r.offersService !== "boolean") bad();
+  if (r.startYear != null && !(Number.isInteger(r.startYear) && (r.startYear as number) >= 1900 && (r.startYear as number) <= 2100)) bad();
+  if (r.professionCategory && !PROFESSION_CATEGORIES.includes(r.professionCategory as never)) bad();
+  for (const key of ["offeredTags", "neededTags"]) {
+    const v = r[key];
+    if (v != null && (!Array.isArray(v) || v.length > 30 || v.some((t) => typeof t !== "string" || t.length > 100))) bad();
+  }
+}
+
 export async function saveProfessionals(memberId: string, input: ProfessionalInput[]) {
-  const entries = await withTerms(input);
+  // Hanya entri lama milik anggota ini (offers_service NULL) yang boleh disimpan tanpa jawaban jasa
+  const legacy = new Set((await db.select({ id: memberProfessionals.id, offers: memberProfessionals.offersService })
+    .from(memberProfessionals).where(eq(memberProfessionals.memberId, memberId)))
+    .filter((r) => r.offers === null).map((r) => r.id));
+  const legacyUsed = new Set<ProfessionalInput>();
+
+  // Diperiksa SEBELUM kamus istilah: isian yang ditolak tidak boleh menambah istilah baru
+  for (const e of input as unknown[]) {
+    assertProfessionalShape(e);
+    // Satu id lama hanya berlaku untuk satu entri
+    if (e.offersService == null && e.id && legacy.delete(e.id)) { legacyUsed.add(e); continue; }
+    const invalid = professionalError(e);
+    if (invalid) throw new ProfessionalInputError(invalid);
+  }
+  const flags = input.map((e) => legacyUsed.has(e));
+  const entries = (await withTerms(input.map((e) => e.offersService === false ? { ...e, offeredTags: [] } : e)))
+    .map((e, i) => ({ ...e, legacy: flags[i]! }));
+
+  const short = (v: string | undefined) => text(v)?.slice(0, 200) ?? null;
   return syncLinked(
     memberProfessionals, "profesional", memberId, entries,
-    (e) => !!(e.professionType?.trim() && e.professionCategory && e.description?.trim() && e.startYear && (e.whatsapp?.trim() || e.phone?.trim())),
+    (e) => !e.legacy || !!(e.professionType?.trim() && e.professionCategory && e.description?.trim() && e.startYear && (e.whatsapp?.trim() || e.phone?.trim())),
     (e) => ({
       title: text(e.title), professionCategory: e.professionCategory, professionType: e.professionType!.trim(),
       specialization: text(e.specialization), description: text(e.description),
       offeredTags: e.offeredTags ?? [], neededTags: e.neededTags ?? [],
       licenseType: text(e.licenseType), licenseNumber: text(e.licenseNumber),
-      employmentType: e.employmentType || null, institution: text(e.institution),
+      employmentType: e.employmentType || null, institution: short(e.institution),
       startYear: e.startYear ?? null, coverUrl: safeLinkInput(e.coverUrl),
+      offersService: e.offersService ?? null, position: short(e.position),
+      educationLevel: e.educationLevel || null, teachingSubject: short(e.teachingSubject),
     }),
   );
 }

@@ -159,7 +159,8 @@ export async function removePost(tenantId: string, postId: string): Promise<Resu
 /** Semua entri (usaha/profesi/pesantren/pribadi) sebagai tawaran & kebutuhan. */
 const ENTRIES = sql`
   SELECT member_id, offered_tags || business_fields AS offered, needed_tags AS needed, created_at FROM public.member_businesses WHERE is_active
-  UNION ALL SELECT member_id, offered_tags || jsonb_build_array(profession_type), needed_tags, created_at FROM public.member_professionals WHERE is_active
+  UNION ALL SELECT member_id, offered_tags || CASE WHEN offers_service IS FALSE THEN '[]'::jsonb ELSE jsonb_build_array(profession_type) END,
+      needed_tags, created_at FROM public.member_professionals WHERE is_active
   UNION ALL SELECT member_id, offered_tags, needed_tags, created_at FROM public.member_owned_pesantren
   UNION ALL SELECT member_id, '[]'::jsonb, needed_tags, updated_at FROM public.member_needs`;
 

@@ -22,6 +22,7 @@ import type { ProfessionCategory } from "@/lib/professional-types";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
 import { isActiveTenant } from "@/lib/tenant-active";
+import { publicProfessional } from "@/lib/professional-visibility.server";
 
 export const revalidate = 60;
 
@@ -103,10 +104,10 @@ export default async function ProfesionalDirectoryPage({
       eq(tenantMemberships.tenantId, tenant.id),
       inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
     ))
-    .where(eq(memberProfessionals.isActive, true));
+    .where(publicProfessional());
 
   const whereConditions = [
-    eq(memberProfessionals.isActive, true),
+    publicProfessional(),
     inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
     eq(tenantMemberships.tenantId, tenant.id),
     ...(q ? [or(

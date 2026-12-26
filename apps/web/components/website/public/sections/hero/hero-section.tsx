@@ -13,6 +13,7 @@ import { stripTenantPrefix } from "@/lib/strip-tenant-prefix";
 import { resolvePostHrefs } from "@/lib/post-permalink.server";
 import { HeroDesign1 } from "./hero-design-1";
 import { HeroDesign2 } from "./hero-design-2";
+import { publicProfessional } from "@/lib/professional-visibility.server";
 
 type Props = {
   data:         HeroSectionData;
@@ -172,7 +173,7 @@ async function fetchFunfacts(
             eq(tenantMemberships.tenantId, tenantRow.id),
             inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
           ))
-          .where(eq(memberProfessionals.isActive, true));
+          .where(publicProfessional());
         return { id, number: String(row?.total ?? 0), label };
       }
       case "campaign": {

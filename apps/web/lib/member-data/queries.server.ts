@@ -89,6 +89,10 @@ export async function getProfessionalRows(memberId: string) {
       institution:         memberProfessionals.institution,
       startYear:           memberProfessionals.startYear,
       coverUrl:            memberProfessionals.coverUrl,
+      offersService:       memberProfessionals.offersService,
+      position:            memberProfessionals.position,
+      educationLevel:      memberProfessionals.educationLevel,
+      teachingSubject:     memberProfessionals.teachingSubject,
       // Kontak
       phone:              contacts.phone,
       whatsapp:           contacts.whatsapp,

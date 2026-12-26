@@ -13,6 +13,7 @@ import {
 } from "@/lib/module-strip-designs";
 import { ModulesDesign1 } from "./modules-design-1";
 import { ModulesDesign2, type ResolvedModuleItem } from "./modules-design-2";
+import { publicProfessional } from "@/lib/professional-visibility.server";
 
 // Section "Strip Modul" — dispatcher. Desain 1 (Ikon) tidak butuh data DB sama sekali (perilaku
 // asli, tidak berubah). Desain 2 (Foto) butuh resolveModuleImages() — custom foto per item, atau
@@ -155,7 +156,7 @@ async function resolveModuleImages(
             eq(tenantMemberships.tenantId, tenantRow.id),
             inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
           ))
-          .where(and(eq(memberProfessionals.isActive, true), isNotNull(memberProfessionals.coverUrl)))
+          .where(and(publicProfessional(), isNotNull(memberProfessionals.coverUrl)))
           .orderBy(desc(memberProfessionals.createdAt))
           .limit(1);
         return { id: item.id, imageUrl: row?.coverUrl ?? null };

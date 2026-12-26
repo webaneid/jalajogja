@@ -6,6 +6,7 @@ import {
 import { and, eq, inArray } from "drizzle-orm";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "./membership-statuses";
 import { getEnabledEkosistemModules } from "./ekosistem-modules.server";
+import { publicProfessional } from "@/lib/professional-visibility.server";
 
 /**
  * Data metadata halaman detail direktori — DIBATASI sama seperti badan halaman: tenant aktif, modul aktif,
@@ -58,7 +59,7 @@ export async function getProfessionalMeta(slug: string, id: string) {
     })
     .from(memberProfessionals)
     .innerJoin(tenantMemberships, memberOf(memberProfessionals.memberId, tenant.id))
-    .where(and(eq(memberProfessionals.id, id), eq(memberProfessionals.isActive, true)))
+    .where(and(eq(memberProfessionals.id, id), publicProfessional()))
     .limit(1);
   return row ?? null;
 }

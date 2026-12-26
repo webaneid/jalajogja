@@ -1040,3 +1040,11 @@ selalu milik tenant. Audit SEO harus membaca HTML live, bukan hanya kode.
 ## [2026-12-26] "Ditutup" di UI bukan penutupan
 - `REGISTRATION_OPEN = false` hanya di halaman; Server Action-nya tetap bisa dipanggil siapa saja yang login.
 - **Aturan:** saklar fitur dicek di server (action/route). Endpoint bawaan library yang tidak dipakai (`/sign-up`) ditolak.
+
+## [2026-12-26] Menambah status "tidak publik" pada data: saring SEMUA pembaca, termasuk yang tak terlihat
+**Gejala**: kolom `offers_service` sudah disaring di direktori, peta, dan section, tapi audit menemukan entri privat
+masih muncul di Sinergi (SQL mentah, lintas tenant), statistik publik, dan daftar istilah publik.
+**Penyebab**: pembaca dicari lewat nama Drizzle `memberProfessionals`; SQL mentah memakai `member_professionals`.
+**Pencegahan**: cari KEDUA nama; satu syarat bersama (`lib/professional-visibility.server.ts`); uji kebocoran harus
+dibuktikan gagal saat saringan dibuka (uji pertama lolos palsu karena datanya tidak memicu pencocokan).
+

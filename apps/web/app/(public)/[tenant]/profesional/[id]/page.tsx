@@ -35,6 +35,7 @@ import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
 import { SingleFeatureImage } from "@/components/website/public/single/single-feature-image";
 import { CategoryPill } from "@/components/website/public/single/category-pill";
 import { SocialShareCard } from "@/components/website/public/single/social-share-card";
+import { publicProfessional } from "@/lib/professional-visibility.server";
 
 type Params = Promise<{ tenant: string; id: string }>;
 
@@ -116,7 +117,7 @@ export default async function ProfesionalDetailPage({ params }: { params: Params
       eq(tenantMemberships.tenantId, tenant.id),
       inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
     ))
-    .where(and(eq(memberProfessionals.id, id), eq(memberProfessionals.isActive, true)))
+    .where(and(eq(memberProfessionals.id, id), publicProfessional()))
     .limit(1);
 
   if (!row) notFound();

@@ -1,8 +1,7 @@
 # Arsitektur Data Profesional — jalakarta
 
-> **Status: 📋 PERENCANAAN SELESAI, SIAP EKSEKUSI — belum diimplementasikan.**
-> Semua keputusan desain sudah dikunci (lihat § 12), termasuk struktur 3 level kategori/jenis/spesialisasi
-> (§ 2.4–2.5) hasil diskusi 2026-07-12. Tinggal eksekusi sesuai urutan di § 13.
+> **Status: direktori Profesional sudah jalan (§ 1–13). Perluasan ke ASN / Pegawai / Pendidik (§ 14): KODE SELESAI
+> 2026-12-26 — migration `0116` wajib di VPS sebelum kode.**
 
 > **Dokumen terkait:**
 > - `docs/arsitektur-medialibrary.md` — Member Media Library (`CoverImageField`, `MemberMediaPicker`)
@@ -728,3 +727,105 @@ push (user eksplisit minta "mode hemat", tunda push), belum dijalankan di VPS, b
 diverifikasi visual di browser** — user perlu coba tambah profesional dengan kategori
 "Pemerintahan, Keamanan & Militer" di `/akun/profesional`, konfirmasi combobox + 14 jenis
 profesi muncul benar.
+
+---
+
+## 14. Profesional / ASN / Pegawai / Pendidik (2026-12-26)
+
+### 14.1 Masalah
+Guru, dosen, ASN, dan pegawai tidak merasa "profesional". Form sekarang berbentuk praktisi jasa (alamat praktik,
+nomor izin, bio, tahun mulai, dan WhatsApp wajib), sehingga data mereka tidak masuk.
+
+### 14.2 Keputusan user
+- Nama diperluas: Profesional / ASN / Pegawai / Pendidik.
+- Pekerjaan dicatat (status, bidang, jabatan, instansi), termasuk pendidik.
+- Ada pertanyaan "membuka jasa profesional?". Ya → "menyediakan" dan "membutuhkan" WAJIB. Tidak → tidak wajib, cukup datanya.
+- Direktori publik HANYA menampilkan yang membuka jasa.
+- Front-end `/akun` dan admin (tambah + edit anggota) harus satu form yang sama.
+
+### 14.3 Asumsi (belum dijawab, koreksi bila salah)
+- A1. Yang tidak membuka jasa tetap boleh mengisi "yang dibutuhkan" (opsional).
+- A2. Daftar status: ASN/PPPK · Honorer · TNI/Polri · Pegawai BUMN/BUMD · Pegawai Swasta · Yayasan/Pesantren/Lembaga ·
+  Praktik Mandiri · Freelance/Konsultan Lepas · Pemilik Firma/Klinik/Kantor. Pensiunan belum dimasukkan.
+- A3. Nama panjang dipakai di form dan panduan pendaftaran. Judul direktori publik tetap "Profesional", URL tetap
+  `/profesional`. Label buatan tenant di Pengaturan Ekosistem tetap menang.
+
+### 14.4 Isian dan aturan wajib
+| Isian | Semua orang | Tambahan bila membuka jasa |
+|---|---|---|
+| Status pekerjaan | wajib | |
+| Bidang (kategori yang sudah ada), Profesi | wajib | |
+| Jabatan | opsional | |
+| Instansi / tempat kerja | wajib (TNI/Polri: opsional) | |
+| Kota tempat kerja | wajib (provinsi + kab/kota, atau negara) | alamat sampai kecamatan |
+| Jenjang + mata pelajaran/keahlian | opsional, hanya bidang Pendidikan | |
+| Membuka jasa? | wajib dijawab | |
+| Yang disediakan / dibutuhkan | dibutuhkan opsional | keduanya wajib (min. 1) |
+| Deskripsi, tahun mulai, WhatsApp | tidak ditanyakan / opsional | wajib |
+| Nomor izin, foto, kontak lain, sosial media | | opsional |
+
+"Yang disediakan" sekaligus menjadi bidang jasa, jadi boleh berbeda dari pekerjaan (ASN yang menjual jasa desain).
+Profesi di Data Diri (`members.profession_id`) tidak diubah.
+
+### 14.5 Data (migration 0116, public, hanya menambah)
+`member_professionals`:
+- `offers_service BOOLEAN NULL` — NULL = data lama.
+- `position TEXT`, `education_level TEXT`, `teaching_subject TEXT`.
+- CHECK `employment_type` diperluas dengan daftar A2. Nilai lama `Karyawan/Pegawai` tetap sah, hanya tidak ditawarkan
+  untuk isian baru.
+Kota tempat kerja memakai `address_id` yang sudah ada (tanpa kolom baru). Skema Drizzle ikut diperbarui.
+
+**Data lama** (`offers_service` NULL): tetap tampil di direktori dan tetap dinilai lengkap dengan aturan lama. Aturan
+baru berlaku saat entri itu disimpan ulang.
+
+### 14.6 Satu sumber kebenaran
+- `lib/professional-rules.ts` (baru, aman untuk client): daftar pilihan + `missingProfessionalFields(entry)`.
+  Dipakai form, `saveProfessionals`, dan `checkProfesionalComplete`. Saat ini aturannya ada di tiga tempat yang berbeda,
+  dan `saveProfessionals` diam-diam melewati entri yang tidak lolos → harus mengembalikan pesan kesalahan.
+- Form: `profesional-client.tsx` (sudah dipakai `/akun` dan edit anggota di admin).
+- Tambah anggota di admin: tidak perlu langkah baru — wizard (Identitas, Kontak) lanjut ke halaman Edit yang punya
+  tab Profesional dengan komponen yang sama.
+- Persetujuan perubahan data oleh anggota (ADR-0007) dan `guardMemberEdit` tidak berubah.
+
+### 14.7 Siapa melihat apa
+Publik — hanya `offers_service IS NOT FALSE`, lewat satu kondisi bersama:
+`/profesional`, `/profesional/[id]` (404 bila tidak membuka jasa), daftar jenis & sebaran di `/statistik`, Sinergi dan
+tanda "baru" (orang lain), daftar istilah publik `/api/ekosistem/terms`, section direktori
+(`directory-feed`, `directory-meta`), hitungan hero, cover "Strip Modul", peta sebaran, `public-links`, sitemap
+(tidak ada sitemap detail profesional). `/anggota/[id]` hanya bisa dibuka pemiliknya.
+
+Semua entri (data internal): admin anggota, sumber produsen, statistik agregat (hanya angka), pengingat data belum
+lengkap, syarat pendaftaran. Jabatan dan instansi orang yang tidak membuka jasa tidak pernah tampil ke publik.
+
+### 14.8 Risiko
+- Satu titik publik terlewat = data pegawai/TNI bocor ke direktori. Audit semua pembaca `memberProfessionals`.
+- Syarat keanggotaan forum ikut berubah: pegawai tanpa jasa jadi lebih mudah lengkap; yang membuka jasa jadi lebih banyak
+  isiannya.
+- Migration wajib jalan SEBELUM kode di VPS.
+
+### 14.9 Tahapan
+1. Migration + skema + `professional-rules.ts`.
+2. Form bersama + penyimpanan + cek kelengkapan.
+3. Saringan publik (§ 14.7).
+4. Nama/label (panduan pendaftaran, popup pilihan).
+5. Type-check, build, uji browser (HP + desktop, `/akun` dan admin), security review, dokumentasi, commit.
+
+### 14.10 Ditunda
+Filter/statistik menurut status pekerjaan dan instansi di dashboard pengurus; pencocokan sinergi otomatis dari
+"menyediakan/membutuhkan".
+
+### 14.11 Audit Keamanan (2026-12-26, subagent `security-auditor`)
+0 Critical · 1 High · 2 Medium · 2 Low — semua diperbaiki:
+- High: Sinergi (lintas tenant) dan tanda "baru" menampilkan entri tanpa jasa ke anggota lain.
+- Medium: `/statistik` menulis jenis profesi teks bebas dari entri tanpa jasa; istilah "dibutuhkan" mereka masuk
+  daftar istilah publik.
+- Low: satu id data lama bisa dipakai beberapa entri untuk melewati aturan; bentuk/panjang isian tidak diperiksa.
+
+Keputusan turunan: kebutuhan orang yang tidak membuka jasa TIDAK ditampilkan ke orang lain; hanya dipakai untuk
+mencarikan kecocokan bagi dirinya sendiri.
+
+Regresi: `apps/web/scripts/smoke-profesional.ts` (17 cek, DB lokal). `bun audit`: tidak ada perubahan dependency.
+
+### 14.12 Belum diuji
+Custom domain, HP sungguhan, foto profil profesional, persetujuan perubahan data (ADR-0007) dengan entri baru.
+

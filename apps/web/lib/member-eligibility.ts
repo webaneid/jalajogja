@@ -3,6 +3,7 @@ import {
   profiles,
 } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
+import { isProfessionalComplete } from "./professional-rules";
 import { ALL_EKOSISTEM_MODULES, type EkosistemModule } from "./ekosistem-modules";
 
 // Field yang dicek — nama sesuai kolom DB sebenarnya, sudah diverifikasi langsung ke
@@ -218,25 +219,21 @@ async function checkPesantrenComplete(memberId: string): Promise<ModuleCheck> {
 async function checkProfesionalComplete(memberId: string): Promise<ModuleCheck> {
   const rows = await db
     .select({
+      offersService: memberProfessionals.offersService, employmentType: memberProfessionals.employmentType,
       professionCategory: memberProfessionals.professionCategory,
-      professionType: memberProfessionals.professionType,
+      professionType: memberProfessionals.professionType, institution: memberProfessionals.institution,
       description: memberProfessionals.description, startYear: memberProfessionals.startYear,
+      offeredTags: memberProfessionals.offeredTags, neededTags: memberProfessionals.neededTags,
+      addressProvinceId: addresses.provinceId, addressRegencyId: addresses.regencyId,
       addressDistrictId: addresses.districtId, addressCountry: addresses.country,
-      contactWhatsapp: contacts.whatsapp,
+      whatsapp: contacts.whatsapp,
     })
     .from(memberProfessionals)
     .leftJoin(addresses, eq(addresses.id, memberProfessionals.addressId))
     .leftJoin(contacts, eq(contacts.id, memberProfessionals.contactId))
     .where(eq(memberProfessionals.memberId, memberId));
 
-  return {
-    hasAny: rows.length > 0,
-    hasComplete: rows.some((r) => !!(
-      r.professionCategory && r.professionType && r.description && r.startYear &&
-      (r.addressDistrictId != null || r.addressCountry) &&
-      r.contactWhatsapp
-    )),
-  };
+  return { hasAny: rows.length > 0, hasComplete: rows.some(isProfessionalComplete) };
 }
 
 // ─── Kelayakan akun PUBLIK (public.profiles, non-anggota IKPM) ───────────────────

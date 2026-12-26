@@ -11,6 +11,7 @@ import {
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { getEnabledEkosistemModules } from "@/lib/ekosistem-modules.server";
 import type { DirectorySectionData, DirectoryItem, DirectoryType } from "./directory-section-designs";
+import { publicProfessional } from "@/lib/professional-visibility.server";
 
 type DirectoryLabels = { defaultTitle: string; archiveHref: string; typeLabel: string };
 
@@ -133,7 +134,7 @@ export async function resolveDirectoryItems(
         inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
       ))
       .leftJoin(addresses, eq(addresses.id, memberProfessionals.addressId))
-      .where(eq(memberProfessionals.isActive, true))
+      .where(publicProfessional())
       .orderBy(desc(memberProfessionals.createdAt))
       .limit(count);
 

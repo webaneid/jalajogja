@@ -12,7 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { ProfessionTypeCombobox } from "@/components/ui/profession-type-combobox";
-import { EcosystemPairPicker } from "@/components/ekosistem/ecosystem-picker";
+import { EcosystemPicker } from "@/components/ekosistem/ecosystem-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { displayPhone } from "@/lib/phone";
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
@@ -21,9 +21,11 @@ import { CoverImageField } from "@/components/media/member-media-picker";
 import { PhotoPickerField } from "@/components/members/wizard/step5-pesantren";
 import { saveMemberProfessionalsAction } from "@/app/(dashboard)/app/[tenant]/members/actions";
 import {
-  PROFESSION_CATEGORIES, PROFESSION_TYPES_BY_CATEGORY, EMPLOYMENT_TYPES,
+  PROFESSION_CATEGORIES, PROFESSION_TYPES_BY_CATEGORY, EMPLOYMENT_TYPES, LEGACY_EMPLOYMENT_TYPE,
+  EDUCATION_CATEGORY, EDUCATION_LEVELS, PROFESSIONAL_LONG_LABEL,
   type ProfessionCategory,
 } from "@/lib/professional-types";
+import { professionalError } from "@/lib/professional-rules";
 
 // Pure, client-safe — JANGAN import dari lib/image-processor.ts (bawa `sharp`, Node-only,
 // merusak bundle client). Sama persis logika getVariantUrl() untuk swap suffix "_th".
@@ -43,6 +45,8 @@ type Entry = {
   offeredTags: string[]; neededTags: string[];
   licenseType: string; licenseNumber: string;
   employmentType: string; institution: string; startYear: string;
+  offersService: boolean | null;   // null = belum dijawab (data lama / baru)
+  position: string; educationLevel: string; teachingSubject: string;
   _addressMode:       "indonesia" | "overseas";
   addressCountry:     string;
   addressProvinceId:  number | null;
@@ -72,6 +76,8 @@ export type ProfessionalRow = {
   offeredTags?: string[] | null; neededTags?: string[] | null;
   licenseType?: string | null; licenseNumber?: string | null;
   employmentType?: string | null; institution?: string | null; startYear?: number | null;
+  offersService?: boolean | null; position?: string | null;
+  educationLevel?: string | null; teachingSubject?: string | null;
   addressCountry?: string | null;
   addressProvinceId?: number | null; addressRegencyId?: number | null;
   addressDistrictId?: number | null; addressVillageId?: number | null;
@@ -89,6 +95,7 @@ export type ProfessionalRow = {
 
 const CATEGORY_OPTIONS: ComboboxOption[] = PROFESSION_CATEGORIES.map(c => ({ value: c, label: c }));
 const EMPLOYMENT_OPTIONS: ComboboxOption[] = EMPLOYMENT_TYPES.map(t => ({ value: t, label: t }));
+const LEVEL_OPTIONS: ComboboxOption[] = EDUCATION_LEVELS.map(t => ({ value: t, label: t }));
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -100,6 +107,7 @@ function newEntry(): Entry {
     offeredTags: [], neededTags: [],
     licenseType: "", licenseNumber: "",
     employmentType: "", institution: "", startYear: "",
+    offersService: null, position: "", educationLevel: "", teachingSubject: "",
     _addressMode: "indonesia",
     addressCountry: "", addressProvinceId: null,
     addressRegencyId: null, addressDistrictId: null, addressVillageId: null,
@@ -133,6 +141,10 @@ function apiRowToEntry(e: ProfessionalRow): Entry {
     employmentType:     e.employmentType      ?? "",
     institution:        e.institution         ?? "",
     startYear:          e.startYear != null ? String(e.startYear) : "",
+    offersService:      e.offersService ?? null,
+    position:           e.position ?? "",
+    educationLevel:     e.educationLevel ?? "",
+    teachingSubject:    e.teachingSubject ?? "",
     _addressMode:      (e.addressCountry ? "overseas" : "indonesia") as "indonesia" | "overseas",
     addressCountry:    e.addressCountry    ?? "",
     addressProvinceId: e.addressProvinceId ?? null,
@@ -177,6 +189,11 @@ function buildPayload(e: Entry) {
     employmentType:     e.employmentType || undefined,
     institution:        trim(e.institution)     || undefined,
     startYear:          e.startYear ? parseInt(e.startYear, 10) : undefined,
+    offersService:      e.offersService ?? undefined,
+    position:           trim(e.position) || undefined,
+    // Jenjang & mata pelajaran hanya berlaku di bidang Pendidikan
+    educationLevel:     e.professionCategory === EDUCATION_CATEGORY ? (e.educationLevel || undefined) : undefined,
+    teachingSubject:    e.professionCategory === EDUCATION_CATEGORY ? (trim(e.teachingSubject) || undefined) : undefined,
     addressCountry:    e._addressMode === "overseas" ? (trim(e.addressCountry) || undefined) : undefined,
     addressProvinceId: e._addressMode === "indonesia" ? (e.addressProvinceId ?? undefined) : undefined,
     addressRegencyId:  e._addressMode === "indonesia" ? (e.addressRegencyId  ?? undefined) : undefined,
@@ -270,6 +287,11 @@ function DetailDialog({ entry, onClose, onEdit }: {
               {entry.employmentType && (
                 <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{entry.employmentType}</span>
               )}
+              {entry.offersService !== null && (
+                <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">
+                  {entry.offersService ? "Membuka jasa" : "Tidak membuka jasa"}
+                </span>
+              )}
             </div>
           </div>
           <button onClick={onClose} className="shrink-0 text-muted-foreground hover:text-foreground transition-colors mt-0.5">
@@ -331,11 +353,14 @@ function DetailDialog({ entry, onClose, onEdit }: {
           )}
 
           {/* Konteks Kerja */}
-          {(entry.institution || entry.startYear) && (
+          {(entry.institution || entry.startYear || entry.position || entry.educationLevel || entry.teachingSubject) && (
             <div>
               <p className="text-xs font-semibold text-muted-foreground mb-2">Konteks Kerja</p>
               <div className="grid grid-cols-2 gap-3">
-                <InfoRow label="Institusi / Tempat Praktik" value={entry.institution} />
+                <InfoRow label="Jabatan" value={entry.position} />
+                <InfoRow label="Instansi / Tempat Kerja" value={entry.institution} />
+                <InfoRow label="Jenjang" value={entry.educationLevel} />
+                <InfoRow label="Mata Pelajaran / Keahlian" value={entry.teachingSubject} />
                 <InfoRow label="Mulai Berkarir"              value={entry.startYear}  />
               </div>
             </div>
@@ -425,102 +450,150 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug, isAdmin }: 
   return (
     <div className="space-y-6 rounded-lg border border-border bg-card p-5 sm:p-6">
 
-      {/* ── Foto ── */}
-      {isAdmin ? (
-        // Admin memakai media tenant; anggota memakai unggahannya sendiri
-        <PhotoPickerField slug={slug} label="Foto Profil" value={entry.coverUrl ?? ""} onChange={(url) => onUpdate({ coverUrl: url || null })} disabled={disabled} />
-      ) : (
-        <CoverImageField
-          slug={slug}
-          value={entry.coverUrl}
-          onChange={(url) => onUpdate({ coverUrl: url })}
-          label="Foto Profil"
-        />
-      )}
-
-      {/* ── Identitas Profesional ── */}
+      {/* ── Pekerjaan (semua orang) ── */}
       <div className="space-y-4">
-        <p className="text-sm font-semibold text-muted-foreground">Identitas Profesional</p>
+        <div>
+          <p className="text-sm font-semibold text-muted-foreground">Pekerjaan Anda</p>
+          <p className="text-xs text-muted-foreground mt-0.5">{PROFESSIONAL_LONG_LABEL}: guru, dosen, pegawai, ASN, dokter, konsultan, dan lainnya.</p>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Status Pekerjaan">
+            <Combobox options={entry.employmentType === LEGACY_EMPLOYMENT_TYPE
+                ? [...EMPLOYMENT_OPTIONS, { value: LEGACY_EMPLOYMENT_TYPE, label: LEGACY_EMPLOYMENT_TYPE }]
+                : EMPLOYMENT_OPTIONS}
+              value={entry.employmentType} disabled={disabled}
+              onValueChange={v => onUpdate({ employmentType: v as string })}
+              placeholder="Pilih status" />
+          </Field>
+          <Field label="Bidang">
+            <Combobox options={CATEGORY_OPTIONS} value={entry.professionCategory} disabled={disabled}
+              onValueChange={v => onUpdate({ professionCategory: v as string, professionType: "" })}
+              placeholder="Pilih bidang" />
+          </Field>
+          <Field label="Profesi">
+            <ProfessionTypeCombobox
+              options={typeOptions}
+              value={entry.professionType}
+              onChange={v => onUpdate({ professionType: v })}
+              disabled={disabled || !entry.professionCategory}
+              placeholder={entry.professionCategory ? "Pilih atau ketik profesi..." : "Pilih bidang dulu"}
+            />
+          </Field>
+          <Field label="Jabatan" optional>
+            <input className={inputCls} value={entry.position} disabled={disabled} maxLength={200}
+              onChange={e => onUpdate({ position: e.target.value })}
+              placeholder="Contoh: Wali Kelas, Kepala Seksi" />
+          </Field>
+          <Field label="Instansi / Tempat Kerja" optional={entry.employmentType === "TNI/Polri"}>
+            <input className={inputCls} value={entry.institution} disabled={disabled} maxLength={200}
+              onChange={e => onUpdate({ institution: e.target.value })}
+              placeholder="Contoh: Kemenag Sleman, KMI Gontor, RSUD Sardjito" />
+          </Field>
+          <Field label="Spesialisasi" optional>
+            <input className={inputCls} value={entry.specialization} disabled={disabled}
+              onChange={e => onUpdate({ specialization: e.target.value })}
+              placeholder="Contoh: Spesialis Anak, Litigasi Perdata" />
+          </Field>
           <Field label="Gelar" optional>
             <input className={inputCls} value={entry.title} disabled={disabled}
               onChange={e => onUpdate({ title: e.target.value })}
               placeholder="dr., Ir., dll" />
           </Field>
-          <Field label="Kategori Profesi">
-            <Combobox options={CATEGORY_OPTIONS} value={entry.professionCategory}
-              onValueChange={v => onUpdate({ professionCategory: v as string, professionType: "" })}
-              placeholder="Pilih kategori" />
-          </Field>
-        </div>
-        <Field label="Jenis Profesi">
-          <ProfessionTypeCombobox
-            options={typeOptions}
-            value={entry.professionType}
-            onChange={v => onUpdate({ professionType: v })}
-            disabled={disabled || !entry.professionCategory}
-            placeholder={entry.professionCategory ? "Pilih atau ketik jenis profesi..." : "Pilih kategori dulu"}
-          />
-        </Field>
-        <Field label="Spesialisasi" optional>
-          <input className={inputCls} value={entry.specialization} disabled={disabled}
-            onChange={e => onUpdate({ specialization: e.target.value })}
-            placeholder="Contoh: Spesialis Anak (Sp.A), Litigasi Perdata" />
-        </Field>
-        <Field label="Deskripsi / Bio">
-          <textarea className={`${inputCls} h-16 resize-none py-2`} value={entry.description}
-            onChange={e => onUpdate({ description: e.target.value })} disabled={disabled}
-            placeholder="Layanan yang ditawarkan, pengalaman singkat..." rows={2} />
-        </Field>
-        <EcosystemPairPicker
-          offered={entry.offeredTags} needed={entry.neededTags} disabled={disabled}
-          onOffered={offeredTags => onUpdate({ offeredTags })}
-          onNeeded={neededTags => onUpdate({ neededTags })}
-        />
-      </div>
-
-      {/* ── Kredensial ── */}
-      <div className="space-y-4">
-        <p className="text-sm font-semibold text-muted-foreground">Kredensial</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Jenis Izin" optional>
-            <input className={inputCls} value={entry.licenseType} disabled={disabled}
-              onChange={e => onUpdate({ licenseType: e.target.value })}
-              placeholder="STR, No. Advokat PERADI, dll" />
-          </Field>
-          <Field label="Nomor Izin" optional>
-            <input className={inputCls} value={entry.licenseNumber} disabled={disabled}
-              onChange={e => onUpdate({ licenseNumber: e.target.value })}
-              placeholder="Nomor izin praktik" />
-          </Field>
+          {entry.professionCategory === EDUCATION_CATEGORY && (
+            <>
+              <Field label="Jenjang Mengajar" optional>
+                <Combobox options={LEVEL_OPTIONS} value={entry.educationLevel} disabled={disabled}
+                  onValueChange={v => onUpdate({ educationLevel: v as string })}
+                  placeholder="Pilih jenjang" />
+              </Field>
+              <Field label="Mata Pelajaran / Keahlian" optional>
+                <input className={inputCls} value={entry.teachingSubject} disabled={disabled} maxLength={200}
+                  onChange={e => onUpdate({ teachingSubject: e.target.value })}
+                  placeholder="Contoh: Bahasa Arab, Fisika" />
+              </Field>
+            </>
+          )}
         </div>
       </div>
 
-      {/* ── Konteks Kerja ── */}
+      {/* ── Jasa ── */}
       <div className="space-y-4">
-        <p className="text-sm font-semibold text-muted-foreground">Konteks Kerja</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Field label="Status Kerja" optional>
-            <Combobox options={EMPLOYMENT_OPTIONS} value={entry.employmentType}
-              onValueChange={v => onUpdate({ employmentType: v as string })}
-              placeholder="Pilih status kerja" />
-          </Field>
-          <Field label="Tahun Mulai Berkarir">
-            <input className={inputCls} type="number" value={entry.startYear} disabled={disabled}
-              onChange={e => onUpdate({ startYear: e.target.value })}
-              placeholder="2015" min={1950} max={2100} />
-          </Field>
-        </div>
-        <Field label="Institusi / Tempat Praktik" optional>
-          <input className={inputCls} value={entry.institution} disabled={disabled}
-            onChange={e => onUpdate({ institution: e.target.value })}
-            placeholder="RSUD dr. Sardjito, Firma Hukum ABC, Freelance, dll" />
+        <Field label="Apakah Anda membuka jasa profesional?">
+          <div className="flex flex-wrap gap-2">
+            {([[true, "Ya, saya membuka jasa"], [false, "Tidak"]] as const).map(([v, label]) => (
+              <button key={label} type="button" disabled={disabled} aria-pressed={entry.offersService === v}
+                onClick={() => onUpdate({ offersService: v })}
+                className={cn("rounded-full border px-4 py-1.5 text-sm font-medium transition-colors",
+                  entry.offersService === v
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border hover:bg-muted")}>
+                {label}
+              </button>
+            ))}
+          </div>
         </Field>
+        <p className="text-xs text-muted-foreground">
+          {entry.offersService === false
+            ? "Data Anda hanya untuk pendataan, tidak tampil di direktori publik."
+            : "Hanya yang membuka jasa yang tampil di direktori publik."}
+        </p>
+        {entry.offersService && (
+          <EcosystemPicker direction="offer" value={entry.offeredTags} disabled={disabled}
+            onChange={offeredTags => onUpdate({ offeredTags })} />
+        )}
+        {entry.offersService !== null && (
+          <EcosystemPicker direction="need" value={entry.neededTags} disabled={disabled}
+            onChange={neededTags => onUpdate({ neededTags })} />
+        )}
+        {entry.offersService && (
+          <>
+            <Field label="Deskripsi Jasa">
+              <textarea className={`${inputCls} h-16 resize-none py-2`} value={entry.description}
+                onChange={e => onUpdate({ description: e.target.value })} disabled={disabled}
+                placeholder="Layanan yang ditawarkan, pengalaman singkat..." rows={2} />
+            </Field>
+            <div className="max-w-[200px]">
+              <Field label="Tahun Mulai Berkarir">
+                <input className={inputCls} type="number" value={entry.startYear} disabled={disabled}
+                  onChange={e => onUpdate({ startYear: e.target.value })}
+                  placeholder="2015" min={1950} max={2100} />
+              </Field>
+            </div>
+            {isAdmin ? (
+              // Admin memakai media tenant; anggota memakai unggahannya sendiri
+              <PhotoPickerField slug={slug} label="Foto Profil" value={entry.coverUrl ?? ""} onChange={(url) => onUpdate({ coverUrl: url || null })} disabled={disabled} />
+            ) : (
+              <CoverImageField
+                slug={slug}
+                value={entry.coverUrl}
+                onChange={(url) => onUpdate({ coverUrl: url })}
+                label="Foto Profil"
+              />
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <Field label="Jenis Izin" optional>
+                <input className={inputCls} value={entry.licenseType} disabled={disabled}
+                  onChange={e => onUpdate({ licenseType: e.target.value })}
+                  placeholder="STR, No. Advokat PERADI, dll" />
+              </Field>
+              <Field label="Nomor Izin" optional>
+                <input className={inputCls} value={entry.licenseNumber} disabled={disabled}
+                  onChange={e => onUpdate({ licenseNumber: e.target.value })}
+                  placeholder="Nomor izin praktik" />
+              </Field>
+            </div>
+          </>
+        )}
       </div>
 
       {/* ── Alamat ── */}
       <div className="space-y-4">
-        <p className="text-sm font-semibold text-muted-foreground">Alamat Praktik</p>
+        <div>
+          <p className="text-sm font-semibold text-muted-foreground">{entry.offersService ? "Alamat Kerja / Praktik" : "Kota Tempat Kerja"}</p>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Wajib sampai tingkat {entry.offersService ? "Kecamatan" : "Kabupaten/Kota"}, atau nama negara bila di luar negeri.
+          </p>
+        </div>
         <div className="flex gap-1 rounded-lg border border-input bg-muted p-1 w-fit">
           <button type="button" disabled={disabled}
             onClick={() => onUpdate({ _addressMode: "indonesia", addressCountry: "" })}
@@ -551,6 +624,7 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug, isAdmin }: 
             }}
             onChange={onWilayah}
             disabled={disabled}
+            requiredLevel={entry.offersService ? "district" : "regency"}
             tenantSlug={slug}
           />
         ) : (
@@ -561,6 +635,8 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug, isAdmin }: 
           </Field>
         )}
 
+        {entry.offersService && (
+        <>
         <Field label="Detail Alamat" optional>
           <textarea className={`${inputCls} h-16 resize-none py-2`} value={entry.addressDetail}
             onChange={e => onUpdate({ addressDetail: e.target.value })} disabled={disabled}
@@ -573,8 +649,12 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug, isAdmin }: 
               placeholder="55283" maxLength={10} inputMode="numeric" />
           </Field>
         </div>
+        </>
+        )}
       </div>
 
+      {entry.offersService && (
+      <>
       {/* ── Kontak ── */}
       <div className="space-y-4">
         <p className="text-sm font-semibold text-muted-foreground">Kontak</p>
@@ -640,6 +720,8 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug, isAdmin }: 
           disabled={disabled}
         />
       </div>
+      </>
+      )}
     </div>
   );
 }
@@ -726,21 +808,8 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel, admin }: {
   async function saveEditing() {
     if (!editingEntry) return;
     const e = editingEntry;
-    if (!e.professionCategory)   { setError("Kategori profesi wajib dipilih.");        return; }
-    if (!trim(e.professionType)) { setError("Jenis profesi wajib diisi.");             return; }
-    if (!trim(e.description))    { setError("Deskripsi / bio profesional wajib diisi."); return; }
-    if (!trim(e.startYear))      { setError("Tahun mulai berkarir wajib diisi.");      return; }
-    if (e._addressMode === "indonesia") {
-      if (!e.addressProvinceId || !e.addressRegencyId || !e.addressDistrictId) {
-        setError("Alamat praktik wajib diisi minimal sampai tingkat Kecamatan."); return;
-      }
-    } else {
-      if (!trim(e.addressCountry)) {
-        setError("Negara alamat praktik wajib diisi."); return;
-      }
-    }
-    const wa = e._sameAsPhone ? e.phone : e.whatsapp;
-    if (!trim(wa))               { setError("Nomor WhatsApp wajib diisi.");           return; }
+    const invalid = professionalError(buildPayload(e));
+    if (invalid) { setError(invalid); return; }
 
     setError(null);
     setSaving(true);
@@ -919,7 +988,7 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel, admin }: {
         <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border py-12 text-center">
           <Briefcase className="size-10 text-muted-foreground/40 mb-3" />
           <p className="text-sm font-medium text-foreground">Belum ada data {moduleLabel.toLowerCase()}</p>
-          <p className="text-xs text-muted-foreground mt-1">Tambahkan profesi Anda (dokter, pengacara, konsultan, dll).</p>
+          <p className="text-xs text-muted-foreground mt-1">Tambahkan pekerjaan Anda: ASN, pegawai, guru, dosen, dokter, konsultan, dan lainnya.</p>
         </div>
       )}
 

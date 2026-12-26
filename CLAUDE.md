@@ -1191,6 +1191,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2026-12-26 — Profesional / ASN / Pegawai / Pendidik: selesai + audit.** Migration **0116 wajib sebelum kode** di VPS.
+  Yang tidak membuka jasa = data internal; query publik baru WAJIB lewat `publicProfessional()`.
+  Detail: `docs/arsitektur-profesional.md` § 14. Panduan pendaftaran bertahap sudah deploy (`docs/rencana-panduan-pendaftaran.md`).
 - **2026-12-26 — Audit akun publik, tahap 1 (lubang ambil alih akun) SELESAI KODE, belum push/deploy/uji browser, tanpa migration.**
   Aturan: simpan nomor wajib `phoneTaken()`; OTP login/reset tidak pernah lewat email. Detail: `docs/audit-akun-2026-12.md`.
 - **2026-12-26 — Akun publik upgrade jadi anggota (`/akun/jadi-anggota`): selesai kode, belum push/deploy/uji browser, tanpa

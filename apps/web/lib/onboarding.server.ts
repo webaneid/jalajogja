@@ -26,7 +26,7 @@ export async function recordForumIntent(slug: string, memberId: string): Promise
 }
 
 const DIRECTORY_CHOICE: Record<EkosistemModule, string> = {
-  profesional: "Saya seorang profesional",
+  profesional: "Saya profesional, ASN, pegawai, atau pendidik",
   usaha:       "Saya memiliki usaha",
   pesantren:   "Saya memiliki lembaga pendidikan/kursus",
 };

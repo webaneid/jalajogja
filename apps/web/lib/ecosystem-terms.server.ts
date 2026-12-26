@@ -52,8 +52,8 @@ export async function listTerms(): Promise<TermOption[]> {
     WITH used AS (
       SELECT jsonb_array_elements_text(offered_tags) AS v, 1 AS o, 0 AS n FROM public.member_businesses WHERE is_active
       UNION ALL SELECT jsonb_array_elements_text(needed_tags), 0, 1 FROM public.member_businesses WHERE is_active
-      UNION ALL SELECT jsonb_array_elements_text(offered_tags), 1, 0 FROM public.member_professionals
-      UNION ALL SELECT jsonb_array_elements_text(needed_tags), 0, 1 FROM public.member_professionals
+      UNION ALL SELECT jsonb_array_elements_text(offered_tags), 1, 0 FROM public.member_professionals WHERE is_active AND offers_service IS NOT FALSE
+      UNION ALL SELECT jsonb_array_elements_text(needed_tags), 0, 1 FROM public.member_professionals WHERE is_active AND offers_service IS NOT FALSE
       UNION ALL SELECT jsonb_array_elements_text(offered_tags), 1, 0 FROM public.member_owned_pesantren
       UNION ALL SELECT jsonb_array_elements_text(needed_tags), 0, 1 FROM public.member_owned_pesantren
       UNION ALL SELECT jsonb_array_elements_text(needed_tags), 0, 1 FROM public.member_needs

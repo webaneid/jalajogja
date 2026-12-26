@@ -34,6 +34,7 @@ import {
   buildProfesionalUrl,
   type PublicLink,
 } from "@/lib/public-url-registry";
+import { publicProfessional } from "@/lib/professional-visibility.server";
 
 const LIMIT        = 6;   // konten yang bisa banyak (post/produk/event/dst) — wajib search dulu
 const BROWSE_LIMIT = 50;  // list pendek & admin-curated (halaman, kategori, tag) — aman ditampilkan semua tanpa search
@@ -186,7 +187,7 @@ export async function GET(req: NextRequest) {
         eq(tenantMemberships.memberId, members.id),
         eq(tenantMemberships.tenantId, tenantId),
       ))
-      .where(and(eq(memberProfessionals.isActive, true), ilike(memberProfessionals.professionType, qLike)))
+      .where(and(publicProfessional(), ilike(memberProfessionals.professionType, qLike)))
       .limit(LIMIT),
   ]);
 

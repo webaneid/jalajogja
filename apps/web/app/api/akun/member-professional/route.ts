@@ -4,7 +4,7 @@ import { NextRequest, NextResponse }                        from "next/server";
 import { getProfessionalRows } from "@/lib/member-data/queries.server";
 import { auth }            from "@/lib/auth";
 import { getAkunIdentity }  from "@/lib/akun-identity";
-import { saveProfessionals, type ProfessionalInput } from "@/lib/member-data/collections.server";
+import { saveProfessionals, ProfessionalInputError, type ProfessionalInput } from "@/lib/member-data/collections.server";
 
 async function getSessionMember(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers });
@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
   const { error, status, member } = await getSessionMember(req);
   if (error || !member) return NextResponse.json({ error }, { status });
 
-  const body = await req.json() as { entries?: ProfessionalInput[] };
+  const body = (await req.json().catch(() => null) ?? {}) as { entries?: ProfessionalInput[] };
 
   if (!Array.isArray(body.entries) || body.entries.length > 50)
     return NextResponse.json({ error: "Data tidak valid." }, { status: 400 });
@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     const ids = await saveProfessionals(member.id, body.entries);
     return NextResponse.json({ success: true, ids });
   } catch (err) {
+    if (err instanceof ProfessionalInputError) return NextResponse.json({ error: err.message }, { status: 400 });
     console.error("[POST /api/akun/member-professional]", err);
     return NextResponse.json({ error: "Gagal menyimpan." }, { status: 500 });
   }
