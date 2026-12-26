@@ -4,7 +4,8 @@ export const dynamic = "force-dynamic";
 // Rate limit: max 3 OTP per phone per jam.
 // OTP berlaku 5 menit.
 
-import { ACCOUNT_EXISTS } from "@/lib/account-exists";
+import { accountExists } from "@/lib/account-exists";
+import { anyIsMember } from "@/lib/account-exists.server";
 import { NextRequest, NextResponse }  from "next/server";
 import { randomInt }                  from "crypto";
 import { db, otpTokens, verification, createTenantDb, getSettings, members, contacts, resolveCheckoutContact } from "@jalajogja/db";
@@ -72,7 +73,7 @@ export async function POST(request: NextRequest) {
       .where(eq(members.id, memberKlaim))
       .limit(1);
     if (row?.authUserId) {
-      return NextResponse.json(ACCOUNT_EXISTS, { status: 409 });
+      return NextResponse.json(accountExists(true, "Data Anda"), { status: 409 });
     }
     const onFile = row?.whatsapp ?? row?.phone;
     if (!onFile) {
@@ -95,8 +96,9 @@ export async function POST(request: NextRequest) {
   }
 
   // Daftar baru dengan nomor yang sudah punya akun: beri tahu sekarang, jangan kirim OTP yang ujungnya ditolak
-  if (validType === "register" && !memberKlaim && (await accountsByPhone(phone)).length) {
-    return NextResponse.json(ACCOUNT_EXISTS, { status: 409 });
+  if (validType === "register" && !memberKlaim) {
+    const akun = await accountsByPhone(phone);
+    if (akun.length) return NextResponse.json(accountExists(await anyIsMember(akun)), { status: 409 });
   }
 
   // ── Login & reset password: tolak sebelum kirim OTP kalau nomor belum terdaftar di akun

@@ -9,6 +9,7 @@ import { Label }          from "@/components/ui/label";
 import { PasswordInput }  from "@/components/ui/password-input";
 import { LegalModal }     from "@/components/akun/legal-modal";
 import { AccountExistsNotice } from "@/components/akun/account-exists-notice";
+import { accountExistsMessage } from "@/lib/account-exists";
 import { GoogleLoginButton } from "@/components/auth/google-login-button";
 import { GoogleRegisterStep } from "./google-register-step";
 import { Users, User, Loader2, CheckCircle2, Info, MessageCircle } from "lucide-react";
@@ -167,7 +168,8 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
   const [confirm,   setConfirm]   = useState("");
   const [agreed,    setAgreed]    = useState(false);
   const [error,     setError]     = useState<string | null>(null);
-  const [exists,    setExists]    = useState(false); // akun sudah ada → tampilkan jalan masuk, bukan sekadar error
+  const [exists,    setExists]    = useState(""); // pesan "sudah terdaftar" → tampil bersama tombol Login
+  const [lookupBy,  setLookupBy]  = useState("Nomor Anda");
   const [isPending, start]        = useTransition();
 
   // Member lookup state
@@ -213,6 +215,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
   function handleStambukBlur(val: string) {
     const v = val.trim();
     if (!v) return;
+    setLookupBy("Nomor induk Anda");
     triggerLookup({ stambuk: v });
   }
 
@@ -220,6 +223,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
     if (accountPath !== "member" || lookup?.found) return;
     const v = val.trim();
     if (!v) return;
+    setLookupBy("Email Anda");
     triggerLookup({ email: v });
   }
 
@@ -227,6 +231,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
     setPhone(val);
     if (accountPath !== "member" || lookup?.found) return;
     if (!val) return;
+    setLookupBy("Nomor Anda");
     triggerLookup({ phone: val });
   }
 
@@ -238,7 +243,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-    setExists(false);
+    setExists("");
 
     if (password !== confirm) { setError("Konfirmasi password tidak cocok."); return; }
     if (!agreed)              { setError("Anda harus menyetujui syarat dan ketentuan."); return; }
@@ -258,7 +263,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
             body: JSON.stringify({ type: "register", slug, claimMemberId: lookup.memberId }),
           });
           const otpData = await otpRes.json() as { ok?: boolean; error?: string; code?: string; phoneMasked?: string };
-          if (otpData.code === "account_exists") { setExists(true); return; }
+          if (otpData.code === "account_exists") { setExists(otpData.error ?? ""); return; }
           if (!otpRes.ok || !otpData.ok) {
             setError(otpData.error ?? "Gagal mengirim OTP verifikasi. Hubungi admin untuk klaim manual.");
             return;
@@ -285,7 +290,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
           body: JSON.stringify({ phone, type: "register", slug }),
         });
         const otpData = await otpRes.json() as { ok?: boolean; error?: string; code?: string };
-        if (otpData.code === "account_exists") { setExists(true); return; }
+        if (otpData.code === "account_exists") { setExists(otpData.error ?? ""); return; }
         if (!otpRes.ok || !otpData.ok) {
           setError(otpData.error ?? "Gagal mengirim OTP ke WhatsApp. Pastikan nomor WA valid.");
           return;
@@ -335,7 +340,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
     });
     const data = await res.json() as { error?: string; code?: string };
     if (!res.ok || data.error) {
-      if (data.code === "account_exists") setExists(true);
+      if (data.code === "account_exists") setExists(data.error ?? "");
       else setError(data.error ?? "Pendaftaran gagal.");
       setStep("form");
       return;
@@ -474,7 +479,9 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
           </div>
         )}
 
-        {accountPath === "member" && lookup?.found && lookup.hasAccount && <AccountExistsNotice slug={slug} />}
+        {accountPath === "member" && lookup?.found && lookup.hasAccount && (
+          <AccountExistsNotice slug={slug} message={accountExistsMessage(lookup.type !== "profile", lookupBy)} />
+        )}
 
         {accountPath === "member" && lookupStatus === "done" && !lookup?.found && (
           <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm">
@@ -596,7 +603,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
             </label>
           </div>
 
-          {exists && <AccountExistsNotice slug={slug} />}
+          {exists && <AccountExistsNotice slug={slug} message={exists} />}
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 

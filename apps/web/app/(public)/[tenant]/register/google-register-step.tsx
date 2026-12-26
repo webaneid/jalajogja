@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { LegalModal } from "@/components/akun/legal-modal";
 import { AccountExistsNotice } from "@/components/akun/account-exists-notice";
+import { accountExistsMessage } from "@/lib/account-exists";
 
 type Check = { status: string; name?: string; email?: string; claim?: { name: string; graduationYear: number | null; hasPhone: boolean } | null };
 
@@ -19,9 +20,12 @@ const MESSAGES: Record<string, string> = {
   member_protected:   "Data anggota ini harus diaktifkan lewat pengurus. Minta kode aktivasi.",
   too_many:           "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
 };
-const ADA = ["has_account", "member_has_account", "email_taken"];
-const message = (status?: string) =>
-  ADA.includes(status ?? "") ? "account_exists" : MESSAGES[status ?? ""] ?? "Pendaftaran gagal. Coba lagi.";
+const ADA: Record<string, string> = {
+  has_account:        accountExistsMessage(false, "Email Anda"),
+  email_taken:        accountExistsMessage(false, "Email Anda"),
+  member_has_account: accountExistsMessage(true, "Email Anda"),
+};
+const message = (status?: string) => ADA[status ?? ""] ?? MESSAGES[status ?? ""] ?? "Pendaftaran gagal. Coba lagi.";
 
 export function GoogleRegisterStep({ idToken, path, slug, onBack }: {
   idToken: string; path: "member" | "public"; slug: string; onBack: () => void;
@@ -135,8 +139,8 @@ export function GoogleRegisterStep({ idToken, path, slug, onBack }: {
           </form>
         )}
 
-        {error === "account_exists" && <AccountExistsNotice slug={slug} />}
-        {error && error !== "account_exists" && (
+        {error && Object.values(ADA).includes(error) && <AccountExistsNotice slug={slug} message={error} />}
+        {error && !Object.values(ADA).includes(error) && (
           <p className="text-sm text-destructive">
             {error}{" "}
             <a href={`/${slug}/login`} className="underline">Ke halaman masuk</a>

@@ -7,7 +7,8 @@ import { normalizePhone }            from "@/lib/phone";
 import { rateLimitGuard }            from "@/lib/rate-limit";
 import { joinTenantOnRegister }      from "@/lib/register-join.server";
 import { accountsByPhone, phoneTaken } from "@/lib/find-user-by-phone";
-import { ACCOUNT_EXISTS }            from "@/lib/account-exists";
+import { accountExists }             from "@/lib/account-exists";
+import { anyIsMember, emailIsMember } from "@/lib/account-exists.server";
 import { holdsStaffRole }            from "@/lib/member-access.server";
 
 // Cleanup Better Auth account jika app-level insert gagal.
@@ -72,14 +73,16 @@ export async function POST(req: NextRequest) {
       return !!existing;
     }
 
-    const sudahAda = () => NextResponse.json(ACCOUNT_EXISTS, { status: 409 });
+    const sudahAda = (anggota: boolean, subjek?: string) => NextResponse.json(accountExists(anggota, subjek), { status: 409 });
+    const emailSudahAda = async () => sudahAda(await emailIsMember(normalizedEmail), "Email Anda");
 
     // Nomor tidak diverifikasi di jalur daftar → nomor milik akun/anggota lain ditolak (klaim tidak lewat sini).
     // Bedakan: punya akun (arahkan masuk) vs baru tercatat di data anggota (arahkan klaim).
     async function tolakNomor(): Promise<NextResponse | null> {
       for (const nomor of new Set([normalizedPhone, normalizedWhatsapp])) {
         if (!nomor || !(await phoneTaken(nomor))) continue;
-        if ((await accountsByPhone(nomor)).length) return sudahAda();
+        const akun = await accountsByPhone(nomor);
+        if (akun.length) return sudahAda(await anyIsMember(akun));
         return NextResponse.json({ error: "Nomor HP sudah tercatat di data anggota, belum punya akun. Pilih jalur Anggota IKPM dan cari data Anda untuk klaim akun." }, { status: 409 });
       }
       return null;
@@ -139,14 +142,14 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: "Data anggota tidak ditemukan." }, { status: 404 });
 
         if (existingMember.betterAuthUserId)
-          return sudahAda();
+          return sudahAda(true, "Data Anda");
 
         if (await holdsStaffRole(claimMemberId))
           return NextResponse.json({ error: "Data ini milik pengurus. Hubungi admin untuk menyambungkan akun." }, { status: 403 });
 
         // Cek email sudah dipakai di Better Auth
         if (await checkEmailTaken())
-          return sudahAda();
+          return emailSudahAda();
 
         const signUpResult = await auth.api.signUpEmail({
           body: { name: existingMember.name, email: normalizedEmail, password },
@@ -169,7 +172,7 @@ export async function POST(req: NextRequest) {
             .returning({ id: members.id });
           if (!linked) { // kalah cepat dari permintaan lain
             await cleanupAuthUser(signUpResult.user.id);
-            return sudahAda();
+            return sudahAda(true, "Data Anda");
           }
           await joinTenant(claimMemberId);
         } catch (linkErr) {
@@ -194,14 +197,14 @@ export async function POST(req: NextRequest) {
         .where(or(eq(contacts.email, normalizedEmail), eq(contacts.phone, normalizedPhone)))
         .limit(1);
       if (linkedMember?.betterAuthUserId)
-        return sudahAda();
+        return sudahAda(true, "Email atau nomor Anda");
 
       const ditolak = await tolakNomor();
       if (ditolak) return ditolak;
 
       // Cek email di Better Auth (bisa saja sudah jadi admin di tenant lain)
       if (await checkEmailTaken())
-        return sudahAda();
+        return emailSudahAda();
 
       const signUpResult = await auth.api.signUpEmail({
         body: { name: name.trim(), email: normalizedEmail, password },
@@ -242,19 +245,19 @@ export async function POST(req: NextRequest) {
       where: or(eq(profiles.email, normalizedEmail), eq(profiles.phone, normalizedPhone)),
     });
     if (existing)
-      return sudahAda();
+      return sudahAda(false, existing.email === normalizedEmail ? "Email Anda" : "Nomor Anda");
 
     if (normalizedWhatsapp) {
       const existingWa = await db.query.profiles.findFirst({ where: eq(profiles.whatsapp, normalizedWhatsapp) });
       if (existingWa)
-        return sudahAda();
+        return sudahAda(false);
     }
 
     const ditolak = await tolakNomor();
       if (ditolak) return ditolak;
 
     if (await checkEmailTaken())
-      return sudahAda();
+      return emailSudahAda();
 
     const signUpResult = await auth.api.signUpEmail({
       body: { name: name.trim(), email: normalizedEmail, password },
@@ -283,7 +286,7 @@ export async function POST(req: NextRequest) {
     console.error("[POST /api/akun/register]", err);
     const message = (err instanceof Error ? err.message : String(err)).toLowerCase();
     if (message.includes("email") || message.includes("duplicate") || message.includes("already exists") || message.includes("unique"))
-      return NextResponse.json(ACCOUNT_EXISTS, { status: 409 });
+      return NextResponse.json(accountExists(false, "Email atau nomor Anda"), { status: 409 });
     return NextResponse.json({ error: "Terjadi kesalahan. Coba lagi." }, { status: 500 });
   }
 }

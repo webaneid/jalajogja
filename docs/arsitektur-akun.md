@@ -270,7 +270,8 @@ tenant lain. Gap pre-existing di halaman detail, bukan yang baru diperkenalkan f
 
 ### Sudah punya akun (2026-12-26)
 Semua penolakan "sudah terdaftar" di jalur daftar menjawab `code: "account_exists"` (`lib/account-exists.ts`) dan form
-menampilkan `AccountExistsNotice`: satu akun berlaku di semua organisasi, tombol Masuk + Lupa password. Nama tenant asal
+menampilkan `AccountExistsNotice`: "Nomor Anda sudah terdaftar sebagai anggota IKPM Gontor, Anda tidak perlu mendaftar kembali"
+(tanpa "sebagai anggota" untuk akun publik), tombol Login + Lupa password. Nama tenant asal
 tidak disebut (email/nomor bisa diketik siapa saja). Nomor yang baru tercatat di data anggota (belum punya akun)
 diarahkan ke klaim, bukan ke login.
 
