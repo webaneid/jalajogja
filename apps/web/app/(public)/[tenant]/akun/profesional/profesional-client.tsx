@@ -18,7 +18,7 @@ import { displayPhone } from "@/lib/phone";
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
 import { SocialMediaInput, type SocialMediaValue } from "@/components/ui/social-media-input";
 import { CoverImageField } from "@/components/media/member-media-picker";
-import { PhotoPickerField } from "@/components/members/wizard/step5-pesantren";
+import { PhotoPickerField } from "@/components/media/admin-image-field";
 import { saveMemberProfessionalsAction } from "@/app/(dashboard)/app/[tenant]/members/actions";
 import {
   PROFESSION_CATEGORIES, PROFESSION_TYPES_BY_CATEGORY, EMPLOYMENT_TYPES, LEGACY_EMPLOYMENT_TYPE,

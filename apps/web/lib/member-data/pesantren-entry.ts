@@ -1,5 +1,3 @@
-import type { OwnedPesantrenEntry } from "@/components/members/wizard/step5-pesantren"
-
 export type PesantrenRow = {
   id: string
   name: string
@@ -49,47 +47,3 @@ export type PesantrenRow = {
 }
 
 // Baris database → isian form Step5Pesantren
-export function toPesantrenEntry(p: PesantrenRow): OwnedPesantrenEntry {
-  return {
-    id: p.id,
-    name: p.name,
-    tahunBerdiri: p.tahunBerdiri?.toString() ?? "",
-    luasArea: p.luasArea ?? "",
-    namaPimpinan: p.namaPimpinan ?? "",
-    hpPimpinan: p.hpPimpinan ?? "",
-    kurikulum: p.kurikulum ?? "",
-    jenisPondok: p.jenisPondok ?? "",
-    modelPendidikan: p.modelPendidikan ?? "",
-    kategoriSantri: p.kategoriSantri ?? "",
-    santriPutra: p.santriPutra?.toString() ?? "",
-    santriPutri: p.santriPutri?.toString() ?? "",
-    asatidz: p.asatidz?.toString() ?? "",
-    asatidzah: p.asatidzah?.toString() ?? "",
-    offeredTags: p.offeredTags ?? [],
-    neededTags: p.neededTags ?? [],
-    phone: p.pesPhone ?? "",
-    whatsapp: p.pesWhatsapp ?? "",
-    email: p.pesEmail ?? "",
-    isPhonePublic: p.pesIsPhonePublic ?? false,
-    isWhatsappPublic: p.pesIsWhatsappPublic ?? false,
-    addressMode: p.pesCountry ? "overseas" : "indonesia",
-    addressCountry: p.pesCountry ?? "",
-    provinceId: p.pesProvinceId,
-    regencyId: p.pesRegencyId,
-    districtId: p.pesDistrictId,
-    villageId: p.pesVillageId,
-    addressDetail: p.pesAddrDetail ?? "",
-    postalCode: p.pesAddrPostal ?? "",
-    latitude: p.latitude,
-    longitude: p.longitude,
-    showMap: p.showMap,
-    instagram: p.pesInstagram ?? "",
-    facebook: p.pesFacebook ?? "",
-    linkedin: p.pesLinkedin ?? "",
-    twitter: p.pesTwitter ?? "",
-    youtube: p.pesYoutube ?? "",
-    tiktok: p.pesTiktok ?? "",
-    website: p.pesWebsite ?? "",
-    coverUrl: p.pesCoverUrl ?? "",
-  }
-}

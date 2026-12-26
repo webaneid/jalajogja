@@ -510,7 +510,7 @@ export default async function MemberDetailPage({
 
         {enabledModules.usaha && (
           <TabsContent value="usaha">
-            <ShowMapLock locked={hasAccount}><BusinessSection lockVersion={lockVersion}
+            <ShowMapLock locked={hasAccount}><BusinessSection
               memberId={memberId}
               slug={slug}
               businesses={businesses as BizRow[]}
@@ -522,7 +522,7 @@ export default async function MemberDetailPage({
 
         {enabledModules.pesantren && (
           <TabsContent value="pesantren">
-            <ShowMapLock locked={hasAccount}><PesantrenSection lockVersion={lockVersion}
+            <ShowMapLock locked={hasAccount}><PesantrenSection
               memberId={memberId}
               slug={slug}
               pesantrenList={pesantrenList}

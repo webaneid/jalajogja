@@ -3,6 +3,7 @@
 import { Can } from "@/components/dashboard/permission-context"
 import { EditLockGate } from "@/components/members/edit-lock"
 import * as React from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { PlusIcon, BookOpen, Briefcase, School } from "lucide-react"
 import { displayPhone } from "@/lib/phone"
@@ -19,9 +20,7 @@ import {
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Step3Education, type EducationEntry } from "@/components/members/wizard/step3-education"
-import { Step4Business, type BusinessEntry } from "@/components/members/wizard/step4-business"
-import { Step5Pesantren } from "@/components/members/wizard/step5-pesantren"
-import { toPesantrenEntry, type PesantrenRow } from "@/lib/member-data/pesantren-entry"
+import { type PesantrenRow } from "@/lib/member-data/pesantren-entry"
 import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types untuk props (data dari server) ────────────────────────────────────
@@ -83,8 +82,9 @@ export type { PesantrenRow }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function SectionHeader({ icon: Icon, title, onAdd }: {
-  icon: React.ElementType; title: string; onAdd: () => void
+function SectionHeader({ icon: Icon, title, onAdd, href }: {
+  icon: React.ElementType; title: string; onAdd?: () => void
+  href?: string // diisi: dikelola di halaman Edit (form yang sama dengan /akun)
 }) {
   return (
     <div className="flex items-center justify-between mb-3">
@@ -92,9 +92,15 @@ function SectionHeader({ icon: Icon, title, onAdd }: {
         <Icon className="size-4" /> {title}
       </h2>
       <Can action="write" module="anggota">
-        <Button type="button" variant="outline" size="sm" onClick={onAdd} className="gap-1.5">
-          <PlusIcon className="size-3.5" /> Tambah
-        </Button>
+        {href ? (
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <Link href={href}><PlusIcon className="size-3.5" /> Kelola</Link>
+          </Button>
+        ) : (
+          <Button type="button" variant="outline" size="sm" onClick={onAdd} className="gap-1.5">
+            <PlusIcon className="size-3.5" /> Tambah
+          </Button>
+        )}
       </Can>
     </div>
   )
@@ -199,58 +205,12 @@ export function EducationSection({
 // ─── Section: Data Usaha ──────────────────────────────────────────────────────
 
 export function BusinessSection({
-  memberId, slug, lockVersion, businesses, taxonomyOverrides, moduleLabel = "Usaha",
-}: { memberId: string; slug: string; lockVersion: number; businesses: BizRow[]; taxonomyOverrides: TaxonomyOverrides; moduleLabel?: string }) {
-  const router = useRouter()
-  const [open, setOpen] = React.useState(false)
-
-  const defaultEntries: BusinessEntry[] = businesses.map((b) => ({
-    id: b.id,
-    name: b.name,
-    brand: b.brand ?? "",
-    description: b.description ?? "",
-    category: b.category ?? "",
-    sector: b.sector ?? "",
-    businessFields: b.businessFields ?? [],
-    offeredTags: b.offeredTags ?? [],
-    neededTags: b.neededTags ?? [],
-    legality: b.legality ?? "",
-    position: b.position ?? "",
-    employees: b.employees ?? "",
-    branches: b.branches ?? "",
-    revenue: b.revenue ?? "",
-    coverUrl: b.bizCoverUrl ?? "",
-    logoUrl: b.bizLogoUrl ?? "",
-    addressCountry: b.bizCountry ?? "",
-    provinceId: b.bizProvinceId,
-    regencyId: b.bizRegencyId,
-    districtId: b.bizDistrictId,
-    villageId: b.bizVillageId,
-    addressDetail: b.bizAddrDetail ?? "",
-    postalCode: b.bizAddrPostal ?? "",
-    latitude: b.latitude,
-    longitude: b.longitude,
-    showMap: b.showMap,
-    phone: b.bizPhone ?? "",
-    whatsapp: b.bizWhatsapp ?? "",
-    email: b.bizEmail ?? "",
-    instagram: b.bizInstagram ?? "",
-    facebook: b.bizFacebook ?? "",
-    linkedin: b.bizLinkedin ?? "",
-    twitter: b.bizTwitter ?? "",
-    youtube: b.bizYoutube ?? "",
-    tiktok: b.bizTiktok ?? "",
-    website: b.bizWebsite ?? "",
-  }))
-
-  function handleSuccess() {
-    setOpen(false)
-    router.refresh()
-  }
+  memberId, slug, businesses, taxonomyOverrides, moduleLabel = "Usaha",
+}: { memberId: string; slug: string; businesses: BizRow[]; taxonomyOverrides: TaxonomyOverrides; moduleLabel?: string }) {
 
   return (
     <section className="rounded-xl border bg-card p-5 mb-4">
-      <SectionHeader icon={Briefcase} title={`Data ${moduleLabel}`} onAdd={() => setOpen(true)} />
+      <SectionHeader icon={Briefcase} title={`Data ${moduleLabel}`} href={`/app/${slug}/members/${memberId}/edit?tab=usaha`} />
 
       {businesses.length === 0 ? (
         <EmptyState label={`Belum ada data ${moduleLabel.toLowerCase()}.`} />
@@ -330,28 +290,6 @@ export function BusinessSection({
           })}
         </div>
       )}
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Kelola Data {moduleLabel}</DialogTitle>
-          </DialogHeader>
-          <EditLockGate slug={slug} memberId={memberId} baseVersion={lockVersion} onClose={() => setOpen(false)}>
-          <Step4Business
-            memberId={memberId}
-            slug={slug}
-            onSuccess={handleSuccess}
-            defaultEntries={defaultEntries}
-            taxonomyOverrides={taxonomyOverrides}
-            moduleLabel={moduleLabel}
-          />
-          </EditLockGate>
-          <DialogFooter className="pt-2 border-t">
-            <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
-            <CanSave module="anggota"><Button type="submit" form="wizard-step-4-form">Simpan</Button></CanSave>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </section>
   )
 }
@@ -359,21 +297,12 @@ export function BusinessSection({
 // ─── Section: Data Pesantren ──────────────────────────────────────────────────
 
 export function PesantrenSection({
-  memberId, slug, lockVersion, pesantrenList, moduleLabel = "Pesantren",
-}: { memberId: string; slug: string; lockVersion: number; pesantrenList: PesantrenRow[]; moduleLabel?: string }) {
-  const router = useRouter()
-  const [open, setOpen] = React.useState(false)
-
-  const defaultEntries = pesantrenList.map(toPesantrenEntry)
-
-  function handleSuccess() {
-    setOpen(false)
-    router.refresh()
-  }
+  memberId, slug, pesantrenList, moduleLabel = "Pesantren",
+}: { memberId: string; slug: string; pesantrenList: PesantrenRow[]; moduleLabel?: string }) {
 
   return (
     <section className="rounded-xl border bg-card p-5 mb-4">
-      <SectionHeader icon={School} title={`Data ${moduleLabel}`} onAdd={() => setOpen(true)} />
+      <SectionHeader icon={School} title={`Data ${moduleLabel}`} href={`/app/${slug}/members/${memberId}/edit?tab=pesantren`} />
 
       {pesantrenList.length === 0 ? (
         <EmptyState label={`Belum ada data ${moduleLabel.toLowerCase()}.`} />
@@ -438,27 +367,6 @@ export function PesantrenSection({
           })}
         </div>
       )}
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Kelola Data {moduleLabel}</DialogTitle>
-          </DialogHeader>
-          <EditLockGate slug={slug} memberId={memberId} baseVersion={lockVersion} onClose={() => setOpen(false)}>
-          <Step5Pesantren
-            memberId={memberId}
-            slug={slug}
-            onSuccess={handleSuccess}
-            defaultEntries={defaultEntries}
-            moduleLabel={moduleLabel}
-          />
-          </EditLockGate>
-          <DialogFooter className="pt-2 border-t">
-            <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
-            <CanSave module="anggota"><Button type="submit" form="wizard-step-5-form">Simpan</Button></CanSave>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </section>
   )
 }

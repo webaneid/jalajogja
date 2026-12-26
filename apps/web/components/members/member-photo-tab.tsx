@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
-import { PhotoPickerField } from "@/components/members/wizard/step5-pesantren"
+import { PhotoPickerField } from "@/components/media/admin-image-field"
 import { getEditToken } from "@/components/members/edit-lock"
 import { saveMemberPhotoAction } from "@/app/(dashboard)/app/[tenant]/members/actions"
 import { CanSave } from "@/components/dashboard/permission-context";

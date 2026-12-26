@@ -17,7 +17,6 @@ import {
   addresses,
   socialMedias,
   memberEducations,
-  memberBusinesses,
   refProfessions,
   refIkpmCabang,
   refRegencies,
@@ -29,12 +28,12 @@ import { canEdit, canManageMembership } from "@/lib/permissions";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { getTaxonomyOverrides } from "@/lib/taxonomy-overrides.server";
 import { MemberEditShell } from "@/components/members/member-edit-shell";
-import { getPesantrenRows, getProfessionalRows } from "@/lib/member-data/queries.server";
-import { toPesantrenEntry } from "@/lib/member-data/pesantren-entry";
+import { getProfessionalRows } from "@/lib/member-data/queries.server";
+import { loadBusinesses, loadPesantren } from "@/lib/member-data/loaders.server";
+import type { ApiRow as BusinessRow } from "@/app/(public)/[tenant]/akun/usaha/usaha-client";
 import { ActivationSection } from "@/components/members/activation-section";
 import { UnlinkSection } from "@/components/members/unlink-section";
 import type { EducationEntry } from "@/components/members/wizard/step3-education";
-import type { BusinessEntry } from "@/components/members/wizard/step4-business";
 import type { Step1DefaultValues } from "@/components/members/wizard/step1-identity";
 import type { Step2DefaultValues } from "@/components/members/wizard/step2-contact";
 
@@ -145,54 +144,8 @@ export default async function EditMemberPage({
       .from(memberEducations)
       .where(eq(memberEducations.memberId, memberId)),
 
-    // Data usaha
-    db
-      .select({
-        id: memberBusinesses.id,
-        name: memberBusinesses.name,
-        brand: memberBusinesses.brand,
-        description: memberBusinesses.description,
-        category: memberBusinesses.category,
-        sector: memberBusinesses.sector,
-        businessFields: memberBusinesses.businessFields,
-        offeredTags: memberBusinesses.offeredTags,
-        neededTags: memberBusinesses.neededTags,
-        legality: memberBusinesses.legality,
-        position: memberBusinesses.position,
-        employees: memberBusinesses.employees,
-        branches: memberBusinesses.branches,
-        revenue: memberBusinesses.revenue,
-        coverUrl: memberBusinesses.coverUrl,
-        logoUrl: memberBusinesses.logoUrl,
-        // Kontak usaha
-        bizPhone: contacts.phone,
-        bizWhatsapp: contacts.whatsapp,
-        bizEmail: contacts.email,
-        // Alamat usaha
-        bizCountry: addresses.country,
-        bizProvinceId: addresses.provinceId,
-        bizRegencyId: addresses.regencyId,
-        bizDistrictId: addresses.districtId,
-        bizVillageId: addresses.villageId,
-        bizAddrDetail: addresses.detail,
-        bizPostalCode: addresses.postalCode,
-        latitude: addresses.latitude,
-        longitude: addresses.longitude,
-        showMap: memberBusinesses.showMap,
-        // Sosial media usaha
-        bizInstagram: socialMedias.instagram,
-        bizFacebook: socialMedias.facebook,
-        bizLinkedin: socialMedias.linkedin,
-        bizTwitter: socialMedias.twitter,
-        bizYoutube: socialMedias.youtube,
-        bizTiktok: socialMedias.tiktok,
-        bizWebsite: socialMedias.website,
-      })
-      .from(memberBusinesses)
-      .leftJoin(contacts, eq(contacts.id, memberBusinesses.contactId))
-      .leftJoin(addresses, eq(addresses.id, memberBusinesses.addressId))
-      .leftJoin(socialMedias, eq(socialMedias.id, memberBusinesses.socialMediaId))
-      .where(eq(memberBusinesses.memberId, memberId)),
+    // Data usaha & pesantren — pemuat yang sama dengan /akun
+    loadBusinesses(memberId),
 
     // Tenant info
     db
@@ -211,7 +164,7 @@ export default async function EditMemberPage({
     // Label custom nama modul "Usaha" (2026-08-07, /ekosistem/pengaturan)
     getEkosistemModuleLabels(createTenantDb(slug)),
 
-    getPesantrenRows(memberId),
+    loadPesantren(memberId),
     getProfessionalRows(memberId),
   ]);
 
@@ -277,45 +230,6 @@ export default async function EditMemberPage({
     gontorCampus: e.gontorCampus ?? "",
   }));
 
-  const defaultBusinesses: BusinessEntry[] = businesses.map((b) => ({
-    id: b.id,
-    name: b.name,
-    brand: b.brand ?? "",
-    description: b.description ?? "",
-    category: b.category ?? "",
-    sector: b.sector ?? "",
-    businessFields: b.businessFields ?? [],
-    offeredTags: b.offeredTags ?? [],
-    neededTags: b.neededTags ?? [],
-    legality: b.legality ?? "",
-    position: b.position ?? "",
-    employees: b.employees ?? "",
-    branches: b.branches ?? "",
-    revenue: b.revenue ?? "",
-    coverUrl: b.coverUrl ?? "",
-    logoUrl: b.logoUrl ?? "",
-    addressCountry: b.bizCountry ?? "",
-    provinceId: b.bizProvinceId ?? null,
-    regencyId: b.bizRegencyId ?? null,
-    districtId: b.bizDistrictId ?? null,
-    villageId: b.bizVillageId ?? null,
-    addressDetail: b.bizAddrDetail ?? "",
-    postalCode: b.bizPostalCode ?? "",
-    latitude: b.latitude,
-    longitude: b.longitude,
-    showMap: b.showMap,
-    phone: b.bizPhone ?? "",
-    whatsapp: b.bizWhatsapp ?? "",
-    email: b.bizEmail ?? "",
-    instagram: b.bizInstagram ?? "",
-    facebook: b.bizFacebook ?? "",
-    linkedin: b.bizLinkedin ?? "",
-    twitter: b.bizTwitter ?? "",
-    youtube: b.bizYoutube ?? "",
-    tiktok: b.bizTiktok ?? "",
-    website: b.bizWebsite ?? "",
-  }));
-
   return (
     <div className="p-6 max-w-3xl mx-auto">
       <Link
@@ -345,8 +259,8 @@ export default async function EditMemberPage({
         defaultStep1={defaultStep1}
         defaultStep2={defaultStep2}
         defaultEducations={defaultEducations}
-        defaultBusinesses={defaultBusinesses}
-        defaultPesantren={pesantrenRows.map(toPesantrenEntry)}
+        businessRows={businesses as unknown as BusinessRow[] /* bentuk sama dengan GET /api/akun */}
+        pesantrenRows={pesantrenRows}
         professionalRows={professionalRows}
         photoUrl={memberRow.photoUrl ?? ""}
         initialTab={(await searchParams).tab}

@@ -21,6 +21,9 @@ export function ShowMapLock({ locked, children }: { locked: boolean; children: R
   return <ShowMapLockContext.Provider value={locked}>{children}</ShowMapLockContext.Provider>;
 }
 
+/** true = admin mengisi untuk anggota berakun: pilihan "tampil publik" hanya milik anggota. */
+export const useShowMapLocked = () => React.useContext(ShowMapLockContext);
+
 export function LocationPicker({ value, onChange, regencyId, disabled, lockShowMap }: {
   value: LocationValue;
   onChange: (next: LocationValue) => void;

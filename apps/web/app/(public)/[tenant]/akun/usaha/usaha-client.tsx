@@ -34,7 +34,9 @@ function thumbUrl(url: string | null | undefined): string {
   return url.replace(/_(ori|lg|md|th|sq|sql|pf)\.webp$/, "_th.webp");
 }
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
-import { LocationPicker } from "@/components/maps/location-picker";
+import { PhotoPickerField } from "@/components/media/admin-image-field";
+import { saveMemberBusinessesAction } from "@/app/(dashboard)/app/[tenant]/members/actions";
+import { LocationPicker, useShowMapLocked } from "@/components/maps/location-picker";
 import { SocialMediaInput, type SocialMediaValue } from "@/components/ui/social-media-input";
 import { CoverImageField } from "@/components/media/member-media-picker";
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
@@ -71,7 +73,7 @@ type Entry = {
   logoUrl:          string | null;
 };
 
-type ApiRow = {
+export type ApiRow = {
   id?: string;
   name?: string; brand?: string; description?: string;
   category?: string; sector?: string; businessFields?: string[];
@@ -416,7 +418,8 @@ function DetailDialog({ entry, taxonomyOverrides, onClose, onEdit }: {
 
 // ─── Sub-komponen: Form Edit ──────────────────────────────────────────────────
 
-function EntryEditForm({ entry, taxonomyOverrides, onUpdate, onWilayah, disabled, slug }: {
+function EntryEditForm({ entry, taxonomyOverrides, onUpdate, onWilayah, disabled, slug, isAdmin }: {
+  isAdmin: boolean;
   entry: Entry;
   taxonomyOverrides: TaxonomyOverrides;
   onUpdate: (patch: Partial<Entry>) => void;
@@ -424,27 +427,36 @@ function EntryEditForm({ entry, taxonomyOverrides, onUpdate, onWilayah, disabled
   disabled: boolean;
   slug: string;
 }) {
+  const publicLocked = useShowMapLocked(); // pilihan "tampil publik" milik anggota berakun
   return (
     <div className="space-y-6 rounded-lg border border-border bg-card p-5 sm:p-6">
 
       {/* ── Foto ── */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <CoverImageField
-          slug={slug}
-          value={entry.logoUrl}
-          onChange={(url) => onUpdate({ logoUrl: url })}
-          label="Logo Usaha"
-          preferVariant="original"
-          objectFit="contain"
-        />
-        <CoverImageField
-          slug={slug}
-          value={entry.coverUrl}
-          onChange={(url) => onUpdate({ coverUrl: url })}
-          label="Foto Sampul Usaha"
-          preferVariant="thumbnail"
-          objectFit="cover"
-        />
+        {isAdmin ? (
+          <PhotoPickerField slug={slug} label="Logo Usaha" value={entry.logoUrl ?? ""} onChange={(url) => onUpdate({ logoUrl: url || null })} disabled={disabled} />
+        ) : (
+          <CoverImageField
+            slug={slug}
+            value={entry.logoUrl}
+            onChange={(url) => onUpdate({ logoUrl: url })}
+            label="Logo Usaha"
+            preferVariant="original"
+            objectFit="contain"
+          />
+        )}
+        {isAdmin ? (
+          <PhotoPickerField slug={slug} label="Foto Sampul Usaha" value={entry.coverUrl ?? ""} onChange={(url) => onUpdate({ coverUrl: url || null })} disabled={disabled} />
+        ) : (
+          <CoverImageField
+            slug={slug}
+            value={entry.coverUrl}
+            onChange={(url) => onUpdate({ coverUrl: url })}
+            label="Foto Sampul Usaha"
+            preferVariant="thumbnail"
+            objectFit="cover"
+          />
+        )}
       </div>
 
       {/* ── Identitas ── */}
@@ -609,7 +621,7 @@ function EntryEditForm({ entry, taxonomyOverrides, onUpdate, onWilayah, disabled
             <PhoneInput label="Telepon" value={entry.phone} optional
               onChange={v => onUpdate({ phone: v, ...(entry._sameAsPhone && { whatsapp: v }) })} />
             <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground select-none">
-              <input type="checkbox" checked={entry.isPhonePublic}
+              <input type="checkbox" checked={entry.isPhonePublic} disabled={disabled || publicLocked}
                 onChange={ev => onUpdate({ isPhonePublic: ev.target.checked })}
                 className="rounded border-input accent-primary" />
               Publik
@@ -627,7 +639,7 @@ function EntryEditForm({ entry, taxonomyOverrides, onUpdate, onWilayah, disabled
               Sama dengan nomor telepon
             </label>
             <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground select-none">
-              <input type="checkbox" checked={entry.isWhatsappPublic}
+              <input type="checkbox" checked={entry.isWhatsappPublic} disabled={disabled || publicLocked}
                 onChange={ev => onUpdate({ isWhatsappPublic: ev.target.checked })}
                 className="rounded border-input accent-primary" />
               Publik
@@ -666,11 +678,13 @@ function EntryEditForm({ entry, taxonomyOverrides, onUpdate, onWilayah, disabled
 
 // ─── Main: UsahaClient ────────────────────────────────────────────────────────
 
-export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
+export function UsahaClient({ admin, slug, baseUrl, taxonomyOverrides, moduleLabel }: {
   slug: string; baseUrl: string; taxonomyOverrides: TaxonomyOverrides; moduleLabel: string;
+  // Diisi di dashboard: admin mengelola data anggota ini. Kunci edit dipegang halaman Edit.
+  admin?: { memberId: string; initialRows: ApiRow[] };
 }) {
-  const [entries,     setEntries]     = React.useState<Entry[]>([]);
-  const [loading,     setLoading]     = React.useState(true);
+  const [entries,     setEntries]     = React.useState<Entry[]>(() => admin?.initialRows.map(apiRowToEntry) ?? []);
+  const [loading,     setLoading]     = React.useState(!admin);
   const [saving,      setSaving]      = React.useState(false);
   const [error,       setError]       = React.useState<string | null>(null);
   const [savedMsg,    setSavedMsg]    = React.useState(false);
@@ -684,6 +698,7 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
   const [lockVersion, setLockVersion] = React.useState(0);
 
   React.useEffect(() => {
+    if (admin) return;
     fetch("/api/akun/member-business")
       .then(r => { if (!r.ok) throw new Error(); return r.json(); })
       .then((d: { data?: ApiRow[]; lockVersion?: number }) => {
@@ -707,7 +722,7 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
 
   // Tautan "Ubah" dari halaman Sinergi: ?edit={id} membuka entri itu
   React.useEffect(() => {
-    if (loading) return;
+    if (loading || admin) return;
     const id = new URLSearchParams(window.location.search).get("edit");
     const target = id ? entries.find(en => en.id === id) : undefined;
     // Alamat tidak dibersihkan: layout /akun memasang halaman dua kali (HP + desktop)
@@ -766,15 +781,10 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
     setSaving(true);
     const updatedEntries = entries.map(en => en._key === e._key ? e : en);
     try {
-      const res = await fetch("/api/akun/member-business", {
-        method:  "POST",
-        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
-        body:    JSON.stringify({ entries: updatedEntries.map(buildPayload) }),
-      });
-      const json = await res.json() as { error?: string; ids?: (string | null)[] };
-      if (!res.ok) { setError(json.error ?? "Gagal menyimpan."); return; }
+      const result = await persist(updatedEntries);
+      if (!result.ok) { setError(result.error ?? "Gagal menyimpan."); return; }
       // Simpan id dari server supaya penyimpanan berikutnya mengubah entri yang sama
-      setEntries(updatedEntries.map((en, i) => ({ ...en, id: json.ids?.[i] ?? en.id })));
+      setEntries(updatedEntries.map((en, i) => ({ ...en, id: result.ids?.[i] ?? en.id })));
       setEditingEntry(null);
       window.dispatchEvent(new Event(ONBOARDING_REFRESH_EVENT)); // panduan langkah berikutnya
       setIsNew(false);
@@ -785,23 +795,33 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
     }
   }
 
+  async function persist(list: Entry[]): Promise<{ ok: boolean; error?: string; ids?: (string | null)[] }> {
+    if (admin) {
+      const r = await saveMemberBusinessesAction(slug, admin.memberId, list.map(buildPayload), getEditToken());
+      return { ok: r.success, error: r.error, ids: r.ids };
+    }
+    const res = await fetch("/api/akun/member-business", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
+      body:    JSON.stringify({ entries: list.map(buildPayload) }),
+    });
+    const json = await res.json().catch(() => ({})) as { error?: string; ids?: (string | null)[] };
+    return { ok: res.ok, error: json.error, ids: json.ids };
+  }
+
   async function deleteEntry(key: string) {
     if (!confirm("Hapus data usaha ini?")) return;
     const updated = entries.filter(e => e._key !== key);
-    const denied = await takeEditLock(lockVersion);
+    const denied = admin ? null : await takeEditLock(lockVersion);
     if (denied) { alert(denied); return; }
     setSaving(true);
     try {
-      const res = await fetch("/api/akun/member-business", {
-        method:  "POST",
-        headers: { "Content-Type": "application/json", "x-edit-token": getEditToken() },
-        body:    JSON.stringify({ entries: updated.map(buildPayload) }),
-      });
-      if (!res.ok) { setError("Gagal menghapus."); return; }
+      const result = await persist(updated);
+      if (!result.ok) { setError(result.error ?? "Gagal menghapus."); return; }
       setEntries(updated);
       if (detailKey === key) setDetailKey(null);
     } finally {
-      releaseEditLock();
+      if (!admin) releaseEditLock();
       setSaving(false);
     }
   }
@@ -819,8 +839,7 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
   // ── Edit view ─────────────────────────────────────────────────────────────────
 
   if (editingEntry) {
-    return (
-      <EditLockGate baseVersion={lockVersion} onClose={cancelEdit}>
+    const form = (
       <div className="space-y-6">
         {/* Breadcrumb-style back */}
         <div className="flex items-center gap-2 text-sm">
@@ -848,6 +867,7 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
           })}
           disabled={saving}
           slug={slug}
+          isAdmin={!!admin}
         />
 
         {error && <p className="text-sm text-destructive">{error}</p>}
@@ -866,8 +886,8 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
           </button>
         </div>
       </div>
-      </EditLockGate>
     );
+    return admin ? form : <EditLockGate baseVersion={lockVersion} onClose={cancelEdit}>{form}</EditLockGate>;
   }
 
   // ── List view ─────────────────────────────────────────────────────────────────
@@ -958,11 +978,13 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
       </button>
 
       {/* Back to dashboard */}
+      {!admin && (
       <a href={`${baseUrl}/akun`}
         className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-sm font-medium hover:bg-muted transition-colors">
         <ArrowLeft className="size-4" />
         Kembali ke Dashboard
       </a>
+      )}
 
       {/* Detail dialog */}
       {detailEntry && (

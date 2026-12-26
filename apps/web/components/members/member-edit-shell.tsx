@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils"
 import { Step1Identity, type Step1DefaultValues } from "./wizard/step1-identity"
 import { Step2Contact, type Step2DefaultValues } from "./wizard/step2-contact"
 import { Step3Education, type EducationEntry } from "./wizard/step3-education"
-import { Step4Business, type BusinessEntry } from "./wizard/step4-business"
-import { Step5Pesantren, type OwnedPesantrenEntry } from "./wizard/step5-pesantren"
+import { UsahaClient, type ApiRow as BusinessRow } from "@/app/(public)/[tenant]/akun/usaha/usaha-client"
+import { PesantrenClient, type ApiRow as PesantrenRow } from "@/app/(public)/[tenant]/akun/pesantren/pesantren-client"
 import { ProfesionalClient, type ProfessionalRow } from "@/app/(public)/[tenant]/akun/profesional/profesional-client"
 import { MemberPhotoTab } from "./member-photo-tab"
 import type { RefProfession } from "@jalajogja/db"
@@ -28,8 +28,8 @@ interface MemberEditShellProps {
   defaultStep1: Step1DefaultValues
   defaultStep2: Step2DefaultValues
   defaultEducations: EducationEntry[]
-  defaultBusinesses: BusinessEntry[]
-  defaultPesantren: OwnedPesantrenEntry[]
+  businessRows: BusinessRow[]
+  pesantrenRows: PesantrenRow[]
   professionalRows: ProfessionalRow[]
   photoUrl: string
   initialTab?: string
@@ -51,8 +51,8 @@ const TABS: { id: TabId; label: string; formId: string }[] = [
   { id: "identitas",  label: "Identitas",        formId: "wizard-step-1-form" },
   { id: "kontak",     label: "Kontak & Alamat",  formId: "wizard-step-2-form" },
   { id: "pendidikan", label: "Pendidikan",        formId: "wizard-step-3-form" },
-  { id: "usaha",      label: "Data Usaha",        formId: "wizard-step-4-form" },
-  { id: "pesantren",  label: "Data Pesantren",    formId: "wizard-step-5-form" },
+  { id: "usaha",      label: "Data Usaha",        formId: "" },
+  { id: "pesantren",  label: "Data Pesantren",    formId: "" },
   // Dua tab ini punya tombol simpan sendiri (formId kosong)
   { id: "profesional", label: "Data Profesional", formId: "" },
   { id: "foto",        label: "Foto",             formId: "" },
@@ -70,8 +70,8 @@ export function MemberEditShell({
   defaultStep1,
   defaultStep2,
   defaultEducations,
-  defaultBusinesses,
-  defaultPesantren,
+  businessRows,
+  pesantrenRows,
   professionalRows,
   photoUrl,
   initialTab,
@@ -173,22 +173,20 @@ export function MemberEditShell({
           />
         )}
         {activeTab === "usaha" && (
-          <Step4Business
-            memberId={memberId}
+          <UsahaClient
             slug={slug}
-            defaultEntries={defaultBusinesses}
-            taxonomyOverrides={taxonomyOverrides}
+            baseUrl=""
             moduleLabel={usahaLabel}
-            onSuccess={() => handleSuccess()}
+            taxonomyOverrides={taxonomyOverrides ?? {}}
+            admin={{ memberId, initialRows: businessRows }}
           />
         )}
         {activeTab === "pesantren" && (
-          <Step5Pesantren
-            memberId={memberId}
+          <PesantrenClient
             slug={slug}
-            defaultEntries={defaultPesantren}
+            baseUrl=""
             moduleLabel={pesantrenLabel}
-            onSuccess={() => handleSuccess()}
+            admin={{ memberId, initialRows: pesantrenRows }}
           />
         )}
         {activeTab === "profesional" && (
