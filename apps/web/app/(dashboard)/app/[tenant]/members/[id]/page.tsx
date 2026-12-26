@@ -505,7 +505,7 @@ export default async function MemberDetailPage({
         </TabsContent>
 
         <TabsContent value="pendidikan">
-          <EducationSection lockVersion={lockVersion} memberId={memberId} slug={slug} educations={educations} />
+          <EducationSection memberId={memberId} slug={slug} educations={educations} />
         </TabsContent>
 
         {enabledModules.usaha && (

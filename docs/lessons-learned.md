@@ -1068,3 +1068,9 @@ mount, dan uji di lebar HP **dan** desktop.
 **Dampak**: `tenant_memberships.joined_at` saja. Nomor keanggotaan forum TIDAK terpengaruh (dibuat dari waktu aktivasi,
 sekali, lihat `forum-membership-number.server.ts`).
 **Pencegahan**: form yang dipakai untuk buat DAN edit: nilai bawaan "buat" tidak boleh berlaku di mode edit.
+
+## [2026-12-27] Menggabungkan form: pembungkus kunci edit ikut hilang
+
+- **Gejala:** Tambah Anggota, langkah 2 selalu ditolak "Data ini sedang atau sudah diubah pihak lain".
+- **Akar:** `EditLockGate` ada di shell wizard lama, bukan di form. Saat shell dihapus, anggota baru tidak pernah memegang kunci, sedangkan semua simpan memakai `claimEditLock`. Type-check tidak menangkapnya.
+- **Pencegahan:** saat menghapus komponen pembungkus, daftar dulu tugasnya (kunci, izin, provider), lalu uji alur buat-baru sampai selesai di browser, termasuk simpan yang kedua.

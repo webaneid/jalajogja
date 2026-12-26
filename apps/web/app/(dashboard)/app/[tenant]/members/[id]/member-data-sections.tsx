@@ -1,27 +1,16 @@
 "use client"
 
 import { Can } from "@/components/dashboard/permission-context"
-import { EditLockGate } from "@/components/members/edit-lock"
 import * as React from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { PlusIcon, BookOpen, Briefcase, School } from "lucide-react"
 import { displayPhone } from "@/lib/phone"
 import {
   resolveCategoryLabel, resolveSectorLabel, resolveBusinessFieldLabel, resolveFieldLabel,
   type TaxonomyOverrides,
 } from "@/lib/taxonomy-overrides"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
-import { Step3Education, type EducationEntry } from "@/components/members/wizard/step3-education"
 import { type PesantrenRow } from "@/lib/member-data/pesantren-entry"
-import { CanSave } from "@/components/dashboard/permission-context";
 
 // ─── Types untuk props (data dari server) ────────────────────────────────────
 
@@ -82,9 +71,9 @@ export type { PesantrenRow }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function SectionHeader({ icon: Icon, title, onAdd, href }: {
-  icon: React.ElementType; title: string; onAdd?: () => void
-  href?: string // diisi: dikelola di halaman Edit (form yang sama dengan /akun)
+function SectionHeader({ icon: Icon, title, href }: {
+  icon: React.ElementType; title: string
+  href: string // dikelola di halaman Edit (form yang sama dengan /akun)
 }) {
   return (
     <div className="flex items-center justify-between mb-3">
@@ -92,15 +81,9 @@ function SectionHeader({ icon: Icon, title, onAdd, href }: {
         <Icon className="size-4" /> {title}
       </h2>
       <Can action="write" module="anggota">
-        {href ? (
-          <Button asChild variant="outline" size="sm" className="gap-1.5">
-            <Link href={href}><PlusIcon className="size-3.5" /> Kelola</Link>
-          </Button>
-        ) : (
-          <Button type="button" variant="outline" size="sm" onClick={onAdd} className="gap-1.5">
-            <PlusIcon className="size-3.5" /> Tambah
-          </Button>
-        )}
+        <Button asChild variant="outline" size="sm" className="gap-1.5">
+          <Link href={href}><PlusIcon className="size-3.5" /> Kelola</Link>
+        </Button>
       </Can>
     </div>
   )
@@ -125,30 +108,11 @@ function EmptyState({ label }: { label: string }) {
 // ─── Section: Riwayat Pendidikan ──────────────────────────────────────────────
 
 export function EducationSection({
-  memberId, slug, lockVersion, educations,
-}: { memberId: string; slug: string; lockVersion: number; educations: EduRow[] }) {
-  const router = useRouter()
-  const [open, setOpen] = React.useState(false)
-
-  const defaultEntries: EducationEntry[] = educations.map((e) => ({
-    id: e.id,
-    level: e.level,
-    institutionName: e.institutionName,
-    major: e.major ?? "",
-    startYear: e.startYear?.toString() ?? "",
-    endYear: e.endYear?.toString() ?? "",
-    isGontor: e.isGontor,
-    gontorCampus: e.gontorCampus ?? "",
-  }))
-
-  function handleSuccess() {
-    setOpen(false)
-    router.refresh()
-  }
-
+  memberId, slug, educations,
+}: { memberId: string; slug: string; educations: EduRow[] }) {
   return (
     <section className="rounded-xl border bg-card p-5 mb-4">
-      <SectionHeader icon={BookOpen} title="Riwayat Pendidikan" onAdd={() => setOpen(true)} />
+      <SectionHeader icon={BookOpen} title="Riwayat Pendidikan" href={`/app/${slug}/members/${memberId}/edit?tab=pendidikan`} />
 
       {educations.length === 0 ? (
         <EmptyState label="Belum ada riwayat pendidikan." />
@@ -178,26 +142,6 @@ export function EducationSection({
           ))}
         </div>
       )}
-
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Kelola Riwayat Pendidikan</DialogTitle>
-          </DialogHeader>
-          <EditLockGate slug={slug} memberId={memberId} baseVersion={lockVersion} onClose={() => setOpen(false)}>
-          <Step3Education
-            memberId={memberId}
-            slug={slug}
-            onSuccess={handleSuccess}
-            defaultEntries={defaultEntries}
-          />
-          </EditLockGate>
-          <DialogFooter className="pt-2 border-t">
-            <Button variant="ghost" onClick={() => setOpen(false)}>Batal</Button>
-            <CanSave module="anggota"><Button type="submit" form="wizard-step-3-form">Simpan</Button></CanSave>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </section>
   )
 }

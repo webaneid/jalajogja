@@ -456,3 +456,7 @@ User menunda karena masih ada rencana lanjutan — **tanyakan rencana itu dulu s
 Usulan awal (belum disetujui): pendaftar mandiri memasukkan OTP yang dikirim lewat WA tenant ke nomornya; bila WA tenant
 tidak aktif, OTP ke email (mengikuti § 12.2). Catatan: jalur email hanya membuktikan email, bukan nomor HP.
 Saat ini OTP hanya dipakai untuk klaim akun anggota yang sudah ada.
+
+## Form admin = form /akun (2026-12-27)
+
+Tambah dan Edit Anggota memakai `LengkapiForm` (`akun/lengkapi/lengkapi-form.tsx`, prop `admin`); wizard lama dihapus. Kunci edit: halaman Edit lewat `EditLockGate`; anggota baru mengambil kunci di `LengkapiForm` segera setelah dibuat. Tanpa migration.

@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 import { claimFromRequest, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { NextRequest, NextResponse } from "next/server";
 import { eq }                        from "drizzle-orm";
-import { db, members, memberEducations } from "@jalajogja/db";
+import { db, members } from "@jalajogja/db";
+import { loadEducations } from "@/lib/member-data/loaders.server";
 import { auth }                      from "@/lib/auth";
 import { notifyProfileCompleted }    from "@/lib/member-welcome.server";
 import { saveEducations } from "@/lib/member-data/collections.server";
@@ -23,20 +24,7 @@ export async function GET(req: NextRequest) {
   const { error, status, member } = await getSessionMember(req);
   if (error || !member) return NextResponse.json({ error }, { status });
 
-  const rows = await db
-    .select({
-      id:              memberEducations.id,
-      level:           memberEducations.level,
-      institutionName: memberEducations.institutionName,
-      major:           memberEducations.major,
-      startYear:       memberEducations.startYear,
-      endYear:         memberEducations.endYear,
-      isGontor:        memberEducations.isGontor,
-      gontorCampus:    memberEducations.gontorCampus,
-    })
-    .from(memberEducations)
-    .where(eq(memberEducations.memberId, member.id))
-    .orderBy(memberEducations.startYear);
+  const rows = await loadEducations(member.id);
 
   return NextResponse.json({ success: true, data: rows });
 }

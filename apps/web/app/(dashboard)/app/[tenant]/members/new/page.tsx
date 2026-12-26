@@ -1,11 +1,10 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
+import { createTenantDb, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit } from "@/lib/permissions";
-import { ChevronLeft } from "lucide-react";
-import { eq, asc } from "drizzle-orm";
-import { db, refProfessions, refIkpmCabang, tenants } from "@jalajogja/db";
-import { MemberWizardShell } from "@/components/members/wizard/member-wizard-shell";
+import { NewMemberForm } from "./new-member-form";
 
 export default async function NewMemberPage({
   params,
@@ -18,27 +17,9 @@ export default async function NewMemberPage({
   if (!access) redirect("/dashboard-redirect");
   if (!canEdit(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
-  // Fetch tenant + professions + cabang resmi secara paralel — semuanya statis/jarang berubah
-  const [tenantRow, professions, cabangList] = await Promise.all([
-    db
-      .select({ id: tenants.id, name: tenants.name })
-      .from(tenants)
-      .where(eq(tenants.slug, slug))
-      .limit(1)
-      .then((rows) => rows[0]),
-    db
-      .select()
-      .from(refProfessions)
-      .orderBy(asc(refProfessions.order), asc(refProfessions.name)),
-    db
-      .select({ id: refIkpmCabang.id, nama: refIkpmCabang.nama })
-      .from(refIkpmCabang)
-      .where(eq(refIkpmCabang.isActive, true))
-      .orderBy(asc(refIkpmCabang.nama)),
-  ]);
-
-  // Seharusnya tidak terjadi — layout sudah verifikasi tenant valid
-  if (!tenantRow) return null;
+  // Provinsi cabang untuk isian awal alamat, sama seperti /akun
+  const contact = await getSettings(createTenantDb(slug), "contact");
+  const tenantProvinceId = (contact.contact_address as { provinceId?: number } | undefined)?.provinceId ?? null;
 
   return (
     <div className="p-6">
@@ -52,13 +33,9 @@ export default async function NewMemberPage({
 
       <h1 className="mb-8 text-2xl font-bold">Tambah Anggota Baru</h1>
 
-      <MemberWizardShell
-        slug={slug}
-        tenantId={tenantRow.id}
-        tenantName={tenantRow.name}
-        professions={professions}
-        cabangList={cabangList}
-      />
+      <div className="max-w-2xl">
+        <NewMemberForm tenantProvinceId={tenantProvinceId} />
+      </div>
     </div>
   );
 }
