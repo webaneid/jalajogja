@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   updateLetterAction,
+  updateLetterStatusAction,
   createLetterAction,
   getNextLetterNumberAction,
   syncSignatureSlotsAction,
@@ -60,6 +61,9 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
   const [generatingNum, setGeneratingNum] = useState(false);
   const [contacts, setContacts] = useState<ContactOption[]>(initialContacts);
   const [slots, setSlots] = useState<SlotInput[]>(initialSlots);
+  // Sudah ada tanda tangan: isi terkunci, tinggal status dan slot penandatangan lain
+  const locked = initialSlots.some((s) => s.signedAt);
+  const lockCls = locked ? "opacity-60" : "";
 
   // Konversi SlotInput[] → SignatureSlot[] untuk display di SignatureSlotManager
   function toDisplaySlots(inputs: SlotInput[]): SignatureSlot[] {
@@ -138,6 +142,15 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
     };
 
     startTransition(async () => {
+      if (locked && letterId !== null) {
+        const synced = await syncSignatureSlotsAction(slug, letterId, slots);
+        const res = await updateLetterStatusAction(slug, letterId, status);
+        if (!res.success) { setError(res.error); return; }
+        set("status", status);
+        // Izin "Sendiri" tidak boleh mengatur slot — status tetap tersimpan
+        if (!synced.success) setError(synced.error);
+        return;
+      }
       if (letterId === null) {
         // Create mode — record belum ada di DB
         const res = await createLetterAction(slug, type, data);
@@ -176,6 +189,12 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6">
       {/* Main */}
       <div className="space-y-4">
+        {locked && (
+          <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            Surat sudah ditandatangani, isinya terkunci. Buat surat baru untuk koreksi.
+          </p>
+        )}
+        <div inert={locked} className={`space-y-4 ${lockCls}`}>
         {/* Nomor surat */}
         <div>
           <label className="text-xs text-muted-foreground">Nomor Surat</label>
@@ -275,6 +294,8 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
           </div>
         </div>
 
+        </div>
+
         {/* Layout Tanda Tangan — selalu tampil di bawah body */}
         <div className="rounded-lg border border-border overflow-hidden">
           <div className="px-4 py-3 border-b border-border bg-muted/5">
@@ -282,7 +303,7 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
           </div>
           <div className="px-4 py-4 space-y-4">
             {/* Kontrol layout + toggle tanggal */}
-            <div className="flex flex-wrap items-center gap-4">
+            <div inert={locked} className={`flex flex-wrap items-center gap-4 ${lockCls}`}>
               <div className="flex items-center gap-2">
                 <label className="text-xs text-muted-foreground whitespace-nowrap">Layout:</label>
                 <select
@@ -344,6 +365,7 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
             </span>
           </div>
 
+          <div inert={locked} className={`space-y-3 ${lockCls}`}>
           {/* Tanggal */}
           <div>
             <label className="text-xs text-muted-foreground">Tanggal Surat <span className="text-destructive">*</span></label>
@@ -413,7 +435,7 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
               </p>
             </div>
           )}
-
+          </div>
         </div>
 
         {/* Action buttons */}
@@ -448,14 +470,14 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
               >
                 {pending ? "Menyimpan..." : "Simpan Perubahan"}
               </button></CanSave>
-              <CanSave module="surat"><button
+              {!locked && <CanSave module="surat"><button
                 type="button"
                 onClick={() => handleSave("draft")}
                 disabled={pending}
                 className="w-full rounded-md border border-border px-4 py-2.5 text-sm font-medium hover:bg-muted/40 disabled:opacity-60"
               >
                 {pending ? "Memproses..." : "Jadikan Draft"}
-              </button></CanSave>
+              </button></CanSave>}
             </>
           )}
           {form.status === "archived" && (

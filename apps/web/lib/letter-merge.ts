@@ -161,8 +161,12 @@ export function resolveMergeFields(template: string, ctx: MergeContext, hijriOff
     ...buildTodayVars(hijriOffset),
   };
 
+  // Isi Tiptap berupa JSON: nilai harus di-escape supaya kutip/baris baru tidak merusak atau menyisipkan node
+  const isJson = sanitized.trimStart().startsWith("{\"");
   return sanitized.replace(/\{\{([^}]+)\}\}/g, (_, key: string) => {
-    return flat[key.trim()] ?? `{{${key}}}`;
+    const value = flat[key.trim()];
+    if (value === undefined) return `{{${key}}}`;
+    return isJson ? JSON.stringify(value).slice(1, -1) : value;
   });
 }
 

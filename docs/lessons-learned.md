@@ -1074,3 +1074,9 @@ sekali, lihat `forum-membership-number.server.ts`).
 - **Gejala:** Tambah Anggota, langkah 2 selalu ditolak "Data ini sedang atau sudah diubah pihak lain".
 - **Akar:** `EditLockGate` ada di shell wizard lama, bukan di form. Saat shell dihapus, anggota baru tidak pernah memegang kunci, sedangkan semua simpan memakai `claimEditLock`. Type-check tidak menangkapnya.
 - **Pencegahan:** saat menghapus komponen pembungkus, daftar dulu tugasnya (kunci, izin, provider), lalu uji alur buat-baru sampai selesai di browser, termasuk simpan yang kedua.
+
+## [2026-12-27] Kunci dokumen bertanda tangan: cek juga yang ikut terhapus
+
+- Kunci "sudah TTD" pada satu baris tidak cukup bila ada `ON DELETE CASCADE` ke baris anak (salinan surat massal).
+- Syarat `signed_at IS NULL` harus ada di UPDATE/DELETE-nya sendiri, bukan hanya dibaca lebih dulu.
+- Nilai pengaturan yang masuk ke HTML server: periksa SEMUA field yang disimpan (`...config` meloloskan `letter_city`).

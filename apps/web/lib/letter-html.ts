@@ -2,6 +2,7 @@
 // Menghasilkan HTML lengkap: kop surat, identitas, tujuan, isi, penandatangan + QR
 
 import { renderBody } from "./letter-render";
+import { safeFont, safeMargin, safeImageUrl, safeHexColor } from "./letter-safety";
 import { resolveMergeFields, buildMergeContext } from "./letter-merge";
 import { generateQrDataUrl, buildVerifyUrl } from "./qr-code";
 import {
@@ -161,6 +162,8 @@ type RecipientData = {
   address:      string;
   phone:        string;
   email:        string;
+  number?:      string;
+  nik?:         string;
 };
 
 type LetterHtmlParams = {
@@ -206,11 +209,22 @@ export function paperFormat(size: string): { format?: string; width?: string; he
 // Build full HTML surat — siap dirender Playwright
 export async function buildLetterHtml(params: LetterHtmlParams): Promise<string> {
   const {
-    template, signers, orgName, orgAddress, orgPhone, orgEmail,
+    signers, orgName, orgAddress, orgPhone, orgEmail,
     identitasLayout, dateFormat, attachmentLabel, showLampiran,
-    letterTypeName, orgCity, hijriOffset,
-    primaryColor,
+    letterTypeName, hijriOffset,
   } = params;
+  const primaryColor = safeHexColor(params.primaryColor);
+  const orgCity = escapeHtml(params.orgCity);   // ditempel mentah oleh formatLetterDate
+  const template = {
+    ...params.template,
+    bodyFont:       safeFont(params.template.bodyFont),
+    marginTop:      safeMargin(params.template.marginTop, 20),
+    marginRight:    safeMargin(params.template.marginRight, 20),
+    marginBottom:   safeMargin(params.template.marginBottom, 20),
+    marginLeft:     safeMargin(params.template.marginLeft, 25),
+    headerImageUrl: safeImageUrl(params.template.headerImageUrl),
+    footerImageUrl: safeImageUrl(params.template.footerImageUrl),
+  };
 
   // Parse letterDate dari ISO string ke Date object untuk kalkulasi format
   const letterDateObj = params.letterDate ? new Date(params.letterDate) : new Date();
@@ -237,6 +251,8 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
       address:      params.recipientData?.address      ?? "",
       phone:        params.recipientData?.phone        ?? "",
       email:        params.recipientData?.email        ?? "",
+      number:       params.recipientData?.number       ?? "",
+      nik:          params.recipientData?.nik          ?? "",
     },
   });
 
@@ -244,7 +260,7 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
   const bodyHtml     = renderBody(resolvedBody);
 
   // Generate QR untuk setiap penandatangan — warna sesuai primary color tenant
-  const qrColor = primaryColor ?? "#000000";
+  const qrColor = primaryColor;
   const signersWithQr = await Promise.all(
     signers.map(async (s) => {
       const verifyUrl = buildVerifyUrl(s.slug, s.verificationHash);

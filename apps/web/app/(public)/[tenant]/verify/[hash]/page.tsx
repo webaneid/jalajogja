@@ -254,7 +254,7 @@ function VerifyLayout({
                 <p className="font-semibold text-base">Tanda Tangan Tidak Valid</p>
                 <p className="text-sm text-muted-foreground">
                   Hash ini tidak ditemukan dalam sistem {orgName}.
-                  Dokumen mungkin telah dimodifikasi atau hash tidak valid.
+                  Periksa kembali tautan atau kode QR yang dipindai.
                 </p>
               </div>
             </div>

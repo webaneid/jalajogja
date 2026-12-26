@@ -5,7 +5,8 @@
 import { auth }           from "@/lib/auth";
 import { headers }        from "next/headers";
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
-import { eq }             from "drizzle-orm";
+import { and, eq, isNotNull, or } from "drizzle-orm";
+import { letterContentHash, recipientDataFromMergeFields } from "@/lib/letter-content.server";
 import { notFound }       from "next/navigation";
 import { SigningPageClient } from "@/components/letters/signing-page-client";
 import { SignLoginForm }  from "./sign-login-form";
@@ -107,54 +108,68 @@ export default async function SignPage({
   const officerName         = memberRow?.name ?? "—";
   const officerBetterAuthId = memberRow?.betterAuthUserId ?? null;
 
-  // Ambil info surat — tambah `body` + `sender` supaya isi surat bisa di-preview sebelum TTD
-  // (sebelumnya cuma metadata, officer menandatangani "buta" — lihat
-  // docs/arsitektur-modul-surat.md § 4 Bug #2).
+  // Surat lengkap: penandatangan membaca isinya sebelum TTD (docs/audit-surat-2026-12.md S14)
   const [letter] = await tenantDb
-    .select({
-      id:           schema.letters.id,
-      subject:      schema.letters.subject,
-      letterNumber: schema.letters.letterNumber,
-      letterDate:   schema.letters.letterDate,
-      recipient:    schema.letters.recipient,
-      sender:       schema.letters.sender,
-      body:         schema.letters.body,
-    })
+    .select()
     .from(schema.letters)
     .where(eq(schema.letters.id, sig.letterId))
     .limit(1);
 
   if (!letter) notFound();
 
-  // Resolve merge fields + render body → HTML — pola sama persis dengan
-  // letters/keluar/[id]/page.tsx (reuse, bukan logic baru). Context minimal (tanpa signers/
-  // recipientData penuh) — cukup untuk kebutuhan preview read-only di halaman ini.
+  // Isian merge field disusun sama dengan PDF, supaya yang dibaca = yang dicetak
   let bodyHtml: string | null = null;
   try {
-    const [generalSettingsRaw, orgSettings] = await Promise.all([
+    const [generalSettingsRaw, orgSettings, signed] = await Promise.all([
       getSettings(tenantClient, "general"),
       getSettings(tenantClient, "contact"),
+      tenantDb
+        .select({ officerId: schema.letterSignatures.officerId, slotOrder: schema.letterSignatures.slotOrder })
+        .from(schema.letterSignatures)
+        // Slot yang sedang dibuka ikut dihitung, supaya {{signer.*}} terbaca seperti setelah ditandatangani
+        .where(and(
+          eq(schema.letterSignatures.letterId, letter.id),
+          or(isNotNull(schema.letterSignatures.signedAt), eq(schema.letterSignatures.id, sig.id)),
+        ))
+        .orderBy(schema.letterSignatures.slotOrder),
     ]);
-    const orgName    = (generalSettingsRaw["site_name"] as string | undefined) ?? tenant.name ?? "";
-    const orgAddress = (orgSettings["contact_address"] as { detail?: string } | undefined)?.detail ?? "";
-    const orgPhone   = (orgSettings["contact_phone"] as string | undefined) ?? "";
-    const orgEmail   = (orgSettings["contact_email"] as string | undefined) ?? "";
+
+    const signers = await Promise.all(signed.map(async (s) => {
+      const [o] = await tenantDb
+        .select({ memberId: schema.officers.memberId, position: schema.officers.position, division: schema.divisions.name })
+        .from(schema.officers)
+        .leftJoin(schema.divisions, eq(schema.divisions.id, schema.officers.divisionId))
+        .where(eq(schema.officers.id, s.officerId));
+      const [m] = o ? await db.select({ name: members.name }).from(members).where(eq(members.id, o.memberId)) : [];
+      return { name: m?.name ?? "—", position: o?.position ?? "—", division: o?.division ?? "" };
+    }));
 
     const mergeCtx = buildMergeContext({
-      orgName, orgAddress, orgPhone, orgEmail,
+      orgName:    (generalSettingsRaw["site_name"] as string | undefined) ?? tenant.name ?? "",
+      orgAddress: (orgSettings["contact_address"] as { detail?: string } | undefined)?.detail ?? "",
+      orgPhone:   (orgSettings["contact_phone"] as string | undefined) ?? "",
+      orgEmail:   (orgSettings["contact_email"] as string | undefined) ?? "",
       letterNumber: letter.letterNumber ?? "",
-      letterDate:   letter.letterDate   ?? "",
-      subject:      letter.subject      ?? "",
-      sender:       letter.sender       ?? "",
-      recipient:    letter.recipient    ?? "",
-      signers:      [],
+      letterDate:   letter.letterDate,
+      subject:      letter.subject,
+      sender:       letter.sender,
+      recipient:    letter.recipient,
+      signers,
+      recipientData: { name: letter.recipient, ...recipientDataFromMergeFields(letter.mergeFields) },
     });
-    const resolvedBody = resolveMergeFields(letter.body ?? "", mergeCtx);
+    const hijriOffset = Number((generalSettingsRaw["letter_config"] as { hijri_offset?: number } | undefined)?.hijri_offset ?? 0);
+    const resolvedBody = resolveMergeFields(letter.body ?? "", mergeCtx, hijriOffset);
     bodyHtml = renderBody(resolvedBody, { tenantSlug: slug, baseUrl: await resolveBaseUrl(slug) });
   } catch (err) {
     console.error("[sign/token] gagal render body surat:", err);
-    bodyHtml = null;
+    bodyHtml = null;   // tombol TTD dimatikan bila isi gagal ditampilkan
   }
+
+  const recipientInfo = recipientDataFromMergeFields(letter.mergeFields);
+  const [letterType] = letter.typeId
+    ? await tenantDb.select({ name: schema.letterTypes.name }).from(schema.letterTypes)
+        .where(eq(schema.letterTypes.id, letter.typeId))
+    : [];
 
   const divisionName = officer.divisionId
     ? await tenantDb
@@ -244,11 +259,15 @@ export default async function SignPage({
           letterSubject={letter.subject}
           letterNumber={letter.letterNumber ?? null}
           letterDate={letter.letterDate ?? null}
-          recipient={letter.recipient ?? null}
+          recipient={[letter.recipient, recipientInfo.title, recipientInfo.organization].filter(Boolean).join(", ") || null}
+          letterTypeName={letterType?.name ?? null}
           officerName={officerName}
           officerPosition={officer.position ?? null}
           officerDivision={divisionName}
           bodyHtml={bodyHtml}
+          sender={letter.sender}
+          attachmentLabel={letter.attachmentLabel}
+          contentHash={letterContentHash(letter)}
           role={sig.role as "signer" | "approver" | "witness"}
           alreadySigned={sig.signedAt !== null}
           verificationHash={sig.verificationHash}

@@ -179,6 +179,16 @@ export async function deletePrivate(slug: string, key: string): Promise<void> {
   await s3.send(new DeleteObjectCommand({ Bucket: privateBucket(slug), Key: key }));
 }
 
+// PDF surat cara lama tersimpan di bucket publik. Hanya pola nama buatan generator yang boleh
+// dihapus — folder `letters/` juga dipakai Media Library (tanda tangan, lampiran).
+export const LEGACY_LETTER_PDF = /^letters\/\d{4}\/\d{2}\/surat_[A-Za-z0-9_-]*_\d{13}\.pdf$/;
+
+export async function deleteLegacyLetterPdf(slug: string, url: string | null | undefined): Promise<void> {
+  const base = publicUrl(slug, "");
+  const key = url?.startsWith(base) ? url.slice(base.length) : "";
+  if (LEGACY_LETTER_PDF.test(key)) await deleteFile(slug, key);
+}
+
 // ── Aset platform-level (bukan per-tenant) ───────────────────────────────────
 // Dipakai untuk branding default IKPM (logo fallback) yang dikelola dari
 // /platform/settings — terpisah total dari bucket tenant di atas.

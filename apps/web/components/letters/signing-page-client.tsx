@@ -33,6 +33,10 @@ type Props = {
   // tidak menandatangani "buta". Nullable: fallback pesan singkat kalau body kosong/gagal
   // render. Lihat docs/arsitektur-modul-surat.md § 4 Bug #2.
   bodyHtml:         string | null;
+  sender:           string;
+  attachmentLabel:  string | null;
+  contentHash:      string;
+  letterTypeName:   string | null;
 };
 
 export function SigningPageClient({
@@ -40,6 +44,7 @@ export function SigningPageClient({
   letterSubject, letterNumber, letterDate, recipient,
   officerName, officerPosition, officerDivision, role,
   alreadySigned, verificationHash: initialHash, appUrl, bodyHtml,
+  sender, attachmentLabel, contentHash, letterTypeName,
 }: Props) {
   const [signed, setSigned]     = useState(alreadySigned);
   const [hash, setHash]         = useState<string | null>(initialHash);
@@ -51,7 +56,7 @@ export function SigningPageClient({
   function handleSign() {
     setError("");
     startTransition(async () => {
-      const res = await signByTokenAction(slug, token);
+      const res = await signByTokenAction(slug, token, contentHash);
       if (res.success) {
         setSigned(true);
         setHash(res.verificationHash);
@@ -104,6 +109,24 @@ export function SigningPageClient({
                 <span>{letterDate}</span>
               </div>
             )}
+            {letterTypeName && (
+              <div className="grid grid-cols-[100px_1fr] px-3 py-2 text-xs">
+                <span className="text-muted-foreground">Jenis</span>
+                <span>{letterTypeName}</span>
+              </div>
+            )}
+            {sender && (
+              <div className="grid grid-cols-[100px_1fr] px-3 py-2 text-xs">
+                <span className="text-muted-foreground">Dari</span>
+                <span>{sender}</span>
+              </div>
+            )}
+            {attachmentLabel && (
+              <div className="grid grid-cols-[100px_1fr] px-3 py-2 text-xs">
+                <span className="text-muted-foreground">Lampiran</span>
+                <span>{attachmentLabel}</span>
+              </div>
+            )}
             {recipient && (
               <div className="grid grid-cols-[100px_1fr] px-3 py-2 text-xs">
                 <span className="text-muted-foreground">Kepada</span>
@@ -113,23 +136,28 @@ export function SigningPageClient({
           </div>
         </div>
 
-        {/* Preview isi surat — collapsed by default. Officer WAJIB bisa baca isi surat
-            sebelum menandatangani, bukan cuma metadata di atas. */}
-        {bodyHtml && (
-          <details className="group rounded-lg border border-border">
-            <summary className="flex cursor-pointer select-none items-center justify-between px-3 py-2.5 text-sm font-medium">
-              <span>Lihat Isi Surat</span>
-              <span className="text-xs text-muted-foreground group-open:hidden">Tampilkan ▾</span>
-              <span className="hidden text-xs text-muted-foreground group-open:inline">Sembunyikan ▴</span>
-            </summary>
-            <div
-              className="prose prose-sm max-w-none border-t border-border px-3 py-3
-                [&_p]:my-2 [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm
-                [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
-              dangerouslySetInnerHTML={{ __html: bodyHtml }}
-            />
-          </details>
-        )}
+        {/* Isi surat selalu terbuka: dibaca dulu, baru tanda tangan */}
+        <div className="space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Isi Surat</p>
+          {bodyHtml === null ? (
+            <p className="rounded-lg border border-border px-3 py-2.5 text-sm text-destructive">
+              Isi surat gagal ditampilkan. Muat ulang halaman sebelum menandatangani.
+            </p>
+          ) : (
+            <div className="max-h-[60vh] overflow-auto rounded-lg border border-border px-3 py-3">
+              {bodyHtml ? (
+                <div
+                  className="prose prose-sm max-w-none
+                    [&_p]:my-2 [&_h1]:text-lg [&_h2]:text-base [&_h3]:text-sm
+                    [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5"
+                  dangerouslySetInnerHTML={{ __html: bodyHtml }}
+                />
+              ) : (
+                <p className="text-sm text-muted-foreground">Surat ini tidak memiliki isi teks.</p>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Info penandatangan */}
         <div className="space-y-2">
@@ -149,7 +177,7 @@ export function SigningPageClient({
             {error && <p className="text-sm text-destructive">{error}</p>}
             <button
               type="button"
-              disabled={pending}
+              disabled={pending || bodyHtml === null}
               onClick={handleSign}
               className="w-full flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-3 text-sm font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
             >

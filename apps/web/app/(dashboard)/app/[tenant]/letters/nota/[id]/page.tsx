@@ -7,6 +7,7 @@ import Link from "next/link";
 import { ChevronLeft, Pencil } from "lucide-react";
 import { renderBody } from "@/lib/letter-render";
 import { resolveMergeFields, buildMergeContext } from "@/lib/letter-merge";
+import { recipientDataFromMergeFields } from "@/lib/letter-content.server";
 import { generateQrDataUrl, buildVerifyUrl } from "@/lib/qr-code";
 import { SignatureSlotManager } from "@/components/letters/signature-slot-manager";
 import type { AvailableOfficer } from "@/components/letters/signature-slot-manager";
@@ -197,14 +198,7 @@ export default async function NotaDinasDetailPage({
     sender:       letter.sender       ?? "",
     recipient:    letter.recipient    ?? "",
     signers:      signerInfo,
-    recipientData: {
-      name:         letter.recipient               ?? "",
-      title:        mf.recipient_title             ?? "",
-      organization: mf.recipient_organization      ?? "",
-      address:      mf.recipient_address           ?? "",
-      phone:        mf.recipient_phone             ?? "",
-      email:        mf.recipient_email             ?? "",
-    },
+    recipientData: { name: letter.recipient ?? "", ...recipientDataFromMergeFields(letter.mergeFields) },
   });
   const bodyHtml = renderBody(resolveMergeFields(letter.body ?? "", mergeCtx));
 

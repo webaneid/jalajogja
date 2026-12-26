@@ -13,6 +13,7 @@ import type { SignatureSlot } from "@/lib/letter-signature-layout";
 import { GeneratePdfButton } from "@/components/letters/generate-pdf-button";
 import { BulkChildrenSection } from "@/components/letters/bulk-children-section";
 import { resolveMergeFields, buildMergeContext } from "@/lib/letter-merge";
+import { recipientDataFromMergeFields } from "@/lib/letter-content.server";
 
 const STATUS_COLORS: Record<string, string> = {
   draft:    "bg-zinc-100 text-zinc-600",
@@ -182,8 +183,6 @@ export default async function SuratKeluarDetailPage({
 
   const isAdmin = canEdit(access.tenantUser, "surat");
 
-  const mf = (letter.mergeFields as Record<string, string> | null) ?? {};
-
   // Build merge context untuk render body
   const signerInfo = rawSigs
     .filter((s) => s.signedAt !== null)
@@ -204,14 +203,7 @@ export default async function SuratKeluarDetailPage({
     sender:       letter.sender       ?? "",
     recipient:    letter.recipient    ?? "",
     signers:      signerInfo,
-    recipientData: {
-      name:         letter.recipient               ?? "",
-      title:        mf.recipient_title             ?? "",
-      organization: mf.recipient_organization      ?? "",
-      address:      mf.recipient_address           ?? "",
-      phone:        mf.recipient_phone             ?? "",
-      email:        mf.recipient_email             ?? "",
-    },
+    recipientData: { name: letter.recipient ?? "", ...recipientDataFromMergeFields(letter.mergeFields) },
   });
 
   const resolvedBody = resolveMergeFields(letter.body ?? "", mergeCtx);

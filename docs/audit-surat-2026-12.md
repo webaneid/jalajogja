@@ -75,3 +75,29 @@ dan kemungkinan jadi penentu ukuran (belum diukur).
 1. Surat yang sudah ditandatangani: isinya **dikunci** (saran; koreksi lewat surat baru), atau boleh diubah tetapi tanda tangan gugur?
 2. PDF: disimpan **privat, satu berkas per surat** (saran), atau tidak disimpan sama sekali dan dibuat saat diminta?
 3. Scan surat masuk: saran PDF/JPG/PNG, maksimal 5 MB per berkas, privat.
+
+## Status perbaikan — paket 1 (2026-12-27)
+
+Selesai kode: S1, S2, S3, S4, S5, S14, P1, P2, P3, ditambah dua bug yang ketemu saat dikerjakan: data penerima surat massal
+(`recipient.x`) kosong di PDF, dan isian berisi kutip/baris baru merusak isi surat. Tanpa migration.
+Uji: `scripts/smoke-letter-lock.ts` 16 lulus + alur browser lokal (preview, isi diubah saat dibaca = ditolak, TTD, form
+terkunci, arsip, PDF privat, hapus ditolak). Skrip regresi tidak pernah dijalankan terhadap kode lama.
+
+Perilaku baru: surat/salinan bertanda tangan tidak bisa diubah, dikembalikan ke draf, atau dihapus; tanda tangan yang sudah
+dibubuhkan tidak bisa dibuang. Sidik isi hanya dibandingkan saat tanda tangan, **tidak disimpan** (rencana awal menyebut disimpan).
+
+**Deploy:** setelah build, di `apps/web`:
+`bun run --preload ./scripts/stub-server-only.ts scripts/cleanup-letter-legacy.ts` (laporan), lalu tambah `--apply`.
+Tautan PDF lama yang pernah dibagikan akan mati.
+
+## Audit Keamanan
+`security-auditor`: 0 Critical, 3 High, 4 Medium, 6 Low. Diperbaiki: hapus induk massal (cascade ke salinan ber-TTD),
+balapan pengalihan slot, kota surat tanpa escape, sidik isi (jenis/layout/kertas), preview (jenis, instansi penerima,
+`{{signer.*}}`), injeksi merge field, izin "Sendiri" pada surat terkunci, pelepasan antrean PDF.
+
+**Terbuka:**
+- **M1 (sudah ada sebelumnya):** tampilan surat bertanda tangan masih mengikuti data terkini (jenis surat, kop, nama/jabatan
+  pengurus, `{{today.*}}`, gambar media). Usul: simpan PDF final saat tanda tangan lengkap. Perlu keputusan.
+- Gambar dari host lain di isi surat/kop tampil di preview tetapi tidak tercetak di PDF.
+- PDF tersimpan bisa basi sampai dibuat ulang setelah tanda tangan baru.
+- Pengurus nonaktif dengan `canSign` masih bisa menandatangani selama tautan berlaku.

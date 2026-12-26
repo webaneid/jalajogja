@@ -7,7 +7,11 @@ import { canEdit, canDelete, canWrite, getPermission } from "@/lib/permissions";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
-import { eq, sql, and } from "drizzle-orm";
+import { eq, sql, and, isNull, inArray } from "drizzle-orm";
+import { encryptPii } from "@jalajogja/db";
+import { withUnsignedLetter, letterContentHash, letterPdfKey, SIGNED_LOCK_MESSAGE } from "@/lib/letter-content.server";
+import { deletePrivate, deleteLegacyLetterPdf } from "@/lib/minio";
+import { safeFont, safeMargin, safeImageUrl } from "@/lib/letter-safety";
 import { revalidatePath } from "next/cache";
 import { createHash, randomUUID } from "crypto";
 import { notifyWa, waAppUrl } from "@/lib/wa-notify";
@@ -337,31 +341,34 @@ export async function updateLetterAction(
 
     if (!existing) return { success: false, error: "Surat tidak ditemukan." };
 
-    await tenantDb
-      .update(schema.letters)
-      .set({
-        ...(data.typeId     !== undefined && { typeId:     data.typeId     || null }),
-        ...(data.templateId !== undefined && { templateId: data.templateId || null }),
-        ...(data.subject    !== undefined && { subject:    data.subject.trim() }),
-        ...(data.body       !== undefined && { body:       data.body }),
-        ...(data.mergeFields !== undefined && { mergeFields: data.mergeFields }),
-        ...(data.attachmentUrls  !== undefined && { attachmentUrls:  data.attachmentUrls }),
-        ...(data.attachmentLabel !== undefined && { attachmentLabel: data.attachmentLabel ?? null }),
-        ...(data.sender     !== undefined && { sender:     data.sender.trim() }),
-        ...(data.recipient  !== undefined && { recipient:  data.recipient.trim() }),
-        ...(data.letterDate !== undefined && { letterDate: data.letterDate }),
-        ...(data.letterNumber !== undefined && { letterNumber: data.letterNumber?.trim() || null }),
-        ...(data.paperSize  !== undefined && { paperSize:  data.paperSize }),
-        ...(data.issuerOfficerId !== undefined && { issuerOfficerId: data.issuerOfficerId || null }),
-        ...(data.isBulk     !== undefined && { isBulk:     data.isBulk }),
-        ...(data.bulkParentId !== undefined && { bulkParentId: data.bulkParentId || null }),
-        ...(data.interTenantTo !== undefined && { interTenantTo: data.interTenantTo || null }),
-        ...(data.interTenantStatus !== undefined && { interTenantStatus: data.interTenantStatus || null }),
-        ...(data.signatureLayout   !== undefined && { signatureLayout:   (data.signatureLayout || "double") as "single-center" | "single-left" | "single-right" | "double" | "triple-row" | "triple-pyramid" | "double-with-witnesses" }),
-        ...(data.signatureShowDate !== undefined && { signatureShowDate: data.signatureShowDate }),
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.letters.id, letterId));
+    const done = await withUnsignedLetter({ db: tenantDb, schema }, letterId, async (tx) => {
+      await tx
+        .update(schema.letters)
+        .set({
+          ...(data.typeId     !== undefined && { typeId:     data.typeId     || null }),
+          ...(data.templateId !== undefined && { templateId: data.templateId || null }),
+          ...(data.subject    !== undefined && { subject:    data.subject.trim() }),
+          ...(data.body       !== undefined && { body:       data.body }),
+          ...(data.mergeFields !== undefined && { mergeFields: data.mergeFields }),
+          ...(data.attachmentUrls  !== undefined && { attachmentUrls:  data.attachmentUrls }),
+          ...(data.attachmentLabel !== undefined && { attachmentLabel: data.attachmentLabel ?? null }),
+          ...(data.sender     !== undefined && { sender:     data.sender.trim() }),
+          ...(data.recipient  !== undefined && { recipient:  data.recipient.trim() }),
+          ...(data.letterDate !== undefined && { letterDate: data.letterDate }),
+          ...(data.letterNumber !== undefined && { letterNumber: data.letterNumber?.trim() || null }),
+          ...(data.paperSize  !== undefined && { paperSize:  data.paperSize }),
+          ...(data.issuerOfficerId !== undefined && { issuerOfficerId: data.issuerOfficerId || null }),
+          ...(data.isBulk     !== undefined && { isBulk:     data.isBulk }),
+          ...(data.bulkParentId !== undefined && { bulkParentId: data.bulkParentId || null }),
+          ...(data.interTenantTo !== undefined && { interTenantTo: data.interTenantTo || null }),
+          ...(data.interTenantStatus !== undefined && { interTenantStatus: data.interTenantStatus || null }),
+          ...(data.signatureLayout   !== undefined && { signatureLayout:   (data.signatureLayout || "double") as "single-center" | "single-left" | "single-right" | "double" | "triple-row" | "triple-pyramid" | "double-with-witnesses" }),
+          ...(data.signatureShowDate !== undefined && { signatureShowDate: data.signatureShowDate }),
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.letters.id, letterId));
+    });
+    if (done.locked) return { success: false, error: SIGNED_LOCK_MESSAGE };
 
     const path = existing.type === "incoming"
       ? `/app/${slug}/letters/masuk`
@@ -390,10 +397,18 @@ export async function updateLetterStatusAction(
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   try {
-    await tenantDb
+    const apply = (tx: Pick<typeof tenantDb, "update">) => tx
       .update(schema.letters)
       .set({ status, updatedAt: new Date() })
       .where(eq(schema.letters.id, letterId));
+
+    // Kembali ke draf = membuka isi lagi
+    if (status === "draft") {
+      const done = await withUnsignedLetter({ db: tenantDb, schema }, letterId, async (tx) => { await apply(tx); });
+      if (done.locked) return { success: false, error: "Surat yang sudah ditandatangani tidak bisa dikembalikan ke draf." };
+    } else {
+      await apply(tenantDb);
+    }
 
     revalidatePath(`/app/${slug}/letters`);
     return { success: true };
@@ -416,14 +431,22 @@ export async function deleteLetterAction(
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   try {
-    // Hapus signatures dulu (CASCADE seharusnya handle ini, tapi eksplisit lebih aman)
-    await tenantDb
-      .delete(schema.letterSignatures)
-      .where(eq(schema.letterSignatures.letterId, letterId));
-
-    await tenantDb
-      .delete(schema.letters)
-      .where(eq(schema.letters.id, letterId));
+    const done = await withUnsignedLetter({ db: tenantDb, schema }, letterId, async (tx, ids) => {
+      const files = await tx.select({ id: schema.letters.id, pdfUrl: schema.letters.pdfUrl })
+        .from(schema.letters).where(inArray(schema.letters.id, ids));
+      // Hapus signatures dulu (CASCADE seharusnya handle ini, tapi eksplisit lebih aman)
+      await tx.delete(schema.letterSignatures).where(inArray(schema.letterSignatures.letterId, ids));
+      await tx.delete(schema.letters).where(eq(schema.letters.id, letterId));
+      return files.filter((f) => f.pdfUrl);
+    }, true);
+    if (done.locked) {
+      return { success: false, error: "Surat ini atau salinannya sudah ditandatangani, tidak bisa dihapus. Arsipkan saja." };
+    }
+    // Surat sudah terhapus — gagal membersihkan berkas tidak membatalkannya
+    await Promise.all(done.value.flatMap((f) => [
+      deletePrivate(slug, letterPdfKey(f.id)),
+      deleteLegacyLetterPdf(slug, f.pdfUrl),
+    ])).catch((err) => console.error("[deleteLetterAction] pdf", err));
 
     revalidatePath(`/app/${slug}/letters`);
     return { success: true };
@@ -747,15 +770,12 @@ export async function removeSignatureAction(
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   try {
-    // Membuang TTD yang sudah dibubuhkan = menghapus bukti → perlu hak hapus
-    const [sig] = await tenantDb.select({ signedAt: schema.letterSignatures.signedAt })
-      .from(schema.letterSignatures).where(eq(schema.letterSignatures.id, signatureId)).limit(1);
-    if (sig?.signedAt && !canDelete(access.tenantUser, "surat"))
-      return { success: false, error: "Tanda tangan yang sudah dibubuhkan hanya bisa dihapus oleh yang berhak menghapus." };
-
-    await tenantDb
+    // TTD yang sudah dibubuhkan tidak bisa dibuang: QR yang beredar harus tetap sah
+    const removed = await tenantDb
       .delete(schema.letterSignatures)
-      .where(eq(schema.letterSignatures.id, signatureId));
+      .where(and(eq(schema.letterSignatures.id, signatureId), isNull(schema.letterSignatures.signedAt)))
+      .returning({ id: schema.letterSignatures.id });
+    if (!removed.length) return { success: false, error: "Tanda tangan yang sudah dibubuhkan tidak bisa dihapus." };
 
     revalidatePath(`/app/${slug}/letters`);
     return { success: true };
@@ -831,7 +851,9 @@ export async function assignSignerSlotAction(
       await tenantDb
         .update(schema.letterSignatures)
         .set({ officerId, role, signingToken, signingTokenExpiresAt })
-        .where(eq(schema.letterSignatures.id, existing.id));
+        .where(and(eq(schema.letterSignatures.id, existing.id), isNull(schema.letterSignatures.signedAt)))
+        .returning({ id: schema.letterSignatures.id })
+        .then((r) => { if (!r.length) throw new Error("Slot baru saja ditandatangani."); });
 
       revalidatePath(`/app/${slug}/letters`);
       return { success: true, signingToken, signatureId: existing.id };
@@ -950,6 +972,8 @@ export async function syncSignatureSlotsAction(
     return { success: false, error: "Tidak punya izin mengatur penandatangan." };
   }
 
+  if (desired.length > 20) return { success: false, error: "Terlalu banyak slot tanda tangan." };
+
   const tenantClient = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;
 
@@ -986,7 +1010,7 @@ export async function syncSignatureSlotsAction(
         if (existingSlot && !existingSlot.signedAt) {
           await tenantDb
             .delete(schema.letterSignatures)
-            .where(eq(schema.letterSignatures.id, existingSlot.id));
+            .where(and(eq(schema.letterSignatures.id, existingSlot.id), isNull(schema.letterSignatures.signedAt)));
         }
         continue;
       }
@@ -1002,16 +1026,18 @@ export async function syncSignatureSlotsAction(
         const needsNewToken  = officerChanged || tokenMissing;
 
         const newTok = needsNewToken ? newToken() : null;
-        await tenantDb
+        // Syarat signedAt ikut di UPDATE: TTD yang masuk di sela-sela tidak boleh dialihkan
+        const changed = await tenantDb
           .update(schema.letterSignatures)
           .set({
             officerId: slot.officerId,
             role:      slot.role,
             ...(newTok ?? {}),
           })
-          .where(eq(schema.letterSignatures.id, existingSlot.id));
+          .where(and(eq(schema.letterSignatures.id, existingSlot.id), isNull(schema.letterSignatures.signedAt)))
+          .returning({ id: schema.letterSignatures.id });
 
-        if (newTok) {
+        if (newTok && changed.length) {
           toNotify.push({ officerId: slot.officerId, token: newTok.signingToken });
         }
       } else {
@@ -1038,7 +1064,7 @@ export async function syncSignatureSlotsAction(
       if (!e.signedAt && !desiredKeys.has(`${e.slotSection}-${e.slotOrder}`)) {
         await tenantDb
           .delete(schema.letterSignatures)
-          .where(eq(schema.letterSignatures.id, e.id));
+          .where(and(eq(schema.letterSignatures.id, e.id), isNull(schema.letterSignatures.signedAt)));
       }
     }
 
@@ -1127,6 +1153,7 @@ export async function generateSigningTokenAction(
 export async function signByTokenAction(
   slug: string,
   token: string,
+  contentHash: string,   // sidik isi yang ditampilkan saat penandatangan membaca
 ): Promise<
   | { success: true; verificationHash: string }
   | { success: false; error: string }
@@ -1177,14 +1204,30 @@ export async function signByTokenAction(
       .update(`${sig.letterId}:${sig.officerId}:${now.toISOString()}`)
       .digest("hex");
 
-    await tenantDb
-      .update(schema.letterSignatures)
-      .set({
-        signedAt:         now,
-        verificationHash,
-        // signingToken TIDAK di-null — agar link masih bisa diakses untuk lihat konfirmasi TTD
-      })
-      .where(eq(schema.letterSignatures.id, sig.id));
+    const outcome = await tenantDb.transaction(async (tx) => {
+      // Kunci surat: isi tidak bisa berubah di antara pemeriksaan dan tanda tangan
+      const [letter] = await tx.select().from(schema.letters)
+        .where(eq(schema.letters.id, sig.letterId)).for("update");
+      if (!letter || letterContentHash(letter) !== contentHash) return "changed" as const;
+      const updated = await tx
+        .update(schema.letterSignatures)
+        .set({
+          signedAt:         now,
+          verificationHash,
+          // signingToken TIDAK di-null — agar link masih bisa diakses untuk lihat konfirmasi TTD
+        })
+        .where(and(
+          eq(schema.letterSignatures.id, sig.id),
+          eq(schema.letterSignatures.signingToken, token),
+          isNull(schema.letterSignatures.signedAt),
+        ))
+        .returning({ id: schema.letterSignatures.id });
+      return updated.length ? "ok" as const : "gone" as const;
+    });
+    if (outcome === "changed") {
+      return { success: false, error: "Isi surat berubah sejak halaman ini dibuka. Muat ulang dan baca kembali sebelum menandatangani." };
+    }
+    if (outcome === "gone") return { success: false, error: "Link tanda tangan sudah tidak berlaku. Muat ulang halaman." };
 
     revalidatePath(`/app/${slug}/letters`);
     return { success: true, verificationHash };
@@ -1270,7 +1313,7 @@ export async function createBulkLettersAction(
         "recipient.email":   r.email    ?? "",
         "recipient.address": r.address  ?? "",
         "recipient.number":  r.number   ?? "",
-        "recipient.nik":     r.nik      ?? "",
+        "recipient.nik":     encryptPii(r.nik) ?? "",
       };
 
       const [child] = await tenantDb
@@ -1350,7 +1393,18 @@ export async function saveLetterConfigAction(
   const tenantClient = createTenantDb(slug);
 
   try {
-    await upsertSetting(tenantClient, "letter_config", "general", config);
+    await upsertSetting(tenantClient, "letter_config", "general", {
+      ...config,
+      paper_size:       ["A4", "F4", "Letter"].includes(config.paper_size) ? config.paper_size : "A4",
+      body_font:        safeFont(config.body_font),
+      margin_top:       safeMargin(config.margin_top, 20),
+      margin_right:     safeMargin(config.margin_right, 20),
+      margin_bottom:    safeMargin(config.margin_bottom, 20),
+      margin_left:      safeMargin(config.margin_left, 25),
+      header_image_url: safeImageUrl(config.header_image_url),
+      footer_image_url: safeImageUrl(config.footer_image_url),
+      letter_city:      config.letter_city?.trim().slice(0, 60) || null,
+    });
     revalidatePath(`/app/${slug}/letters/pengaturan`);
     return { success: true };
   } catch (err) {

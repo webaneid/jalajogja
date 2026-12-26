@@ -1,16 +1,17 @@
 export const dynamic = "force-dynamic";
 // POST /api/letters/[id]/generate-pdf?slug={slug}
-// Generate PDF surat via Playwright → upload MinIO → update letters.pdf_url
+// Generate PDF surat via Playwright → bucket privat → update letters.pdf_url
 
 import { canWrite, hasReadAccess } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, db, getSettings, members, tenants } from "@jalajogja/db";
 import { refRegencies } from "@jalajogja/db";
 import { eq, inArray } from "drizzle-orm"; // inArray masih dipakai untuk officer/member lookups
-import { chromium } from "playwright";
 import { getTenantAccess } from "@/lib/tenant";
-import { buildLetterHtml, paperFormat } from "@/lib/letter-html";
-import { uploadFile, publicUrl, buildPath, ensureBucket } from "@/lib/minio";
+import { buildLetterHtml } from "@/lib/letter-html";
+import { renderLetterPdf, PdfBusyError } from "@/lib/letter-pdf.server";
+import { recipientDataFromMergeFields, letterPdfKey } from "@/lib/letter-content.server";
+import { uploadPrivate, ensurePrivateBucket, deleteLegacyLetterPdf } from "@/lib/minio";
 
 // Default styling untuk PDF jika letter_config belum diatur
 const DEFAULT_LETTER_CONFIG_FULL = {
@@ -69,7 +70,6 @@ export async function POST(
   const primaryColor = typeof displaySettings["primary_color"] === "string"
     ? displaySettings["primary_color"]
     : "#2563eb"; // fallback = warna default UI jika belum pernah disimpan
-  console.log("[generate-pdf] primaryColor:", primaryColor);
   const rawLetterConfig = (generalSettingsRaw["letter_config"] as {
     header_image_url?: string | null;
     footer_image_url?: string | null;
@@ -218,9 +218,6 @@ export async function POST(
       });
   }
 
-  // Ekstrak data penerima dari mergeFields (disimpan saat user pilih kontak di form)
-  const mf = (letter.mergeFields as Record<string, string> | null) ?? {};
-
   // Build HTML
   const html = await buildLetterHtml({
     letterNumber:    letter.letterNumber ?? null,
@@ -228,13 +225,7 @@ export async function POST(
     subject:         letter.subject,
     sender:          letter.sender,
     recipient:       letter.recipient,
-    recipientData: {
-      title:        mf.recipient_title        ?? "",
-      organization: mf.recipient_organization ?? "",
-      address:      mf.recipient_address      ?? "",
-      phone:        mf.recipient_phone        ?? "",
-      email:        mf.recipient_email        ?? "",
-    },
+    recipientData:   recipientDataFromMergeFields(letter.mergeFields),
     body:            letter.body,
     template,
     signers,
@@ -255,34 +246,15 @@ export async function POST(
     primaryColor,
   });
 
-  // Playwright → PDF
-  let pdfBuffer: Buffer;
-  let browser;
-  try {
-    browser = await chromium.launch({ args: ["--no-sandbox", "--disable-setuid-sandbox"] });
-    const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: "networkidle" });
-    const format = paperFormat(template.paperSize);
-    // Margin dikontrol via CSS @page di HTML — jangan set margin di page.pdf() agar tidak dobel
-    const rawPdf = await page.pdf({
-      ...format,
-      printBackground: true,
-    });
-    pdfBuffer = Buffer.from(rawPdf);
-  } finally {
-    await browser?.close();
-  }
+  // Playwright → PDF → bucket PRIVAT, satu berkas per surat (ditimpa)
+  const pdfBuffer = await renderLetterPdf(html, template.paperSize);
+  await ensurePrivateBucket(slug);
+  await uploadPrivate(slug, letterPdfKey(letterId), pdfBuffer, "application/pdf");
 
-  // Upload ke MinIO
-  await ensureBucket(slug);
-  const safeSubject = letter.subject.replace(/[^a-zA-Z0-9-_]/g, "_").substring(0, 40);
-  const filename    = `surat_${safeSubject}_${Date.now()}.pdf`;
-  const path        = buildPath("letters", filename);
+  // Berkas publik peninggalan cara lama ikut dibuang
+  await deleteLegacyLetterPdf(slug, letter.pdfUrl);
 
-  await uploadFile(slug, path, pdfBuffer, "application/pdf");
-  const pdfUrl = publicUrl(slug, path);
-
-  // Update letters.pdf_url di DB
+  const pdfUrl = `/api/letters/${letterId}/pdf?slug=${encodeURIComponent(slug)}`;
   await tenantDb
     .update(schema.letters)
     .set({ pdfUrl, pdfGeneratedAt: new Date() })
@@ -292,8 +264,10 @@ export async function POST(
     return NextResponse.json({ success: true, pdfUrl }, { status: 200 });
 
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
     console.error("[generate-pdf] ERROR:", err);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json(
+      { error: err instanceof PdfBusyError ? "Server sedang sibuk membuat PDF. Coba lagi sebentar." : "Gagal membuat PDF." },
+      { status: err instanceof PdfBusyError ? 503 : 500 },
+    );
   }
 }
