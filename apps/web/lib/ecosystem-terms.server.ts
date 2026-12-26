@@ -56,7 +56,6 @@ export async function listTerms(): Promise<TermOption[]> {
       UNION ALL SELECT jsonb_array_elements_text(needed_tags), 0, 1 FROM public.member_professionals WHERE is_active AND offers_service IS NOT FALSE
       UNION ALL SELECT jsonb_array_elements_text(offered_tags), 1, 0 FROM public.member_owned_pesantren
       UNION ALL SELECT jsonb_array_elements_text(needed_tags), 0, 1 FROM public.member_owned_pesantren
-      UNION ALL SELECT jsonb_array_elements_text(needed_tags), 0, 1 FROM public.member_needs
     ), agg AS (SELECT lower(v) AS k, sum(o)::int AS offers, sum(n)::int AS needs FROM used GROUP BY 1)
     SELECT t.name, t.group_name AS "group", t.synonyms,
            COALESCE(a.offers, 0) AS offers, COALESCE(a.needs, 0) AS needs

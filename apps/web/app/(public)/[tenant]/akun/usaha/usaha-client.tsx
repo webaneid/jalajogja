@@ -705,6 +705,16 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
     setError(null);
   }
 
+  // Tautan "Ubah" dari halaman Sinergi: ?edit={id} membuka entri itu
+  React.useEffect(() => {
+    if (loading) return;
+    const id = new URLSearchParams(window.location.search).get("edit");
+    const target = id ? entries.find(en => en.id === id) : undefined;
+    // Alamat tidak dibersihkan: layout /akun memasang halaman dua kali (HP + desktop)
+    if (target) startEdit(target);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
   function handleAdd() {
     const e = newEntry();
     setEntries(prev => [...prev, e]);

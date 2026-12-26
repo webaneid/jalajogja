@@ -1191,6 +1191,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2026-12-26 — Sinergi satu sumber (kode selesai, belum push):** tawaran/kebutuhan HANYA dari entri Usaha/Profesional/
+  Pesantren; jangan baca `member_needs.needed_tags` / `need_posts` lagi. `docs/rencana-sinergi-anggota.md` § 12.
 - **2026-12-26 — Profesional / ASN / Pegawai / Pendidik: selesai + audit.** Migration **0116 wajib sebelum kode** di VPS.
   Yang tidak membuka jasa = data internal; query publik baru WAJIB lewat `publicProfessional()`.
   Detail: `docs/arsitektur-profesional.md` § 14. Panduan pendaftaran bertahap sudah deploy (`docs/rencana-panduan-pendaftaran.md`).

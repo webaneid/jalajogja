@@ -31,8 +31,8 @@ export type MatchCard = {
 };
 
 export type SinergiResult = {
-  myNeeds: string[];            // kebutuhan pribadi (bisa diubah di halaman)
-  allNeeds: string[];           // + kebutuhan dari entri saya
+  myEntries: MyEntry[];         // data sinergi saya, per usaha/profesi/pesantren
+  allNeeds: string[];
   allOffers: string[];
   wantMine: MatchCard[];        // membutuhkan yang saya sediakan
   haveMine: MatchCard[];        // menyediakan yang saya butuhkan
@@ -40,6 +40,10 @@ export type SinergiResult = {
   suggestions: Suggestion[];
   hiddenCount: number;
   nearby: MatchCard[];          // usaha sekecamatan lalu sekabupaten
+};
+
+export type MyEntry = {
+  id: string; source: Exclude<Source, "pribadi">; title: string; offered: string[]; needed: string[]; hasContact: boolean;
 };
 
 export type Suggestion = { key: string; title: string; reason: string; total: number; cards: MatchCard[] };
@@ -70,7 +74,8 @@ async function loadRows(viewerId: string): Promise<Row[]> {
       SELECT 'pesantren', id, member_id, name, offered_tags, needed_tags, '[]'::jsonb, address_id, contact_id, NULL, NULL, NULL, NULL
         FROM public.member_owned_pesantren
       UNION ALL
-      SELECT 'pribadi', member_id, member_id, NULL, '[]'::jsonb, needed_tags, '[]'::jsonb, NULL, NULL, NULL, NULL, NULL, hidden_rules
+      -- Hanya menyimpan saran yang disembunyikan; kebutuhan bersumber dari entri saja (rencana § 12)
+      SELECT 'pribadi', member_id, member_id, NULL, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, NULL, NULL, NULL, NULL, NULL, hidden_rules
         FROM public.member_needs
     )
     SELECT s.source, s.id, s.member_id AS "memberId", COALESCE(s.title, m.name) AS title, m.name AS "ownerName",
@@ -116,7 +121,10 @@ export async function getSinergi(
 
   const mine = rows.filter((r) => r.memberId === viewerId);
   const unique = (list: string[]) => [...new Map(list.map((v) => [v.toLowerCase(), v])).values()];
-  const myNeeds = canon(mine.find((r) => r.source === "pribadi")?.needed ?? []);
+  const myEntries: MyEntry[] = mine.flatMap((r) => r.source === "pribadi" || !modules[r.source] ? [] : [{
+    id: r.id, source: r.source, title: r.title, offered: canon(r.offered), needed: canon(r.needed),
+    hasContact: !!(r.whatsapp || r.phone || r.email),
+  }]);
   const allNeeds = unique(mine.flatMap((r) => canon(r.needed)));
   const allOffers = unique(mine.flatMap(offersOf));
 
@@ -206,7 +214,7 @@ export async function getSinergi(
     .map((r) => toCard(r, unique(offersOf(r)).slice(0, 3), canon(r.offered)));
 
   return {
-    myNeeds, allNeeds, allOffers, suggestions, nearby,
+    myEntries, allNeeds, allOffers, suggestions, nearby,
     hiddenCount: withProviders.filter((c) => hidden.has(c.key)).length,
     wantMine: match(allOffers, (r) => canon(r.needed), (r) => canon(r.needed)),
     haveMine: match(allNeeds, offersOf, (r) => canon(r.offered)),
@@ -218,4 +226,34 @@ export async function getSinergi(
       angkatan: !!viewer?.year,
     },
   };
+}
+
+/**
+ * Semua kebutuhan anggota satu organisasi, per usaha/profesi/pesantren — isi Papan Kebutuhan.
+ * PEMANGGIL: tenantId dari tenant tervalidasi; viewerId dari sesi (null = tampilan pengurus).
+ */
+export async function getTenantNeeds(tenantId: string, viewerId: string | null, modules: EkosistemModulesConfig) {
+  const nobody = "00000000-0000-0000-0000-000000000000";
+  const [rows, lookup, inTenant] = await Promise.all([
+    loadRows(viewerId ?? nobody),
+    getTermLookup(),
+    db.execute(sql`
+      SELECT member_id AS "memberId" FROM public.tenant_memberships
+      WHERE tenant_id = ${tenantId} AND status IN ('active','inactive') AND (forum_status IS NULL OR forum_status = 'active')`),
+  ]);
+  const members = new Set(Array.from(inTenant as unknown as Iterable<{ memberId: string }>).map((r) => r.memberId));
+  // Profesional tanpa jasa milik sendiri ikut termuat untuk pencocokan, tapi tidak pernah tampil di papan
+  const internal = new Set(Array.from((await db.execute(
+    sql`SELECT id FROM public.member_professionals WHERE offers_service IS FALSE`)) as unknown as Iterable<{ id: string }>).map((r) => r.id));
+  return rows
+    .filter((r) => r.source !== "pribadi" && modules[r.source] && members.has(r.memberId) && !internal.has(r.id))
+    .map((r) => ({
+      key: `${r.source}-${r.id}`, memberId: r.memberId, mine: r.memberId === viewerId,
+      source: r.source, title: r.title, ownerName: r.ownerName, year: r.year,
+      place: [r.districtName, r.regencyName].filter(Boolean).join(", ") || null,
+      terms: (r.needed ?? []).filter(Boolean).map((v) => lookup.get(v.toLowerCase()) ?? v), fromFieldOnly: false,
+      whatsapp: r.whatsapp, phone: r.phone, email: r.email,
+    }))
+    .filter((c) => c.terms.length > 0)
+    .sort((a, b) => a.title.localeCompare(b.title));
 }

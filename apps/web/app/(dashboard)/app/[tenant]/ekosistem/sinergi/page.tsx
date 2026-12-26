@@ -1,8 +1,11 @@
 import { redirect } from "next/navigation";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit, hasReadAccess } from "@/lib/permissions";
-import { getNeedSummary, listPosts } from "@/lib/need-board.server";
-import { removeNeedPostAction } from "./actions";
+import { hasReadAccess } from "@/lib/permissions";
+import { createTenantDb } from "@jalajogja/db";
+import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
+import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
+import { getNeedSummary } from "@/lib/need-board.server";
+import { getTenantNeeds } from "@/lib/sinergi.server";
 
 export const dynamic = "force-dynamic";
 
@@ -13,9 +16,9 @@ export default async function SinergiRingkasanPage({ params }: { params: Promise
   if (!hasReadAccess(access.tenantUser, "anggota")) {
     return <p className="p-6 text-sm text-muted-foreground">Anda tidak punya akses ke data anggota.</p>;
   }
-  const [summary, posts] = await Promise.all([getNeedSummary(access.tenant.id), listPosts(access.tenant.id, null)]);
-  const canRemove = canEdit(access.tenantUser, "anggota");
-  const sorted = [...posts].sort((a, b) => b.reports - a.reports);
+  const tenantClient = createTenantDb(slug);
+  const [modules, labels] = await Promise.all([getEnabledEkosistemModules(tenantClient), getEkosistemModuleLabels(tenantClient)]);
+  const [summary, needs] = await Promise.all([getNeedSummary(access.tenant.id), getTenantNeeds(access.tenant.id, null, modules)]);
 
   return (
     <div className="max-w-3xl space-y-8 p-6">
@@ -45,21 +48,14 @@ export default async function SinergiRingkasanPage({ params }: { params: Promise
       </section>
 
       <section className="space-y-3">
-        <h2 className="font-semibold">Kiriman papan yang tayang ({posts.length})</h2>
-        {posts.length === 0 && <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">Belum ada kiriman.</p>}
-        {sorted.map((p) => (
-          <div key={p.id} className="flex items-start justify-between gap-3 rounded-lg border border-border p-3 text-sm">
-            <div className="min-w-0">
-              <p className="font-medium">{p.title}</p>
-              <p className="text-xs text-muted-foreground">{p.ownerName} · {p.terms.join(", ")}</p>
-              {p.body && <p className="whitespace-pre-line break-words text-muted-foreground">{p.body}</p>}
-              {p.reports > 0 && <p className="text-xs font-medium text-destructive">Dilaporkan {p.reports} anggota</p>}
-            </div>
-            {canRemove && (
-              <form action={removeNeedPostAction.bind(null, slug, p.id)}>
-                <button type="submit" className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-muted">Turunkan</button>
-              </form>
-            )}
+        <h2 className="font-semibold">Siapa mencari apa ({needs.length})</h2>
+        {needs.map((n) => (
+          <div key={n.key} className="rounded-lg border border-border p-3 text-sm">
+            <p className="font-medium">{n.title}</p>
+            <p className="text-xs text-muted-foreground">
+              {n.source === "pribadi" ? "Anggota" : resolveEkosistemModuleLabel(n.source, labels)} · {n.ownerName}
+            </p>
+            <p>Mencari: <span className="font-medium">{n.terms.join(", ")}</span></p>
           </div>
         ))}
       </section>

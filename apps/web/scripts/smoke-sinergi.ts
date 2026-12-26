@@ -1,7 +1,7 @@
 // HANYA DB lokal. bun run --preload ./scripts/stub-server-only.ts scripts/smoke-sinergi.ts
 import { eq, inArray } from "drizzle-orm";
 import { db, members, tenants, tenantMemberships, contacts, memberBusinesses, memberNeeds } from "@jalajogja/db";
-import { getSinergi, isSinergiMember } from "../lib/sinergi.server";
+import { getSinergi, getTenantNeeds, isSinergiMember } from "../lib/sinergi.server";
 
 if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
 let failed = 0;
@@ -22,10 +22,12 @@ try {
   const pembeli = await member("TES Pembeli");
   const luar = await member("TES Luar", false);
   await db.insert(memberBusinesses).values({ memberId: penjual, name: "TES Konveksi", businessFields: ["Tekstil, Konveksi & Fashion"], contactId: hidden.id });
-  await db.insert(memberNeeds).values([
-    { memberId: pembeli, neededTags: ["Tekstil, Konveksi & Fashion"] },
-    { memberId: luar, neededTags: ["Tekstil, Konveksi & Fashion"] },
+  await db.insert(memberBusinesses).values([
+    { memberId: pembeli, name: "TES Warung", neededTags: ["Tekstil, Konveksi & Fashion"] },
+    { memberId: luar, name: "TES Toko Luar", neededTags: ["Tekstil, Konveksi & Fashion"] },
   ]);
+  // Sumber lama tidak boleh dibaca lagi
+  await db.insert(memberNeeds).values({ memberId: penjual, neededTags: ["TES Kebutuhan Lama"] });
 
   const seller = await getSinergi(penjual, all, "all");
   check("pembeli muncul bagi penjual", seller.wantMine.some((c) => c.ownerName === "TES Pembeli"));
@@ -34,6 +36,11 @@ try {
   const card = buyer.haveMine.find((c) => c.title === "TES Konveksi");
   check("penyedia muncul dari bidang usaha + saringan angkatan", !!card && card.fromFieldOnly);
   check("kontak tertutup tidak ikut", !!card && !card.whatsapp && !card.email && !card.phone);
+  check("kebutuhan lepas (member_needs) tidak dipakai", !seller.allNeeds.includes("TES Kebutuhan Lama"));
+  const board = await getTenantNeeds(tenant.id, penjual, all);
+  check("papan: kebutuhan menempel pada nama usaha", board.some((c) => c.title === "TES Warung" && c.ownerName === "TES Pembeli"));
+  check("papan: bukan anggota tidak tampil", !board.some((c) => c.title === "TES Toko Luar"));
+  check("data sinergi saya per entri", seller.myEntries.some((e) => e.title === "TES Konveksi"));
   check("diri sendiri tidak muncul", !seller.haveMine.some((c) => c.ownerName === "TES Penjual"));
   const off = await getSinergi(pembeli, { ...all, usaha: false }, "all");
   check("modul dimatikan tidak tampil", !off.haveMine.some((c) => c.title === "TES Konveksi"));
@@ -47,7 +54,7 @@ try {
   const keys = rec.suggestions.map((s) => s.key);
   check("saran notaris + produsen (sinonim bidang)", keys.includes("legalitas") && keys.includes("produsen"));
   check("saran tanpa penyedia tidak tampil", !keys.includes("website"));
-  await db.update(memberNeeds).set({ hiddenRules: ["legalitas"] }).where(eq(memberNeeds.memberId, pembeli));
+  await db.insert(memberNeeds).values({ memberId: pembeli, hiddenRules: ["legalitas"] });
   const after = await getSinergi(pembeli, all, "all");
   check("saran bisa disembunyikan", !after.suggestions.some((s) => s.key === "legalitas") && after.hiddenCount === 1);
 } finally {

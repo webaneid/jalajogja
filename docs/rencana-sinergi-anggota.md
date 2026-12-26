@@ -205,3 +205,23 @@ type-check, build, halaman papan + ringkasan dirender dengan akun uji. Tampilan 
 `security-auditor`: 0 Critical/High, 1 Medium, 2 Low — DIPERBAIKI: kamus global tak bisa di-spam lewat papan;
 kiriman yang diturunkan tak bisa hidup lagi karena balapan; angka papan hanya untuk anggota tenant.
 **Deploy:** migration `0109` DULU, baru build.
+
+## 12. Satu sumber kebutuhan (2026-12-26) — keputusan user
+Mengganti § 11.1 (kiriman lepas di Papan) dan isian "kebutuhan pribadi" di halaman Sinergi.
+
+- **Satu-satunya sumber** tawaran/kebutuhan: entri Usaha, Profesional, Pesantren. `member_needs.needed_tags` dan
+  `need_posts` tidak lagi dibaca (tabel tidak dihapus; `member_needs` tetap dipakai untuk saran yang disembunyikan).
+- Halaman Sinergi: "Data Sinergi saya" per entri (nama, Menyediakan, Mencari, tautan ubah ke form entri itu).
+- Papan Kebutuhan = daftar otomatis kebutuhan anggota organisasi: **nama usaha/profesi/pesantren**, pemilik, yang
+  dicari, tombol kontak yang dibuka untuk umum. "Tambah kebutuhan" = pilih entri → form entri itu (tidak ada form baru).
+- Profesional tanpa jasa: tidak tampil ke orang lain (tetap).
+- Pengurus: ringkasan angka + daftar kebutuhan dari sumber yang sama; moderasi kiriman tidak ada lagi.
+
+### 12.1 Status & Audit Keamanan (2026-12-26) — selesai kode, belum push/deploy, tanpa migration
+- Tinjauan mandiri (tanpa subagent): Server Action tulis bertambah nol (kirim/tutup/lapor/turunkan/simpan kebutuhan
+  dihapus). Papan hanya untuk anggota tenant; daftar pengurus butuh akses baca `anggota`; kontak hanya yang ber-flag
+  publik (dipilih di SQL); profesional tanpa jasa tidak tampil.
+- Uji: `smoke-sinergi.ts`, `smoke-need-board.ts`, `smoke-profesional.ts` lulus; uji kebocoran dibuktikan gagal saat
+  saringan dibuka.
+- Diuji di browser (localhost, lebar HP): halaman Sinergi, Papan, tombol Ubah untuk usaha. Belum: Ubah profesi dan
+  pesantren, halaman pengurus, custom domain.

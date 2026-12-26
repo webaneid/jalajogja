@@ -1,19 +1,17 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
-import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { createTenantDb } from "@jalajogja/db";
 import { auth } from "@/lib/auth";
 import { getAkunIdentity } from "@/lib/akun-identity";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
-import { displayPhone, toWaDigits } from "@/lib/phone";
 import { AREAS, getSinergi, isSinergiMember, type Area, type MatchCard } from "@/lib/sinergi.server";
 import { getBoardTenant } from "@/lib/need-board-tenant.server";
 import { countNew, isBoardMember, markSeen } from "@/lib/need-board.server";
-import { SinergiBox } from "@/components/ekosistem/ecosystem-picker";
-import { NeedsForm } from "./needs-form";
+import { Card } from "./match-card";
+import { MyEntries } from "./my-entries";
 import { setHiddenRuleAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -88,9 +86,7 @@ export default async function SinergiPage({ params, searchParams }: {
         </a>
       )}
 
-      <SinergiBox>
-        <NeedsForm initial={data.myNeeds} />
-      </SinergiBox>
+      <MyEntries entries={data.myEntries} modules={modules} baseUrl={baseUrl} sourceLabel={sourceLabel} />
 
       <div className="flex flex-wrap gap-2">
         {AREAS.map((a) => data.available[a] ? (
@@ -114,7 +110,7 @@ export default async function SinergiPage({ params, searchParams }: {
 
       <MatchList title="Menyediakan yang Anda cari" verb="Menyediakan" cards={data.haveMine} sourceLabel={sourceLabel}
         empty={data.allNeeds.length === 0
-          ? <>Isi kebutuhan Anda di atas untuk melihat penyedianya.</>
+          ? <>Isi &ldquo;yang Anda cari&rdquo; pada data Anda di atas untuk melihat penyedianya.</>
           : <>Belum ada penyedia untuk {data.allNeeds.slice(0, 3).join(", ")} dalam saringan ini.</>} />
 
       {(data.suggestions.length > 0 || data.hiddenCount > 0) && (
@@ -174,36 +170,5 @@ function MatchList({ title, verb, cards, empty, sourceLabel }: {
       {cards.slice(0, LIMIT).map((c) => <Card key={c.key} card={c} verb={verb} sourceLabel={sourceLabel} />)}
       {cards.length > LIMIT && <p className="text-xs text-muted-foreground">Menampilkan {LIMIT} terdekat. Persempit dengan saringan.</p>}
     </section>
-  );
-}
-
-function Card({ card: c, verb, sourceLabel }: { card: MatchCard; verb: string; sourceLabel: (s: MatchCard["source"]) => string }) {
-  return (
-        <article className="space-y-2 rounded-xl border border-border bg-background p-4">
-          <div>
-            <p className="font-medium">{c.title}</p>
-            <p className="text-xs text-muted-foreground">
-              {sourceLabel(c.source)}
-              {c.title !== c.ownerName && ` · ${c.ownerName}`}
-              {c.year && ` · Angkatan ${c.year}`}
-            </p>
-            {c.place && <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{c.place}</p>}
-          </div>
-          {c.terms.length > 0 && <p className="text-sm">
-            {verb}: <span className="font-medium">{c.terms.join(", ")}</span>
-            {c.fromFieldOnly && verb !== "Bidang" && <span className="text-xs text-muted-foreground"> (dari bidang/profesi)</span>}
-          </p>}
-          <div className="flex flex-wrap gap-2">
-            {c.whatsapp && (
-              <a className="btn btn-outline-primary btn-xs" target="_blank" rel="noopener noreferrer"
-                href={`https://wa.me/${toWaDigits(c.whatsapp)}`}>
-                <MessageCircle className="h-3 w-3" /> WhatsApp
-              </a>
-            )}
-            {c.phone && <a className="btn btn-outline-dark btn-xs" href={`tel:${c.phone}`}><Phone className="h-3 w-3" /> {displayPhone(c.phone)}</a>}
-            {c.email && <a className="btn btn-outline-dark btn-xs" href={`mailto:${c.email}`}><Mail className="h-3 w-3" /> Email</a>}
-            {!c.whatsapp && !c.phone && !c.email && <span className="text-xs text-muted-foreground">Kontaknya belum dibuka untuk umum.</span>}
-          </div>
-        </article>
   );
 }
