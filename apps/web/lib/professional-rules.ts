@@ -27,8 +27,8 @@ export function professionalError(e: ProfessionalFields): string | null {
   if (!filled(e.addressCountry) && !(e.addressProvinceId && e.addressRegencyId)) return "Kota tempat kerja wajib diisi.";
   if (!e.offersService) return null;
 
-  if (!e.offeredTags?.length) return "Isi minimal satu hal yang Anda sediakan.";
-  if (!e.neededTags?.length)  return "Isi minimal satu hal yang Anda butuhkan.";
+  if (!e.offeredTags?.length) return "Isi minimal satu produk, jasa, atau layanan yang Anda sediakan.";
+  if (!e.neededTags?.length)  return "Isi minimal satu produk, jasa, atau layanan yang Anda cari.";
   if (!filled(e.description)) return "Deskripsi jasa wajib diisi.";
   if (!filled(e.startYear))   return "Tahun mulai berkarir wajib diisi.";
   if (!filled(e.addressCountry) && !e.addressDistrictId) return "Alamat wajib diisi sampai tingkat Kecamatan.";

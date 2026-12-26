@@ -498,7 +498,7 @@ function EntryEditForm({ entry, taxonomyOverrides, onUpdate, onWilayah, disabled
             bidang usaha dari sektor lain.
           </p>
         </Field>
-        <EcosystemPairPicker
+        <EcosystemPairPicker offerRequired
           offered={entry.offeredTags} needed={entry.neededTags} disabled={disabled}
           onOffered={offeredTags => onUpdate({ offeredTags })}
           onNeeded={neededTags => onUpdate({ neededTags })}
@@ -736,6 +736,7 @@ export function UsahaClient({ slug, baseUrl, taxonomyOverrides, moduleLabel }: {
     if (!e.legality)                                                       { setError("Legalitas usaha wajib dipilih.");                   return; }
     if (!e.position)                                                       { setError("Posisi dan jabatan wajib dipilih.");               return; }
     if (!e.businessFields || e.businessFields.length === 0)                { setError("Bidang usaha (minimal 1 tag) wajib dipilih.");    return; }
+    if (!e.offeredTags.length)                                             { setError("Isi minimal satu produk, jasa, atau layanan yang Anda sediakan."); return; }
     if (!e.employees)                                                      { setError("Jumlah karyawan wajib dipilih.");                   return; }
     if (!e.branches)                                                       { setError("Jumlah cabang wajib dipilih.");                    return; }
     if (!e.revenue)                                                        { setError("Omzet usaha wajib dipilih.");                       return; }

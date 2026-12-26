@@ -1,8 +1,8 @@
 // Regresi aturan Profesional dan batas tampil publik. HANYA database lokal.
 // bun run --preload ./scripts/stub-server-only.ts scripts/smoke-profesional.ts
-import { db, members, memberProfessionals, contacts, addresses, tenants, tenantMemberships } from "@jalajogja/db";
+import { db, members, memberProfessionals, memberBusinesses, contacts, addresses, tenants, tenantMemberships } from "@jalajogja/db";
 import { eq, and, inArray } from "drizzle-orm";
-import { saveProfessionals, ProfessionalInputError } from "@/lib/member-data/collections.server";
+import { saveProfessionals, saveBusinesses, CollectionInputError } from "@/lib/member-data/collections.server";
 import { getSinergi } from "@/lib/sinergi.server";
 import { publicProfessional } from "@/lib/professional-visibility.server";
 import { isProfessionalComplete, professionalError } from "@/lib/professional-rules";
@@ -35,7 +35,7 @@ const [tenant] = await db.select({ id: tenants.id }).from(tenants).limit(1);
 const [lain] = await db.insert(members).values({ name: "Uji Lain" }).returning({ id: members.id });
 try {
   await db.insert(tenantMemberships).values([m!.id, lain!.id].map((memberId) => ({ tenantId: tenant!.id, memberId, status: "active" as const })));
-  const tolak = async (id: string, e: any) => saveProfessionals(id, [e]).then(() => false, (x) => x instanceof ProfessionalInputError);
+  const tolak = async (id: string, e: any) => saveProfessionals(id, [e]).then(() => false, (x) => x instanceof CollectionInputError);
   cek("server menolak isian kurang", await tolak(m.id, { ...base, ...loc }));
 
   const [idData] = await saveProfessionals(m.id, [{ ...base, ...loc, offersService: false, offeredTags: ["Selundupan"], neededTags: ["Les Bahasa Arab"], position: "Wali Kelas" }]);
@@ -59,7 +59,15 @@ try {
   const [lama] = await db.select().from(memberProfessionals).where(eq(memberProfessionals.id, idData!));
   cek("data lama bisa ikut tersimpan tanpa dijawab, tetap NULL", !!lama && lama.offersService === null);
   cek("id lama tidak bisa dipakai dua entri", await saveProfessionals(m.id, [{ id: idData!, ...base, ...loc }, { id: idData!, ...base, ...loc }])
-    .then(() => false, (x) => x instanceof ProfessionalInputError));
+    .then(() => false, (x) => x instanceof CollectionInputError));
+
+  // Usaha: tawaran wajib, tapi data lama yang kosong tidak diblokir
+  const usaha = { name: "Usaha Uji", category: "Jasa", sector: "Jasa" };
+  const tolakUsaha = (list: any[]) => saveBusinesses(m.id, list).then(() => false, (x) => x instanceof CollectionInputError);
+  cek("usaha baru tanpa tawaran ditolak", await tolakUsaha([usaha]));
+  const [lamaUsaha] = await db.insert(memberBusinesses).values({ memberId: m!.id, name: "Usaha Lama", category: "Jasa", sector: "Jasa" } as never).returning({ id: memberBusinesses.id });
+  cek("usaha lama tanpa tawaran tetap tersimpan", !(await tolakUsaha([{ ...usaha, id: lamaUsaha!.id }])));
+  cek("id usaha lama tidak bisa dipakai dua entri", await tolakUsaha([{ ...usaha, id: lamaUsaha!.id }, { ...usaha, id: lamaUsaha!.id }]));
 } finally {
   const rows = await db.select().from(memberProfessionals).where(inArray(memberProfessionals.memberId, [m.id, lain.id]));
   await db.delete(members).where(inArray(members.id, [m.id, lain.id]));

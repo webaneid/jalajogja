@@ -496,7 +496,7 @@ function BusinessCard({
             bidang usaha dari sektor lain.
           </p>
         </div>
-        <EcosystemPairPicker
+        <EcosystemPairPicker offerRequired
           offered={entry.offeredTags} needed={entry.neededTags} disabled={disabled}
           onOffered={(v) => onChange("offeredTags", v)}
           onNeeded={(v) => onChange("neededTags", v)}
@@ -775,6 +775,7 @@ export function Step4Business({
       if (!item.legality)                                             { setError(`${prefix}Legalitas usaha wajib dipilih.`);                   return; }
       if (!item.position)                                             { setError(`${prefix}Posisi dan jabatan wajib dipilih.`);               return; }
       if (!item.businessFields || item.businessFields.length === 0)   { setError(`${prefix}Bidang usaha (minimal 1 tag) wajib dipilih.`);    return; }
+      if (!item.offeredTags.length)                                   { setError(`${prefix}Isi minimal satu produk, jasa, atau layanan yang Anda sediakan.`); return; }
       if (!item.employees)                                            { setError(`${prefix}Jumlah karyawan wajib dipilih.`);                   return; }
       if (!item.branches)                                             { setError(`${prefix}Jumlah cabang wajib dipilih.`);                    return; }
       if (!item.revenue)                                              { setError(`${prefix}Omzet usaha wajib dipilih.`);                       return; }

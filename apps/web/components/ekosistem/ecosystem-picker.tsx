@@ -12,14 +12,14 @@ type Direction = "offer" | "need";
 
 const COPY = {
   offer: {
-    title: "Apa yang dijual atau disediakan?",
-    hint: "Anggota yang sedang mencarinya bisa menemukan Anda.",
-    search: "Cari, mis. Web Design, Notaris, Katering…",
+    title: "Produk, Jasa, atau Layanan yang Anda Sediakan",
+    hint: "Sebutkan apa yang Anda tawarkan agar anggota yang membutuhkannya dapat dengan mudah menemukan Anda.",
+    search: "Contoh: Jasa desain grafis, katering harian, konsultan pajak...",
   },
   need: {
-    title: "Apa yang sedang dicari atau dibutuhkan?",
-    hint: "Anggota yang menyediakannya bisa ditemukan untuk Anda.",
-    search: "Cari, mis. Notaris, Pemasok beras, Guru Bahasa Arab…",
+    title: "Produk, Jasa, atau Layanan yang Anda Cari",
+    hint: "Sebutkan apa yang sedang Anda butuhkan agar kami dapat menghubungkan Anda dengan penyedia yang tepat.",
+    search: "Contoh: Supplier kemasan, jasa pengiriman, fotografer produk...",
   },
 } as const;
 
@@ -29,8 +29,8 @@ function matches(t: TermOption, query: string) {
   return query.toLowerCase().split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
 }
 
-export function EcosystemPicker({ direction, value, onChange, disabled }: {
-  direction: Direction; value: string[]; onChange: (v: string[]) => void; disabled?: boolean;
+export function EcosystemPicker({ direction, value, onChange, disabled, required }: {
+  direction: Direction; value: string[]; onChange: (v: string[]) => void; disabled?: boolean; required?: boolean;
 }) {
   const terms = useTerms();
   const [query, setQuery] = React.useState("");
@@ -51,7 +51,9 @@ export function EcosystemPicker({ direction, value, onChange, disabled }: {
   return (
     <div className="space-y-2">
       <div>
-        <p className="text-sm font-medium text-foreground">{copy.title}</p>
+        <p className="text-sm font-medium text-foreground">
+          {copy.title}{required && <span className="text-destructive ml-0.5">*</span>}
+        </p>
         <p className="text-xs text-muted-foreground">{copy.hint}</p>
       </div>
 
@@ -130,13 +132,13 @@ export function EcosystemPicker({ direction, value, onChange, disabled }: {
   );
 }
 
-export function EcosystemPairPicker({ offered, needed, onOffered, onNeeded, disabled }: {
+export function EcosystemPairPicker({ offered, needed, onOffered, onNeeded, disabled, offerRequired }: {
   offered: string[]; needed: string[];
-  onOffered: (v: string[]) => void; onNeeded: (v: string[]) => void; disabled?: boolean;
+  onOffered: (v: string[]) => void; onNeeded: (v: string[]) => void; disabled?: boolean; offerRequired?: boolean;
 }) {
   return (
     <div className="space-y-6">
-      <EcosystemPicker direction="offer" value={offered} onChange={onOffered} disabled={disabled} />
+      <EcosystemPicker direction="offer" value={offered} onChange={onOffered} disabled={disabled} required={offerRequired} />
       <EcosystemPicker direction="need" value={needed} onChange={onNeeded} disabled={disabled} />
     </div>
   );

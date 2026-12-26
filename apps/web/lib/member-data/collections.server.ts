@@ -54,7 +54,7 @@ export type ProfessionalInput = Entry & Contactish & Addressish & Socialish & {
 };
 
 /** Isian ditolak — pesannya aman ditampilkan ke pengisi. */
-export class ProfessionalInputError extends Error {}
+export class CollectionInputError extends Error {}
 export type EducationInput = Entry & {
   level: string; institutionName?: string; major?: string | null; startYear?: number | null;
   endYear?: number | null; isGontor: boolean; gontorCampus?: string | null;
@@ -206,6 +206,17 @@ async function syncLinked<E extends Entry>(
 }
 
 export async function saveBusinesses(memberId: string, input: BusinessInput[]) {
+  // Tawaran wajib untuk usaha baru dan yang sudah pernah mengisinya; data lama yang masih kosong tidak diblokir
+  const emptyBefore = new Set((await db.select({ id: memberBusinesses.id, offered: memberBusinesses.offeredTags })
+    .from(memberBusinesses).where(eq(memberBusinesses.memberId, memberId)))
+    .filter((r) => !r.offered?.length).map((r) => r.id));
+  for (const e of input) {
+    if (!e || typeof e !== "object") throw new CollectionInputError("Data tidak valid.");
+    const offers = Array.isArray(e.offeredTags) && e.offeredTags.some((t) => typeof t === "string" && t.trim());
+    // Satu id lama hanya berlaku untuk satu entri
+    if (!offers && !(e.id && emptyBefore.delete(e.id)))
+      throw new CollectionInputError("Isi minimal satu produk, jasa, atau layanan yang Anda sediakan.");
+  }
   const entries = await withTerms(input);
   const sector = (e: BusinessInput) => normalizeBusinessSector(e.sector ?? "") ?? e.sector ?? "";
   return syncLinked(
@@ -243,7 +254,7 @@ export async function savePesantren(memberId: string, input: PesantrenInput[]) {
 
 /** Bentuk isian dari client tidak dipercaya: tolak yang bukan teks/angka wajar sebelum apa pun ditulis. */
 function assertProfessionalShape(e: unknown): asserts e is ProfessionalInput {
-  const bad = () => { throw new ProfessionalInputError("Data tidak valid."); };
+  const bad = () => { throw new CollectionInputError("Data tidak valid."); };
   if (!e || typeof e !== "object") bad();
   const r = e as Record<string, unknown>;
   const limits: Record<string, number> = {
@@ -277,7 +288,7 @@ export async function saveProfessionals(memberId: string, input: ProfessionalInp
     // Satu id lama hanya berlaku untuk satu entri
     if (e.offersService == null && e.id && legacy.delete(e.id)) { legacyUsed.add(e); continue; }
     const invalid = professionalError(e);
-    if (invalid) throw new ProfessionalInputError(invalid);
+    if (invalid) throw new CollectionInputError(invalid);
   }
   const flags = input.map((e) => legacyUsed.has(e));
   const entries = (await withTerms(input.map((e) => e.offersService === false ? { ...e, offeredTags: [] } : e)))

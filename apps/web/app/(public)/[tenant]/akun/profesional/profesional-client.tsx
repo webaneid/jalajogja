@@ -538,11 +538,11 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug, isAdmin }: 
             : "Hanya yang membuka jasa yang tampil di direktori publik."}
         </p>
         {entry.offersService && (
-          <EcosystemPicker direction="offer" value={entry.offeredTags} disabled={disabled}
+          <EcosystemPicker direction="offer" value={entry.offeredTags} disabled={disabled} required
             onChange={offeredTags => onUpdate({ offeredTags })} />
         )}
         {entry.offersService !== null && (
-          <EcosystemPicker direction="need" value={entry.neededTags} disabled={disabled}
+          <EcosystemPicker direction="need" value={entry.neededTags} disabled={disabled} required={entry.offersService}
             onChange={neededTags => onUpdate({ neededTags })} />
         )}
         {entry.offersService && (

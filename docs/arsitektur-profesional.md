@@ -829,3 +829,11 @@ Regresi: `apps/web/scripts/smoke-profesional.ts` (17 cek, DB lokal). `bun audit`
 ### 14.12 Belum diuji
 Custom domain, HP sungguhan, foto profil profesional, persetujuan perubahan data (ADR-0007) dengan entri baru.
 
+
+### 14.13 Narasi tawaran/kebutuhan + tawaran wajib di Usaha (2026-12-26)
+
+- Teks isian di `components/ekosistem/ecosystem-picker.tsx` (dipakai Usaha, Profesional, Pesantren, /akun dan admin):
+  "Produk, Jasa, atau Layanan yang Anda Sediakan" / "... yang Anda Cari".
+- Usaha: tawaran WAJIB di form `/akun`, form admin, dan server. Usaha lama yang masih kosong tidak diblokir di server
+  dan tetap dianggap lengkap; diminta saat entri itu diubah. Pesantren tetap opsional.
+- Catatan: form Usaha `/akun` (`usaha-client.tsx`) dan admin (`step4-business.tsx`) masih dua komponen berbeda.

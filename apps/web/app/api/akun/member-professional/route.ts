@@ -4,7 +4,7 @@ import { NextRequest, NextResponse }                        from "next/server";
 import { getProfessionalRows } from "@/lib/member-data/queries.server";
 import { auth }            from "@/lib/auth";
 import { getAkunIdentity }  from "@/lib/akun-identity";
-import { saveProfessionals, ProfessionalInputError, type ProfessionalInput } from "@/lib/member-data/collections.server";
+import { saveProfessionals, CollectionInputError, type ProfessionalInput } from "@/lib/member-data/collections.server";
 
 async function getSessionMember(req: NextRequest) {
   const session = await auth.api.getSession({ headers: req.headers });
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
     const ids = await saveProfessionals(member.id, body.entries);
     return NextResponse.json({ success: true, ids });
   } catch (err) {
-    if (err instanceof ProfessionalInputError) return NextResponse.json({ error: err.message }, { status: 400 });
+    if (err instanceof CollectionInputError) return NextResponse.json({ error: err.message }, { status: 400 });
     console.error("[POST /api/akun/member-professional]", err);
     return NextResponse.json({ error: "Gagal menyimpan." }, { status: 500 });
   }
