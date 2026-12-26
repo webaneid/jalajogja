@@ -1,7 +1,7 @@
 // HANYA DB lokal. bun run --preload ./scripts/stub-server-only.ts scripts/smoke-sinergi.ts
 import { eq, inArray } from "drizzle-orm";
 import { db, members, tenants, tenantMemberships, contacts, memberBusinesses, memberNeeds } from "@jalajogja/db";
-import { getSinergi, getTenantNeeds, isSinergiMember } from "../lib/sinergi.server";
+import { getSinergi, getTenantNeeds, getViewableMemberIds, isSinergiMember } from "../lib/sinergi.server";
 
 if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
 let failed = 0;
@@ -41,6 +41,14 @@ try {
   check("papan: kebutuhan menempel pada nama usaha", board.some((c) => c.title === "TES Warung" && c.ownerName === "TES Pembeli"));
   check("papan: bukan anggota tidak tampil", !board.some((c) => c.title === "TES Toko Luar"));
   check("data sinergi saya per entri", seller.myEntries.some((e) => e.title === "TES Konveksi"));
+  check("kecocokan menyebut nama usaha saya", seller.wantMine.some((c) => c.ownerName === "TES Pembeli" && !!c.mineNames?.includes("TES Konveksi")));
+  check("penyedia cocok untuk usaha saya", (await getSinergi(pembeli, all, "all")).haveMine.some((c) => c.title === "TES Konveksi" && !!c.mineNames?.includes("TES Warung")));
+  check("sekitar: semua usaha memuat usaha lain", (await getSinergi(pembeli, all, "all")).nearby.some((c) => c.title === "TES Konveksi"));
+  const sama = await getSinergi(pembeli, all, "all", "marhalah");
+  check("sekitar: satu marhalah", sama.nearby.some((c) => c.title === "TES Konveksi") && sama.nearbyAvailable.includes("marhalah"));
+  check("sekitar: saringan tanpa data tidak ditawarkan", !sama.nearbyAvailable.includes("provinsi") && !sama.nearbyAvailable.includes("sektor"));
+  const lihat = await getViewableMemberIds(tenant.id);
+  check("tombol detail hanya untuk anggota organisasi ini", lihat.has(penjual) && !lihat.has(luar));
   check("diri sendiri tidak muncul", !seller.haveMine.some((c) => c.ownerName === "TES Penjual"));
   const off = await getSinergi(pembeli, { ...all, usaha: false }, "all");
   check("modul dimatikan tidak tampil", !off.haveMine.some((c) => c.title === "TES Konveksi"));

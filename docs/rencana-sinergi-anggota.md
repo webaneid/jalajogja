@@ -225,3 +225,13 @@ Mengganti § 11.1 (kiriman lepas di Papan) dan isian "kebutuhan pribadi" di hala
   saringan dibuka.
 - Diuji di browser (localhost, lebar HP): halaman Sinergi, Papan, tombol Ubah untuk usaha. Belum: Ubah profesi dan
   pesantren, halaman pengurus, custom domain.
+
+### 12.2 Halaman Sinergi (2026-12-26)
+- Daftar cocok menyebut "Cocok dengan: {usaha/profesi/pesantren saya}".
+- "Di sekitar Anda": Semua · Satu provinsi · Satu kabupaten · Satu sektor · Satu bidang · Satu marhalah · Kuliner.
+  Saringan yang datanya belum saya isi tidak ditampilkan. "Semua" = semua usaha anggota, terdekat dulu.
+- 10 kartu per halaman di ketiga daftar (`h1`, `h2`, `h3`).
+- Tombol mata ke halaman detail publik HANYA untuk anggota organisasi ini (halaman detail memang dibatasi begitu;
+  tidak menautkan ke domain/organisasi lain).
+- Uji `smoke-sinergi.ts` 20 cek lulus; browser lebar HP: paginasi, saringan tampil, detail 200. Belum: custom domain,
+  saringan provinsi/kabupaten di browser.
