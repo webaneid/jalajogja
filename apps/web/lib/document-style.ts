@@ -9,7 +9,7 @@ export const mmToPx = (mm: number) => (mm * 96) / 25.4;
 export function documentBodyCss(scope: string, font: string): string {
   return `
 ${scope} { font-family: "${font}", "Times New Roman", serif; font-size: 12pt; line-height: 1.6; color: #000; text-align: justify; }
-${scope} p { margin: 0 0 8px; min-height: 1.6em; orphans: 1; widows: 1; }
+${scope} p { margin: 0 0 8px; min-height: 1.6em; orphans: 1; widows: 1; overflow-wrap: anywhere; }
 ${scope} h1, ${scope} h2, ${scope} h3 { font-weight: bold; margin: 0 0 8px; line-height: 1.3; }
 ${scope} h1 { font-size: 16pt; } ${scope} h2 { font-size: 14pt; } ${scope} h3 { font-size: 12pt; }
 ${scope} ul { list-style: disc; } ${scope} ol { list-style: decimal; }
@@ -26,6 +26,6 @@ ${scope} tr:first-child > th, ${scope} tr:first-child > td { border-top-width: 1
 /* Kepala/kaki halaman milik paket paginasi (ada di dalam isi) tidak boleh ikut jarak paragraf — menggeser baris */
 ${scope} [class*="rm-"] p { margin: 0; min-height: 0; }
 /* Paket menaruhnya sebagai inline-flex → tersisa celah garis dasar ±8px di halaman 1 */
-${scope} .rm-first-page-header { display: flex !important; }
+${scope} .rm-first-page-header, ${scope} .rm-page-footer { display: flex !important; }
 `;
 }

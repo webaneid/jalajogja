@@ -21,6 +21,7 @@
     "@anthropic-ai/claude-code": "^2.1.270"
   },
   "overrides": {
+    "prosemirror-model": "1.25.11",
     "postcss": "^8.5.28",
     "es-toolkit": "^1.53.1",
     "source-map-js": "^1.2.2",
