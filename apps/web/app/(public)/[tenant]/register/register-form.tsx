@@ -8,6 +8,7 @@ import { Input }          from "@/components/ui/input";
 import { Label }          from "@/components/ui/label";
 import { PasswordInput }  from "@/components/ui/password-input";
 import { LegalModal }     from "@/components/akun/legal-modal";
+import { AccountExistsNotice } from "@/components/akun/account-exists-notice";
 import { GoogleLoginButton } from "@/components/auth/google-login-button";
 import { GoogleRegisterStep } from "./google-register-step";
 import { Users, User, Loader2, CheckCircle2, Info, MessageCircle } from "lucide-react";
@@ -166,6 +167,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
   const [confirm,   setConfirm]   = useState("");
   const [agreed,    setAgreed]    = useState(false);
   const [error,     setError]     = useState<string | null>(null);
+  const [exists,    setExists]    = useState(false); // akun sudah ada → tampilkan jalan masuk, bukan sekadar error
   const [isPending, start]        = useTransition();
 
   // Member lookup state
@@ -236,6 +238,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setExists(false);
 
     if (password !== confirm) { setError("Konfirmasi password tidak cocok."); return; }
     if (!agreed)              { setError("Anda harus menyetujui syarat dan ketentuan."); return; }
@@ -254,7 +257,8 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ type: "register", slug, claimMemberId: lookup.memberId }),
           });
-          const otpData = await otpRes.json() as { ok?: boolean; error?: string; phoneMasked?: string };
+          const otpData = await otpRes.json() as { ok?: boolean; error?: string; code?: string; phoneMasked?: string };
+          if (otpData.code === "account_exists") { setExists(true); return; }
           if (!otpRes.ok || !otpData.ok) {
             setError(otpData.error ?? "Gagal mengirim OTP verifikasi. Hubungi admin untuk klaim manual.");
             return;
@@ -280,7 +284,8 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ phone, type: "register", slug }),
         });
-        const otpData = await otpRes.json() as { ok?: boolean; error?: string };
+        const otpData = await otpRes.json() as { ok?: boolean; error?: string; code?: string };
+        if (otpData.code === "account_exists") { setExists(true); return; }
         if (!otpRes.ok || !otpData.ok) {
           setError(otpData.error ?? "Gagal mengirim OTP ke WhatsApp. Pastikan nomor WA valid.");
           return;
@@ -328,9 +333,10 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify(body),
     });
-    const data = await res.json() as { error?: string };
+    const data = await res.json() as { error?: string; code?: string };
     if (!res.ok || data.error) {
-      setError(data.error ?? "Pendaftaran gagal.");
+      if (data.code === "account_exists") setExists(true);
+      else setError(data.error ?? "Pendaftaran gagal.");
       setStep("form");
       return;
     }
@@ -468,16 +474,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
           </div>
         )}
 
-        {accountPath === "member" && lookup?.found && lookup.hasAccount && (
-          <div className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm">
-            <Info className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
-            <p className="text-amber-800">
-              Nomor sudah terdaftar.{" "}
-              <a href={`/${slug}/login`} className="underline font-medium">Masuk</a> atau{" "}
-              <a href={`/${slug}/forgot-password`} className="underline font-medium">lupa password</a>.
-            </p>
-          </div>
-        )}
+        {accountPath === "member" && lookup?.found && lookup.hasAccount && <AccountExistsNotice slug={slug} />}
 
         {accountPath === "member" && lookupStatus === "done" && !lookup?.found && (
           <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm">
@@ -598,6 +595,8 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
               </button>.
             </label>
           </div>
+
+          {exists && <AccountExistsNotice slug={slug} />}
 
           {error && <p className="text-sm text-destructive">{error}</p>}
 

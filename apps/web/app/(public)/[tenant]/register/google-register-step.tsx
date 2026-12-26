@@ -8,20 +8,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { LegalModal } from "@/components/akun/legal-modal";
+import { AccountExistsNotice } from "@/components/akun/account-exists-notice";
 
 type Check = { status: string; name?: string; email?: string; claim?: { name: string; graduationYear: number | null; hasPhone: boolean } | null };
 
 const MESSAGES: Record<string, string> = {
-  has_account:        "Email ini sudah punya akun. Silakan masuk.",
-  member_has_account: "Data anggota dengan email ini sudah punya akun. Silakan masuk, atau pakai Lupa password.",
   claim_gone:         "Data anggota ini tidak bisa diklaim lagi. Muat ulang halaman dan coba lagi.",
   phone:              "Nomor WhatsApp tidak sah.",
   phone_taken:        "Nomor ini sudah tercatat. Daftar lewat formulir biasa (dengan kode verifikasi) atau hubungi pengurus.",
   member_protected:   "Data anggota ini harus diaktifkan lewat pengurus. Minta kode aktivasi.",
-  email_taken:        "Email ini sudah terdaftar. Hubungi pengurus.",
   too_many:           "Terlalu banyak percobaan. Coba lagi beberapa menit lagi.",
 };
-const message = (status?: string) => MESSAGES[status ?? ""] ?? "Pendaftaran gagal. Coba lagi.";
+const ADA = ["has_account", "member_has_account", "email_taken"];
+const message = (status?: string) =>
+  ADA.includes(status ?? "") ? "account_exists" : MESSAGES[status ?? ""] ?? "Pendaftaran gagal. Coba lagi.";
 
 export function GoogleRegisterStep({ idToken, path, slug, onBack }: {
   idToken: string; path: "member" | "public"; slug: string; onBack: () => void;
@@ -135,7 +135,8 @@ export function GoogleRegisterStep({ idToken, path, slug, onBack }: {
           </form>
         )}
 
-        {error && (
+        {error === "account_exists" && <AccountExistsNotice slug={slug} />}
+        {error && error !== "account_exists" && (
           <p className="text-sm text-destructive">
             {error}{" "}
             <a href={`/${slug}/login`} className="underline">Ke halaman masuk</a>

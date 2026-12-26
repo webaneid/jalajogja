@@ -6,7 +6,8 @@ import { auth }                      from "@/lib/auth";
 import { normalizePhone }            from "@/lib/phone";
 import { rateLimitGuard }            from "@/lib/rate-limit";
 import { joinTenantOnRegister }      from "@/lib/register-join.server";
-import { phoneTaken }                from "@/lib/find-user-by-phone";
+import { accountsByPhone, phoneTaken } from "@/lib/find-user-by-phone";
+import { ACCOUNT_EXISTS }            from "@/lib/account-exists";
 import { holdsStaffRole }            from "@/lib/member-access.server";
 
 // Cleanup Better Auth account jika app-level insert gagal.
@@ -71,14 +72,18 @@ export async function POST(req: NextRequest) {
       return !!existing;
     }
 
-    // Nomor tidak diverifikasi di jalur daftar → nomor milik akun/anggota lain ditolak (klaim tidak lewat sini)
-    async function nomorDipakai(): Promise<boolean> {
+    const sudahAda = () => NextResponse.json(ACCOUNT_EXISTS, { status: 409 });
+
+    // Nomor tidak diverifikasi di jalur daftar → nomor milik akun/anggota lain ditolak (klaim tidak lewat sini).
+    // Bedakan: punya akun (arahkan masuk) vs baru tercatat di data anggota (arahkan klaim).
+    async function tolakNomor(): Promise<NextResponse | null> {
       for (const nomor of new Set([normalizedPhone, normalizedWhatsapp])) {
-        if (nomor && await phoneTaken(nomor)) return true;
+        if (!nomor || !(await phoneTaken(nomor))) continue;
+        if ((await accountsByPhone(nomor)).length) return sudahAda();
+        return NextResponse.json({ error: "Nomor HP sudah tercatat di data anggota, belum punya akun. Pilih jalur Anggota IKPM dan cari data Anda untuk klaim akun." }, { status: 409 });
       }
-      return false;
+      return null;
     }
-    const NOMOR_DIPAKAI = "Nomor HP sudah tercatat. Jika Anda alumni/anggota, pilih jalur Anggota IKPM dan cari data Anda untuk klaim akun; jika sudah punya akun, silakan masuk.";
 
     // ── Tenant lookup ─────────────────────────────────────────────────────────
     let registeredAtTenant:     string | null = null;
@@ -134,14 +139,14 @@ export async function POST(req: NextRequest) {
           return NextResponse.json({ error: "Data anggota tidak ditemukan." }, { status: 404 });
 
         if (existingMember.betterAuthUserId)
-          return NextResponse.json({ error: "Akun sudah terdaftar. Gunakan fitur lupa password." }, { status: 409 });
+          return sudahAda();
 
         if (await holdsStaffRole(claimMemberId))
           return NextResponse.json({ error: "Data ini milik pengurus. Hubungi admin untuk menyambungkan akun." }, { status: 403 });
 
         // Cek email sudah dipakai di Better Auth
         if (await checkEmailTaken())
-          return NextResponse.json({ error: "Email sudah terdaftar. Silakan masuk atau gunakan lupa password." }, { status: 409 });
+          return sudahAda();
 
         const signUpResult = await auth.api.signUpEmail({
           body: { name: existingMember.name, email: normalizedEmail, password },
@@ -164,7 +169,7 @@ export async function POST(req: NextRequest) {
             .returning({ id: members.id });
           if (!linked) { // kalah cepat dari permintaan lain
             await cleanupAuthUser(signUpResult.user.id);
-            return NextResponse.json({ error: "Akun sudah terdaftar. Gunakan fitur lupa password." }, { status: 409 });
+            return sudahAda();
           }
           await joinTenant(claimMemberId);
         } catch (linkErr) {
@@ -189,14 +194,14 @@ export async function POST(req: NextRequest) {
         .where(or(eq(contacts.email, normalizedEmail), eq(contacts.phone, normalizedPhone)))
         .limit(1);
       if (linkedMember?.betterAuthUserId)
-        return NextResponse.json({ error: "Email atau nomor HP sudah terdaftar. Silakan masuk." }, { status: 409 });
+        return sudahAda();
 
-      if (await nomorDipakai())
-        return NextResponse.json({ error: NOMOR_DIPAKAI }, { status: 409 });
+      const ditolak = await tolakNomor();
+      if (ditolak) return ditolak;
 
       // Cek email di Better Auth (bisa saja sudah jadi admin di tenant lain)
       if (await checkEmailTaken())
-        return NextResponse.json({ error: "Email sudah terdaftar. Silakan masuk atau gunakan lupa password." }, { status: 409 });
+        return sudahAda();
 
       const signUpResult = await auth.api.signUpEmail({
         body: { name: name.trim(), email: normalizedEmail, password },
@@ -237,19 +242,19 @@ export async function POST(req: NextRequest) {
       where: or(eq(profiles.email, normalizedEmail), eq(profiles.phone, normalizedPhone)),
     });
     if (existing)
-      return NextResponse.json({ error: "Email atau nomor HP sudah terdaftar. Silakan masuk." }, { status: 409 });
+      return sudahAda();
 
     if (normalizedWhatsapp) {
       const existingWa = await db.query.profiles.findFirst({ where: eq(profiles.whatsapp, normalizedWhatsapp) });
       if (existingWa)
-        return NextResponse.json({ error: "Nomor WhatsApp sudah terdaftar." }, { status: 409 });
+        return sudahAda();
     }
 
-    if (await nomorDipakai())
-      return NextResponse.json({ error: NOMOR_DIPAKAI }, { status: 409 });
+    const ditolak = await tolakNomor();
+      if (ditolak) return ditolak;
 
     if (await checkEmailTaken())
-      return NextResponse.json({ error: "Email sudah terdaftar. Silakan masuk atau gunakan lupa password." }, { status: 409 });
+      return sudahAda();
 
     const signUpResult = await auth.api.signUpEmail({
       body: { name: name.trim(), email: normalizedEmail, password },
@@ -278,7 +283,7 @@ export async function POST(req: NextRequest) {
     console.error("[POST /api/akun/register]", err);
     const message = (err instanceof Error ? err.message : String(err)).toLowerCase();
     if (message.includes("email") || message.includes("duplicate") || message.includes("already exists") || message.includes("unique"))
-      return NextResponse.json({ error: "Email atau nomor HP sudah terdaftar." }, { status: 409 });
+      return NextResponse.json(ACCOUNT_EXISTS, { status: 409 });
     return NextResponse.json({ error: "Terjadi kesalahan. Coba lagi." }, { status: 500 });
   }
 }
