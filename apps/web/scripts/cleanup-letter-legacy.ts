@@ -1,12 +1,15 @@
 // Sekali jalan setelah deploy audit Surat: (1) hapus PDF surat di bucket PUBLIK, (2) enkripsi NIK polos di surat massal.
-// Tanpa --apply hanya melaporkan.
-// bun run --preload ./scripts/stub-server-only.ts scripts/cleanup-letter-legacy.ts [--apply]
-import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+// Tanpa --apply hanya melaporkan. --backup=DIR menyalin PDF-nya dulu (gagal menyalin = tidak ada yang dihapus).
+// bun run --preload ./scripts/stub-server-only.ts scripts/cleanup-letter-legacy.ts [--backup=DIR] [--apply]
+import { mkdir, writeFile } from "fs/promises";
+import { dirname, join } from "path";
+import { GetObjectCommand, ListObjectsV2Command } from "@aws-sdk/client-s3";
 import { eq, like, sql } from "drizzle-orm";
 import { db, tenants, createTenantDb, encryptPii } from "@jalajogja/db";
 import { s3, tenantBucket, publicUrl, deleteFile, LEGACY_LETTER_PDF } from "@/lib/minio";
 
 const apply = process.argv.includes("--apply");
+const backup = process.argv.find((a) => a.startsWith("--backup="))?.slice("--backup=".length);
 let failed = 0;
 for (const { slug } of await db.select({ slug: tenants.slug }).from(tenants)) {
   try {
@@ -23,6 +26,16 @@ for (const { slug } of await db.select({ slug: tenants.slug }).from(tenants)) {
     const links = await t.select({ id: schema.letters.id }).from(schema.letters).where(like(schema.letters.pdfUrl, `${publicUrl(slug, "")}%`));
     const plain = await t.select({ id: schema.letters.id, mf: schema.letters.mergeFields }).from(schema.letters)
       .where(sql`${schema.letters.mergeFields} ->> 'recipient.nik' ~ '^[0-9]+$'`);
+
+    if (backup) {
+      for (const k of keys) {
+        const file = await s3.send(new GetObjectCommand({ Bucket: tenantBucket(slug), Key: k }));
+        const path = join(backup, slug, k);
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, await file.Body!.transformToByteArray());
+      }
+      if (keys.length) console.log(`${slug}: ${keys.length} PDF disalin ke ${join(backup, slug)}`);
+    }
 
     if (apply) {
       for (const k of keys) await deleteFile(slug, k);
