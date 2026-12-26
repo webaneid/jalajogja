@@ -1,78 +1,41 @@
-# Rencana — Akun Publik Naik Menjadi Anggota IKPM
+# Rencana — Akun Publik Upgrade Menjadi Anggota IKPM
 
-Status: **RENCANA, belum ada kode.** Dibuat 2026-12-26. Menunggu keputusan § 3.
+Status: **RENCANA, belum ada kode.** Arahan user 2026-12-26: upgrade = daftar anggota biasa, tanpa aturan atau
+persetujuan khusus. Bedanya hanya orangnya sudah punya akun publik.
 Prasyarat: tahap 1 audit akun (`audit-akun-2026-12.md` § 8) sudah di-deploy.
 
-## 1. Tujuan
+Akun publik = akun sementara bagi yang ingin belanja/donasi cepat. Sebelum upgrade: tanpa fasilitas anggota.
 
-Akun publik adalah **akun sementara**: orang bisa langsung belanja, donasi, atau ikut acara tanpa isian panjang.
-Alumni/anggota IKPM didorong melanjutkan pendaftaran dari akun yang sama. Sebelum terverifikasi: tanpa fasilitas anggota.
+## 1. Alur
 
-Kondisi sekarang: tidak ada jalur mandiri. Admin hanya bisa menghapus permanen akun publik, orangnya daftar ulang,
-dan riwayat transaksinya terputus. Jalur daftar "Anggota IKPM" (tanpa klaim) langsung membuat anggota aktif tanpa verifikasi.
+1. Di `/akun`, akun publik melihat ajakan "Alumni Gontor / anggota IKPM? Daftar sebagai anggota".
+2. Halaman upgrade = isian daftar anggota yang sekarang, sudah terisi dari akun (nama, email, nomor), **tanpa password**.
+3. Stambuk dicari seperti daftar biasa: data ketemu → klaim dengan OTP ke kontak tercatat; tidak ketemu → anggota baru.
+4. Sesudahnya berlaku aturan masing-masing tenant, tidak ada yang baru:
+   - cabang/marhalah: langsung tergabung, lalu diminta melengkapi data (`/akun/lengkapi`);
+   - forum: lewat `/gabung` (syarat data lengkap, iuran, persetujuan bila forum itu mengaktifkannya).
 
-## 2. Alur
+Login (Google/password) tidak berubah.
 
-Ajakan di `/akun` (khusus akun publik): "Alumni Gontor / anggota IKPM? Lanjutkan pendaftaran" → `/akun/naik-anggota`.
-Daftar cepat (Google/isian singkat) tidak ditambah kolom.
+## 2. Yang terjadi di database (satu transaksi)
 
-**A. Data ditemukan (nomor stambuk; nama disamarkan) → langsung jadi anggota**
-1. Bukti salah satu: OTP ke WA/email yang **tercatat di data anggota** (mekanisme klaim yang ada), atau
-   akun Google ber-email dijamin Google yang sama persis dengan tepat satu data anggota.
-2. Ditolak bila data itu sudah berakun, atau pemegang jabatan pengurus (lewat admin).
+1. Buat/klaim data `members`, sambungkan ke user yang sama.
+2. Semua schema tenant: `invoices`, `orders`, `donations`, `event_registrations` → `member_id` terisi, `profile_id` NULL.
+3. `address_book` pindah pemilik (satu alamat default).
+4. Kontak data lama tidak ditimpa; yang kosong diisi dari akun bila tidak dipakai orang lain.
+5. Baris `profiles` dihapus (riwayat sudah pindah).
 
-**B. Data tidak ditemukan, atau nomor/email lama tidak bisa dipakai → pengajuan**
-1. Isian pendek: nama, jenis kelamin, tahun lulus (+periode untuk 1999), stambuk (opsional), catatan, persetujuan.
-2. Status "Menunggu persetujuan". Tetap akun publik, tetap bisa bertransaksi. Satu pengajuan aktif per akun.
-3. Pengurus menyetujui (buat anggota baru, atau sambungkan ke data lama yang dipilih pengurus) atau menolak dengan alasan.
-4. Kelengkapan sisanya diisi belakangan lewat `/akun/lengkapi` yang sudah ada.
+Tanpa migration, tanpa tabel baru.
 
-## 3. Keputusan yang dibutuhkan (rekomendasi ditandai)
+## 3. Aturan yang tetap berlaku
 
-| # | Pertanyaan | Rekomendasi |
-|---|---|---|
-| U1 | Data tidak ditemukan harus disetujui pengurus? | **Ya.** Tanpa itu label "anggota" tidak berarti. |
-| U2 | Siapa yang boleh menyetujui? | **Pengurus cabang/marhalah** tempat diajukan, dengan izin ubah data anggota. Forum tidak, karena status anggota IKPM berlaku di semua tenant. |
-| U3 | Jalur daftar "Anggota IKPM" lama (form & Google) | **Ikut aturan sama:** buat akun publik + pengajuan, bukan langsung anggota. |
+Profil ditentukan server dari sesi. Nomor milik orang lain ditolak (`phoneTaken`). Klaim data lama wajib bukti
+(OTP, atau email Google yang dijamin), ditolak bila sudah berakun atau berjabatan pengurus. Rate limit.
 
-Akibat U2: orang yang mengajukan dari forum diarahkan ke cabangnya (pilih cabang di isian).
+## 4. Kerja
 
-## 4. Proses naik (satu transaksi database)
+Satu tahap: proses upgrade (server) → halaman + ajakan → uji `apps/web/scripts/smoke-akun-naik.ts` (DB lokal:
+riwayat ikut di semua tenant, data orang lain ditolak, gagal di tengah tidak meninggalkan data setengah) →
+type-check, build, audit keamanan → perbarui `arsitektur-akun.md`.
 
-1. `members.better_auth_user_id` = user yang sama → login Google/password tetap.
-2. Gabung ke tenant (`joinTenantOnRegister`); forum tetap lewat `/gabung`. Anggota baru dapat nomor anggota lewat helper yang dipakai admin.
-3. **Semua** schema tenant: `invoices`, `orders`, `donations`, `event_registrations` → `member_id` = anggota, `profile_id` = NULL.
-4. `address_book`: pindah pemilik (constraint hanya satu pemilik; satu alamat default per orang).
-5. Kontak data lama **tidak ditimpa**; yang kosong diisi dari akun publik bila tidak dipakai orang lain.
-6. Baris `profiles` dihapus setelah semua rujukan dipindah (membebaskan email/nomor unik). Jejaknya disimpan di tabel pengajuan.
-
-Login lewat nomor HP sesudahnya mengikuti nomor di data anggota.
-
-## 5. Data & izin
-
-Tabel baru `public.member_upgrade_requests` (**migration 0116, wajib sebelum kode**): akun, tenant, isian, `member_id` tujuan,
-metode (`otp` | `google` | `approval`), status, pemutus, alasan, waktu. Jalur A juga dicatat di sini.
-
-| Aksi | Siapa |
-|---|---|
-| Ajukan / klaim / batalkan | pemilik sesi akun publik (profil ditentukan server) |
-| Lihat daftar, setujui, tolak | `getTenantAccess` + `canEdit(anggota)`, hanya pengajuan tenant sendiri |
-
-Pengaman: rate limit per akun & per IP; persetujuan atomik (dua pengurus bersamaan hanya satu berhasil);
-data berjabatan pengurus tidak bisa disambungkan lewat jalur ini.
-
-## 6. Tahapan
-
-| Tahap | Isi |
-|---|---|
-| P1 | Migration, proses naik (§ 4), jalur A, ajakan di `/akun` |
-| P2 | Jalur B + halaman persetujuan pengurus + notifikasi keputusan |
-| P3 | U3 (jalur daftar lama), teks `/akun-error` (F2), perbarui `arsitektur-akun.md` |
-
-Uji: `apps/web/scripts/smoke-akun-naik.ts` (DB lokal): riwayat ikut pindah di semua tenant, akun orang lain ditolak,
-pengurus tenant lain ditolak, persetujuan ganda, gagal di tengah tidak meninggalkan data setengah.
-
-## 7. Tidak termasuk
-
-Akun buatan admin tanpa password (F1), form ganti password akun Google (F3), temuan Medium/Low audit,
-penggabungan dua data anggota yang sudah telanjur ganda.
+Tidak termasuk: akun buatan admin tanpa password, form ganti password akun Google, `/akun-error`, temuan Medium/Low.
