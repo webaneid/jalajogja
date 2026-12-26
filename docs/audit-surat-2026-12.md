@@ -1,0 +1,70 @@
+# Audit Modul Surat — 2026-12-27
+
+Audit baca kode, tanpa perubahan kode. Cakupan: `letters/*` (aksi + halaman), `/sign`, `/verify`,
+`api/letters/[id]/generate-pdf`, `lib/letter-*`, `api/ref/tenant-members`, DDL surat.
+
+**Diverifikasi dengan uji lokal:** S3 (skrip berjalan di Chromium), S8 (constraint database), ukuran/waktu PDF teks.
+**Selebihnya dari pembacaan kode**, belum direproduksi di browser. Database lokal belum punya surat,
+jadi ukuran PDF nyata (dengan gambar kop) belum terukur.
+
+## A. Keaslian tanda tangan
+
+| # | Tingkat | Temuan |
+|---|---|---|
+| S1 | Kritis | Isi, perihal, nomor, tanggal surat **tetap bisa diubah setelah ditandatangani** (`updateLetterAction` tidak memeriksa `signedAt`). `verificationHash` = hash(surat, pengurus, waktu), tanpa isi. Halaman verifikasi QR tetap "Valid" dan menampilkan data yang **baru**. Status pun bisa dikembalikan ke draf. |
+| S2 | Tinggi | Menghapus surat menghapus tanda tangannya; QR pada surat yang sudah beredar menjadi "Tidak Valid". Tidak ada pembatalan/arsip wajib untuk surat bertanda tangan. Teks halaman tidak valid juga mengklaim mendeteksi modifikasi dokumen, padahal tidak. |
+
+## B. Keamanan dan kerahasiaan dokumen
+
+| # | Tingkat | Temuan |
+|---|---|---|
+| S3 | Tinggi | Pengaturan surat disimpan tanpa validasi (`saveLetterConfigAction`), lalu `bodyFont`, URL kop/footer, margin masuk mentah ke HTML yang dirender Chromium **di server** dengan JavaScript aktif. Terbukti: skrip lewat `bodyFont` berjalan. Pengurus tenant (izin Edit surat) bisa membuat server membuka alamat internal (SSRF). |
+| S4 | Tinggi | PDF disimpan di bucket **publik** `tenant-{slug}` (siapa pun yang punya URL bisa membaca, tanpa login). Tautan tetap hidup walau surat dihapus. Bucket `private-{slug}` sudah tersedia. |
+| S5 | Sedang | Surat massal menyimpan **NIK polos** di `letters.merge_fields`, padahal NIK anggota terenkripsi. |
+| S6 | Sedang | Halaman daftar/detail surat tidak membatasi level izin "Sendiri" ke surat buatannya (pembatasan hanya ada di ubah dan PDF). Perlu keputusan arti "Sendiri". |
+
+## C. Beban PDF
+
+| # | Tingkat | Temuan |
+|---|---|---|
+| P1 | Tinggi | Setiap klik "Unduh PDF" membuat berkas baru; berkas lama **tidak pernah dihapus**, juga saat surat dihapus. Penyimpanan dan backup terus membengkak. |
+| P2 | Tinggi | Satu proses Chromium per permintaan, tanpa antrean, batas paralel, atau batas waktu sendiri. Beberapa klik bersamaan bisa menghabiskan memori VPS dan ikut mengganggu aplikasi. |
+| P3 | Rendah | Pesan galat mentah server dikirim ke browser. |
+
+Ukur lokal, surat teks ±2 halaman tanpa kop: ±46 KB, ±1 detik. Gambar kop/footer dipakai apa adanya
+dan kemungkinan jadi penentu ukuran (belum diukur).
+
+## D. Surat masuk (dokumentasi)
+
+| # | Tingkat | Temuan |
+|---|---|---|
+| S7 | Tinggi (fitur belum ada) | **Tidak bisa mengunggah scan/PDF surat asli.** Kolom `attachment_urls` ada, tidak ada layar yang mengisinya. Arsip surat masuk hanya berupa ketikan ulang. |
+| S8 | Tinggi (bug) | `letter_number` UNIQUE untuk **semua** jenis surat. Dua pengirim dengan nomor sama, atau nomor pengirim yang sama dengan nomor surat kita, ditolak dengan "Gagal menyimpan surat masuk". |
+| S9 | Tinggi (bug) | Surat masuk **tidak bisa diedit** (tidak ada halaman edit). Salah ketik hanya bisa dibetulkan dengan hapus lalu catat ulang. |
+| S10 | Sedang (bug) | Pencarian daftar tidak mencari **pengirim** (hanya perihal, nomor, penerima). Tidak ada filter tanggal/jenis, tidak ada paginasi. |
+| F1 | Fitur belum ada | Tanggal diterima (terpisah dari tanggal surat), nomor agenda, disposisi/tindak lanjut, ekspor buku agenda. |
+
+## E. Surat keluar dan data
+
+| # | Tingkat | Temuan |
+|---|---|---|
+| S11 | Sedang | Surat massal tanpa transaksi; nomor anak selalu mulai dari `/1`, sehingga mengirim gelombang kedua dari induk yang sama gagal (nomor ganda). |
+| S12 | Rendah | Nomor terpakai saat tombol "generate" ditekan (bisa melompat); dua permintaan pertama bersamaan untuk penghitung baru bisa gagal. |
+| S13 | Rendah | Waktu TTD di halaman verifikasi memakai zona waktu server; tanggal awal formulir memakai UTC (sebelum pukul 07.00 WIB jadi kemarin). |
+| F2 | Fitur belum ada | Riwayat siapa mengubah/menghapus surat. |
+
+## Yang sudah benar
+- Semua Server Action surat memakai `getTenantAccess` + cek izin; `signByTokenAction` mensyaratkan login sebagai pengurus pemilik slot dan `canSign`.
+- Token TTD acak, kedaluwarsa 30 hari, diganti bila penandatangan diganti; slot yang sudah TTD tidak bisa dialihkan.
+- Isi surat dirender dengan escaping dan sanitasi; modul dijaga izin di layout.
+
+## Urutan perbaikan yang disarankan
+1. **Keaslian + keamanan:** S1, S2, S3, S4, S5.
+2. **Beban PDF:** P1, P2 (satu berkas per surat, hapus yang lama, antrean), P3.
+3. **Surat masuk:** S7, S8, S9, S10, lalu F1.
+4. **Sisanya:** S6, S11–S13, F2.
+
+## Keputusan yang dibutuhkan
+1. Surat yang sudah ditandatangani: isinya **dikunci** (saran; koreksi lewat surat baru), atau boleh diubah tetapi tanda tangan gugur?
+2. PDF: disimpan **privat, satu berkas per surat** (saran), atau tidak disimpan sama sekali dan dibuat saat diminta?
+3. Scan surat masuk: saran PDF/JPG/PNG, maksimal 5 MB per berkas, privat.
