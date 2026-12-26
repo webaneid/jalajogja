@@ -101,3 +101,22 @@ balapan pengalihan slot, kota surat tanpa escape, sidik isi (jenis/layout/kertas
 - Gambar dari host lain di isi surat/kop tampil di preview tetapi tidak tercetak di PDF.
 - PDF tersimpan bisa basi sampai dibuat ulang setelah tanda tangan baru.
 - Pengurus nonaktif dengan `canSign` masih bisa menandatangani selama tautan berlaku.
+
+## Rencana sisa (keputusan user 2026-12-27) — commit per paket, push setelah semua lolos
+
+**Keputusan:** disposisi boleh banyak penerima, tiap penerima *tindak lanjut* atau *pemberitahuan*, notifikasi opsional
+(tanpa / WhatsApp / email), surat bisa dipreview lewat web; berlaku juga untuk kirim surat keluar/nota (mis. SK);
+kiriman massal email saja. Lihat semua: admin, ketua, sekretaris; divisi & bendahara hanya miliknya. PDF tetap bisa
+dibuat ulang, satu berkas per surat, yang lama dimusnahkan.
+
+**Migration 0117** (semua schema tenant + `create-tenant-schema.ts`): nomor unik hanya untuk surat keluar/nota;
+`letters.received_date`, `letters.agenda_number`; tabel `letter_dispositions` dan `letter_events`.
+
+| Paket | Isi |
+|---|---|
+| 2 Surat masuk & akses | S8 nomor ganda · S9 edit · S7 unggah scan (PDF/JPG/PNG ≤5 MB, privat, diperiksa isinya) · S10 cari pengirim, filter, paginasi · F1 tanggal terima, nomor agenda, ekspor buku agenda · S6 `getSuratScope` di daftar/detail (milik sendiri = buatan, perlu TTD, atau didisposisikan ke dia) |
+| 3 Disposisi & kirim | Penerima = anggota/pengurus, maks. 10 per surat · instruksi + batas waktu · tautan `/{slug}/surat/{token}` 30 hari, dibuka dengan 4 digit terakhir HP (bila punya), 5x salah terkunci · penerima tindak lanjut bisa menandai selesai · surat massal: kirim email ke tiap penerima |
+| 4 Sisa | S11 surat massal gelombang kedua & transaksi · S12 penomoran atomik · S13 zona waktu · PDF tersimpan dibuang bila isi/TTD berubah · pengurus nonaktif tidak bisa TTD · F2 riwayat perubahan |
+
+**Tidak dikerjakan:** PDF final permanen (M1, ditunda user), surat antar-tenant.
+**Uji:** `scripts/smoke-letter-*.ts` (termasuk penolakan) + alur browser; `security-auditor` sebelum push.
