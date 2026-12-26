@@ -9,7 +9,7 @@ import { refRegencies } from "@jalajogja/db";
 import { eq, inArray } from "drizzle-orm"; // inArray masih dipakai untuk officer/member lookups
 import { getTenantAccess } from "@/lib/tenant";
 import { buildLetterHtml } from "@/lib/letter-html";
-import { renderLetterPdf, PdfBusyError } from "@/lib/letter-pdf.server";
+import { renderLetterPdf, imageRatio, PdfBusyError } from "@/lib/letter-pdf.server";
 import { canSeeLetter } from "@/lib/letter-access.server";
 import { recipientDataFromMergeFields, letterPdfKey } from "@/lib/letter-content.server";
 import { uploadPrivate, ensurePrivateBucket, deleteLegacyLetterPdf } from "@/lib/minio";
@@ -74,6 +74,8 @@ export async function POST(
   const rawLetterConfig = (generalSettingsRaw["letter_config"] as {
     header_image_url?: string | null;
     footer_image_url?: string | null;
+    header_gap?:       number;
+    footer_gap?:       number;
     paper_size?:       string;
     body_font?:        string;
     margin_top?:       number;
@@ -91,6 +93,9 @@ export async function POST(
     marginLeft:     rawLetterConfig.margin_left    ?? DEFAULT_LETTER_CONFIG_FULL.margin_left,
     headerImageUrl: rawLetterConfig.header_image_url ?? null,
     footerImageUrl: rawLetterConfig.footer_image_url ?? null,
+    headerGap:      rawLetterConfig.header_gap,
+    footerGap:      rawLetterConfig.footer_gap,
+    footerRatio:    await imageRatio(rawLetterConfig.footer_image_url),
     paperSize: ((rawLetterConfig.paper_size ?? letter.paperSize ?? "A4")) as "A4" | "F4" | "Letter",
   };
 

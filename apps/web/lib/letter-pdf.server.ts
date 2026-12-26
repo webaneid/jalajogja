@@ -3,6 +3,7 @@ import "server-only";
 // dan paling banyak 2 Chromium sekaligus (sisanya antre).
 
 import { chromium } from "playwright";
+import sharp from "sharp";
 import { paperFormat } from "@/lib/letter-html";
 
 const MAX_PARALLEL = 2;
@@ -21,6 +22,19 @@ export function isAllowedPdfResource(url: string): boolean {
       || u.origin === "https://fonts.googleapis.com" || u.origin === "https://fonts.gstatic.com";
   } catch {
     return false;
+  }
+}
+
+/** Tinggi/lebar gambar footer — dibutuhkan untuk menyediakan ruangnya sebelum render. */
+export async function imageRatio(url: string | null | undefined): Promise<number> {
+  if (!url || !isAllowedPdfResource(url)) return 0;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000), redirect: "error" });
+    if (!res.ok || Number(res.headers.get("content-length") ?? 0) > 15_000_000) return 0;
+    const meta = await sharp(Buffer.from(await res.arrayBuffer())).metadata();
+    return meta.width && meta.height ? meta.height / meta.width : 0;
+  } catch {
+    return 0;
   }
 }
 

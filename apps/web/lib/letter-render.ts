@@ -32,6 +32,8 @@ type RenderContext = {
   // tanpa "Baca Juga" tidak terpengaruh).
   tenantSlug?: string;
   baseUrl?: string;
+  // Dokumen cetak (surat/laporan): gaya daftar & tabel diatur CSS dokumen supaya sama dengan editor
+  document?: boolean;
 };
 
 // Strip prefix "/{slug}" dari href internal HANYA saat custom domain aktif — lihat
@@ -216,10 +218,10 @@ function renderNode(node: TiptapNode, ctx?: RenderContext): string {
     }
 
     case "bulletList":
-      return `<ul style="padding-left:1.5em;margin:0.5em 0">${renderChildren(node, ctx)}</ul>`;
+      return ctx?.document ? `<ul>${renderChildren(node, ctx)}</ul>` : `<ul style="padding-left:1.5em;margin:0.5em 0">${renderChildren(node, ctx)}</ul>`;
 
     case "orderedList":
-      return `<ol style="padding-left:1.5em;margin:0.5em 0">${renderChildren(node, ctx)}</ol>`;
+      return ctx?.document ? `<ol>${renderChildren(node, ctx)}</ol>` : `<ol style="padding-left:1.5em;margin:0.5em 0">${renderChildren(node, ctx)}</ol>`;
 
     case "listItem":
       return `<li>${renderChildren(node, ctx)}</li>`;
@@ -269,16 +271,16 @@ function renderNode(node: TiptapNode, ctx?: RenderContext): string {
     }
 
     case "table":
-      return `<table style="width:100%;border-collapse:collapse;margin:0.5em 0">${renderChildren(node, ctx)}</table>`;
+      return ctx?.document ? `<table>${renderChildren(node, ctx)}</table>` : `<table style="width:100%;border-collapse:collapse;margin:0.5em 0">${renderChildren(node, ctx)}</table>`;
 
     case "tableRow":
       return `<tr>${renderChildren(node, ctx)}</tr>`;
 
     case "tableHeader":
-      return `<th style="border:1px solid #ddd;padding:8px;background:#f5f5f5;text-align:left">${renderChildren(node, ctx)}</th>`;
+      return ctx?.document ? `<th>${renderChildren(node, ctx)}</th>` : `<th style="border:1px solid #ddd;padding:8px;background:#f5f5f5;text-align:left">${renderChildren(node, ctx)}</th>`;
 
     case "tableCell":
-      return `<td style="border:1px solid #ddd;padding:8px">${renderChildren(node, ctx)}</td>`;
+      return ctx?.document ? `<td>${renderChildren(node, ctx)}</td>` : `<td style="border:1px solid #ddd;padding:8px">${renderChildren(node, ctx)}</td>`;
 
     case "embedBlock": {
       const html = node.attrs?.html as string | null;

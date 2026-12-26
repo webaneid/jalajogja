@@ -2,6 +2,8 @@
 // Menghasilkan HTML lengkap: kop surat, identitas, tujuan, isi, penandatangan + QR
 
 import { renderBody } from "./letter-render";
+import { documentBodyCss, type Paper } from "./document-style";
+import { buildDocumentHtml } from "./document-page";
 import { safeFont, safeMargin, safeImageUrl, safeHexColor } from "./letter-safety";
 import { resolveMergeFields, buildMergeContext } from "./letter-merge";
 import { generateQrDataUrl, buildVerifyUrl } from "./qr-code";
@@ -141,6 +143,9 @@ type TemplateConfig = {
   marginLeft:     number;
   headerImageUrl: string | null;
   footerImageUrl: string | null;
+  headerGap?:     number;   // mm, jarak kop gambar ke isi
+  footerGap?:     number;   // mm, jarak isi ke footer
+  footerRatio?:   number;   // tinggi/lebar gambar footer
   paperSize:      "A4" | "F4" | "Letter";
 };
 
@@ -257,7 +262,7 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
   });
 
   const resolvedBody = resolveMergeFields(params.body ?? "", mergeCtx, hijriOffset);
-  const bodyHtml     = renderBody(resolvedBody);
+  const bodyHtml     = renderBody(resolvedBody, { document: true });
 
   // Generate QR untuk setiap penandatangan — warna sesuai primary color tenant
   const qrColor = primaryColor;
@@ -274,28 +279,17 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
   const mb = template.marginBottom;
   const ml = template.marginLeft;
 
-  const hasFooter = !!template.footerImageUrl;
-
   // Kop surat — tampil di bagian atas halaman pertama
   // Jika ada header image: TIDAK ada kop-garis — gambar biasanya sudah punya garis sendiri
   // Jika hanya teks: kop-garis tetap ada sebagai pemisah
   const headerSection = template.headerImageUrl
-    ? `<div class="kop-surat">
-        <img src="${template.headerImageUrl}" alt="Kop Surat" class="kop-img" />
-       </div>`
+    ? `<img src="${template.headerImageUrl}" alt="Kop Surat" />`
     : `<div class="kop-surat kop-text">
         <h1 class="org-name">${escapeHtml(orgName)}</h1>
         ${orgAddress ? `<p class="org-detail">${escapeHtml(orgAddress)}</p>` : ""}
         ${orgPhone || orgEmail ? `<p class="org-detail">${[orgPhone, orgEmail].filter(Boolean).map(escapeHtml).join(" | ")}</p>` : ""}
         <div class="kop-garis"></div>
        </div>`;
-
-  // Footer — fixed di bawah SETIAP halaman PDF via position:fixed
-  const footerSection = hasFooter
-    ? `<div class="footer-surat">
-        <img src="${template.footerImageUrl}" alt="Footer" class="footer-img" />
-       </div>`
-    : "";
 
   // Identitas surat (Layout 1/2/3) + Tujuan surat
   const identitasHtml = renderIdentitasSurat({
@@ -363,34 +357,20 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
   <link href="https://fonts.googleapis.com/css2?family=${googleFontParam}&display=swap" rel="stylesheet">`
     : "";
 
-  return `<!DOCTYPE html>
-<html lang="id">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>${escapeHtml(params.subject)}</title>
-  ${googleFontLink}
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    /* @page mengontrol margin PDF — tidak dobel dengan Playwright margin option */
-    @page {
-      margin: ${mt}mm ${mr}mm ${mb}mm ${ml}mm;
-    }
-
+  return buildDocumentHtml({
+    paper:   template.paperSize as Paper,
+    margins: { top: mt, right: mr, bottom: mb, left: ml },
+    title:   escapeHtml(params.subject),
+    headHtml: googleFontLink,
+    css: `
     body {
       font-family: "${template.bodyFont}", "Times New Roman", serif;
       font-size: 12pt;
       line-height: 1.6;
-      color: #000;
-      background: #fff;
-      /* Sisakan ruang di bawah untuk footer fixed (jika ada) */
-      ${hasFooter ? "padding-bottom: 36mm;" : ""}
     }
 
     /* Kop surat — inline, muncul sekali di atas halaman pertama */
     .kop-surat { margin-bottom: 8px; }
-    .kop-img   { width: 100%; object-fit: contain; object-position: top; display: block; }
     .kop-garis { border-bottom: 3px solid #000; margin-top: 4px; }
     .kop-text  { text-align: center; }
     .org-name  { font-size: 16pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -429,46 +409,22 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
     /* Tujuan Surat */
     .tujuan-surat { margin-top: 20px; font-size: 12pt; line-height: 1.8; }
 
-    /* Body */
-    .body-surat { margin-top: 20px; font-size: 12pt; text-align: justify; }
-    .body-surat p   { margin-bottom: 8px; }
-    .body-surat ul,
-    .body-surat ol  { margin-left: 24px; margin-bottom: 8px; }
-    .body-surat li  { margin-bottom: 4px; }
-    .body-surat strong { font-weight: bold; }
-    .body-surat em     { font-style: italic; }
-    .body-surat u      { text-decoration: underline; }
-    .body-surat table  { border-collapse: collapse; width: 100%; }
-    .body-surat th,
-    .body-surat td     { border: 1px solid #000; padding: 4px 8px; }
+    /* Isi surat — satu sumber gaya dengan editor */
+    ${documentBodyCss(".body-surat", template.bodyFont)}
+    .body-surat { margin-top: 20px; }
 
     /* Penandatangan — dari letter-signature-layout.ts (Layer 1) */
     ${SIGNATURE_CSS}
-
-    /* Footer — fixed di bawah SETIAP halaman PDF */
-    .footer-surat {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-    }
-    .footer-img {
-      width: 100%;
-      display: block;
-      object-fit: contain;
-      object-position: bottom;
-    }
-  </style>
-</head>
-<body>
-  ${headerSection}
-  ${identitasHtml}
+  `,
+    header: { html: headerSection, bleed: !!template.headerImageUrl, gap: safeMargin(template.headerGap, 6) },
+    footer: template.footerImageUrl
+      ? { src: template.footerImageUrl, gap: safeMargin(template.footerGap, 6), ratio: template.footerRatio || 0.1 }
+      : null,
+    content: `${identitasHtml}
   ${tujuanHtml}
   <div class="body-surat">${bodyHtml}</div>
-  ${signSection}
-  ${footerSection}
-</body>
-</html>`;
+  ${signSection}`,
+  });
 }
 
 function escapeHtml(str: string): string {

@@ -1362,6 +1362,8 @@ export async function createBulkLettersAction(
 export type LetterConfig = {
   header_image_url: string | null;   // URL gambar kop surat dari media library
   footer_image_url: string | null;   // URL gambar footer dari media library
+  header_gap?:      number;          // mm, jarak kop ke isi
+  footer_gap?:      number;          // mm, jarak isi ke footer
   paper_size:       "A4" | "F4" | "Letter";
   body_font:       string;
   margin_top:      number;
@@ -1401,6 +1403,8 @@ export async function saveLetterConfigAction(
       margin_right:     safeMargin(config.margin_right, 20),
       margin_bottom:    safeMargin(config.margin_bottom, 20),
       margin_left:      safeMargin(config.margin_left, 25),
+      header_gap:       safeMargin(config.header_gap, 6),
+      footer_gap:       safeMargin(config.footer_gap, 6),
       header_image_url: safeImageUrl(config.header_image_url),
       footer_image_url: safeImageUrl(config.footer_image_url),
       letter_city:      config.letter_city?.trim().slice(0, 60) || null,

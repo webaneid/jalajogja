@@ -32,3 +32,21 @@ Paket dipelihara satu orang (versi 3.1.0, April 2026); tabel butuh ekstensi tabe
 - Belum diuji: kaki surat (footer), identitas/tujuan/tanda tangan di halaman, gambar, Safari/Firefox, HP.
 
 Halaman uji: `/app/{slug}/editor-test/halaman`.
+
+## Tahap 1 — urutan (2026-12-27): PDF dulu, lalu form surat
+
+### 1a. PDF = layar — SELESAI KODE
+`lib/document-page.ts` (tata letak umum) dipakai `buildLetterHtml`; gaya isi `documentBodyCss` sama dengan editor.
+Uji lokal: A4 & F4 dengan kop, footer, atau keduanya — jumlah halaman dan awal tiap halaman sama (5/5, teks buatan).
+Jarak kop/footer diatur di Pengaturan Surat (`header_gap`, `footer_gap`; tanpa migration).
+
+Jebakan yang ditemukan:
+- Chromium mengecilkan SELURUH halaman bila ada isi keluar area cetak → jangan pakai margin negatif.
+- ProseMirror memakai `white-space: break-spaces` dan tanpa ligatur; PDF harus sama.
+- Paket paginasi: kepala/kaki `inline-flex` (celah ±8px), garis tepi 1px mengurangi lebar tulis, `prosemirror-model` ganda.
+- Ruang footer PDF = baris kosong `tfoot` + 0,3mm toleransi.
+
+**Berubah untuk surat lama:** PDF yang dibuat ulang memakai tata letak baru (pembagian halaman bisa berbeda).
+
+### 1b. Form surat — belum
+Toolbar, ganti halaman manual, identitas/tujuan/tanda tangan tampil di kertas, pengaturan halaman dari Pengaturan Surat.

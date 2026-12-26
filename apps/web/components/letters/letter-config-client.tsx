@@ -73,6 +73,8 @@ export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity }
         margin_right:   Number(config.margin_right),
         margin_bottom:  Number(config.margin_bottom),
         margin_left:    Number(config.margin_left),
+        header_gap:     Number(config.header_gap ?? 6),
+        footer_gap:     Number(config.footer_gap ?? 6),
         number_padding: Number(config.number_padding),
       });
       if (res.success) {
@@ -239,6 +241,22 @@ export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity }
               ))}
             </div>
           </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            {(["header_gap", "footer_gap"] as const).map((field) => (
+              <div key={field}>
+                <label className="text-xs text-muted-foreground">
+                  {field === "header_gap" ? "Jarak kop ke isi (mm)" : "Jarak isi ke footer (mm)"}
+                </label>
+                <input type="number" min="0" max="60" disabled={!isAdmin} value={config[field] ?? 6}
+                  onChange={(e) => set(field, Number(e.target.value))} className={fieldCls} />
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Gambar kop dan footer menempel di tepi kertas selebar halaman. Margin atas dipakai mulai halaman 2;
+            margin bawah diganti jarak footer bila footer ada.
+          </p>
         </section>
 
         {/* ── Format Tanggal ── */}
