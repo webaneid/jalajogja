@@ -66,6 +66,55 @@ MINIO_BUCKETS="${MINIO_BUCKETS:-}"   # kosong = auto-discover semua bucket via `
 
 TIMESTAMP=$(date +%Y-%m-%d_%H%M)
 
+# ── Pemberitahuan email saat gagal ──────────────────────────────────────────
+# Set BACKUP_ALERT_EMAIL di ${COMPOSE_DIR}/.env; kirim lewat SMTP platform (SMTP_*) yang sudah ada.
+# Uji kirim: backup-db.sh --test-alert
+# Tidak menangkap: cron tidak jalan sama sekali atau server mati.
+send_alert() {  # $1 = subjek, $2 = isi
+  (
+    set +eu
+    if [[ -f "${COMPOSE_DIR}/.env" ]]; then set -a; source "${COMPOSE_DIR}/.env"; set +a; fi
+    if [[ -z "$BACKUP_ALERT_EMAIL" || -z "$SMTP_HOST" || -z "$SMTP_USER" || -z "$SMTP_PASS" ]]; then
+      echo "Email peringatan belum dikonfigurasi (BACKUP_ALERT_EMAIL / SMTP_HOST / SMTP_USER / SMTP_PASS)." >&2
+      exit 1
+    fi
+    from="${SMTP_FROM:-$SMTP_USER}"; from="${from##*<}"; from="${from%%>*}"
+    port="${SMTP_PORT:-587}"
+    scheme=smtp; [[ "$port" == "465" ]] && scheme=smtps
+    # Kata sandi lewat --config, bukan argumen, supaya tidak terlihat di daftar proses
+    printf 'From: %s\r\nTo: %s\r\nSubject: %s\r\nDate: %s\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%s\r\n' \
+      "$from" "$BACKUP_ALERT_EMAIL" "$1" "$(date -R)" "$2" \
+      | curl -sS --ssl-reqd --max-time 60 --url "${scheme}://${SMTP_HOST}:${port}" \
+          --config <(printf 'user = "%s:%s"\n' "$SMTP_USER" "$SMTP_PASS") \
+          --mail-from "$from" --mail-rcpt "$BACKUP_ALERT_EMAIL" -T -
+  )
+}
+
+if [[ "${1:-}" == "--test-alert" ]]; then
+  send_alert "Uji peringatan cadangan ${PROJECT_NAME}" "Ini email uji dari $(hostname). Tidak ada cadangan yang dijalankan." \
+    && echo "Email uji terkirim." && exit 0
+  exit 1
+elif [[ $# -gt 0 ]]; then
+  echo "Opsi tidak dikenal: $*" >&2
+  exit 1
+fi
+
+STEP="persiapan"
+WARNINGS=""
+on_exit() {
+  local status=$?
+  [[ $status -eq 0 && -z "$WARNINGS" ]] && return
+  send_alert "CADANGAN GAGAL: ${PROJECT_NAME} $(date +%F)" \
+    "Server: $(hostname)
+Waktu: $(date)
+Kode keluar: ${status}
+Langkah terakhir: ${STEP}
+${WARNINGS}
+Periksa log cadangan di server." || echo "[$(date)] Email peringatan GAGAL dikirim." >&2
+}
+trap on_exit EXIT
+
+STEP="membuat folder cadangan"
 mkdir -p "$BACKUP_DIR"
 
 # ── Password Postgres: pakai POSTGRES_PASSWORD dari env kalau sudah ada,
@@ -78,6 +127,7 @@ fi
 : "${POSTGRES_PASSWORD:?POSTGRES_PASSWORD tidak diset dan tidak ditemukan di ${COMPOSE_DIR}/.env}"
 
 # ── 1. Backup PostgreSQL — whole database, custom format ───────────────────
+STEP="dump database"
 DB_FILENAME="${DB_NAME}_${TIMESTAMP}.dump"
 echo "[$(date)] Mulai backup database ${DB_NAME} (whole-DB, format custom) -> ${BACKUP_DIR}/${DB_FILENAME}"
 
@@ -90,10 +140,12 @@ echo "[$(date)] Mulai backup database ${DB_NAME} (whole-DB, format custom) -> ${
 echo "[$(date)] Dump Postgres selesai ($(du -h "${BACKUP_DIR}/${DB_FILENAME}" | cut -f1))"
 
 echo "[$(date)] Upload dump Postgres ke ${REMOTE}/postgres/"
-rclone copy "${BACKUP_DIR}/${DB_FILENAME}" "${REMOTE}/postgres/"
+STEP="unggah database ke Google Drive"
+timeout 1h rclone copy "${BACKUP_DIR}/${DB_FILENAME}" "${REMOTE}/postgres/"
 
 # ── 2. Backup MinIO — mirror object-level (bukan raw copy volume) ──────────
 if command -v mc >/dev/null 2>&1; then
+  STEP="salin berkas MinIO"
   MC_STAGE_DIR="${BACKUP_DIR}/minio_${TIMESTAMP}"
   mkdir -p "$MC_STAGE_DIR"
 
@@ -102,6 +154,7 @@ if command -v mc >/dev/null 2>&1; then
   fi
 
   if [[ -z "$MINIO_BUCKETS" ]]; then
+    WARNINGS="Berkas MinIO TIDAK dicadangkan: tidak ada bucket terdeteksi."
     echo "[$(date)] PERINGATAN: tidak ada bucket MinIO terdeteksi via alias '${MC_ALIAS}' — dilewati." >&2
   else
     for bucket in $MINIO_BUCKETS; do
@@ -115,9 +168,11 @@ if command -v mc >/dev/null 2>&1; then
     echo "[$(date)] Arsip MinIO selesai ($(du -h "${BACKUP_DIR}/${MINIO_ARCHIVE}" | cut -f1))"
 
     echo "[$(date)] Upload arsip MinIO ke ${REMOTE}/minio/"
-    rclone copy "${BACKUP_DIR}/${MINIO_ARCHIVE}" "${REMOTE}/minio/"
+    STEP="unggah berkas ke Google Drive"
+    timeout 3h rclone copy "${BACKUP_DIR}/${MINIO_ARCHIVE}" "${REMOTE}/minio/"
   fi
 else
+  WARNINGS="Berkas MinIO TIDAK dicadangkan: 'mc' tidak terpasang."
   echo "[$(date)] PERINGATAN: 'mc' (MinIO client) tidak terinstall — backup MinIO dilewati." >&2
   echo "[$(date)] Install: https://min.io/docs/minio/linux/reference/minio-mc.html" >&2
 fi
