@@ -24,6 +24,8 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    // Reset password = ambil alih kembali akun: sesi lama (mungkin milik orang lain) harus mati
+    revokeSessionsOnPasswordReset: true,
     // Fallback platform (SMTP env var, satu akun untuk semua tenant) — dipakai saat
     // WhatsApp Gateway tenant tidak tersedia/dibatasi. Lihat lib/mail.ts.
     sendResetPassword: async ({ user: u, url }) => {

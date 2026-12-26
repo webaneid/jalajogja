@@ -23,7 +23,7 @@ type Step = "path" | "form" | "verify_otp";
 const MEMBER_PATH_LABEL = "Anggota IKPM Gontor";
 
 // ── OTP Step ──────────────────────────────────────────────────────────────────
-function OtpStep({
+export function OtpStep({
   phone, displayPhone, slug, claimMemberId, onVerified, onBack,
 }: {
   phone: string; displayPhone: string; slug: string; claimMemberId?: string;

@@ -1,4 +1,5 @@
 import { redirect }  from "next/navigation";
+import { JadiAnggotaCard } from "@/components/akun/jadi-anggota-card";
 import { headers }   from "next/headers";
 import { eq, and, inArray } from "drizzle-orm";
 import { auth }      from "@/lib/auth";
@@ -284,6 +285,7 @@ export default async function AkunPage({ params }: { params: Params }) {
     <>
     {/* ══════════ Desktop (≥md) — TIDAK diubah ══════════ */}
     <div className="hidden md:block space-y-6">
+      {!isMember && <JadiAnggotaCard slug={slug} baseUrl={baseUrl} />}
 
       {completeBanner}
 
@@ -409,6 +411,7 @@ export default async function AkunPage({ params }: { params: Params }) {
 
     {/* ══════════ Mobile (<md) — kartu anggota + quick actions ══════════ */}
     <div className="md:hidden space-y-4">
+      {!isMember && <JadiAnggotaCard slug={slug} baseUrl={baseUrl} />}
 
       {/* Ditarik naik (-mt-16) — overlap ke area gradasi AkunMobileHeader yang sengaja
           dilebarkan (pb-20), supaya kartu tampak mengambang di atas gradasi. HANYA blok

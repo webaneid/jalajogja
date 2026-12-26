@@ -1,6 +1,7 @@
 # Arsitektur Akun — jalakarta
 
 > Status: **SELESAI** — arsitektur sudah diimplementasikan. Dokumen ini adalah referensi utama.
+> Akun publik bisa upgrade menjadi anggota: `rencana-akun-naik-anggota.md`.
 
 ---
 

@@ -1,6 +1,6 @@
 # Rencana — Akun Publik Upgrade Menjadi Anggota IKPM
 
-Status: **RENCANA, belum ada kode.** Arahan user 2026-12-26: upgrade = daftar anggota biasa, tanpa aturan atau
+Status: **SELESAI KODE 2026-12-26, belum push/deploy/uji browser.** Arahan user 2026-12-26: upgrade = daftar anggota biasa, tanpa aturan atau
 persetujuan khusus. Bedanya hanya orangnya sudah punya akun publik.
 Prasyarat: tahap 1 audit akun (`audit-akun-2026-12.md` § 8) sudah di-deploy.
 
@@ -39,3 +39,15 @@ riwayat ikut di semua tenant, data orang lain ditolak, gagal di tengah tidak men
 type-check, build, audit keamanan → perbarui `arsitektur-akun.md`.
 
 Tidak termasuk: akun buatan admin tanpa password, form ganti password akun Google, `/akun-error`, temuan Medium/Low.
+
+## Audit Keamanan (2026-12-26)
+
+`security-auditor`: 1 High, 2 Medium, 2 Low. Diperbaiki:
+- High: pemilik tiket belum lunas tersimpan di `invoice_items.description` → ikut dipindah (tanpa ini konfirmasi pembayaran gagal).
+- Medium: klaim lewat Google hanya untuk `@gmail.com`; lainnya OTP.
+- Medium: `revokeSessionsOnPasswordReset: true` (reset password mematikan sesi lain, berlaku semua pengguna).
+
+Dibiarkan (Low): alamat isian akun publik tidak disalin ke alamat anggota (diisi di `/akun/lengkapi`); satu baris `tenants`
+tanpa schema akan membuat upgrade gagal.
+
+Kode: `lib/upgrade-member.server.ts`, `app/api/akun/upgrade-member`, `akun/jadi-anggota`. Uji: `smoke-akun-naik.ts`.
