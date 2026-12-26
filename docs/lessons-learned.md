@@ -1061,3 +1061,10 @@ filter `/anggota` hanya tahun — dan `.where(...)`-nya memakai SATU filter saja
 efek yang menghapus parameter alamat dijalankan salinan pertama sebelum salinan kedua sempat membaca.
 **Pencegahan**: di bawah `/akun`, `name`/`id` wajib unik per salinan (`useId`), jangan mengubah URL/global dari efek
 mount, dan uji di lebar HP **dan** desktop.
+
+## [2026-12-26] Form edit admin menimpa Tanggal Bergabung dengan hari ini
+**Gejala**: `step1-identity.tsx` memakai `defaultValue={TODAY}` juga di mode edit, padahal halaman edit sudah mengirim
+`defaultValues.joinedAt`. Setiap Simpan di tab Identitas mengganti tanggal tersimpan dengan hari ini.
+**Dampak**: `tenant_memberships.joined_at` saja. Nomor keanggotaan forum TIDAK terpengaruh (dibuat dari waktu aktivasi,
+sekali, lihat `forum-membership-number.server.ts`).
+**Pencegahan**: form yang dipakai untuk buat DAN edit: nilai bawaan "buat" tidak boleh berlaku di mode edit.

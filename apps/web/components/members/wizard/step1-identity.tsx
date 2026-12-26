@@ -609,7 +609,8 @@ export function Step1Identity({ slug, professions, cabangList, onSuccess, member
           name="joinedAt"
           optional
           type="date"
-          defaultValue={TODAY}
+          // Edit: tampilkan tanggal tersimpan (boleh kosong) — mengisi "hari ini" menimpanya saat disimpan
+          defaultValue={editMemberId ? defaultValues?.joinedAt ?? "" : TODAY}
           max={TODAY}
           disabled={loading}
         />
