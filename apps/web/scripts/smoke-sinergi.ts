@@ -71,6 +71,12 @@ try {
   check("circle: acuan usaha tanpa sektor → tombol sektor tidak berlaku", (await getSinergi(pembeli, all, "all", { group: "sektor", ref: `usaha-${warung.id}` })).circle.group === null);
   await db.update(members).set({ homeAddressId: null }).where(inArray(members.id, [pembeli, penjual]));
   await db.delete(addresses).where(eq(addresses.id, wil!.id));
+  await db.update(members).set({ graduationYear: 1999, graduationPeriod: "akhir" }).where(inArray(members.id, [pembeli, penjual]));
+  const akhir = async () => (await getSinergi(pembeli, all, "angkatan")).haveMine.some((c) => c.title === "TES Konveksi");
+  check("1999 Akhir bertemu 1999 Akhir", await akhir());
+  await db.update(members).set({ graduationPeriod: null }).where(eq(members.id, penjual));
+  check("1999 tanpa periode tidak ikut 1999 Akhir", !(await akhir()));
+  await db.update(members).set({ graduationYear: 2001, graduationPeriod: null }).where(inArray(members.id, [pembeli, penjual]));
   check("diri sendiri tidak muncul", !seller.haveMine.some((c) => c.ownerName === "TES Penjual"));
   const off = await getSinergi(pembeli, { ...all, usaha: false }, "all");
   check("modul dimatikan tidak tampil", !off.haveMine.some((c) => c.title === "TES Konveksi"));

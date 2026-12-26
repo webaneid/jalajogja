@@ -27,7 +27,7 @@ type Row = {
 
 export type MatchCard = {
   id: string; memberId: string; mineNames?: string[];   // usaha/profesi/pesantren saya yang cocok
-  key: string; source: Source; title: string; ownerName: string; year: number | null;
+  key: string; source: Source; title: string; ownerName: string; year: number | null; period: string | null;
   place: string | null; terms: string[]; fromFieldOnly: boolean;
   whatsapp: string | null; phone: string | null; email: string | null;
 };
@@ -149,7 +149,9 @@ export async function getSinergi(
     new Set(places.map((p) => p?.[k]).filter((v): v is number => v != null));
   const myDistricts = ids("districtId"), myRegencies = ids("regencyId"), myProvinces = ids("provinceId");
   const sameAngkatan = (r: Row) =>
-    !!viewer?.year && r.year === viewer.year && (!viewer.period || !r.period || r.period === viewer.period);
+    !!viewer?.year && r.year === viewer.year
+    // 1999 ada dua marhalah: yang periodenya kosong tidak ikut Awal maupun Akhir
+    && (viewer.year !== 1999 || !viewer.period || r.period === viewer.period);
 
   const inArea = (r: Row) =>
     area === "all" ? true
@@ -169,7 +171,7 @@ export async function getSinergi(
   const toCard = (r: Row, terms: string[], explicit: string[]): MatchCard => {
     const typed = new Set(explicit.map((v) => v.toLowerCase()));
     return {
-      id: r.id, memberId: r.memberId, key: `${r.source}-${r.id}`, source: r.source, title: r.title, ownerName: r.ownerName, year: r.year,
+      id: r.id, memberId: r.memberId, key: `${r.source}-${r.id}`, source: r.source, title: r.title, ownerName: r.ownerName, year: r.year, period: r.period,
       place: [r.districtName, r.regencyName].filter(Boolean).join(", ") || null,
       terms, fromFieldOnly: !terms.some((t) => typed.has(t.toLowerCase())),
       whatsapp: r.whatsapp, phone: r.phone, email: r.email,
@@ -305,7 +307,7 @@ export async function getTenantNeeds(tenantId: string, viewerId: string | null, 
     .filter((r) => r.source !== "pribadi" && modules[r.source] && members.has(r.memberId) && !internal.has(r.id))
     .map((r) => ({
       id: r.id, key: `${r.source}-${r.id}`, memberId: r.memberId, mine: r.memberId === viewerId,
-      source: r.source, title: r.title, ownerName: r.ownerName, year: r.year,
+      source: r.source, title: r.title, ownerName: r.ownerName, year: r.year, period: r.period,
       place: [r.districtName, r.regencyName].filter(Boolean).join(", ") || null,
       terms: (r.needed ?? []).filter(Boolean).map((v) => lookup.get(v.toLowerCase()) ?? v), fromFieldOnly: false,
       whatsapp: r.whatsapp, phone: r.phone, email: r.email,

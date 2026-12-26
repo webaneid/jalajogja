@@ -1048,3 +1048,9 @@ masih muncul di Sinergi (SQL mentah, lintas tenant), statistik publik, dan dafta
 **Pencegahan**: cari KEDUA nama; satu syarat bersama (`lib/professional-visibility.server.ts`); uji kebocoran harus
 dibuktikan gagal saat saringan dibuka (uji pertama lolos palsu karena datanya tidak memicu pencocokan).
 
+
+## [2026-12-26] Angkatan 1999: periode tersimpan, tapi pembacanya mengabaikannya
+**Gejala**: anggota memilih "1999 Akhir", di filter dan kartu tampil sebagai "1999" saja.
+**Penyebab**: kartu Sinergi hanya mencetak tahun; pencocokan menganggap periode kosong cocok dengan Awal/Akhir;
+filter `/anggota` hanya tahun — dan `.where(...)`-nya memakai SATU filter saja (rantai ternary), bukan semuanya.
+**Pencegahan**: angkatan = tahun + periode di setiap pembaca; gabungkan filter dengan `and(...conditions)`.

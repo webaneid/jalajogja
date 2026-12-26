@@ -79,6 +79,8 @@ export default async function AnggotaDirectoryPage({
   // Bangun kondisi WHERE
   const provinsiId  = provinsi ? parseInt(provinsi, 10) : null;
   const angkatanNum = angkatan ? parseInt(angkatan, 10) : null;
+  // "1999-awal" / "1999-akhir" = satu periode; "1999" = keduanya
+  const periode = angkatan === "1999-awal" ? "awal" as const : angkatan === "1999-akhir" ? "akhir" as const : null;
 
   // Sub-query: member IDs yang terdaftar di tenant ini
   const conditions = [
@@ -86,6 +88,7 @@ export default async function AnggotaDirectoryPage({
     inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
     ...(q            ? [ilike(members.name, `%${q}%`)]                     : []),
     ...(angkatanNum  ? [eq(members.graduationYear, angkatanNum)]            : []),
+    ...(periode      ? [eq(members.graduationPeriod, periode)]              : []),
     ...(profesi      ? [eq(refProfessions.category, profesi)]               : []),
     ...(provinsiId   ? [eq(addresses.provinceId, provinsiId)]              : []),
   ];
@@ -115,13 +118,7 @@ export default async function AnggotaDirectoryPage({
       .leftJoin(addresses,     eq(addresses.id,      members.homeAddressId))
       .leftJoin(refProvinces,  eq(refProvinces.id,   addresses.provinceId))
       .leftJoin(refRegencies,  eq(refRegencies.id,   addresses.regencyId))
-      .where(
-        q          ? and(ilike(members.name, `%${q}%`))                    :
-        angkatanNum ? and(eq(members.graduationYear, angkatanNum))          :
-        profesi    ? and(eq(refProfessions.category, profesi))              :
-        provinsiId ? and(eq(addresses.provinceId, provinsiId))             :
-        undefined
-      )
+      .where(and(...conditions))
       .orderBy(members.name)
       .limit(PAGE_SIZE)
       .offset(offset),
@@ -138,13 +135,7 @@ export default async function AnggotaDirectoryPage({
       .leftJoin(addresses,     eq(addresses.id,      members.homeAddressId))
       .leftJoin(refProvinces,  eq(refProvinces.id,   addresses.provinceId))
       .leftJoin(refRegencies,  eq(refRegencies.id,   addresses.regencyId))
-      .where(
-        q          ? and(ilike(members.name, `%${q}%`))                    :
-        angkatanNum ? and(eq(members.graduationYear, angkatanNum))          :
-        profesi    ? and(eq(refProfessions.category, profesi))              :
-        provinsiId ? and(eq(addresses.provinceId, provinsiId))             :
-        undefined
-      ),
+      .where(and(...conditions)),
   ]);
 
   const total      = countRows[0]?.total ?? 0;

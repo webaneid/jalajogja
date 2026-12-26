@@ -109,8 +109,11 @@ export function AnggotaFiltersClient({
           {Array.from(
             { length: new Date().getFullYear() - 1959 },
             (_, i) => new Date().getFullYear() - i
-          ).map(y => (
-            <option key={y} value={String(y)}>{y}</option>
+          ).flatMap(y => y === 1999
+            ? [["1999", "1999 (semua)"], ["1999-awal", "1999 (Awal)"], ["1999-akhir", "1999 (Akhir)"]]
+            : [[String(y), String(y)]]
+          ).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
           ))}
         </select>
 

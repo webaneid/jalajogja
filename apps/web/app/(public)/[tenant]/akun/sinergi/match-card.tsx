@@ -20,7 +20,7 @@ export function Card({ card: c, verb, sourceLabel, mine, detailHref }: {
         <p className="text-xs text-muted-foreground">
           {sourceLabel(c.source)}
           {c.title !== c.ownerName && ` · ${mine ? "Milik Anda" : c.ownerName}`}
-          {c.year && ` · Angkatan ${c.year}`}
+          {c.year && ` · Angkatan ${c.year}${c.year === 1999 && c.period ? ` (${c.period === "awal" ? "Awal" : "Akhir"})` : ""}`}
         </p>
         {c.place && <p className="flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" />{c.place}</p>}
       </div>
