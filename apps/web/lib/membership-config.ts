@@ -32,3 +32,19 @@ export function isRequirementSatisfied(
   const campaignOk = !config.requiredCampaignId || !config.campaignRequired || has.campaign;
   return productOk && campaignOk;
 }
+
+/**
+ * Istilah panduan pendaftaran mengikuti syarat di Pengaturan → Keanggotaan: donasi disebut "infaq"
+ * (bukan iuran), produk "bayar", tanpa syarat wajib cukup "Gabung". docs/rencana-panduan-pendaftaran.md
+ */
+export function joinWording(config: MembershipRequirementConfig | null) {
+  const infaq = !!config?.requiredCampaignId && config.campaignRequired;
+  const bayar = !!config?.requiredProductId && config.productRequired;
+  const step  = infaq && bayar ? "Gabung, bayar, dan infaq"
+    : infaq ? "Gabung dan infaq"
+    : bayar ? "Gabung dan bayar"
+    : "Gabung";
+  // Sebutan tagihan yang sedang menunggu — termasuk infaq sukarela yang ikut dipilih saat Gabung
+  const tagihan = !!config?.requiredCampaignId && !config.requiredProductId ? "infaq" : "pembayaran";
+  return { step, tagihan };
+}

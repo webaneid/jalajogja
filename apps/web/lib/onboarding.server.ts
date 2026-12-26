@@ -7,7 +7,7 @@ import { checkMemberEligibility } from "@/lib/member-eligibility";
 import { enabledModuleList, resolveEkosistemModuleLabel, type EkosistemModule } from "@/lib/ekosistem-modules";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { resolveForumJoinProgress } from "@/lib/forum-join-progress.server";
-import { hasPaymentRequirement } from "@/lib/membership-config";
+import { joinWording } from "@/lib/membership-config";
 import type { MembershipConfigData } from "@/app/(dashboard)/app/[tenant]/settings/actions";
 import type { Onboarding, OnboardingAction, OnboardingStep } from "@/lib/onboarding";
 
@@ -80,9 +80,8 @@ export async function getOnboarding(slug: string, memberId: string): Promise<Onb
   let config: MembershipConfigData | null | undefined = null;
   if (isForum) {
     config = await getSetting<MembershipConfigData>(tenantDb, "membership_config", "forum");
-    const paid = hasPaymentRequirement(config);
     const joined = active || progress?.stage === "awaiting_approval";
-    steps.push({ key: "join", label: paid ? "Gabung dan bayar iuran" : `Gabung ${tenant.name}`, done: joined });
+    steps.push({ key: "join", label: joinWording(config ?? null).step, done: joined });
     if (config?.requireApproval) steps.push({ key: "approval", label: "Persetujuan pengurus", done: active });
   }
 
@@ -112,13 +111,14 @@ export async function getOnboarding(slug: string, memberId: string): Promise<Onb
           href:  `/akun/${m}`,
         }));
   } else if (current === "join") {
+    const { tagihan } = joinWording(config ?? null);
     if (progress?.stage === "pay_invoice" && progress.invoiceId) {
-      title   = "Selesaikan pembayaran";
-      text    = `Keanggotaan ${tenant.name} aktif setelah pembayaran dikonfirmasi.`;
+      title   = `Selesaikan ${tagihan}`;
+      text    = `Keanggotaan ${tenant.name} aktif setelah ${tagihan} dikonfirmasi.`;
       actions = [{ label: "Lihat Tagihan", href: `/invoice/${progress.invoiceId}` }];
     } else if (progress?.stage === "awaiting_confirmation") {
-      title = "Menunggu konfirmasi pembayaran";
-      text  = "Bukti pembayaran sudah kami terima. Tidak ada yang perlu Anda lakukan.";
+      title = `Menunggu konfirmasi ${tagihan}`;
+      text  = "Bukti transfer sudah kami terima. Tidak ada yang perlu Anda lakukan.";
     } else {
       title   = `Gabung ${tenant.name}`;
       text    = "Semua data sudah lengkap. Tinggal satu langkah lagi.";

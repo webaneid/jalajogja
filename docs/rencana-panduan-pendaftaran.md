@@ -50,3 +50,10 @@ Diperbaiki:
 
 Lolos: simpan data diri 3 langkah, simpan data profesional lalu popup "Gabung" muncul sendiri, `/gabung` tidak disela,
 popup cabang bisa dilewati. Belum diuji: bayar iuran, persetujuan, daftar lewat Google, custom domain, HP sungguhan.
+
+## Istilah mengikuti pengaturan tenant (2026-12-26)
+
+- Nama data direktori: hanya modul yang aktif di `/ekosistem/pengaturan` (label khusus ikut dipakai).
+- Langkah gabung mengikuti syarat WAJIB di `/settings/keanggotaan`: donasi → "Gabung dan infaq" (tidak disebut iuran),
+  produk → "Gabung dan bayar", keduanya → "Gabung, bayar, dan infaq", tanpa syarat wajib → "Gabung".
+- Tagihan menunggu dari donasi saja disebut "infaq" (`joinWording` di `lib/membership-config.ts`).
