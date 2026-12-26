@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { Handshake } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,9 @@ import { RajaOngkirCityPicker, type RajaOngkirCity } from "@/components/ui/rajao
 type Business = { id: string; name: string; brand: string | null };
 
 export default function MitraApplyPage() {
+  // Layout /akun memasang halaman dua kali (HP + desktop): nama radio harus unik per salinan,
+  // kalau sama browser menganggapnya satu kelompok dan centang di salinan yang terlihat hilang
+  const radioGroup = useId();
   const router = useRouter();
   const params = useParams<{ tenant: string }>();
   const slug   = params.tenant;
@@ -91,7 +94,7 @@ export default function MitraApplyPage() {
                 }`}>
                   <input
                     type="radio"
-                    name="business"
+                    name={`business-${radioGroup}`}
                     value={b.id}
                     checked={businessId === b.id}
                     onChange={() => setBusinessId(b.id)}

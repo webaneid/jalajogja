@@ -3,7 +3,7 @@
 // Formulir pengajuan Produsen (sisi anggota) — docs/arsitektur-pengajuan-produsen.md § 7.
 // Server adalah sumber kebenaran: setiap aksi/unggah mengembalikan DraftView terbaru. Klien hanya menyimpan teks yang sedang diketik
 // dan tidak pernah memegang path berkas (hanya id + URL penyaji berotorisasi).
-import { useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition, useId } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, FileText, ImagePlus, Loader2, Trash2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -54,6 +54,9 @@ function FileThumb({ f, onRemove, busy }: { f: FileView; onRemove?: () => void; 
 }
 
 export function ProducerApplicationClient({ slug, baseUrl, enabled, open, last, sources, originRegencyName }: Props) {
+  // Layout /akun memasang halaman dua kali (HP + desktop): nama radio harus unik per salinan,
+  // kalau sama browser menganggapnya satu kelompok dan centang di salinan yang terlihat hilang
+  const radioGroup = useId();
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -236,7 +239,7 @@ export function ProducerApplicationClient({ slug, baseUrl, enabled, open, last, 
               const k = `${s.type}:${s.id}`;
               return (
                 <label key={k} className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${sourceKey === k ? "border-primary bg-primary/5" : "border-border hover:border-primary/50"}`}>
-                  <input type="radio" name="source" checked={sourceKey === k} onChange={() => setSourceKey(k)} className="accent-primary" />
+                  <input type="radio" name={`source-${radioGroup}`} checked={sourceKey === k} onChange={() => setSourceKey(k)} className="accent-primary" />
                   <div><p className="text-sm font-medium">{s.label}</p><p className="text-xs text-muted-foreground">{SOURCE_LABEL[s.type]}</p></div>
                 </label>
               );

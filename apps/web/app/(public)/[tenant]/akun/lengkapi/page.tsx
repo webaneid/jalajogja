@@ -254,6 +254,9 @@ function StepIndicator({ current, total }: { current: number; total: number }) {
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function LengkapiPage() {
+  // Layout /akun memasang halaman dua kali (HP + desktop): nama radio harus unik per salinan,
+  // kalau sama browser menganggapnya satu kelompok dan centang di salinan yang terlihat hilang
+  const radioGroup = React.useId();
   const params  = useParams<{ tenant: string }>();
   const slug    = params.tenant;
   const router  = useRouter();
@@ -712,14 +715,14 @@ export default function LengkapiPage() {
             </label>
             <div className="flex gap-4">
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" name="birthType" value="id"
+                <input type="radio" name={`birthType-${radioGroup}`} value="id"
                   checked={birthType === "id"}
                   onChange={() => setBirthType("id")}
                   className="accent-primary" />
                 <span className="text-sm">Indonesia</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
-                <input type="radio" name="birthType" value="ln"
+                <input type="radio" name={`birthType-${radioGroup}`} value="ln"
                   checked={birthType === "ln"}
                   onChange={() => setBirthType("ln")}
                   className="accent-primary" />
@@ -768,7 +771,7 @@ export default function LengkapiPage() {
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="radio"
-                      name="graduationPeriod"
+                      name={`graduationPeriod-${radioGroup}`}
                       value="awal"
                       checked={graduationPeriod === "awal"}
                       onChange={() => setGraduationPeriod("awal")}
@@ -779,7 +782,7 @@ export default function LengkapiPage() {
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="radio"
-                      name="graduationPeriod"
+                      name={`graduationPeriod-${radioGroup}`}
                       value="akhir"
                       checked={graduationPeriod === "akhir"}
                       onChange={() => setGraduationPeriod("akhir")}
@@ -921,14 +924,14 @@ export default function LengkapiPage() {
               <label className="text-sm font-medium">Lokasi Alamat <span className="text-destructive">*</span></label>
               <div className="flex gap-3">
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="radio" name="addrType" value="indonesia"
+                  <input type="radio" name={`addrType-${radioGroup}`} value="indonesia"
                     checked={addrType === "indonesia"}
                     onChange={() => setAddrType("indonesia")}
                     className="accent-primary" />
                   <span className="text-sm">Indonesia</span>
                 </label>
                 <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="radio" name="addrType" value="overseas"
+                  <input type="radio" name={`addrType-${radioGroup}`} value="overseas"
                     checked={addrType === "overseas"}
                     onChange={() => setAddrType("overseas")}
                     className="accent-primary" />

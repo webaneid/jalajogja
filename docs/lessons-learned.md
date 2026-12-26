@@ -1054,3 +1054,10 @@ dibuktikan gagal saat saringan dibuka (uji pertama lolos palsu karena datanya ti
 **Penyebab**: kartu Sinergi hanya mencetak tahun; pencocokan menganggap periode kosong cocok dengan Awal/Akhir;
 filter `/anggota` hanya tahun — dan `.where(...)`-nya memakai SATU filter saja (rantai ternary), bukan semuanya.
 **Pencegahan**: angkatan = tahun + periode di setiap pembaca; gabungkan filter dengan `and(...conditions)`.
+
+## [2026-12-26] Layout /akun memasang halaman DUA KALI (HP + desktop)
+**Gejala**: radio "1999 Akhir" tampak tidak tercentang di desktop padahal tersimpan; tautan `?edit=` tidak membuka form.
+**Penyebab**: dua salinan komponen hidup bersamaan. Radio dengan `name` sama jadi satu kelompok di seluruh dokumen;
+efek yang menghapus parameter alamat dijalankan salinan pertama sebelum salinan kedua sempat membaca.
+**Pencegahan**: di bawah `/akun`, `name`/`id` wajib unik per salinan (`useId`), jangan mengubah URL/global dari efek
+mount, dan uji di lebar HP **dan** desktop.
