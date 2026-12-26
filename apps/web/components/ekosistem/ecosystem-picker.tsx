@@ -14,12 +14,12 @@ const COPY = {
   offer: {
     title: "Produk, Jasa, atau Layanan yang Anda Sediakan",
     hint: "Sebutkan apa yang Anda tawarkan agar anggota yang membutuhkannya dapat dengan mudah menemukan Anda.",
-    search: "Contoh: Jasa desain grafis, katering harian, konsultan pajak...",
+    search: "Contoh: desain grafis, katering",
   },
   need: {
     title: "Produk, Jasa, atau Layanan yang Anda Cari",
     hint: "Sebutkan apa yang sedang Anda butuhkan agar Anda bisa dipertemukan dengan penyedia yang tepat.",
-    search: "Contoh: Supplier kemasan, jasa pengiriman, fotografer produk...",
+    search: "Contoh: kemasan, jasa kirim",
   },
 } as const;
 
