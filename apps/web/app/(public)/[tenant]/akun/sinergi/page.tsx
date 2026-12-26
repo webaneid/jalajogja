@@ -23,7 +23,7 @@ const AREA_LABEL: Record<Area, string> = {
   all: "Semua", district: "Satu kecamatan", regency: "Satu kabupaten", province: "Satu provinsi", angkatan: "Satu angkatan",
 };
 const PER_PAGE = 10;
-const CIRCLE_AREA_LABEL: Record<CircleArea, string> = { provinsi: "Provinsi", kabupaten: "Kabupaten", kecamatan: "Kecamatan" };
+const CIRCLE_AREA_LABEL: Record<CircleArea, string> = { semua: "Semua data", provinsi: "Provinsi", kabupaten: "Kabupaten", kecamatan: "Kecamatan" };
 const GROUP_LABEL: Record<CircleGroup, string> = { sektor: "Satu sektor", bidang: "Satu bidang", marhalah: "Satu marhalah" };
 type Query = { punya?: string; area?: string; circle?: string; satu?: string; acuan?: string; h1?: string; h2?: string; h3?: string };
 
@@ -196,12 +196,11 @@ export default async function SinergiPage({ params, searchParams }: {
         return (
           <section id="circle" className="scroll-mt-20 space-y-3">
             <h2 className="font-semibold">Circle Anda{c.cards.length > 0 && <span className="ml-1 text-muted-foreground">({c.cards.length})</span>}</h2>
-            {c.area ? (
-              <FilterSelect value={c.area} searchPlaceholder="Circle Area…"
-                options={c.areas.map((a) => ({ value: a, label: `Circle Area: ${CIRCLE_AREA_LABEL[a]}`, href: circleHref({ circle: a }) }))} />
-            ) : (
+            <FilterSelect value={c.area} searchPlaceholder="Circle Area…"
+              options={c.areas.map((a) => ({ value: a, label: `Circle Area: ${CIRCLE_AREA_LABEL[a]}`, href: circleHref({ circle: a }) }))} />
+            {c.areas.length === 1 && (
               <p className="text-xs text-muted-foreground">
-                Isi <a className="underline" href={`${baseUrl}/akun/lengkapi`}>alamat Anda</a> untuk melihat circle daerah.
+                Isi <a className="underline" href={`${baseUrl}/akun/lengkapi`}>alamat Anda</a> untuk menyaring per daerah.
               </p>
             )}
             <div className="flex flex-wrap gap-2">
@@ -213,9 +212,8 @@ export default async function SinergiPage({ params, searchParams }: {
             {(c.group === "sektor" || c.group === "bidang") && c.refs.length > 1 && (
               <FilterSelect value={c.ref || "semua"} options={refOptions} searchPlaceholder="Acuan usaha atau profesi…" />
             )}
-            {c.group === "marhalah" && <p className="text-xs text-muted-foreground">Satu marhalah menampilkan semua daerah.</p>}
             {items.length === 0 && (
-              <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">Belum ada anggota dalam circle ini.</p>
+              <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">Belum ada anggota dalam saringan ini.</p>
             )}
             {items.map((x) => <Card key={x.key} card={x} verb="Bidang" sourceLabel={sourceLabel} detailHref={detailHref(x)} />)}
             {pager}

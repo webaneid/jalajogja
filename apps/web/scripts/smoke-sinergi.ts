@@ -44,7 +44,7 @@ try {
   check("kecocokan menyebut nama usaha saya", seller.wantMine.some((c) => c.ownerName === "TES Pembeli" && !!c.mineNames?.includes("TES Konveksi")));
   check("penyedia cocok untuk usaha saya", (await getSinergi(pembeli, all, "all")).haveMine.some((c) => c.title === "TES Konveksi" && !!c.mineNames?.includes("TES Warung")));
   const tanpaAlamat = (await getSinergi(pembeli, all, "all")).circle;
-  check("circle: tanpa alamat tidak menampilkan semua orang", tanpaAlamat.cards.length === 0 && tanpaAlamat.areas.length === 0);
+  check("circle: bawaan semua data", tanpaAlamat.area === "semua" && tanpaAlamat.areas.length === 1 && tanpaAlamat.cards.some((c) => c.title === "TES Konveksi"));
   const sama = (await getSinergi(pembeli, all, "all", { group: "marhalah" })).circle;
   check("circle: satu marhalah", sama.cards.some((c) => c.title === "TES Konveksi") && sama.groups.includes("marhalah"));
   const lihat = await getViewableMemberIds(tenant.id);
@@ -61,7 +61,9 @@ try {
   ] as never);
   const [wil] = await db.insert(addresses).values({ provinceId: 34 }).returning({ id: addresses.id });
   await db.update(members).set({ homeAddressId: wil!.id }).where(inArray(members.id, [pembeli, penjual]));
-  const sektor = (await getSinergi(pembeli, all, "all", { group: "sektor" })).circle;
+  const sektor = (await getSinergi(pembeli, all, "all", { area: "provinsi", group: "sektor" })).circle;
+  const prov = (await getSinergi(pembeli, all, "all", { area: "provinsi" })).circle;
+  check("circle: provinsi menyaring yang tanpa alamat daerah", prov.cards.every((c) => c.ownerName !== "TES Toko Luar") && prov.cards.length < (await getSinergi(pembeli, all, "all")).circle.cards.length + 1);
   check("circle: satu sektor dalam provinsi", sektor.area === "provinsi" && sektor.cards.some((c) => c.title === "TES Sesektor") && !sektor.cards.some((c) => c.title === "TES Sebidang"));
   const bidang = (await getSinergi(pembeli, all, "all", { group: "bidang" })).circle;
   check("circle: satu bidang", bidang.cards.some((c) => c.title === "TES Sebidang") && !bidang.cards.some((c) => c.title === "TES Sesektor"));

@@ -43,7 +43,7 @@ export type SinergiResult = {
   hiddenCount: number;
   circle: {
     cards: MatchCard[];                 // terdekat dulu
-    areas: CircleArea[]; area: CircleArea | null;
+    areas: CircleArea[]; area: CircleArea;
     groups: CircleGroup[]; group: CircleGroup | null;
     refs: MyEntry[]; ref: string;       // usaha/profesi saya sebagai acuan sektor/bidang; "" = semuanya
   };
@@ -51,8 +51,8 @@ export type SinergiResult = {
 
 export type MyEntry = { id: string; source: Exclude<Source, "pribadi">; title: string };
 
-/** "Circle Anda": daerah saya, lalu boleh dipersempit ke yang satu sektor/bidang, atau satu marhalah. */
-export const CIRCLE_AREAS = ["provinsi", "kabupaten", "kecamatan"] as const;
+/** "Circle Anda": Circle Area (kepala filter), lalu boleh dipersempit ke satu sektor/bidang/marhalah. */
+export const CIRCLE_AREAS = ["semua", "provinsi", "kabupaten", "kecamatan"] as const;
 export const CIRCLE_GROUPS = ["sektor", "bidang", "marhalah"] as const;
 export type CircleArea = (typeof CIRCLE_AREAS)[number];
 export type CircleGroup = (typeof CIRCLE_GROUPS)[number];
@@ -245,6 +245,7 @@ export async function getSinergi(
     sektor: sameAs(sectorsOf), bidang: sameAs(fieldsOf), marhalah: viewer?.year ? sameAngkatan : null,
   };
   const INSIDE: Record<CircleArea, ((r: Row) => boolean) | null> = {
+    semua: () => true,
     provinsi: myProvinces.size ? (r) => r.provinceId != null && myProvinces.has(r.provinceId) : null,
     kabupaten: myRegencies.size ? (r) => r.regencyId != null && myRegencies.has(r.regencyId) : null,
     kecamatan: myDistricts.size ? (r) => r.districtId != null && myDistricts.has(r.districtId) : null,
@@ -252,9 +253,9 @@ export async function getSinergi(
   const areas = CIRCLE_AREAS.filter((a) => INSIDE[a]);
   const groups = CIRCLE_GROUPS.filter((g) => GROUP[g]);
   const group = groups.find((g) => g === circleQuery.group) ?? null;
-  const circleArea = areas.find((a) => a === circleQuery.area) ?? areas[0] ?? null;
-  // Satu marhalah = semua daerah; selain itu harus berada di daerah yang dipilih
-  const inside = group === "marhalah" ? () => true : circleArea ? INSIDE[circleArea]! : () => false;
+  // Circle Area membatasi semua tombol di bawahnya; bawaannya semua data
+  const circleArea = areas.find((a) => a === circleQuery.area) ?? "semua";
+  const inside = INSIDE[circleArea]!;
   const sources = group === "sektor" || group === "bidang"
     ? new Set(reference.map((r) => r.source))
     : new Set<Source>(modules.usaha ? ["usaha"] : []);

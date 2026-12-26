@@ -249,3 +249,7 @@ Mengganti § 11.1 (kiriman lepas di Papan) dan isian "kebutuhan pribadi" di hala
 - Tombol: Satu sektor · Satu bidang (di dalam Circle Area; dropdown acuan: semua / tiap usaha & profesi saya,
   bawaan ikut filter halaman; usaha dibanding usaha, profesi dibanding profesi) · Satu marhalah (semua daerah).
 - Tombol kuliner dihapus.
+
+### 12.5 "Semua data" sebagai kepala filter (2026-12-26)
+- Circle Area: **Semua data** (bawaan) · provinsi · kabupaten · kecamatan. Membatasi semua tombol di bawahnya,
+  termasuk Satu marhalah (mengganti "semua daerah" di § 12.4).
