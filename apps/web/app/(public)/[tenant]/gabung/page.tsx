@@ -15,6 +15,7 @@ import { enabledModuleList, resolveEkosistemModuleLabel } from "@/lib/ekosistem-
 import { hasPaymentRequirement, isRequirementSatisfied } from "@/lib/membership-config";
 import type { MembershipConfigData } from "../../../(dashboard)/app/[tenant]/settings/actions";
 import { resolveForumJoinProgress } from "@/lib/forum-join-progress.server";
+import { recordForumIntent } from "@/lib/onboarding.server";
 import { JoinForumButton } from "./join-forum-button";
 import { ClaimExistingPaymentCard } from "./claim-existing-payment-card";
 import { GabungItemWidget } from "./gabung-item-widget";
@@ -99,6 +100,9 @@ export default async function GabungPage({ params }: { params: Params }) {
   }
 
   const tenantDb = createTenantDb(slug);
+
+  // Membuka /gabung = klik Gabung → calon anggota forum (popup panduan jadi wajib)
+  await recordForumIntent(slug, identity.memberId);
 
   // Eligibility dipersempit ke modul ekosistem yang aktif untuk tenant forum ini
   // (lib/ekosistem-modules.ts) — dipakai juga di memberEligibilityFixHref di bawah supaya

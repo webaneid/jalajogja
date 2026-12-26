@@ -6,9 +6,11 @@ import { auth }      from "@/lib/auth";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
 import { db, tenantMemberships, tenants, members, refIkpmCabang, createTenantDb, getSettings, getSetting } from "@jalajogja/db";
 import { getAkunIdentity, isMemberDataIncomplete } from "@/lib/akun-identity";
+import { getOnboarding } from "@/lib/onboarding.server";
+import { OnboardingCard } from "@/components/akun/onboarding-card";
 import { resolveAkunBranding } from "@/lib/resolve-akun-branding";
 import { getTenantSeoBase }    from "@/lib/tenant-seo";
-import { checkMemberEligibility, type MemberEligibilityField } from "@/lib/member-eligibility";
+import { checkMemberEligibility, requiredDirectoryModules, type MemberEligibilityField } from "@/lib/member-eligibility";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { enabledModuleList, resolveEkosistemModuleLabel, type EkosistemModule } from "@/lib/ekosistem-modules";
 import { MemberCard } from "@/components/akun/mobile/member-card";
@@ -21,7 +23,7 @@ import { getTokoSettings } from "@/lib/toko-settings";
 import { resolveForumJoinProgress, type ForumJoinStage } from "@/lib/forum-join-progress.server";
 import {
   BadgeCheck, Receipt, Heart, CalendarDays,
-  ShoppingBag, AlertCircle, Building2, BookOpen, ImageIcon, Briefcase, ClipboardList, Factory,
+  ShoppingBag, Building2, BookOpen, ImageIcon, Briefcase, ClipboardList, Factory,
 } from "lucide-react";
 
 type Params = Promise<{ tenant: string }>;
@@ -192,7 +194,7 @@ export default async function AkunPage({ params }: { params: Params }) {
         // lifecycle pending seperti forum) — jadi baris tenant_memberships sudah ADA berarti
         // genuinely anggota, meski profil datanya belum lengkap.
         overlayIsJoined = membershipInfo?.status != null;
-        const eligibility = await checkMemberEligibility(identity.memberId, enabledModulesArr);
+        const eligibility = await checkMemberEligibility(identity.memberId, requiredDirectoryModules(browsedTenantRow.tenantType, enabledModulesArr));
         if (!eligibility.eligible) {
           showEligibilityOverlay = true;
           overlayMissing = eligibility.missing;
@@ -265,21 +267,8 @@ export default async function AkunPage({ params }: { params: Params }) {
     ] as Array<{ href: string; icon: React.ElementType; label: string; desc: string; moduleKey?: EkosistemModule; highlight?: boolean }>
   ).filter((item) => !item.moduleKey || enabledModulesConfig[item.moduleKey]);
 
-  const completeBanner = isMember && isIncomplete && (
-    <a
-      href={`${baseUrl}/akun/lengkapi`}
-      className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950 dark:border-amber-800 p-4 hover:bg-amber-100 dark:hover:bg-amber-900 transition-colors"
-    >
-      <AlertCircle className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-amber-800 dark:text-amber-200">Data Keanggotaan Belum Lengkap</p>
-        <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5">
-          Lengkapi data diri agar profil keanggotaan terdaftar dengan benar.
-        </p>
-      </div>
-      <span className="text-xs text-amber-700 dark:text-amber-300 font-medium shrink-0 mt-0.5">Lengkapi →</span>
-    </a>
-  );
+  const onboarding = isMember && identity.memberId ? await getOnboarding(slug, identity.memberId) : null;
+  const onboardingCard = onboarding && <OnboardingCard data={onboarding} baseUrl={baseUrl} />;
 
   return (
     <>
@@ -287,7 +276,7 @@ export default async function AkunPage({ params }: { params: Params }) {
     <div className="hidden md:block space-y-6">
       {!isMember && <JadiAnggotaCard slug={slug} baseUrl={baseUrl} />}
 
-      {completeBanner}
+      {onboardingCard}
 
       {/* Info keanggotaan (anggota saja) */}
       {isMember && (
@@ -418,7 +407,7 @@ export default async function AkunPage({ params }: { params: Params }) {
           pertama ini yang ditarik — space-y-4 di parent tidak kena (first child tidak dapat
           margin-top dari space-y sama sekali, jadi -mt-16 di sini tidak konflik). */}
       <div className="-mt-16 space-y-4">
-        {completeBanner}
+        {onboardingCard}
         <div className="relative">
           <MemberCard
             type={identity.type}

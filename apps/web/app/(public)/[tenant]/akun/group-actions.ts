@@ -7,8 +7,6 @@ import { db, tenants, tenantMemberships, createTenantDb, getSetting } from "@jal
 import { auth } from "@/lib/auth";
 import { getAkunIdentity } from "@/lib/akun-identity";
 import { checkMemberEligibility } from "@/lib/member-eligibility";
-import { getEnabledEkosistemModules } from "@/lib/ekosistem-modules.server";
-import { enabledModuleList } from "@/lib/ekosistem-modules";
 import { isValidWhatsappGroupUrl, WHATSAPP_GROUP_SETTING_KEY } from "@/lib/whatsapp-group";
 
 type ActionResult<T = void> =
@@ -53,8 +51,7 @@ async function resolveGroupAccess(slug: string): Promise<
   if (tenantRow.tenantType === "forum") {
     active = membership?.forumStatus === "active";
   } else if (membership?.status === "active") {
-    const modules = await getEnabledEkosistemModules(tenantDb);
-    const eligibility = await checkMemberEligibility(identity.memberId, enabledModuleList(modules));
+    const eligibility = await checkMemberEligibility(identity.memberId, []); // cabang/marhalah: data diri saja
     active = eligibility.eligible;
   }
   if (!active) return { ok: false, error: "Keanggotaan Anda belum aktif." };

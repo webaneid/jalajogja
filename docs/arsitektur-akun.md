@@ -704,6 +704,10 @@ perlu mengonfirmasi langsung.
 > dikunci di sini. Detail: `docs/arsitektur-gabung-forum.md` § "Admin Dashboard Forum — Menutup
 > Gap `/members`" → § 8.
 
+> **Berubah 2026-12-26:** direktori (Usaha/Pesantren/Profesional) hanya WAJIB di forum. Cabang/marhalah cukup
+> data diri; direktori disarankan. Aturan dan panduan bertahap: `docs/rencana-panduan-pendaftaran.md`.
+> Uraian di bawah yang menyebut direktori wajib untuk semua tipe adalah riwayat.
+
 ### Eligibility Overlay Generik — Digeneralisasi ke Semua Tipe Tenant (2026-07-24, susulan)
 
 **Rangkaian 2 permintaan susulan dari user di sesi yang sama:**

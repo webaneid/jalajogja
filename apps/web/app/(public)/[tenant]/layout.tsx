@@ -2,6 +2,7 @@ import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { notFound } from "next/navigation";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { createTenantDb, db, tenants, tenantMemberships, members, socialMedias, getSettings, refProvinces, refRegencies, refDistricts, refVillages } from "@jalajogja/db";
+import { OnboardingGuide } from "@/components/akun/onboarding-guide";
 import { AnnouncementProvider } from "@/components/announcements/announcement-center";
 import { HeaderVisibility } from "@/components/website/public/layout/header-visibility";
 import { PublicFooter } from "@/components/website/public/layout/public-footer";
@@ -213,6 +214,8 @@ export default async function PublicLayout({
         primaryColor={primaryColor}
         baseUrl={baseUrl}
       />
+
+      <OnboardingGuide slug={slug} baseUrl={baseUrl} />
 
       <main className="flex-1">
         {children}

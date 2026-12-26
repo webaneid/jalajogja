@@ -7,8 +7,6 @@ import { db, members, contacts, tenants, tenantMemberships, createTenantDb } fro
 import { notifyWa, waAppUrl } from "@/lib/wa-notify";
 import { notifyMembershipActivated } from "@/lib/membership-activated.server";
 import { checkMemberEligibility } from "@/lib/member-eligibility";
-import { enabledModuleList } from "@/lib/ekosistem-modules";
-import { getEnabledEkosistemModules } from "@/lib/ekosistem-modules.server";
 
 export async function notifyProfileCompleted(memberId: string, slug: string): Promise<void> {
   // slug datang dari browser → hanya tenant yang benar-benar ada
@@ -33,8 +31,7 @@ export async function notifyProfileCompleted(memberId: string, slug: string): Pr
     .where(and(eq(tenantMemberships.tenantId, tenant.id), eq(tenantMemberships.memberId, memberId))).limit(1);
   let aktif = row?.status === "active" && (tenant.type !== "forum" || row.forumStatus === "active");
   if (aktif && tenant.type !== "forum") {
-    const modules = enabledModuleList(await getEnabledEkosistemModules(tenantDb));
-    aktif = (await checkMemberEligibility(memberId, modules)).eligible;
+    aktif = (await checkMemberEligibility(memberId, [])).eligible; // cabang/marhalah: data diri saja
   }
 
   // Penanda juga dipakai cron pengingat lengkapi profil, jadi tetap diisi pada kedua cabang

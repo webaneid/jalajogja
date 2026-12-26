@@ -1,0 +1,42 @@
+# Panduan Pendaftaran Bertahap (anggota tenant)
+
+Tanggal: 2026-12-26. Status: dikerjakan.
+
+## Keadaan sebelumnya
+Belum ada alur bertahap. Yang ada: lapisan di kartu `/akun` (satu tombol), popup kecil pilihan
+Usaha/Pesantren/Profesional, daftar kekurangan di `/gabung`, wizard data diri 3 langkah. Habis login tidak ada
+yang mengarahkan, dan wizard selesai tanpa menyebut langkah berikutnya.
+
+## Aturan (keputusan user)
+| | Cabang / Angkatan / Pusat | Forum |
+|---|---|---|
+| Data diri | wajib | wajib |
+| Salah satu Usaha/Pesantren/Profesional (modul aktif di `/ekosistem/pengaturan`; bila hanya 1 aktif, itu yang diisi) | **disarankan, boleh dilewati** (perubahan: dulu wajib) | wajib |
+| Gabung / iuran / persetujuan | — | sesuai pengaturan forum |
+| Popup | bisa dilewati per sesi per langkah | tidak bisa dilewati (ada tombol Keluar) |
+
+## Siapa yang dapat popup
+- Cabang/Angkatan/Pusat: anggota yang punya baris keanggotaan di tenant itu. Yang mampir tidak diganggu.
+- Forum wajib: (1) daftar lewat `/register` forum itu, atau (2) membuka `/gabung` (klik Gabung), atau baris
+  `forum_status='pending'`. Yang mampir tidak diganggu.
+- Tanda (1) dan (2): `tenant_{slug}.settings`, group `forum`, key `forum_intent:{memberId}` (grup baru butuh migration karena ada CHECK constraint). **Bukan** baris
+  `tenant_memberships`, supaya calon tidak muncul di direktori publik atau hitungan anggota. Tanpa migration.
+- Pendaftar forum lama (sebelum fitur ini) tertandai saat mereka klik Gabung.
+
+## Bagian teknis
+- `requiredDirectoryModules(tenantType, modules)`: forum → modul aktif; selain forum → kosong. Dipakai
+  `/akun`, label kartu, pesan selesai, kartu grup WA, daftar "Anggota Pending".
+- `lib/onboarding.server.ts`: satu sumber langkah, dipakai kartu `/akun` dan popup.
+- `GET /api/akun/onboarding?slug=`: hanya data milik sesi yang login.
+- Popup dipasang di layout publik; tidak muncul di halaman langkah itu sendiri, login/daftar, keranjang,
+  checkout, invoice, transaksi.
+- Form Usaha/Pesantren/Profesional memicu pengecekan ulang setelah simpan.
+- Banner kuning lama (pengecekan longgar) diganti kartu "Langkah Pendaftaran".
+
+## Akibat yang perlu diketahui
+- Anggota cabang yang data dirinya sudah lengkap tapi belum mengisi direktori: kartu langsung terverifikasi,
+  keluar dari "Anggota Pending", dan menerima pesan "Keanggotaan Aktif" sekali saat membuka `/akun`.
+
+## Ditunda
+- Definisi "Profesional" (dosen, guru, pegawai tidak merasa profesional) — dibahas setelah alur ini.
+- Daftar calon forum di dashboard pengurus.

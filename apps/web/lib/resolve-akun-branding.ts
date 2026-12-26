@@ -2,7 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { db, members, tenants, tenantMemberships, platformSettings, createTenantDb, getSettings } from "@jalajogja/db";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveOrgLabels } from "@/lib/tenant-org-label";
-import { checkMemberEligibility } from "@/lib/member-eligibility";
+import { checkMemberEligibility, requiredDirectoryModules } from "@/lib/member-eligibility";
 import { getEnabledEkosistemModules } from "@/lib/ekosistem-modules.server";
 import { enabledModuleList } from "@/lib/ekosistem-modules";
 
@@ -60,7 +60,6 @@ export async function resolveAkunBranding(
   // Eligibility dinilai terhadap modul yang aktif di tenant yang SEDANG DIBROWSING —
   // konsisten prinsip "logo/nama/warna/label semua dari tenant hasil resolusi yang sama".
   const enabledModulesConfig = await getEnabledEkosistemModules(createTenantDb(browsedSlug));
-  const eligibility = await checkMemberEligibility(memberId, enabledModuleList(enabledModulesConfig));
 
   type Resolved = Omit<ResolvedAkunBranding, "verified">;
   let resolved: Resolved | null = null;
@@ -76,6 +75,10 @@ export async function resolveAkunBranding(
     .from(tenants)
     .where(eq(tenants.slug, browsedSlug))
     .limit(1);
+
+  const eligibility = await checkMemberEligibility(
+    memberId, requiredDirectoryModules(browsedTenant?.tenantType, enabledModuleList(enabledModulesConfig)),
+  );
 
   if (browsedTenant) {
     const isForum = browsedTenant.tenantType === "forum";

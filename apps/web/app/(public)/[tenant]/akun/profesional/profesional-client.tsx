@@ -1,5 +1,6 @@
 "use client";
 
+import { ONBOARDING_REFRESH_EVENT } from "@/lib/onboarding";
 import { EditLockGate, getEditToken, releaseEditLock, takeEditLock } from "@/components/members/edit-lock";
 import * as React from "react";
 import Image from "next/image";
@@ -750,6 +751,7 @@ export function ProfesionalClient({ slug, baseUrl, moduleLabel, admin }: {
       // Simpan id dari server supaya penyimpanan berikutnya mengubah entri yang sama
       setEntries(updatedEntries.map((en, i) => ({ ...en, id: json.ids?.[i] ?? en.id })));
       setEditingEntry(null);
+      window.dispatchEvent(new Event(ONBOARDING_REFRESH_EVENT)); // panduan langkah berikutnya
       setIsNew(false);
       setSavedMsg(true);
       setTimeout(() => setSavedMsg(false), 4000);

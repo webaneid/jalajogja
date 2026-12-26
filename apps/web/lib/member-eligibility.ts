@@ -35,6 +35,14 @@ type CoreMember = {
 };
 type CoreContact = { phone: string | null; whatsapp: string | null; email: string | null };
 
+/**
+ * Modul direktori yang WAJIB untuk keanggotaan: hanya forum. Cabang/marhalah cukup data diri —
+ * direktori hanya disarankan (keputusan user 2026-12-26, docs/rencana-panduan-pendaftaran.md).
+ */
+export function requiredDirectoryModules(tenantType: string | null | undefined, enabled: EkosistemModule[]): EkosistemModule[] {
+  return tenantType === "forum" ? enabled : [];
+}
+
 /** Field inti yang kosong (tanpa syarat direktori). Dipakai per anggota DAN filter massal. */
 export function missingCoreFields(member: CoreMember, contact: CoreContact | undefined): MemberEligibilityField[] {
   const missing: MemberEligibilityField[] = [];

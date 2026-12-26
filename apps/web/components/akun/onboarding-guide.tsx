@@ -1,0 +1,88 @@
+"use client";
+
+// Popup pengarah langkah pendaftaran di front-end publik. docs/rencana-panduan-pendaftaran.md
+import * as React from "react";
+import { usePathname } from "next/navigation";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { OnboardingSteps } from "@/components/akun/onboarding-steps";
+import { signOut } from "@/lib/auth-client";
+import { ONBOARDING_REFRESH_EVENT, type Onboarding } from "@/lib/onboarding";
+
+// Jangan menyela masuk/daftar, pembayaran, dan verifikasi
+const QUIET = ["/login", "/register", "/forgot-password", "/reset-password", "/checkout", "/cart", "/keranjang",
+  "/invoice", "/akun/transaksi", "/akun/jadi-anggota", "/sign", "/verify", "/verifikasi", "/invite", "/aktivasi"];
+
+const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+
+export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: string }) {
+  const pathname = usePathname();
+  const path = under(pathname, `/${slug}`) ? pathname.slice(slug.length + 1) || "/" : pathname;
+
+  const [data, setData] = React.useState<Onboarding | null>(null);
+  const [skipped, setSkipped] = React.useState<string | null>(null);
+  // true setelah form menyimpan: popup langkah berikutnya boleh tampil di halaman form itu
+  const [advanced, setAdvanced] = React.useState(false);
+  const lastStep = React.useRef<string | null>(null);
+
+  const load = React.useCallback(async (afterSave: boolean) => {
+    const res = await fetch(`/api/akun/onboarding?slug=${encodeURIComponent(slug)}`, { cache: "no-store" }).catch(() => null);
+    if (!res?.ok) return;
+    const next = (await res.json() as { data: Onboarding | null }).data;
+    const step = next?.current ?? null;
+    if (afterSave && step !== lastStep.current) setAdvanced(true);
+    lastStep.current = step;
+    setData(next);
+  }, [slug]);
+
+  React.useEffect(() => { setAdvanced(false); void load(false); }, [load, pathname]);
+  React.useEffect(() => {
+    const onSaved = () => void load(true);
+    window.addEventListener(ONBOARDING_REFRESH_EVENT, onSaved);
+    return () => window.removeEventListener(ONBOARDING_REFRESH_EVENT, onSaved);
+  }, [load]);
+
+  const key = data?.current ? `onboarding:${slug}:${data.current}` : null;
+  React.useEffect(() => {
+    if (key && sessionStorage.getItem(key)) setSkipped(key);
+  }, [key]);
+
+  if (!data?.current || !data.actions.length || !key) return null;
+  if (QUIET.some((p) => under(path, p))) return null;
+  // Sedang di halaman langkahnya sendiri → biarkan mengisi
+  if (!advanced && data.actions.some((a) => under(path, a.href))) return null;
+  if (!data.mandatory && skipped === key) return null;
+
+  const skip = () => {
+    if (data.mandatory) return;
+    sessionStorage.setItem(key, "1");
+    setSkipped(key);
+  };
+
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o) skip(); }}>
+      <DialogContent className="public-layout max-h-[90vh] overflow-y-auto sm:max-w-md" showCloseButton={!data.mandatory}>
+        <DialogTitle>{data.title}</DialogTitle>
+        <DialogDescription>{data.text}</DialogDescription>
+        <div className="rounded-xl border border-border p-4">
+          <OnboardingSteps data={data} />
+        </div>
+        <div className="flex flex-col gap-2">
+          {data.actions.map((a, i) => (
+            <a key={a.href} href={`${baseUrl}${a.href}`}
+              className={`btn btn-md btn-full ${i === 0 ? "btn-primary" : "btn-outline-primary"}`}>
+              {a.label}
+            </a>
+          ))}
+          {data.mandatory ? (
+            <button type="button" className="btn btn-ghost btn-sm"
+              onClick={() => void signOut({ fetchOptions: { onSuccess: () => { window.location.href = baseUrl || "/"; } } })}>
+              Keluar dari akun
+            </button>
+          ) : (
+            <button type="button" className="btn btn-ghost btn-sm" onClick={skip}>Nanti saja</button>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
