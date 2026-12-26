@@ -451,7 +451,7 @@ export default async function PesantrenDetailPage({ params }: { params: Params }
                 <div className="space-y-4">
                   {hasOfferedTags && (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Menawarkan Program / Layanan:</p>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Menyediakan Program / Layanan:</p>
                       <ul className="space-y-1.5 text-sm text-foreground pl-5 list-disc marker:text-primary font-medium">
                         {row.offeredTags.map(t => (
                           <li key={t}>{t}</li>
@@ -461,7 +461,7 @@ export default async function PesantrenDetailPage({ params }: { params: Params }
                   )}
                   {hasNeededTags && (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Membutuhkan Pasokan / Kemitraan:</p>
+                      <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Mencari Pasokan / Kemitraan:</p>
                       <ul className="space-y-1.5 text-sm text-foreground pl-5 list-disc marker:text-muted-foreground font-medium">
                         {row.neededTags.map(t => (
                           <li key={t}>{t}</li>

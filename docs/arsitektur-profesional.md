@@ -837,3 +837,11 @@ Custom domain, HP sungguhan, foto profil profesional, persetujuan perubahan data
 - Usaha: tawaran WAJIB di form `/akun`, form admin, dan server. Usaha lama yang masih kosong tidak diblokir di server
   dan tetap dianggap lengkap; diminta saat entri itu diubah. Pesantren tetap opsional.
 - Catatan: form Usaha `/akun` (`usaha-client.tsx`) dan admin (`step4-business.tsx`) masih dua komponen berbeda.
+
+### 14.14 Bingkai "Form Sinergi" (2026-12-26)
+
+- `SinergiBox` (`components/ekosistem/ecosystem-picker.tsx`): "Form Sinergi" · "Saling Cari, Saling Ketemu" ·
+  "Temukan yang Dibutuhkan. Tawarkan yang Dimiliki." Dipakai form Usaha, Profesional, Pesantren (/akun + admin) dan
+  halaman `/akun/sinergi`.
+- Petunjuk "Ketik lalu tekan Enter, satu per satu." Sebutan tampilan diseragamkan: "Menyediakan" / "Mencari".
+  Nilai parameter URL `arah` tidak berubah.

@@ -29,7 +29,7 @@ export function EcosystemTagFilter({ currentTag, currentArah, onApply }: Props) 
             arah === "menawarkan" ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted/40"
           }`}
         >
-          Menawarkan
+          Menyediakan
         </button>
         <button
           type="button"
@@ -38,7 +38,7 @@ export function EcosystemTagFilter({ currentTag, currentArah, onApply }: Props) 
             arah === "membutuhkan" ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted/40"
           }`}
         >
-          Membutuhkan
+          Mencari
         </button>
       </div>
       <Combobox

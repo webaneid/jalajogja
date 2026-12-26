@@ -12,6 +12,7 @@ import { displayPhone, toWaDigits } from "@/lib/phone";
 import { AREAS, getSinergi, isSinergiMember, type Area, type MatchCard } from "@/lib/sinergi.server";
 import { getBoardTenant } from "@/lib/need-board-tenant.server";
 import { countNew, isBoardMember, markSeen } from "@/lib/need-board.server";
+import { SinergiBox } from "@/components/ekosistem/ecosystem-picker";
 import { NeedsForm } from "./needs-form";
 import { setHiddenRuleAction } from "./actions";
 
@@ -73,7 +74,7 @@ export default async function SinergiPage({ params, searchParams }: {
       <div>
         <h1 className="text-xl font-bold">Sinergi</h1>
         <p className="text-sm text-muted-foreground">
-          Temukan anggota yang membutuhkan yang Anda sediakan, dan yang menyediakan yang Anda cari.
+          Temukan anggota yang mencari yang Anda sediakan, dan yang menyediakan yang Anda cari.
         </p>
       </div>
 
@@ -87,9 +88,9 @@ export default async function SinergiPage({ params, searchParams }: {
         </a>
       )}
 
-      <section className="rounded-xl border border-border p-4">
+      <SinergiBox>
         <NeedsForm initial={data.myNeeds} />
-      </section>
+      </SinergiBox>
 
       <div className="flex flex-wrap gap-2">
         {AREAS.map((a) => data.available[a] ? (
@@ -106,12 +107,12 @@ export default async function SinergiPage({ params, searchParams }: {
         </p>
       )}
 
-      <MatchList title="Membutuhkan yang Anda sediakan" verb="Mencari" cards={data.wantMine} sourceLabel={sourceLabel}
+      <MatchList title="Mencari yang Anda sediakan" verb="Mencari" cards={data.wantMine} sourceLabel={sourceLabel}
         empty={data.allOffers.length === 0
           ? <>Belum ada yang Anda sediakan. Isi di data <a className="underline" href={`${baseUrl}/akun/usaha`}>usaha</a> atau <a className="underline" href={`${baseUrl}/akun/profesional`}>profesi</a>.</>
           : <>Belum ada yang mencari {data.allOffers.slice(0, 3).join(", ")} dalam saringan ini.</>} />
 
-      <MatchList title="Menyediakan yang Anda butuhkan" verb="Menyediakan" cards={data.haveMine} sourceLabel={sourceLabel}
+      <MatchList title="Menyediakan yang Anda cari" verb="Menyediakan" cards={data.haveMine} sourceLabel={sourceLabel}
         empty={data.allNeeds.length === 0
           ? <>Isi kebutuhan Anda di atas untuk melihat penyedianya.</>
           : <>Belum ada penyedia untuk {data.allNeeds.slice(0, 3).join(", ")} dalam saringan ini.</>} />

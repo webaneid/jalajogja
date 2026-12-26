@@ -309,8 +309,8 @@ export function BusinessSection({
                   <Row label={resolveFieldLabel("category", taxonomyOverrides)}       value={resolveCategoryLabel(biz.category, taxonomyOverrides)} />
                   <Row label={resolveFieldLabel("sector", taxonomyOverrides)}         value={resolveSectorLabel(biz.sector, taxonomyOverrides)} />
                   <Row label={resolveFieldLabel("businessFields", taxonomyOverrides)} value={biz.businessFields?.map(bf => resolveBusinessFieldLabel(bf, taxonomyOverrides)).join(", ") || null} />
-                  <Row label="Menawarkan" value={biz.offeredTags?.join(", ") || null} />
-                  <Row label="Membutuhkan" value={biz.neededTags?.join(", ") || null} />
+                  <Row label="Menyediakan" value={biz.offeredTags?.join(", ") || null} />
+                  <Row label="Mencari" value={biz.neededTags?.join(", ") || null} />
                   <Row label="Legalitas" value={biz.legality} />
                   <Row label="Karyawan"  value={biz.employees} />
                   <Row label="Cabang"    value={biz.branches} />
@@ -412,8 +412,8 @@ export function PesantrenSection({
                   <Row label="Nama Pimpinan"  value={p.namaPimpinan} />
                   <Row label="HP Pimpinan"    value={displayPhone(p.hpPimpinan)} />
                   <Row label="Jenis Pondok"   value={p.jenisPondok} />
-                  <Row label="Menawarkan"     value={p.offeredTags?.join(", ") || null} />
-                  <Row label="Membutuhkan"    value={p.neededTags?.join(", ") || null} />
+                  <Row label="Menyediakan"     value={p.offeredTags?.join(", ") || null} />
+                  <Row label="Mencari"    value={p.neededTags?.join(", ") || null} />
                   {(p.santriPutra != null || p.santriPutri != null) && (
                     <Row
                       label="Santri"

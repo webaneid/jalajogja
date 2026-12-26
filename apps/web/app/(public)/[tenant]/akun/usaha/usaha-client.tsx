@@ -325,7 +325,7 @@ function DetailDialog({ entry, taxonomyOverrides, onClose, onEdit }: {
               <div className="space-y-2">
                 {entry.offeredTags.length > 0 && (
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">Menawarkan</p>
+                    <p className="text-xs text-muted-foreground mb-1">Menyediakan</p>
                     <div className="flex flex-wrap gap-1.5">
                       {entry.offeredTags.map(t => (
                         <span key={t} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">{t}</span>
@@ -335,7 +335,7 @@ function DetailDialog({ entry, taxonomyOverrides, onClose, onEdit }: {
                 )}
                 {entry.neededTags.length > 0 && (
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">Membutuhkan</p>
+                    <p className="text-xs text-muted-foreground mb-1">Mencari</p>
                     <div className="flex flex-wrap gap-1.5">
                       {entry.neededTags.map(t => (
                         <span key={t} className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{t}</span>

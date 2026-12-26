@@ -12,7 +12,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Combobox, type ComboboxOption } from "@/components/ui/combobox";
 import { ProfessionTypeCombobox } from "@/components/ui/profession-type-combobox";
-import { EcosystemPicker } from "@/components/ekosistem/ecosystem-picker";
+import { EcosystemPicker, SinergiBox } from "@/components/ekosistem/ecosystem-picker";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { displayPhone } from "@/lib/phone";
 import { WilayahSelect, type WilayahValue } from "@/components/ui/wilayah-select";
@@ -319,7 +319,7 @@ function DetailDialog({ entry, onClose, onEdit }: {
               <div className="space-y-2">
                 {entry.offeredTags.length > 0 && (
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">Menawarkan</p>
+                    <p className="text-xs text-muted-foreground mb-1">Menyediakan</p>
                     <div className="flex flex-wrap gap-1.5">
                       {entry.offeredTags.map(t => (
                         <span key={t} className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded-full">{t}</span>
@@ -329,7 +329,7 @@ function DetailDialog({ entry, onClose, onEdit }: {
                 )}
                 {entry.neededTags.length > 0 && (
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">Membutuhkan</p>
+                    <p className="text-xs text-muted-foreground mb-1">Mencari</p>
                     <div className="flex flex-wrap gap-1.5">
                       {entry.neededTags.map(t => (
                         <span key={t} className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">{t}</span>
@@ -537,13 +537,15 @@ function EntryEditForm({ entry, onUpdate, onWilayah, disabled, slug, isAdmin }: 
             ? "Data Anda hanya untuk pendataan, tidak tampil di direktori publik."
             : "Hanya yang membuka jasa yang tampil di direktori publik."}
         </p>
-        {entry.offersService && (
-          <EcosystemPicker direction="offer" value={entry.offeredTags} disabled={disabled} required
-            onChange={offeredTags => onUpdate({ offeredTags })} />
-        )}
         {entry.offersService !== null && (
+          <SinergiBox>
+          {entry.offersService && (
+            <EcosystemPicker direction="offer" value={entry.offeredTags} disabled={disabled} required
+              onChange={offeredTags => onUpdate({ offeredTags })} />
+          )}
           <EcosystemPicker direction="need" value={entry.neededTags} disabled={disabled} required={entry.offersService}
             onChange={neededTags => onUpdate({ neededTags })} />
+          </SinergiBox>
         )}
         {entry.offersService && (
           <>

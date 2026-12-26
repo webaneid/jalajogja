@@ -61,7 +61,7 @@ export function EcosystemTagCrossLinks({ slug, currentModule, offeredTags, neede
         {capped.map(({ tag, searchArah }) => (
           <div key={tag} className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-muted-foreground">
-              {searchArah === "membutuhkan" ? "Siapa yang membutuhkan" : "Siapa yang menawarkan"}{" "}
+              {searchArah === "membutuhkan" ? "Siapa yang mencari" : "Siapa yang menyediakan"}{" "}
               <span className="font-medium text-foreground">&ldquo;{tag}&rdquo;</span>?
             </span>
             <div className="flex gap-1.5">

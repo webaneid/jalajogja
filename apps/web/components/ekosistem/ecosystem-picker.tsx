@@ -18,7 +18,7 @@ const COPY = {
   },
   need: {
     title: "Produk, Jasa, atau Layanan yang Anda Cari",
-    hint: "Sebutkan apa yang sedang Anda butuhkan agar kami dapat menghubungkan Anda dengan penyedia yang tepat.",
+    hint: "Sebutkan apa yang sedang Anda butuhkan agar Anda bisa dipertemukan dengan penyedia yang tepat.",
     search: "Contoh: Supplier kemasan, jasa pengiriman, fotografer produk...",
   },
 } as const;
@@ -55,6 +55,7 @@ export function EcosystemPicker({ direction, value, onChange, disabled, required
           {copy.title}{required && <span className="text-destructive ml-0.5">*</span>}
         </p>
         <p className="text-xs text-muted-foreground">{copy.hint}</p>
+        {!disabled && <p className="text-xs text-muted-foreground">Ketik lalu tekan Enter, satu per satu.</p>}
       </div>
 
       {value.length > 0 && (
@@ -132,14 +133,28 @@ export function EcosystemPicker({ direction, value, onChange, disabled, required
   );
 }
 
+/** Bingkai berjudul untuk isian sinergi — sama di semua form dan halaman Sinergi. */
+export function SinergiBox({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="space-y-6 rounded-xl border border-border p-4 sm:p-5">
+      <div className="border-b border-border pb-3">
+        <p className="text-base font-bold text-foreground">Form Sinergi</p>
+        <p className="text-sm font-semibold text-primary">Saling Cari, Saling Ketemu</p>
+        <p className="text-xs text-muted-foreground">Temukan yang Dibutuhkan. Tawarkan yang Dimiliki.</p>
+      </div>
+      {children}
+    </div>
+  );
+}
+
 export function EcosystemPairPicker({ offered, needed, onOffered, onNeeded, disabled, offerRequired }: {
   offered: string[]; needed: string[];
   onOffered: (v: string[]) => void; onNeeded: (v: string[]) => void; disabled?: boolean; offerRequired?: boolean;
 }) {
   return (
-    <div className="space-y-6">
+    <SinergiBox>
       <EcosystemPicker direction="offer" value={offered} onChange={onOffered} disabled={disabled} required={offerRequired} />
       <EcosystemPicker direction="need" value={needed} onChange={onNeeded} disabled={disabled} />
-    </div>
+    </SinergiBox>
   );
 }
