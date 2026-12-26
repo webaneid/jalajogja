@@ -178,7 +178,7 @@ export function ForgotPasswordForm({ slug }: { slug: string }) {
             </div>
             {notRegistered && (
               <p className="text-sm text-destructive">
-                Nomor Anda belum terdaftar, silakan mendaftar melalui{" "}
+                Nomor Anda belum punya akun, silakan mendaftar melalui{" "}
                 <a href={`/${slug}/register`} className="underline font-medium">tautan ini</a>.
               </p>
             )}

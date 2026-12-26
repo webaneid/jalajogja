@@ -99,7 +99,7 @@ Uji browser lokal: daftar publik → ajakan di `/akun` → upgrade → `/akun/le
 dengan OTP, klaim/daftar lewat Google, tautan atur password, panel platform, form akun admin.
 Perubahan setelah audit akhir (penutupan `registerAction`, konfirmasi owner) belum diaudit ulang oleh subagent.
 
-## 10. Audit notifikasi seputar akun (2026-12-26): temuan, BELUM diperbaiki
+## 10. Audit notifikasi seputar akun (2026-12-26): N1–N8 SELESAI KODE, belum push/deploy
 
 Dari pembacaan kode (pesan layar + WA/email). Notifikasi tagihan/toko/event/donasi tidak diaudit.
 
@@ -116,3 +116,5 @@ Dari pembacaan kode (pesan layar + WA/email). Notifikasi tagihan/toko/event/dona
 
 Catatan: daftar akun publik (form maupun Google) tidak mengirim notifikasi apa pun. Teks WA bisa sudah diubah per tenant:
 perbaikan N1 pada default tidak menimpa teks kustom.
+
+Keputusan user untuk N2: satu pesan saja (`lib/member-welcome.server.ts`). Pengiriman WA/email sungguhan belum diuji.

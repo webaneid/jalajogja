@@ -25,12 +25,15 @@ const OTP_TTL_MINUTES   = 5;
 const RATE_LIMIT_MAX    = 3;  // per phone, per jam
 const RATE_LIMIT_WINDOW = 60; // menit
 
-// Pesan saat WA gateway tenant tidak bisa dipakai. Untuk checkout_verify jangan jadi jalan buntu:
-// pemilik akun yang SUDAH LOGIN tidak diminta OTP untuk datanya sendiri (record milik sesi
-// diabaikan saat mencocokkan nomor — lihat checkoutAction), jadi arahkan ke sana.
-function gatewayDownMessage(type: string, base: string): string {
-  if (type !== "checkout_verify") return base;
-  return `${base} Verifikasi lewat WhatsApp belum tersedia. Jika Anda sudah punya akun, masuk (login) terlebih dahulu lalu ulangi checkout, atau gunakan nomor HP lain.`;
+// Pesan untuk orang awam saat kode tidak bisa dikirim: tanpa istilah gateway/admin, selalu beri jalan lain.
+// Checkout tidak boleh buntu: pemilik akun yang SUDAH LOGIN tidak diminta OTP untuk datanya sendiri.
+function kodeGagal(type: string): string {
+  const jalan =
+    type === "register"        ? "Coba lagi beberapa saat, atau hubungi pengurus." :
+    type === "login"           ? "Masuk dengan email atau Google." :
+    type === "checkout_verify" ? "Jika sudah punya akun, login dulu lalu ulangi checkout, atau gunakan nomor HP lain." :
+                                 "Gunakan reset lewat email.";
+  return `Kode verifikasi belum bisa dikirim saat ini. ${jalan}`;
 }
 
 export async function POST(request: NextRequest) {
@@ -224,7 +227,7 @@ export async function POST(request: NextRequest) {
     const waCfg = notifCfg["whatsapp_config"] as WaNotifConfig | undefined;
     // Klaim akun tetap jalan lewat email bila WhatsApp tenant tidak aktif
     if (validType !== "checkout_verify" && !memberKlaim && (!waCfg?.device_id || !waCfg.verified)) {
-      return NextResponse.json({ error: gatewayDownMessage(validType, "WhatsApp Gateway belum dikonfigurasi oleh admin."), ...foundExtra }, { status: 503 });
+      return NextResponse.json({ error: kodeGagal(validType), ...foundExtra }, { status: 503 });
     }
 
   } catch {
@@ -244,7 +247,7 @@ export async function POST(request: NextRequest) {
   }) : null;
 
   if (!message) {
-    return NextResponse.json({ error: "Template WA tidak ditemukan." }, { status: 500 });
+    return NextResponse.json({ error: kodeGagal(validType) }, { status: 500 });
   }
 
   // Checkout: WA dulu (bila tersedia), gagal/tidak tersedia → email terdaftar dengan kode yang sama.
@@ -274,16 +277,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (!result.ok) {
-    const reasonMap: Record<string, string> = {
-      not_configured: "WhatsApp Gateway belum dikonfigurasi.",
-      not_verified:   "WhatsApp Gateway belum terverifikasi.",
-      event_disabled: "Notifikasi OTP belum diaktifkan admin.",
-      send_failed:    "Gagal mengirim pesan WhatsApp. Coba lagi.",
-    };
-    const errorMsg = result.reason === "send_failed"
-      ? reasonMap.send_failed
-      : gatewayDownMessage(validType, reasonMap[result.reason] ?? "Gagal mengirim OTP.");
-    return NextResponse.json({ error: errorMsg, ...foundExtra }, { status: 503 });
+    console.error("[send-otp] WA gagal:", slug, result.reason); // alasan teknis hanya di log
+    return NextResponse.json({ error: kodeGagal(validType), ...foundExtra }, { status: 503 });
   }
 
   return NextResponse.json({

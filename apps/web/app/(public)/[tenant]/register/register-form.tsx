@@ -108,7 +108,7 @@ export function OtpStep({
       </div>
 
       <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-800">
-        Kode OTP 6 digit telah dikirim ke WhatsApp Anda, atau ke email bila WhatsApp tidak tersedia. Berlaku 5 menit.
+        Kode OTP 6 digit telah dikirim ke WhatsApp Anda{claimMemberId ? ", atau ke email bila WhatsApp tidak tersedia" : ""}. Berlaku 5 menit.
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -483,7 +483,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
           <AccountExistsNotice slug={slug} message={accountExistsMessage(lookup.type !== "profile", lookupBy)} />
         )}
 
-        {accountPath === "member" && lookupStatus === "done" && !lookup?.found && (
+        {accountPath === "member" && lookupStatus === "done" && lookupBy === "Nomor induk Anda" && lookup && !lookup.found && (
           <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2.5 text-sm">
             <Info className="h-4 w-4 text-blue-600 mt-0.5 shrink-0" />
             <p className="text-blue-800">

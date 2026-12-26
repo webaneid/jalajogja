@@ -74,7 +74,7 @@ export function LoginForm({
     start(async () => {
       const res = await authClient.signIn.email({ email, password });
       if (res.error) {
-        setError("Email atau password salah. Silakan coba lagi.");
+        setError("Email atau password salah. Jika Anda mendaftar dengan Google, pakai tombol Masuk dengan Google atau Lupa password.");
       } else {
         // Full reload agar server component baca cookie sesi terbaru (sama seperti WA OTP)
         window.location.href = dest;
@@ -278,7 +278,7 @@ export function LoginForm({
             </div>
             {notRegistered && (
               <p className="text-sm text-destructive">
-                Nomor Anda belum terdaftar, silakan mendaftar melalui{" "}
+                Nomor Anda belum punya akun, silakan mendaftar melalui{" "}
                 <a href={`${baseUrl}/register`} className="underline font-medium">tautan ini</a>.
               </p>
             )}

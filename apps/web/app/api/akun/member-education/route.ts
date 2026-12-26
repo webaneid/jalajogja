@@ -2,9 +2,9 @@ export const dynamic = "force-dynamic";
 import { claimFromRequest, LOCK_LOST_MESSAGE } from "@/lib/member-lock.server";
 import { NextRequest, NextResponse } from "next/server";
 import { eq }                        from "drizzle-orm";
-import { db, members, memberEducations, contacts, createTenantDb } from "@jalajogja/db";
+import { db, members, memberEducations } from "@jalajogja/db";
 import { auth }                      from "@/lib/auth";
-import { notifyWa, waAppUrl }        from "@/lib/wa-notify";
+import { notifyProfileCompleted }    from "@/lib/member-welcome.server";
 import { saveEducations } from "@/lib/member-data/collections.server";
 
 async function getSessionMember(req: NextRequest) {
@@ -69,50 +69,8 @@ export async function POST(req: NextRequest) {
   try {
     const ids = await saveEducations(member.id, body.entries);
 
-    // Kirim WA "Selamat Datang" — sekali seumur hidup, saat wizard 3-step /akun/lengkapi
-    // pertama kali selesai (step ini adalah step terakhir). Idempotent via welcomeSentAt.
-    if (body.slug) {
-      const [memberRow] = await db
-        .select({
-          name:          members.name,
-          memberNumber:  members.memberNumber,
-          contactId:     members.contactId,
-          welcomeSentAt: members.welcomeSentAt,
-        })
-        .from(members)
-        .where(eq(members.id, member.id))
-        .limit(1);
-
-      if (memberRow && !memberRow.welcomeSentAt && memberRow.contactId) {
-        const [contact] = await db
-          .select({ phone: contacts.phone, whatsapp: contacts.whatsapp, email: contacts.email })
-          .from(contacts)
-          .where(eq(contacts.id, memberRow.contactId))
-          .limit(1);
-        const phone = contact?.whatsapp || contact?.phone || null;
-        const email = contact?.email || null;
-
-        if (phone || email) {
-          const tenantDb = createTenantDb(body.slug);
-          void (async () => {
-            const profileUrl = await waAppUrl(body.slug!, "/akun");
-            void notifyWa({
-              slug: body.slug!, tenantDb, event: "member_welcome",
-              phone,
-              email,
-              vars: {
-                name:         memberRow.name,
-                memberNumber: memberRow.memberNumber ?? "-",
-                profileUrl,
-              },
-            });
-          })();
-          await db.update(members)
-            .set({ welcomeSentAt: new Date(), welcomeSentTenantSlug: body.slug })
-            .where(eq(members.id, member.id));
-        }
-      }
-    }
+    // Wizard 3-step selesai di sini → satu pesan (lib/member-welcome.server.ts). Gagal kirim tidak membatalkan simpan.
+    if (body.slug) await notifyProfileCompleted(member.id, body.slug).catch((e) => console.error("[welcome]", e));
 
     return NextResponse.json({ success: true, ids });
   } catch (err) {
