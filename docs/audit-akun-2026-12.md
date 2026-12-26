@@ -98,3 +98,21 @@ Diterima / tidak diubah: pemegang HP gateway WA tenant bisa membaca kode (§ 12.
 Uji browser lokal: daftar publik → ajakan di `/akun` → upgrade → `/akun/lengkapi` berhasil. Belum diuji di browser: klaim
 dengan OTP, klaim/daftar lewat Google, tautan atur password, panel platform, form akun admin.
 Perubahan setelah audit akhir (penutupan `registerAction`, konfirmasi owner) belum diaudit ulang oleh subagent.
+
+## 10. Audit notifikasi seputar akun (2026-12-26): temuan, BELUM diperbaiki
+
+Dari pembacaan kode (pesan layar + WA/email). Notifikasi tagihan/toko/event/donasi tidak diaudit.
+
+| # | Tingkat | Temuan | Lokasi | Usul |
+|---|---|---|---|---|
+| N1 | Tinggi | "Selamat Datang" dikirim SETELAH wizard 3 langkah selesai, isinya "Lengkapi profil Anda" | `api/akun/member-education` + `member_welcome` | ganti isi default |
+| N2 | Sedang | Anggota baru bisa menerima dua pesan: "Selamat Datang" dan "Keanggotaan Aktif" | idem + `membership-activated` | satu pesan saja (keputusan user) |
+| N3 | Sedang | "Anda dapat menggunakan Nomor induk ini" tampil walau yang dicek email/nomor, atau pencarian gagal | `register-form.tsx` | hanya untuk hasil cek nomor induk yang berhasil |
+| N4 | Sedang | Layar OTP daftar baru menjanjikan "atau ke email"; cadangan email hanya ada untuk klaim | `OtpStep` | teks sesuai jalur |
+| N5 | Sedang | Orang awam melihat pesan teknis: "WhatsApp Gateway belum dikonfigurasi", "belum diaktifkan admin" | `send-otp` | satu kalimat umum + jalan lain |
+| N6 | Rendah | Akun khusus Google yang login pakai email hanya melihat "Email atau password salah" | `login-form.tsx` | tambah saran Masuk dengan Google / Lupa password |
+| N7 | Rendah | "Nomor Anda belum terdaftar, silakan mendaftar" juga untuk alumni yang datanya ada tapi belum punya akun | login + lupa password | "belum punya akun" |
+| N8 | Rendah | `slug` untuk pesan "Selamat Datang" diambil dari body tanpa validasi | `member-education` | validasi tenant aktif + keanggotaan |
+
+Catatan: daftar akun publik (form maupun Google) tidak mengirim notifikasi apa pun. Teks WA bisa sudah diubah per tenant:
+perbaikan N1 pada default tidak menimpa teks kustom.
