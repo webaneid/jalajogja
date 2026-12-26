@@ -1,0 +1,34 @@
+# Rencana — Editor Dokumen Berhalaman (dipakai surat, laporan, dll)
+
+## Tujuan (permintaan user 2026-12-27)
+Menulis surat seperti di Google Docs: ukuran kertas dan batas halaman terlihat, hasil tempel dari Word rapi, PDF sama dengan
+layar. Komponen umum, bukan khusus surat.
+
+## Keputusan
+Jalan A: Tiptap + `tiptap-pagination-plus` (MIT). Ditolak: Tiptap Pages (berbayar), ONLYOFFICE/Collabora (berat, format
+`.docx`), Google Docs (data di luar sistem). Format simpan tetap JSON Tiptap — tanpa migration.
+
+## Tahap 0 — uji coba (sekarang)
+Halaman `/app/{slug}/editor-test/halaman`, tidak menyentuh form surat.
+Komponen `components/document/document-editor.tsx`; gaya isi satu sumber `lib/document-style.ts` (editor = PDF);
+pembersih tempelan Word `lib/paste-word.ts`.
+
+**Kriteria lulus:** (1) jumlah halaman dan baris pemisah halaman sama antara layar dan PDF; (2) daftar bernomor/berpoin dari
+Word tetap daftar; (3) tabel yang melewati batas halaman tidak rusak; (4) kop, A4, F4 benar.
+
+## Tahap 1 (bila lulus, dirancang setelahnya)
+Ganti editor di form surat; identitas, tujuan, dan blok tanda tangan tampil di halaman; penggaris/margin, ukuran huruf,
+spasi, ganti halaman manual.
+
+## Risiko
+Paket dipelihara satu orang (versi 3.1.0, April 2026); tabel butuh ekstensi tabel miliknya; Word tidak akan 100% sama.
+
+## Hasil Tahap 0 (2026-12-27): LULUS dengan satu catatan
+- Teks: A4, F4, A4 berkop — jumlah halaman dan awal tiap halaman **sama persis** layar vs PDF (teks buatan, Chromium).
+- Daftar bergaya Word (MsoListParagraph) menjadi daftar bernomor/berpoin (diuji dengan HTML tiruan, **belum** berkas Word asli).
+- Tabel (`tiptap-table-plus`) terpotong antar baris, jumlah halaman sama, tetapi **selisih satu baris** dari PDF.
+- Perbaikan yang diperlukan (ada di `lib/document-style.ts`): kepala halaman paket `inline-flex` menyisakan ±8px; widows/orphans 1.
+- README paket menyebut ekstensi tabel bawaan — tidak ada di 3.1.0; dipakai paket terpisah.
+- Belum diuji: kaki surat (footer), identitas/tujuan/tanda tangan di halaman, gambar, Safari/Firefox, HP.
+
+Halaman uji: `/app/{slug}/editor-test/halaman`.
