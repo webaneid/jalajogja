@@ -8,6 +8,12 @@ import { eq, like, sql } from "drizzle-orm";
 import { db, tenants, createTenantDb, encryptPii } from "@jalajogja/db";
 import { s3, tenantBucket, publicUrl, deleteFile, LEGACY_LETTER_PDF } from "@/lib/minio";
 
+// Opsi asing (mis. versi skrip lama di server) WAJIB menghentikan proses sebelum ada yang dihapus
+const unknown = process.argv.slice(2).filter((a) => a !== "--apply" && !/^--backup=.+/.test(a));
+if (unknown.length) {
+  console.error(`Opsi tidak dikenal: ${unknown.join(" ")}. Tidak ada yang diubah.`);
+  process.exit(1);
+}
 const apply = process.argv.includes("--apply");
 const backup = process.argv.find((a) => a.startsWith("--backup="))?.slice("--backup=".length);
 let failed = 0;

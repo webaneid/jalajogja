@@ -1085,3 +1085,10 @@ sekali, lihat `forum-membership-number.server.ts`).
 
 - `/{slug}/surat/{token}` sempat memuat GA4/Pixel/GTM sehingga token terkirim ke pihak ketiga. Setiap rute publik yang URL-nya rahasia WAJIB ditambahkan ke regex di `components/website/public/tracking-scripts.tsx`.
 - Server Action "update" jangan menerima field milik proses lain (`attachmentUrls`, `bulkParentId`) dari klien.
+
+## [2026-12-27] Skrip penghapus: tolak opsi asing, dan jangan beri perintah sebelum kodenya sampai
+
+- `cleanup-letter-legacy.ts --backup=… --apply` dijalankan di VPS yang belum di-pull versi barunya: `--backup` diabaikan, 13 PDF terhapus tanpa salinan.
+- Skrip yang menghapus WAJIB berhenti bila ada argumen tak dikenal.
+- Perintah untuk server yang bergantung pada commit baru diberikan SESUDAH push, bukan sebelumnya.
+- Temuan ikutan: `scripts/backup-db.sh` gagal membuat `/var/backups/jalajogja` di VPS (belum terbukti pernah jalan).
