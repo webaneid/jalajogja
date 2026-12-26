@@ -5,6 +5,7 @@ import { auth } from "@/lib/auth";
 import { db, profiles } from "@jalajogja/db";
 import { headers } from "next/headers";
 import { normalizePhone } from "@/lib/phone";
+import { phoneTaken } from "@/lib/find-user-by-phone";
 
 // GET — ambil data profil publik
 export async function GET() {
@@ -40,7 +41,7 @@ export async function PATCH(req: NextRequest) {
   if (!session?.user?.id) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const [profile] = await db
-    .select({ id: profiles.id })
+    .select({ id: profiles.id, phone: profiles.phone, whatsapp: profiles.whatsapp })
     .from(profiles)
     .where(eq(profiles.betterAuthUserId, session.user.id))
     .limit(1);
@@ -59,12 +60,25 @@ export async function PATCH(req: NextRequest) {
     waliSantri?:    string | null;
   };
 
+  // Nomor baru harus sah dan bukan milik akun/anggota lain (nomor lama yang tak diubah dibiarkan)
+  const phone    = body.phone    === undefined ? undefined : normalizePhone(body.phone);
+  const whatsapp = body.whatsapp === undefined ? undefined : normalizePhone(body.whatsapp);
+  if (phone === null)
+    return NextResponse.json({ error: "Nomor HP wajib diisi." }, { status: 400 });
+  for (const [baru, lama] of [[phone, profile.phone], [whatsapp, profile.whatsapp]] as const) {
+    if (!baru || baru === lama) continue;
+    if (!/^\+\d{9,15}$/.test(baru))
+      return NextResponse.json({ error: "Format nomor tidak valid." }, { status: 400 });
+    if (await phoneTaken(baru, { profileId: profile.id }))
+      return NextResponse.json({ error: "Nomor tersebut sudah dipakai akun atau data anggota lain." }, { status: 409 });
+  }
+
   await db
     .update(profiles)
     .set({
       ...(body.name          !== undefined && { name: body.name.trim() }),
-      ...(body.phone         !== undefined && { phone: normalizePhone(body.phone) ?? body.phone }),
-      ...(body.whatsapp      !== undefined && { whatsapp: normalizePhone(body.whatsapp) }),
+      ...(phone              ? { phone } : {}),
+      ...(whatsapp           !== undefined && { whatsapp }),
       ...(body.addressDetail !== undefined && { addressDetail: body.addressDetail || null }),
       ...(body.provinceId    !== undefined && { provinceId: body.provinceId || null }),
       ...(body.regencyId     !== undefined && { regencyId: body.regencyId || null }),

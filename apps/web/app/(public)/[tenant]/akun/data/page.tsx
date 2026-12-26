@@ -89,11 +89,12 @@ export default function AkunDataPage() {
           villageId:     wilayah.villageId   ? String(wilayah.villageId)   : null,
         }),
       });
-      if (!res.ok) throw new Error("Gagal menyimpan.");
+      if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error ?? "Gagal menyimpan.");
       setSaved(true);
       setTimeout(() => setSaved(false), 2500);
-    } catch {
-      setError("Gagal menyimpan data. Coba lagi.");
+    } catch (e) {
+      // TypeError = gagal jaringan; selain itu pesan dari server
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : "Gagal menyimpan data. Coba lagi.");
     } finally {
       setSaving(false);
     }

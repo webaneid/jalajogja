@@ -160,7 +160,7 @@ export function ForgotPasswordForm({ slug }: { slug: string }) {
           <p className="text-sm text-muted-foreground mt-1">
             {step === "phone"        ? "Masukkan nomor WhatsApp Anda untuk menerima kode verifikasi." :
              step === "otp"          ? `Kode OTP telah dikirim ke ${phone}` :
-             step === "email"        ? "Verifikasi WhatsApp sementara tidak tersedia — masukkan email akun Anda, kami kirim tautan reset password." :
+             step === "email"        ? "Masukkan email akun Anda, kami kirim tautan reset password." :
                                         "Tautan reset password sudah dikirim."}
           </p>
         </div>
@@ -188,6 +188,13 @@ export function ForgotPasswordForm({ slug }: { slug: string }) {
                 ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Mengirim OTP...</>
                 : "Kirim Kode OTP"}
             </Button>
+            <button
+              type="button"
+              onClick={() => { setStep("email"); setError(null); setNotRegistered(false); }}
+              className="w-full text-center text-sm text-muted-foreground hover:text-foreground"
+            >
+              Reset lewat email
+            </button>
           </form>
         )}
 
@@ -195,7 +202,7 @@ export function ForgotPasswordForm({ slug }: { slug: string }) {
         {step === "otp" && (
           <div className="space-y-4">
             <div className="rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-800">
-              Kode OTP 6 digit telah dikirim ke WhatsApp Anda, atau ke email bila WhatsApp tidak tersedia. Berlaku 5 menit.
+              Kode OTP 6 digit telah dikirim ke WhatsApp Anda. Berlaku 5 menit.
             </div>
 
             <form onSubmit={handleOtpSubmit} className="space-y-4">

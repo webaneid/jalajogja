@@ -2,10 +2,11 @@ import "server-only";
 
 // Daftar dengan Google — docs/arsitektur-login-google.md § 2.1.
 // PEMANGGIL wajib memberi GoogleProfile dari verifyGoogleToken(); tidak ada data identitas dari client.
-import { and, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { db, user, account, members, contacts, profiles, tenants } from "@jalajogja/db";
 import { auth } from "@/lib/auth";
 import { normalizePhone } from "@/lib/phone";
+import { phoneTaken } from "@/lib/find-user-by-phone";
 import { joinTenantOnRegister } from "@/lib/register-join.server";
 import { holdsStaffRole } from "@/lib/member-access.server";
 import { bumpEditVersion } from "@/lib/member-lock.server";
@@ -56,26 +57,6 @@ export async function checkGoogleRegister(g: GoogleProfile, path: RegisterPath) 
   };
 }
 
-/**
- * Nomor belum diverifikasi dan dipakai login OTP & reset: tolak bila sudah tercatat pada akun umum
- * atau anggota mana pun (berakun atau belum), kecuali anggota yang sedang diklaim.
- */
-async function phoneTaken(phone: string, exceptMemberId?: string) {
-  // Data lama bisa masih berformat 08xxx
-  const forms = phone.startsWith("+62") ? [phone, "0" + phone.slice(3)] : [phone];
-  const [profile] = await db.select({ id: profiles.id }).from(profiles)
-    .where(or(inArray(profiles.phone, forms), inArray(profiles.whatsapp, forms))).limit(1);
-  if (profile) return true;
-  const [member] = await db.select({ id: members.id }).from(members)
-    .innerJoin(contacts, eq(contacts.id, members.contactId))
-    .where(and(
-      or(inArray(contacts.phone, forms), inArray(contacts.whatsapp, forms)),
-      exceptMemberId ? ne(members.id, exceptMemberId) : undefined,
-    ))
-    .limit(1);
-  return !!member;
-}
-
 export type RegisterInput = {
   path: RegisterPath; slug: string; claim: boolean;
   name: string; whatsapp: string; stambuk: string; agreed: boolean;
@@ -104,7 +85,7 @@ export async function createGoogleAccount(g: GoogleProfile, input: RegisterInput
   const phone = claim?.hasPhone ? "" : normalizePhone(input.whatsapp) ?? "";
   if (!claim?.hasPhone) {
     if (!/^\+\d{9,15}$/.test(phone)) return "phone";
-    if (await phoneTaken(phone, claim?.id)) return "phone_taken";
+    if (await phoneTaken(phone, { memberId: claim?.id })) return "phone_taken";
   }
   if (input.path === "public") {
     const [dup] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.email, g.email)).limit(1);

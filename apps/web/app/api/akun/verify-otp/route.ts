@@ -10,7 +10,7 @@ import { db, otpTokens, verification, members, contacts, createTenantDb, resolve
 import { eq, and, gt, isNull }                 from "drizzle-orm";
 import { normalizePhone }                      from "@/lib/phone";
 import { findUserByPhone }                     from "@/lib/find-user-by-phone";
-import { rateLimitGuard }                      from "@/lib/rate-limit";
+import { rateLimitGuard, checkRateLimit }      from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   // Kode OTP 6-digit = 1 juta kombinasi. Tanpa rate limit di sini, endpoint ini
@@ -56,6 +56,11 @@ export async function POST(request: NextRequest) {
   }
   const now   = new Date();
 
+  // Kode 6 digit: batasi tebakan per nomor, dari IP mana pun
+  if (!checkRateLimit(`otp-verify:${type}:${phone}`, 5, 5 * 60_000).allowed) {
+    return NextResponse.json({ error: "Terlalu banyak percobaan. Minta kode baru beberapa menit lagi." }, { status: 429 });
+  }
+
   // ── Cari OTP valid ────────────────────────────────────────────────────────────
   const [token] = await db
     .select()
@@ -69,7 +74,15 @@ export async function POST(request: NextRequest) {
     ))
     .limit(1);
 
-  if (!token) {
+  // Kode hanya berlaku di tenant yang memintanya; kode klaim hanya untuk anggota yang dituju.
+  // Dicek SEBELUM ditandai terpakai, supaya percobaan salah sasaran tidak menghanguskan kode.
+  let cocok = !!token && token.slug === slug;
+  if (cocok && type === "register" && claimMemberId) {
+    const [ikatan] = await db.select({ value: verification.value }).from(verification)
+      .where(eq(verification.identifier, `claim-otp:${token!.id}`)).limit(1);
+    cocok = ikatan?.value === claimMemberId;
+  }
+  if (!token || !cocok) {
     return NextResponse.json({ error: "Kode OTP tidak valid atau sudah kadaluarsa." }, { status: 400 });
   }
 
@@ -139,7 +152,7 @@ export async function POST(request: NextRequest) {
         await db.insert(verification).values({
           id:         crypto.randomUUID(),
           identifier: `checkout-verify:${verifyToken}`,
-          value:      phone,
+          value:      `${slug}|${phone}`, // terikat tenant: kanal email hanya aman per tenant
           expiresAt:  new Date(Date.now() + 30 * 60 * 1000), // 30 menit — cukup selesaikan checkout multi-step
         });
       }

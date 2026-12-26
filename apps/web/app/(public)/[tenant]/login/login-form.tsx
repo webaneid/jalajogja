@@ -273,7 +273,7 @@ export function LoginForm({
                 required
               />
               <p className="text-xs text-muted-foreground">
-                Kode OTP 6 digit dikirim ke WhatsApp Anda, atau ke email bila WhatsApp tidak tersedia.
+                Kode OTP 6 digit dikirim ke WhatsApp Anda.
               </p>
             </div>
             {notRegistered && (

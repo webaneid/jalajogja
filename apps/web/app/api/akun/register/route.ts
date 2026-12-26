@@ -6,6 +6,7 @@ import { auth }                      from "@/lib/auth";
 import { normalizePhone }            from "@/lib/phone";
 import { rateLimitGuard }            from "@/lib/rate-limit";
 import { joinTenantOnRegister }      from "@/lib/register-join.server";
+import { phoneTaken }                from "@/lib/find-user-by-phone";
 
 // Cleanup Better Auth account jika app-level insert gagal.
 // Tanpa ini, signUpEmail yang berhasil + insert gagal = orphan account yang bisa
@@ -57,6 +58,9 @@ export async function POST(req: NextRequest) {
     const normalizedWhatsapp = normalizePhone(whatsapp);
     const normalizedStambuk  = stambukNumber?.trim() || null;
 
+    if ([normalizedPhone, normalizedWhatsapp].some((v) => v && !/^\+\d{9,15}$/.test(v)))
+      return NextResponse.json({ error: "Format nomor tidak valid." }, { status: 400 });
+
     // ── Cek email di Better Auth sebelum signUpEmail ──────────────────────────
     async function checkEmailTaken(): Promise<boolean> {
       const existing = await db.query.user.findFirst({
@@ -65,6 +69,15 @@ export async function POST(req: NextRequest) {
       });
       return !!existing;
     }
+
+    // Nomor tidak diverifikasi di jalur daftar → nomor milik akun/anggota lain ditolak (klaim tidak lewat sini)
+    async function nomorDipakai(): Promise<boolean> {
+      for (const nomor of new Set([normalizedPhone, normalizedWhatsapp])) {
+        if (nomor && await phoneTaken(nomor)) return true;
+      }
+      return false;
+    }
+    const NOMOR_DIPAKAI = "Nomor HP sudah tercatat. Jika Anda alumni/anggota, pilih jalur Anggota IKPM dan cari data Anda untuk klaim akun; jika sudah punya akun, silakan masuk.";
 
     // ── Tenant lookup ─────────────────────────────────────────────────────────
     let registeredAtTenant:     string | null = null;
@@ -169,6 +182,9 @@ export async function POST(req: NextRequest) {
       if (linkedMember?.betterAuthUserId)
         return NextResponse.json({ error: "Email atau nomor HP sudah terdaftar. Silakan masuk." }, { status: 409 });
 
+      if (await nomorDipakai())
+        return NextResponse.json({ error: NOMOR_DIPAKAI }, { status: 409 });
+
       // Cek email di Better Auth (bisa saja sudah jadi admin di tenant lain)
       if (await checkEmailTaken())
         return NextResponse.json({ error: "Email sudah terdaftar. Silakan masuk atau gunakan lupa password." }, { status: 409 });
@@ -219,6 +235,9 @@ export async function POST(req: NextRequest) {
       if (existingWa)
         return NextResponse.json({ error: "Nomor WhatsApp sudah terdaftar." }, { status: 409 });
     }
+
+    if (await nomorDipakai())
+      return NextResponse.json({ error: NOMOR_DIPAKAI }, { status: 409 });
 
     if (await checkEmailTaken())
       return NextResponse.json({ error: "Email sudah terdaftar. Silakan masuk atau gunakan lupa password." }, { status: 409 });

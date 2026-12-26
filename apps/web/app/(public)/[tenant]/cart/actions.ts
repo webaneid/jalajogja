@@ -687,7 +687,7 @@ export async function checkoutAction(
           gt(verification.expiresAt, new Date()),
         ))
         .returning({ value: verification.value });
-      if (!proof || proof.value !== normalizedPhoneForCheck) {
+      if (!proof || proof.value !== `${slug}|${normalizedPhoneForCheck}`) {
         // verifyToken palsu juga membocorkan "nomor terdaftar" — hitung ke batas yang sama.
         if (!checkRateLimit(`checkout-registered:${clientIp}`, 20, 10 * 60_000).allowed) {
           return { success: false, error: "Terlalu banyak percobaan. Coba lagi beberapa menit lagi." };
@@ -813,15 +813,13 @@ export async function checkoutAction(
       const soleItem = cartItems.length === 1 ? cartItems[0] : null;
       if (soleItem?.itemType === "ticket" && soleItem.itemId) {
         const normalizedPhone = normalizePhone(customer.phone);
-        const emailTrim       = customer.email?.trim() || null;
 
+        // Hanya identitas TERBUKTI: sesi login, atau nomor lolos OTP. Email/nomor ketikan TIDAK dipakai —
+        // hasil cocok mengembalikan invoiceId, jadi bisa membuka tagihan orang lain (audit-akun-2026-12 T2).
         const identityConditions = [
-          memberId  ? eq(schema.invoices.memberId, memberId)          : null,
-          profileId ? eq(schema.invoices.profileId, profileId)        : null,
-          // Tamu tak tertaut: nomor/email tak terbukti milik pembeli → JANGAN dipakai mencocokkan invoice
-          // orang lain (bisa membuka invoiceId milik pemegang nomor). Hanya identitas dari sesi.
-          normalizedPhone && !unlinkedGuest ? eq(schema.invoices.customerPhone, normalizedPhone) : null,
-          emailTrim && !unlinkedGuest ? eq(schema.invoices.customerEmail, emailTrim)    : null,
+          provenMemberId  ? eq(schema.invoices.memberId, provenMemberId)   : null,
+          provenProfileId ? eq(schema.invoices.profileId, provenProfileId) : null,
+          normalizedPhone && otpVerified ? eq(schema.invoices.customerPhone, normalizedPhone) : null,
         ].filter((c): c is NonNullable<typeof c> => c !== null);
 
         if (identityConditions.length > 0) {

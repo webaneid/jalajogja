@@ -9,6 +9,7 @@ import {
 import { auth }           from "@/lib/auth";
 import { safeLinkInput } from "@/lib/safe-url";
 import { normalizePhone } from "@/lib/phone";
+import { phoneTaken } from "@/lib/find-user-by-phone";
 
 // ─── PATCH /api/akun/member-contact ──────────────────────────────────────────
 // Update kontak + alamat + sosial media anggota (Step 2).
@@ -77,6 +78,18 @@ export async function PATCH(req: NextRequest) {
       { error: "Detail alamat domisili wajib diisi." },
       { status: 400 }
     );
+  }
+
+  // Nomor yang DIUBAH tidak boleh milik akun/anggota lain: nomor dipakai untuk masuk, reset, dan klaim
+  const [lama] = member.contactId
+    ? await db.select({ phone: contacts.phone, whatsapp: contacts.whatsapp })
+        .from(contacts).where(eq(contacts.id, member.contactId)).limit(1)
+    : [];
+  const tercatat = new Set([normalizePhone(lama?.phone), normalizePhone(lama?.whatsapp)]);
+  for (const nomor of new Set([normalizePhone(body.phone), normalizePhone(body.whatsapp)])) {
+    if (!nomor || tercatat.has(nomor)) continue;
+    if (await phoneTaken(nomor, { memberId: member.id }))
+      return NextResponse.json({ error: "Nomor tersebut sudah dipakai akun atau data anggota lain." }, { status: 409 });
   }
 
   if (!(await claimFromRequest(req, member.id)))

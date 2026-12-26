@@ -5,15 +5,16 @@ export const dynamic = "force-dynamic";
 // OTP berlaku 5 menit.
 
 import { NextRequest, NextResponse }  from "next/server";
-import { db, otpTokens, createTenantDb, getSettings, members, contacts, resolveCheckoutContact } from "@jalajogja/db";
+import { randomInt }                  from "crypto";
+import { db, otpTokens, verification, createTenantDb, getSettings, members, contacts, resolveCheckoutContact } from "@jalajogja/db";
 import { eq, and, gt, count, sql }   from "drizzle-orm";
 import { sendWaNotification }         from "@/lib/whatsapp";
-import { sendAccountOtpEmail }        from "@/lib/account-otp.server";
+import { sendClaimOtpEmail }          from "@/lib/account-otp.server";
 import { renderTemplateString }       from "@/lib/wa-templates";
 import { resolveWaTemplateText }      from "@/lib/wa-notify";
-import { findUserByPhone }            from "@/lib/find-user-by-phone";
+import { accountsByPhone }            from "@/lib/find-user-by-phone";
 import { normalizePhone }             from "@/lib/phone";
-import { rateLimitGuard }             from "@/lib/rate-limit";
+import { rateLimitGuard, checkRateLimit } from "@/lib/rate-limit";
 import { maskPhone }                  from "@/lib/mask-phone";
 import type { WaNotifConfig }         from "@/lib/whatsapp";
 import { isWaOtpAvailable, isEmailOtpSendable, sendCheckoutOtpEmail } from "@/lib/checkout-otp-channel.server";
@@ -59,15 +60,19 @@ export async function POST(request: NextRequest) {
   // keanggotaan (contacts.whatsapp/phone), BUKAN ke nomor yang diketik bebas oleh
   // pendaftar di form — kalau tidak, OTP tidak pernah membuktikan kepemilikan identitas
   // yang diklaim (siapa saja bisa daftar pakai HP sendiri lalu klaim member manapun).
+  const memberKlaim = validType === "register" ? claimMemberId : undefined; // diabaikan untuk type lain
   let phone: string;
   let phoneMasked: string | undefined;
-  if (validType === "register" && claimMemberId) {
+  if (memberKlaim) {
     const [row] = await db
-      .select({ phone: contacts.phone, whatsapp: contacts.whatsapp })
+      .select({ phone: contacts.phone, whatsapp: contacts.whatsapp, authUserId: members.betterAuthUserId })
       .from(members)
       .innerJoin(contacts, eq(contacts.id, members.contactId))
-      .where(eq(members.id, claimMemberId))
+      .where(eq(members.id, memberKlaim))
       .limit(1);
+    if (row?.authUserId) {
+      return NextResponse.json({ error: "Akun sudah terdaftar. Gunakan fitur lupa password." }, { status: 409 });
+    }
     const onFile = row?.whatsapp ?? row?.phone;
     if (!onFile) {
       return NextResponse.json(
@@ -80,6 +85,12 @@ export async function POST(request: NextRequest) {
   } else {
     if (!rawPhone) return NextResponse.json({ error: "phone wajib diisi" }, { status: 400 });
     phone = normalizePhone(rawPhone) ?? rawPhone.trim();
+    // Hanya angka: huruf/simbol bisa membuat satu nomor lolos batas kirim dengan banyak variasi
+    if (!/^\+\d{9,15}$/.test(phone)) {
+      return validType === "checkout_verify"
+        ? NextResponse.json({ ok: true, found: false })
+        : NextResponse.json({ error: "Format nomor tidak valid." }, { status: 400 });
+    }
   }
 
   // ── Login & reset password: tolak sebelum kirim OTP kalau nomor belum terdaftar di akun
@@ -87,11 +98,14 @@ export async function POST(request: NextRequest) {
   // valid, karena login-via-otp/verify-otp toh akan menolaknya lagi di titik verifikasi).
   // "register" TIDAK dicek di sini — itu memang untuk nomor baru.
   if (validType === "login" || validType === "reset_password") {
-    const existingUserId = await findUserByPhone(phone);
-    if (!existingUserId) {
+    const akun = await accountsByPhone(phone);
+    if (!akun.length) {
+      return NextResponse.json({ error: "Nomor ini belum terdaftar di akun manapun." }, { status: 404 });
+    }
+    if (akun.length > 1) {
       return NextResponse.json(
-        { error: "Nomor ini belum terdaftar di akun manapun." },
-        { status: 404 },
+        { error: "Nomor ini dipakai lebih dari satu akun. Masuk dengan email atau Google, atau hubungi admin." },
+        { status: 409 },
       );
     }
   }
@@ -154,31 +168,40 @@ export async function POST(request: NextRequest) {
       gt(otpTokens.createdAt, windowStart),
     ));
 
-  if (Number(total) >= RATE_LIMIT_MAX) {
+  // Hitungan DB di atas + penghitung memori (menutup permintaan bersamaan yang lolos hitungan DB)
+  if (Number(total) >= RATE_LIMIT_MAX
+      || !checkRateLimit(`otp-send:${validType}:${phone}`, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW * 60_000).allowed) {
     return NextResponse.json(
       { error: `Terlalu banyak permintaan OTP. Coba lagi dalam ${RATE_LIMIT_WINDOW} menit.`, ...foundExtra },
       { status: 429 },
     );
   }
 
-  // ── Hapus OTP lama yang belum dipakai untuk phone+type ini ───────────────────
-  await db.delete(otpTokens).where(and(
+  // ── Matikan OTP lama (JANGAN dihapus: barisnya dipakai menghitung batas per jam) ──
+  await db.update(otpTokens).set({ expiresAt: new Date() }).where(and(
     eq(otpTokens.phone, phone),
     eq(otpTokens.type, validType),
     sql`${otpTokens.usedAt} IS NULL`,
   ));
 
   // ── Generate OTP ──────────────────────────────────────────────────────────────
-  const code      = String(Math.floor(100000 + Math.random() * 900000));
+  const code      = String(randomInt(100000, 1000000));
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
 
-  await db.insert(otpTokens).values({
+  const [otp] = await db.insert(otpTokens).values({
     phone,
     code,
     type: validType,
     slug,
     expiresAt,
-  });
+  }).returning({ id: otpTokens.id });
+
+  // Kode klaim diikat ke anggota yang dituju: nomor saja tidak cukup, beberapa data bisa bernomor sama
+  if (memberKlaim) {
+    await db.insert(verification).values({
+      id: crypto.randomUUID(), identifier: `claim-otp:${otp!.id}`, value: memberKlaim, expiresAt,
+    });
+  }
 
   // ── Ambil nama organisasi dari settings ───────────────────────────────────────
   let orgName = "Aplikasi";
@@ -192,7 +215,7 @@ export async function POST(request: NextRequest) {
     // Verifikasi WA dikonfigurasi sebelum kirim (kecuali untuk login — boleh kirim meski belum verified)
     const waCfg = notifCfg["whatsapp_config"] as WaNotifConfig | undefined;
     // Klaim akun tetap jalan lewat email bila WhatsApp tenant tidak aktif
-    if (validType !== "checkout_verify" && !claimMemberId && (!waCfg?.device_id || !waCfg.verified)) {
+    if (validType !== "checkout_verify" && !memberKlaim && (!waCfg?.device_id || !waCfg.verified)) {
       return NextResponse.json({ error: gatewayDownMessage(validType, "WhatsApp Gateway belum dikonfigurasi oleh admin."), ...foundExtra }, { status: 503 });
     }
 
@@ -236,9 +259,9 @@ export async function POST(request: NextRequest) {
 
   const result = await sendWaNotification({ slug, event: eventKey, to: phone, message });
 
-  // WhatsApp mati/gagal → email yang tercatat (tidak untuk pendaftaran baru: email ketikan tidak membuktikan apa pun)
-  if (!result.ok && (validType !== "register" || claimMemberId)) {
-    const mailed = await sendAccountOtpEmail({ phone, claimMemberId, code, orgName, minutes: OTP_TTL_MINUTES });
+  // WhatsApp mati/gagal → email data anggota, HANYA untuk klaim akun (lihat lib/account-otp.server.ts)
+  if (!result.ok && memberKlaim) {
+    const mailed = await sendClaimOtpEmail({ claimMemberId: memberKlaim, code, orgName, minutes: OTP_TTL_MINUTES });
     if (mailed) return NextResponse.json({ ok: true, expiresIn: OTP_TTL_MINUTES, phoneMasked });
   }
 
