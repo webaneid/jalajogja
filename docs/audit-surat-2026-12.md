@@ -13,6 +13,7 @@ jadi ukuran PDF nyata (dengan gambar kop) belum terukur.
 |---|---|---|
 | S1 | Kritis | Isi, perihal, nomor, tanggal surat **tetap bisa diubah setelah ditandatangani** (`updateLetterAction` tidak memeriksa `signedAt`). `verificationHash` = hash(surat, pengurus, waktu), tanpa isi. Halaman verifikasi QR tetap "Valid" dan menampilkan data yang **baru**. Status pun bisa dikembalikan ke draf. |
 | S2 | Tinggi | Menghapus surat menghapus tanda tangannya; QR pada surat yang sudah beredar menjadi "Tidak Valid". Tidak ada pembatalan/arsip wajib untuk surat bertanda tangan. Teks halaman tidak valid juga mengklaim mendeteksi modifikasi dokumen, padahal tidak. |
+| S14 | Sedang | Preview di halaman tanda tangan **tertutup secara bawaan** ("Lihat Isi Surat"), hanya badan surat, dan data penerima tidak diisikan: `{{recipient.*}}` tampil **kosong** di preview, padahal terisi di PDF. |
 
 ## B. Keamanan dan kerahasiaan dokumen
 
@@ -59,10 +60,16 @@ dan kemungkinan jadi penentu ukuran (belum diukur).
 - Isi surat dirender dengan escaping dan sanitasi; modul dijaga izin di layout.
 
 ## Urutan perbaikan yang disarankan
-1. **Keaslian + keamanan:** S1, S2, S3, S4, S5.
+1. **Keaslian + keamanan:** S1, S14 (preview, lihat bawah), S2, S3, S4, S5.
 2. **Beban PDF:** P1, P2 (satu berkas per surat, hapus yang lama, antrean), P3.
 3. **Surat masuk:** S7, S8, S9, S10, lalu F1.
 4. **Sisanya:** S6, S11–S13, F2.
+
+## Rencana preview sebelum tanda tangan (permintaan user 2026-12-27)
+- Preview **teks**, bukan PDF (ringan, tidak menjalankan Chromium, nyaman di HP).
+- Terbuka sejak awal, sebelum tombol "Tanda Tangan": nomor, tanggal, perihal, lampiran, pengirim, kepada, lalu isi lengkap.
+- Isian merge field memakai fungsi yang sama dengan PDF, supaya yang dibaca = yang dicetak.
+- Dikerjakan bersama S1: hash isi yang ditampilkan disimpan saat tanda tangan; bila isi sudah berubah sejak halaman dibuka, tanda tangan ditolak dan penandatangan diminta membaca ulang.
 
 ## Keputusan yang dibutuhkan
 1. Surat yang sudah ditandatangani: isinya **dikunci** (saran; koreksi lewat surat baru), atau boleh diubah tetapi tanda tangan gugur?
