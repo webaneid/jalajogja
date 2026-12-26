@@ -49,6 +49,11 @@ try {
   check("sekitar: saringan tanpa data tidak ditawarkan", !sama.nearbyAvailable.includes("provinsi") && !sama.nearbyAvailable.includes("sektor"));
   const lihat = await getViewableMemberIds(tenant.id);
   check("tombol detail hanya untuk anggota organisasi ini", lihat.has(penjual) && !lihat.has(luar));
+  const toko = (await getSinergi(penjual, all, "all")).myEntries.find((e) => e.title === "TES Konveksi")!;
+  await db.insert(memberBusinesses).values({ memberId: penjual, name: "TES Cabang Lain", offeredTags: ["TES Barang Lain"] });
+  const satu = await getSinergi(penjual, all, "all", "semua", `usaha-${toko.id}`);
+  check("filter usaha: hanya tawaran usaha itu", !satu.allOffers.includes("TES Barang Lain") && satu.myEntries.length === 2);
+  check("filter dengan kunci asing diabaikan", (await getSinergi(penjual, all, "all", "semua", "usaha-bukan-milik")).allOffers.includes("TES Barang Lain"));
   check("diri sendiri tidak muncul", !seller.haveMine.some((c) => c.ownerName === "TES Penjual"));
   const off = await getSinergi(pembeli, { ...all, usaha: false }, "all");
   check("modul dimatikan tidak tampil", !off.haveMine.some((c) => c.title === "TES Konveksi"));

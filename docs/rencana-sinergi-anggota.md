@@ -235,3 +235,10 @@ Mengganti § 11.1 (kiriman lepas di Papan) dan isian "kebutuhan pribadi" di hala
   tidak menautkan ke domain/organisasi lain).
 - Uji `smoke-sinergi.ts` 20 cek lulus; browser lebar HP: paginasi, saringan tampil, detail 200. Belum: custom domain,
   saringan provinsi/kabupaten di browser.
+
+### 12.3 Filter entri (2026-12-26) — menggantikan kotak "Form Sinergi" di halaman Sinergi
+- Dropdown berpencarian (`Combobox`): Semua · tiap usaha/profesi/pesantren saya (`?punya={source}-{id}`); menyaring
+  daftar cocok, saran, dan "satu sektor/bidang". Di sebelahnya tombol **Ubah** (tampil bila satu entri terpilih).
+- Kotak data sinergi dihapus dari halaman Sinergi. Bingkai "Form Sinergi" tetap ada di form usaha/profesi/pesantren.
+- "Di sekitar Anda": Semua/provinsi/kabupaten jadi dropdown; sektor, bidang, marhalah, kuliner tetap tombol.
+- Istilah user: **"filter" = dropdown berpencarian**, "tombol" = tombol.

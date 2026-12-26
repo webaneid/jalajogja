@@ -33,7 +33,7 @@ export type MatchCard = {
 };
 
 export type SinergiResult = {
-  myEntries: MyEntry[];         // data sinergi saya, per usaha/profesi/pesantren
+  myEntries: MyEntry[];         // usaha/profesi/pesantren saya (isi filter)
   allNeeds: string[];
   allOffers: string[];
   wantMine: MatchCard[];        // membutuhkan yang saya sediakan
@@ -45,9 +45,7 @@ export type SinergiResult = {
   nearbyAvailable: NearbyFilter[];
 };
 
-export type MyEntry = {
-  id: string; source: Exclude<Source, "pribadi">; title: string; offered: string[]; needed: string[]; hasContact: boolean;
-};
+export type MyEntry = { id: string; source: Exclude<Source, "pribadi">; title: string };
 
 export const NEARBY_FILTERS = ["semua", "provinsi", "kabupaten", "sektor", "bidang", "marhalah", "kuliner"] as const;
 export type NearbyFilter = (typeof NEARBY_FILTERS)[number];
@@ -109,6 +107,8 @@ async function loadRows(viewerId: string): Promise<Row[]> {
 
 export async function getSinergi(
   viewerId: string, modules: EkosistemModulesConfig, area: Area, nearbyFilter: NearbyFilter = "semua",
+  /** `{source}-{id}` salah satu entri saya: hasil hanya untuk entri itu. Kosong = gabungan semuanya. */
+  entryKey = "",
 ): Promise<SinergiResult> {
   const [rows, lookup, me] = await Promise.all([
     loadRows(viewerId),
@@ -125,11 +125,13 @@ export async function getSinergi(
     (list ?? []).filter(Boolean).map((v) => lookup.get(v.toLowerCase()) ?? v);
   const offersOf = (r: Row) => [...canon(r.offered), ...canon(r.fields)];
 
-  const mine = rows.filter((r) => r.memberId === viewerId);
+  const own = rows.filter((r) => r.memberId === viewerId);
+  // Kunci yang bukan milik saya diabaikan; baris pribadi (saran tersembunyi) selalu ikut
+  const picked = own.some((r) => r.source !== "pribadi" && `${r.source}-${r.id}` === entryKey);
+  const mine = picked ? own.filter((r) => r.source === "pribadi" || `${r.source}-${r.id}` === entryKey) : own;
   const unique = (list: string[]) => [...new Map(list.map((v) => [v.toLowerCase(), v])).values()];
-  const myEntries: MyEntry[] = mine.flatMap((r) => r.source === "pribadi" || !modules[r.source] ? [] : [{
-    id: r.id, source: r.source, title: r.title, offered: canon(r.offered), needed: canon(r.needed),
-    hasContact: !!(r.whatsapp || r.phone || r.email),
+  const myEntries: MyEntry[] = own.flatMap((r) => r.source === "pribadi" || !modules[r.source] ? [] : [{
+    id: r.id, source: r.source, title: r.title,
   }]);
   const allNeeds = unique(mine.flatMap((r) => canon(r.needed)));
   const allOffers = unique(mine.flatMap(offersOf));

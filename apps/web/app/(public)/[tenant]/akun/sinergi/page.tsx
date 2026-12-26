@@ -14,7 +14,7 @@ import {
 import { getBoardTenant } from "@/lib/need-board-tenant.server";
 import { countNew, isBoardMember, markSeen } from "@/lib/need-board.server";
 import { Card } from "./match-card";
-import { MyEntries } from "./my-entries";
+import { FilterSelect } from "./filter-select";
 import { setHiddenRuleAction } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +27,8 @@ const NEARBY_LABEL: Record<NearbyFilter, string> = {
   semua: "Semua usaha", provinsi: "Satu provinsi", kabupaten: "Satu kabupaten", sektor: "Satu sektor",
   bidang: "Satu bidang", marhalah: "Satu marhalah", kuliner: "Kuliner & kafe",
 };
-type Query = { area?: string; sekitar?: string; h1?: string; h2?: string; h3?: string };
+const AREA_NEARBY: NearbyFilter[] = ["semua", "provinsi", "kabupaten"];
+type Query = { punya?: string; area?: string; sekitar?: string; h1?: string; h2?: string; h3?: string };
 
 export default async function SinergiPage({ params, searchParams }: {
   params: Promise<{ tenant: string }>;
@@ -56,7 +57,7 @@ export default async function SinergiPage({ params, searchParams }: {
   ]);
   const area = AREAS.includes(rawArea as Area) ? (rawArea as Area) : "all";
   const sekitar: NearbyFilter = NEARBY_FILTERS.includes(rawSekitar as NearbyFilter) ? (rawSekitar as NearbyFilter) : "semua";
-  const data = await getSinergi(identity.memberId, modules, area, sekitar);
+  const data = await getSinergi(identity.memberId, modules, area, sekitar, sp.punya ?? "");
   // Papan per tenant; gagal di sini tidak boleh mematikan halaman Sinergi
   const boardTenant = await getBoardTenant(slug);
   const memberId = identity.memberId;
@@ -96,6 +97,14 @@ export default async function SinergiPage({ params, searchParams }: {
   };
   const sourceLabel = (s: MatchCard["source"]) =>
     s === "pribadi" ? "Anggota" : resolveEkosistemModuleLabel(s, labels);
+  const entries = data.myEntries.map((e) => ({ ...e, key: `${e.source}-${e.id}` }));
+  // Satu-satunya entri langsung terpilih, supaya tombol Ubah tersedia
+  const chosen = entries.length === 1 ? entries[0] : entries.find((e) => e.key === sp.punya);
+  const toFirstPage = { h1: "1", h2: "1", h3: "1" };
+  const entryOptions = [
+    ...(entries.length > 1 ? [{ value: "semua", label: "Semua usaha, profesi, dan pesantren saya", href: href({ punya: undefined, ...toFirstPage }) }] : []),
+    ...entries.map((e) => ({ value: e.key, label: `${e.title} · ${sourceLabel(e.source)}`, href: href({ punya: e.key, ...toFirstPage }) })),
+  ];
 
   return (
     <div className="space-y-6">
@@ -116,7 +125,16 @@ export default async function SinergiPage({ params, searchParams }: {
         </a>
       )}
 
-      <MyEntries entries={data.myEntries} modules={modules} baseUrl={baseUrl} sourceLabel={sourceLabel} />
+      {entries.length > 0 && (
+        <div className="flex items-center gap-2">
+          <div className="min-w-0 flex-1">
+            <FilterSelect value={chosen?.key ?? "semua"} options={entryOptions} searchPlaceholder="Cari usaha, profesi, pesantren…" />
+          </div>
+          {chosen && (
+            <a className="btn btn-outline-primary btn-sm shrink-0" href={`${baseUrl}/akun/${chosen.source}?edit=${chosen.id}`}>Ubah</a>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         {AREAS.map((a) => data.available[a] ? (
@@ -142,7 +160,7 @@ export default async function SinergiPage({ params, searchParams }: {
       <MatchList id="menyediakan" title="Menyediakan yang Anda cari" verb="Menyediakan" total={data.haveMine.length}
         {...paged(data.haveMine, "h2", "#menyediakan")} sourceLabel={sourceLabel} detailHref={detailHref}
         empty={data.allNeeds.length === 0
-          ? <>Isi &ldquo;yang Anda cari&rdquo; pada data Anda di atas untuk melihat penyedianya.</>
+          ? <>Isi &ldquo;yang Anda cari&rdquo; di data <a className="underline" href={`${baseUrl}/akun/usaha`}>usaha</a> atau <a className="underline" href={`${baseUrl}/akun/profesional`}>profesi</a> untuk melihat penyedianya.</>
           : <>Belum ada penyedia untuk {data.allNeeds.slice(0, 3).join(", ")} dalam saringan ini.</>} />
 
       {(data.suggestions.length > 0 || data.hiddenCount > 0) && (
@@ -175,9 +193,12 @@ export default async function SinergiPage({ params, searchParams }: {
         return (
           <section id="sekitar" className="scroll-mt-20 space-y-3">
             <h2 className="font-semibold">Di sekitar Anda{data.nearby.length > 0 && <span className="ml-1 text-muted-foreground">({data.nearby.length})</span>}</h2>
+            <FilterSelect value={AREA_NEARBY.includes(sekitar) ? sekitar : "semua"}
+              options={AREA_NEARBY.filter((f) => data.nearbyAvailable.includes(f))
+                .map((f) => ({ value: f, label: NEARBY_LABEL[f], href: href({ sekitar: f, h3: "1" }) }))} />
             <div className="flex flex-wrap gap-2">
-              {data.nearbyAvailable.map((f) => (
-                <a key={f} href={href({ sekitar: f, h3: "1" }, "#sekitar")}
+              {data.nearbyAvailable.filter((f) => !AREA_NEARBY.includes(f)).map((f) => (
+                <a key={f} href={href({ sekitar: f === sekitar ? "semua" : f, h3: "1" }, "#sekitar")}
                   className={`btn btn-sm ${f === sekitar ? "btn-outline-primary" : "btn-ghost"}`}>{NEARBY_LABEL[f]}</a>
               ))}
             </div>
