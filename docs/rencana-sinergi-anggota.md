@@ -242,3 +242,10 @@ Mengganti § 11.1 (kiriman lepas di Papan) dan isian "kebutuhan pribadi" di hala
 - Kotak data sinergi dihapus dari halaman Sinergi. Bingkai "Form Sinergi" tetap ada di form usaha/profesi/pesantren.
 - "Di sekitar Anda": Semua/provinsi/kabupaten jadi dropdown; sektor, bidang, marhalah, kuliner tetap tombol.
 - Istilah user: **"filter" = dropdown berpencarian**, "tombol" = tombol.
+
+### 12.4 "Circle Anda" (2026-12-26) — menggantikan "Di sekitar Anda" (§ 12.2–12.3)
+- Circle = yang ada di lingkaran saya, bukan semua usaha. Dropdown "Circle Area": provinsi (bawaan) · kabupaten ·
+  kecamatan — hanya yang alamatnya sudah diisi. Tanpa alamat: tidak menampilkan siapa pun.
+- Tombol: Satu sektor · Satu bidang (di dalam Circle Area; dropdown acuan: semua / tiap usaha & profesi saya,
+  bawaan ikut filter halaman; usaha dibanding usaha, profesi dibanding profesi) · Satu marhalah (semua daerah).
+- Tombol kuliner dihapus.

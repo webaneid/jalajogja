@@ -8,7 +8,7 @@ import { db, tenantMemberships } from "@jalajogja/db";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { getTermLookup } from "@/lib/ecosystem-terms.server";
 import type { EkosistemModulesConfig } from "@/lib/ekosistem-modules";
-import { CULINARY_TERMS, LEGALITY_RULE, PESANTREN_RULES, PRODUCER_RULE, WEBSITE_RULE, type TermRule } from "@/lib/sinergi-rules";
+import { LEGALITY_RULE, PESANTREN_RULES, PRODUCER_RULE, WEBSITE_RULE, type TermRule } from "@/lib/sinergi-rules";
 
 export type Area = "all" | "district" | "regency" | "province" | "angkatan";
 export const AREAS: Area[] = ["all", "district", "regency", "province", "angkatan"];
@@ -41,14 +41,22 @@ export type SinergiResult = {
   available: Record<Area, boolean>;
   suggestions: Suggestion[];
   hiddenCount: number;
-  nearby: MatchCard[];          // usaha anggota, terdekat dulu
-  nearbyAvailable: NearbyFilter[];
+  circle: {
+    cards: MatchCard[];                 // terdekat dulu
+    areas: CircleArea[]; area: CircleArea | null;
+    groups: CircleGroup[]; group: CircleGroup | null;
+    refs: MyEntry[]; ref: string;       // usaha/profesi saya sebagai acuan sektor/bidang; "" = semuanya
+  };
 };
 
 export type MyEntry = { id: string; source: Exclude<Source, "pribadi">; title: string };
 
-export const NEARBY_FILTERS = ["semua", "provinsi", "kabupaten", "sektor", "bidang", "marhalah", "kuliner"] as const;
-export type NearbyFilter = (typeof NEARBY_FILTERS)[number];
+/** "Circle Anda": daerah saya, lalu boleh dipersempit ke yang satu sektor/bidang, atau satu marhalah. */
+export const CIRCLE_AREAS = ["provinsi", "kabupaten", "kecamatan"] as const;
+export const CIRCLE_GROUPS = ["sektor", "bidang", "marhalah"] as const;
+export type CircleArea = (typeof CIRCLE_AREAS)[number];
+export type CircleGroup = (typeof CIRCLE_GROUPS)[number];
+export type CircleQuery = { area?: string; group?: string; ref?: string };
 
 export type Suggestion = { key: string; title: string; reason: string; total: number; cards: MatchCard[] };
 
@@ -70,7 +78,7 @@ async function loadRows(viewerId: string): Promise<Row[]> {
       UNION ALL
       SELECT 'profesional', id, member_id, profession_type, offered_tags, needed_tags,
              CASE WHEN offers_service IS FALSE THEN '[]'::jsonb ELSE jsonb_build_array(profession_type) END,
-             address_id, contact_id, NULL, NULL, NULL, NULL, NULL
+             address_id, contact_id, NULL, NULL, NULL, NULL, profession_category
         FROM public.member_professionals
        -- Tanpa jasa = data internal: hanya pemiliknya sendiri (kebutuhannya tetap dicarikan)
        WHERE is_active AND (offers_service IS NOT FALSE OR member_id = ${viewerId})
@@ -106,7 +114,7 @@ async function loadRows(viewerId: string): Promise<Row[]> {
 }
 
 export async function getSinergi(
-  viewerId: string, modules: EkosistemModulesConfig, area: Area, nearbyFilter: NearbyFilter = "semua",
+  viewerId: string, modules: EkosistemModulesConfig, area: Area, circleQuery: CircleQuery = {},
   /** `{source}-{id}` salah satu entri saya: hasil hanya untuk entri itu. Kosong = gabungan semuanya. */
   entryKey = "",
 ): Promise<SinergiResult> {
@@ -216,30 +224,50 @@ export async function getSinergi(
     .filter((c) => !hidden.has(c.key))
     .map((c) => ({ ...c, total: c.cards.length, cards: c.cards.slice(0, 5) }));
 
-  // ── Di sekitar saya (tidak mengikuti saringan daerah di atas) ──
-  const lower = (list: string[]) => list.map((v) => v.toLowerCase());
-  const culinary = new Set(lower(CULINARY_TERMS));
-  const mySectors = new Set(lower(mine.filter((r) => r.source === "usaha" && r.sector).map((r) => r.sector!)));
-  const myFields = new Set(lower(mine.filter((r) => r.source === "usaha").flatMap((r) => canon(r.fields))));
-  const NEARBY: Record<NearbyFilter, ((r: Row) => boolean) | null> = {
-    semua: () => true,
+  // ── Circle Anda (tidak mengikuti saringan daerah di atas) ──
+  const lower = (v: string) => v.toLowerCase();
+  const refs: MyEntry[] = own.flatMap((r) =>
+    (r.source === "usaha" || r.source === "profesional") && modules[r.source] ? [{ id: r.id, source: r.source, title: r.title }] : []);
+  const refKey = (r: { source: string; id: string }) => `${r.source}-${r.id}`;
+  // Acuan: pilihan di bagian ini, kalau tidak ada ikut filter halaman; kunci asing diabaikan
+  const ref = [circleQuery.ref, entryKey].find((k) => refs.some((e) => refKey(e) === k)) ?? "";
+  const reference = own.filter((r) => (r.source === "usaha" || r.source === "profesional")
+    && modules[r.source] && (!ref || refKey(r) === ref));
+  // Usaha dibandingkan dengan usaha (sektor, bidang usaha), profesi dengan profesi (kategori, jenis)
+  const sectorsOf = (r: Row) => (r.sector ? [`${r.source}:${lower(r.sector)}`] : []);
+  const fieldsOf = (r: Row) =>
+    (r.source === "profesional" ? [r.title] : canon(r.fields)).map((t) => `${r.source}:${lower(t)}`);
+  const sameAs = (of: (r: Row) => string[]) => {
+    const wanted = new Set(reference.flatMap(of));
+    return wanted.size ? (r: Row) => of(r).some((v) => wanted.has(v)) : null;
+  };
+  const GROUP: Record<CircleGroup, ((r: Row) => boolean) | null> = {
+    sektor: sameAs(sectorsOf), bidang: sameAs(fieldsOf), marhalah: viewer?.year ? sameAngkatan : null,
+  };
+  const INSIDE: Record<CircleArea, ((r: Row) => boolean) | null> = {
     provinsi: myProvinces.size ? (r) => r.provinceId != null && myProvinces.has(r.provinceId) : null,
     kabupaten: myRegencies.size ? (r) => r.regencyId != null && myRegencies.has(r.regencyId) : null,
-    sektor: mySectors.size ? (r) => !!r.sector && mySectors.has(r.sector.toLowerCase()) : null,
-    bidang: myFields.size ? (r) => canon(r.fields).some((t) => myFields.has(t.toLowerCase())) : null,
-    marhalah: viewer?.year ? sameAngkatan : null,
-    kuliner: (r) => offersOf(r).some((t) => culinary.has(t.toLowerCase())),
+    kecamatan: myDistricts.size ? (r) => r.districtId != null && myDistricts.has(r.districtId) : null,
   };
-  // Saringan yang datanya belum ada di pihak saya = tidak menyaring apa pun (tombolnya juga disembunyikan)
-  const passes = NEARBY[nearbyFilter] ?? NEARBY.semua!;
-  const nearby = !modules.usaha ? [] : rows
-    .filter((r) => r.memberId !== viewerId && r.source === "usaha" && passes(r))
-    .sort(byCloseness)
-    .map((r) => toCard(r, unique(offersOf(r)).slice(0, 3), canon(r.offered)));
-  const nearbyAvailable = NEARBY_FILTERS.filter((f) => NEARBY[f] !== null);
+  const areas = CIRCLE_AREAS.filter((a) => INSIDE[a]);
+  const groups = CIRCLE_GROUPS.filter((g) => GROUP[g]);
+  const group = groups.find((g) => g === circleQuery.group) ?? null;
+  const circleArea = areas.find((a) => a === circleQuery.area) ?? areas[0] ?? null;
+  // Satu marhalah = semua daerah; selain itu harus berada di daerah yang dipilih
+  const inside = group === "marhalah" ? () => true : circleArea ? INSIDE[circleArea]! : () => false;
+  const sources = group === "sektor" || group === "bidang"
+    ? new Set(reference.map((r) => r.source))
+    : new Set<Source>(modules.usaha ? ["usaha"] : []);
+  const circle = {
+    areas, area: circleArea, groups, group, refs, ref,
+    cards: rows
+      .filter((r) => r.memberId !== viewerId && sources.has(r.source) && inside(r) && (!group || GROUP[group]!(r)))
+      .sort(byCloseness)
+      .map((r) => toCard(r, unique(offersOf(r)).slice(0, 3), canon(r.offered))),
+  };
 
   return {
-    myEntries, allNeeds, allOffers, suggestions, nearby, nearbyAvailable,
+    myEntries, allNeeds, allOffers, suggestions, circle,
     hiddenCount: withProviders.filter((c) => hidden.has(c.key)).length,
     wantMine: match(allOffers, (r) => canon(r.needed), (r) => canon(r.needed))
       .map((c) => ({ ...c, mineNames: mineWith(c.terms, offersOf) })),

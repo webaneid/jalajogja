@@ -8,8 +8,8 @@ import { resolveBaseUrl } from "@/lib/resolve-base-url";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
 import {
-  AREAS, NEARBY_FILTERS, getSinergi, getViewableMemberIds, isSinergiMember,
-  type Area, type MatchCard, type NearbyFilter,
+  AREAS, getSinergi, getViewableMemberIds, isSinergiMember,
+  type Area, type CircleArea, type CircleGroup, type MatchCard,
 } from "@/lib/sinergi.server";
 import { getBoardTenant } from "@/lib/need-board-tenant.server";
 import { countNew, isBoardMember, markSeen } from "@/lib/need-board.server";
@@ -23,12 +23,9 @@ const AREA_LABEL: Record<Area, string> = {
   all: "Semua", district: "Satu kecamatan", regency: "Satu kabupaten", province: "Satu provinsi", angkatan: "Satu angkatan",
 };
 const PER_PAGE = 10;
-const NEARBY_LABEL: Record<NearbyFilter, string> = {
-  semua: "Semua usaha", provinsi: "Satu provinsi", kabupaten: "Satu kabupaten", sektor: "Satu sektor",
-  bidang: "Satu bidang", marhalah: "Satu marhalah", kuliner: "Kuliner & kafe",
-};
-const AREA_NEARBY: NearbyFilter[] = ["semua", "provinsi", "kabupaten"];
-type Query = { punya?: string; area?: string; sekitar?: string; h1?: string; h2?: string; h3?: string };
+const CIRCLE_AREA_LABEL: Record<CircleArea, string> = { provinsi: "Provinsi", kabupaten: "Kabupaten", kecamatan: "Kecamatan" };
+const GROUP_LABEL: Record<CircleGroup, string> = { sektor: "Satu sektor", bidang: "Satu bidang", marhalah: "Satu marhalah" };
+type Query = { punya?: string; area?: string; circle?: string; satu?: string; acuan?: string; h1?: string; h2?: string; h3?: string };
 
 export default async function SinergiPage({ params, searchParams }: {
   params: Promise<{ tenant: string }>;
@@ -36,7 +33,7 @@ export default async function SinergiPage({ params, searchParams }: {
 }) {
   const { tenant: slug } = await params;
   const sp = await searchParams;
-  const { area: rawArea, sekitar: rawSekitar } = sp;
+  const { area: rawArea } = sp;
   const baseUrl = await resolveBaseUrl(slug);
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) redirect(`${baseUrl}/login?redirect=${baseUrl}/akun/sinergi`);
@@ -56,8 +53,8 @@ export default async function SinergiPage({ params, searchParams }: {
     getEkosistemModuleLabels(tenantClient),
   ]);
   const area = AREAS.includes(rawArea as Area) ? (rawArea as Area) : "all";
-  const sekitar: NearbyFilter = NEARBY_FILTERS.includes(rawSekitar as NearbyFilter) ? (rawSekitar as NearbyFilter) : "semua";
-  const data = await getSinergi(identity.memberId, modules, area, sekitar, sp.punya ?? "");
+  const data = await getSinergi(identity.memberId, modules, area,
+    { area: sp.circle, group: sp.satu, ref: sp.acuan }, sp.punya ?? "");
   // Papan per tenant; gagal di sini tidak boleh mematikan halaman Sinergi
   const boardTenant = await getBoardTenant(slug);
   const memberId = identity.memberId;
@@ -74,7 +71,7 @@ export default async function SinergiPage({ params, searchParams }: {
   const href = (patch: Query, anchor = "") => {
     const next: Query = { ...sp, ...patch };
     const query = new URLSearchParams(Object.entries(next).filter(([k, v]) => v && !(k === "area" && v === "all")
-      && !(k === "sekitar" && v === "semua") && !(k.startsWith("h") && v === "1")) as [string, string][]).toString();
+      && !(k.startsWith("h") && v === "1")) as [string, string][]).toString();
     return `${baseUrl}/akun/sinergi${query ? `?${query}` : ""}${anchor}`;
   };
   const viewable = boardTenant ? await getViewableMemberIds(boardTenant.id) : new Set<string>();
@@ -189,29 +186,38 @@ export default async function SinergiPage({ params, searchParams }: {
       )}
 
       {modules.usaha && (() => {
-        const { items, pager } = paged(data.nearby, "h3", "#sekitar");
+        const c = data.circle;
+        const { items, pager } = paged(c.cards, "h3", "#circle");
+        const circleHref = (patch: Query) => href({ ...patch, h3: "1" }, "#circle");
+        const refOptions = [
+          { value: "semua", label: "Semua usaha & profesi saya", href: circleHref({ acuan: "semua" }) },
+          ...c.refs.map((e) => ({ value: `${e.source}-${e.id}`, label: `${e.title} · ${sourceLabel(e.source)}`, href: circleHref({ acuan: `${e.source}-${e.id}` }) })),
+        ];
         return (
-          <section id="sekitar" className="scroll-mt-20 space-y-3">
-            <h2 className="font-semibold">Di sekitar Anda{data.nearby.length > 0 && <span className="ml-1 text-muted-foreground">({data.nearby.length})</span>}</h2>
-            <FilterSelect value={AREA_NEARBY.includes(sekitar) ? sekitar : "semua"}
-              options={AREA_NEARBY.filter((f) => data.nearbyAvailable.includes(f))
-                .map((f) => ({ value: f, label: NEARBY_LABEL[f], href: href({ sekitar: f, h3: "1" }) }))} />
-            <div className="flex flex-wrap gap-2">
-              {data.nearbyAvailable.filter((f) => !AREA_NEARBY.includes(f)).map((f) => (
-                <a key={f} href={href({ sekitar: f === sekitar ? "semua" : f, h3: "1" }, "#sekitar")}
-                  className={`btn btn-sm ${f === sekitar ? "btn-outline-primary" : "btn-ghost"}`}>{NEARBY_LABEL[f]}</a>
-              ))}
-            </div>
-            {data.nearbyAvailable.length < NEARBY_FILTERS.length && (
+          <section id="circle" className="scroll-mt-20 space-y-3">
+            <h2 className="font-semibold">Circle Anda{c.cards.length > 0 && <span className="ml-1 text-muted-foreground">({c.cards.length})</span>}</h2>
+            {c.area ? (
+              <FilterSelect value={c.area} searchPlaceholder="Circle Area…"
+                options={c.areas.map((a) => ({ value: a, label: `Circle Area: ${CIRCLE_AREA_LABEL[a]}`, href: circleHref({ circle: a }) }))} />
+            ) : (
               <p className="text-xs text-muted-foreground">
-                Saringan lain muncul setelah <a className="underline" href={`${baseUrl}/akun/lengkapi`}>alamat dan tahun lulus</a> serta
-                sektor dan bidang <a className="underline" href={`${baseUrl}/akun/usaha`}>usaha Anda</a> diisi.
+                Isi <a className="underline" href={`${baseUrl}/akun/lengkapi`}>alamat Anda</a> untuk melihat circle daerah.
               </p>
             )}
-            {items.length === 0 && (
-              <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">Belum ada usaha anggota dalam saringan ini.</p>
+            <div className="flex flex-wrap gap-2">
+              {c.groups.map((g) => (
+                <a key={g} href={circleHref({ satu: g === c.group ? undefined : g })} aria-pressed={g === c.group}
+                  className={`btn btn-sm ${g === c.group ? "btn-outline-primary" : "btn-ghost"}`}>{GROUP_LABEL[g]}</a>
+              ))}
+            </div>
+            {(c.group === "sektor" || c.group === "bidang") && c.refs.length > 1 && (
+              <FilterSelect value={c.ref || "semua"} options={refOptions} searchPlaceholder="Acuan usaha atau profesi…" />
             )}
-            {items.map((c) => <Card key={c.key} card={c} verb="Bidang" sourceLabel={sourceLabel} detailHref={detailHref(c)} />)}
+            {c.group === "marhalah" && <p className="text-xs text-muted-foreground">Satu marhalah menampilkan semua daerah.</p>}
+            {items.length === 0 && (
+              <p className="rounded-xl border border-border p-4 text-sm text-muted-foreground">Belum ada anggota dalam circle ini.</p>
+            )}
+            {items.map((x) => <Card key={x.key} card={x} verb="Bidang" sourceLabel={sourceLabel} detailHref={detailHref(x)} />)}
             {pager}
           </section>
         );

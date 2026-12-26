@@ -19,5 +19,3 @@ export const PESANTREN_RULES: TermRule[] = [
 ];
 
 export const RULE_KEYS = [LEGALITY_RULE.key, WEBSITE_RULE.key, PRODUCER_RULE.key, ...PESANTREN_RULES.map((r) => r.key)];
-
-export const CULINARY_TERMS = ["Kuliner Modern & F&B", "Restoran & Rumah Makan"];

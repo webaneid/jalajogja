@@ -1,6 +1,6 @@
 // HANYA DB lokal. bun run --preload ./scripts/stub-server-only.ts scripts/smoke-sinergi.ts
 import { eq, inArray } from "drizzle-orm";
-import { db, members, tenants, tenantMemberships, contacts, memberBusinesses, memberNeeds } from "@jalajogja/db";
+import { db, members, tenants, tenantMemberships, contacts, memberBusinesses, memberNeeds, addresses } from "@jalajogja/db";
 import { getSinergi, getTenantNeeds, getViewableMemberIds, isSinergiMember } from "../lib/sinergi.server";
 
 if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
@@ -43,17 +43,32 @@ try {
   check("data sinergi saya per entri", seller.myEntries.some((e) => e.title === "TES Konveksi"));
   check("kecocokan menyebut nama usaha saya", seller.wantMine.some((c) => c.ownerName === "TES Pembeli" && !!c.mineNames?.includes("TES Konveksi")));
   check("penyedia cocok untuk usaha saya", (await getSinergi(pembeli, all, "all")).haveMine.some((c) => c.title === "TES Konveksi" && !!c.mineNames?.includes("TES Warung")));
-  check("sekitar: semua usaha memuat usaha lain", (await getSinergi(pembeli, all, "all")).nearby.some((c) => c.title === "TES Konveksi"));
-  const sama = await getSinergi(pembeli, all, "all", "marhalah");
-  check("sekitar: satu marhalah", sama.nearby.some((c) => c.title === "TES Konveksi") && sama.nearbyAvailable.includes("marhalah"));
-  check("sekitar: saringan tanpa data tidak ditawarkan", !sama.nearbyAvailable.includes("provinsi") && !sama.nearbyAvailable.includes("sektor"));
+  const tanpaAlamat = (await getSinergi(pembeli, all, "all")).circle;
+  check("circle: tanpa alamat tidak menampilkan semua orang", tanpaAlamat.cards.length === 0 && tanpaAlamat.areas.length === 0);
+  const sama = (await getSinergi(pembeli, all, "all", { group: "marhalah" })).circle;
+  check("circle: satu marhalah", sama.cards.some((c) => c.title === "TES Konveksi") && sama.groups.includes("marhalah"));
   const lihat = await getViewableMemberIds(tenant.id);
   check("tombol detail hanya untuk anggota organisasi ini", lihat.has(penjual) && !lihat.has(luar));
   const toko = (await getSinergi(penjual, all, "all")).myEntries.find((e) => e.title === "TES Konveksi")!;
-  await db.insert(memberBusinesses).values({ memberId: penjual, name: "TES Cabang Lain", offeredTags: ["TES Barang Lain"] });
-  const satu = await getSinergi(penjual, all, "all", "semua", `usaha-${toko.id}`);
+  await db.insert(memberBusinesses).values({ memberId: penjual, name: "TES Cabang Lain", offeredTags: ["TES Barang Lain"] } as never);
+  const satu = await getSinergi(penjual, all, "all", {}, `usaha-${toko.id}`);
   check("filter usaha: hanya tawaran usaha itu", !satu.allOffers.includes("TES Barang Lain") && satu.myEntries.length === 2);
-  check("filter dengan kunci asing diabaikan", (await getSinergi(penjual, all, "all", "semua", "usaha-bukan-milik")).allOffers.includes("TES Barang Lain"));
+  check("filter dengan kunci asing diabaikan", (await getSinergi(penjual, all, "all", {}, "usaha-bukan-milik")).allOffers.includes("TES Barang Lain"));
+  await db.insert(memberBusinesses).values({ memberId: pembeli, name: "TES Sektor Saya", sector: "TES-S", businessFields: ["TES-B"] } as never);
+  await db.insert(memberBusinesses).values([
+    { memberId: penjual, name: "TES Sesektor", sector: "TES-S" },
+    { memberId: penjual, name: "TES Sebidang", businessFields: ["TES-B"] },
+  ] as never);
+  const [wil] = await db.insert(addresses).values({ provinceId: 34 }).returning({ id: addresses.id });
+  await db.update(members).set({ homeAddressId: wil!.id }).where(inArray(members.id, [pembeli, penjual]));
+  const sektor = (await getSinergi(pembeli, all, "all", { group: "sektor" })).circle;
+  check("circle: satu sektor dalam provinsi", sektor.area === "provinsi" && sektor.cards.some((c) => c.title === "TES Sesektor") && !sektor.cards.some((c) => c.title === "TES Sebidang"));
+  const bidang = (await getSinergi(pembeli, all, "all", { group: "bidang" })).circle;
+  check("circle: satu bidang", bidang.cards.some((c) => c.title === "TES Sebidang") && !bidang.cards.some((c) => c.title === "TES Sesektor"));
+  const warung = sektor.refs.find((e) => e.title === "TES Warung")!;
+  check("circle: acuan usaha tanpa sektor → tombol sektor tidak berlaku", (await getSinergi(pembeli, all, "all", { group: "sektor", ref: `usaha-${warung.id}` })).circle.group === null);
+  await db.update(members).set({ homeAddressId: null }).where(inArray(members.id, [pembeli, penjual]));
+  await db.delete(addresses).where(eq(addresses.id, wil!.id));
   check("diri sendiri tidak muncul", !seller.haveMine.some((c) => c.ownerName === "TES Penjual"));
   const off = await getSinergi(pembeli, { ...all, usaha: false }, "all");
   check("modul dimatikan tidak tampil", !off.haveMine.some((c) => c.title === "TES Konveksi"));
