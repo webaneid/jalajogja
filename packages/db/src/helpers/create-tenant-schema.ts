@@ -387,7 +387,7 @@ export async function createTenantSchemaInDb(
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".letters (
         id                  UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
-        letter_number       TEXT        UNIQUE,
+        letter_number       TEXT,
         type                TEXT        NOT NULL
                                         CHECK (type IN ('incoming','outgoing','internal')),
         type_id             UUID        REFERENCES "${s}".letter_types(id) ON DELETE SET NULL,
@@ -400,6 +400,8 @@ export async function createTenantSchemaInDb(
         sender              TEXT        NOT NULL,
         recipient           TEXT        NOT NULL,
         letter_date         DATE        NOT NULL,
+        received_date       DATE,
+        agenda_number       TEXT,
         status              TEXT        NOT NULL DEFAULT 'draft'
                                         CHECK (status IN ('draft','sent','received','archived')),
         paper_size          TEXT        NOT NULL DEFAULT 'A4'
@@ -422,6 +424,43 @@ export async function createTenantSchemaInDb(
         updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `))
+
+    // Nomor unik hanya surat keluar/nota — nomor surat masuk milik pengirim (boleh sama)
+    await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS letters_own_number_unique ON "${s}".letters (letter_number) WHERE type <> 'incoming'`));
+
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".letter_dispositions (
+        id               UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+        letter_id        UUID        NOT NULL REFERENCES "${s}".letters(id) ON DELETE CASCADE,
+        member_id        UUID        NOT NULL REFERENCES public.members(id) ON DELETE CASCADE,
+        kind             TEXT        NOT NULL CHECK (kind IN ('tindak_lanjut','pemberitahuan')),
+        instruction      TEXT,
+        due_date         DATE,
+        channel          TEXT        NOT NULL DEFAULT 'none' CHECK (channel IN ('none','whatsapp','email')),
+        token            TEXT        NOT NULL UNIQUE,
+        token_expires_at TIMESTAMPTZ NOT NULL,
+        failed_attempts  INTEGER     NOT NULL DEFAULT 0,
+        notified_at      TIMESTAMPTZ,
+        done_at          TIMESTAMPTZ,
+        done_note        TEXT,
+        created_by       UUID        NOT NULL,
+        created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (letter_id, member_id)
+      )
+    `));
+
+    // Tanpa FK ke letters: riwayat tetap ada setelah surat dihapus
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".letter_events (
+        id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+        letter_id  UUID        NOT NULL,
+        actor_name TEXT        NOT NULL,
+        action     TEXT        NOT NULL,
+        detail     TEXT,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `));
+    await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_letter_events_letter ON "${s}".letter_events (letter_id, created_at)`));
 
     // ── 10. Letter Number Sequences ────────────────────────────────────────
     await tx.execute(sql.raw(`

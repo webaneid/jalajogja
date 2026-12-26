@@ -85,6 +85,7 @@ export default async function SignPage({
       position:   schema.officers.position,
       divisionId: schema.officers.divisionId,
       canSign:    schema.officers.canSign,
+      isActive:   schema.officers.isActive,
     })
     .from(schema.officers)
     .where(eq(schema.officers.id, sig.officerId))
@@ -230,7 +231,7 @@ export default async function SignPage({
 
   // ── Verifikasi identitas + canSign ────────────────────────────────────────
   const isCorrectUser = Boolean(officerBetterAuthId && officerBetterAuthId === session.user.id);
-  const hasCanSign    = officer.canSign === true;
+  const hasCanSign    = officer.canSign === true && officer.isActive === true;
 
   if (!isCorrectUser || !hasCanSign) {
     return (

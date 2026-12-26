@@ -1,3 +1,4 @@
+import { canSeeLetter } from "@/lib/letter-access.server";
 import { createTenantDb, db, members, getSettings, refProvinces, refRegencies, refDistricts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect, notFound } from "next/navigation";
@@ -27,6 +28,7 @@ export default async function NotaDinasEditPage({
     .limit(1);
 
   if (!letter || letter.type !== "internal") notFound();
+  if (!(await canSeeLetter(createTenantDb(slug), access, letterId))) notFound();
 
   // Ambil nama organisasi untuk field Pengirim (auto-set dari settings)
   const generalSettings = await getSettings(tenantClient, "general");

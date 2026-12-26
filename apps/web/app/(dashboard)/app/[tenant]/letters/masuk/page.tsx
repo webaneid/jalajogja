@@ -1,7 +1,8 @@
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
-import { eq, desc } from "drizzle-orm";
+import { and, eq, desc } from "drizzle-orm";
+import { visibleLetters } from "@/lib/letter-access.server";
 import { LetterListClient } from "@/components/letters/letter-list-client";
 
 export default async function SuratMasukPage({
@@ -27,9 +28,12 @@ export default async function SuratMasukPage({
       isBulk:       schema.letters.isBulk,
       pdfUrl:       schema.letters.pdfUrl,
       createdAt:    schema.letters.createdAt,
+      typeName:     schema.letterTypes.name,
+      agendaNumber: schema.letters.agendaNumber,
     })
     .from(schema.letters)
-    .where(eq(schema.letters.type, "incoming"))
+    .leftJoin(schema.letterTypes, eq(schema.letterTypes.id, schema.letters.typeId))
+    .where(and(eq(schema.letters.type, "incoming"), visibleLetters({ db: tenantDb, schema }, access)))
     .orderBy(desc(schema.letters.createdAt));
 
   return (

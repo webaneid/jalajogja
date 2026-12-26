@@ -4,6 +4,7 @@ import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, FileText, Eye, FileDown, Copy } from "lucide-react";
+import { Combobox } from "@/components/ui/combobox";
 import { deleteLetterAction } from "@/app/(dashboard)/app/[tenant]/letters/actions";
 
 type LetterRow = {
@@ -17,6 +18,8 @@ type LetterRow = {
   isBulk:       boolean;
   pdfUrl:       string | null;
   createdAt:    Date;
+  typeName:     string | null;
+  agendaNumber: string | null;
 };
 
 type Props = {
@@ -54,15 +57,26 @@ const TYPE_PREFIX: Record<string, string> = {
 export function LetterListClient({ slug, type, initialLetters }: Props) {
   const [letters, setLetters] = useState<LetterRow[]>(initialLetters);
   const [search,  setSearch]  = useState("");
+  const [typeFilter, setTypeFilter] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [page, setPage] = useState(1);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
 
+  const q = search.trim().toLowerCase();
   const filtered = letters.filter((l) =>
-    !search ||
-    l.subject.toLowerCase().includes(search.toLowerCase()) ||
-    (l.letterNumber ?? "").toLowerCase().includes(search.toLowerCase()) ||
-    l.recipient.toLowerCase().includes(search.toLowerCase())
+    (!q || [l.subject, l.letterNumber, l.sender, l.recipient, l.agendaNumber].some((v) => (v ?? "").toLowerCase().includes(q)))
+    && (!typeFilter || l.typeName === typeFilter)
+    && (!from || l.letterDate >= from)
+    && (!to || l.letterDate <= to)
   );
+  const PER_PAGE = 25;
+  const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const current = Math.min(page, pages);
+  const visible = filtered.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  const typeOptions = [...new Set(letters.map((l) => l.typeName).filter((x): x is string => !!x))]
+    .map((n) => ({ value: n, label: n }));
 
   function handleDelete(letterId: string) {
     const l = letters.find((x) => x.id === letterId);
@@ -81,7 +95,6 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
 
   const newHref  = `/app/${slug}/letters/${TYPE_NEW_HREF[type]}`;
   const prefix   = `/app/${slug}/letters/${TYPE_PREFIX[type]}`;
-  const hasDetail = type !== "incoming"; // masuk tidak punya halaman detail terpisah
 
   return (
     <div className="space-y-4">
@@ -90,7 +103,7 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
           type="search"
           placeholder="Cari surat…"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => { setSearch(e.target.value); setPage(1); }}
           className="flex-1 max-w-sm rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
         />
         <Link
@@ -103,6 +116,24 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {typeOptions.length > 0 && (
+          <Combobox options={typeOptions} value={typeFilter} onValueChange={(v) => { setTypeFilter(v); setPage(1); }}
+            placeholder="Semua jenis" searchPlaceholder="Cari jenis…" clearable className="w-52" />
+        )}
+        <input type="date" aria-label="Dari tanggal" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }}
+          className="rounded-md border border-input bg-background px-2 py-1.5 text-sm" />
+        <span className="text-sm text-muted-foreground">s.d.</span>
+        <input type="date" aria-label="Sampai tanggal" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }}
+          className="rounded-md border border-input bg-background px-2 py-1.5 text-sm" />
+        {type === "incoming" && (
+          <a href={`/api/letters/agenda?slug=${encodeURIComponent(slug)}&year=${(from || new Date().toISOString()).slice(0, 4)}`}
+            className="ml-auto rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40">
+            Ekspor Buku Agenda
+          </a>
+        )}
+      </div>
 
       {filtered.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border py-12 text-center">
@@ -127,7 +158,7 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {filtered.map((letter) => (
+              {visible.map((letter) => (
                 <tr key={letter.id} className="hover:bg-muted/20">
                   <td className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
                     {letter.letterNumber ?? "—"}
@@ -182,8 +213,6 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
                           <FileDown className="h-4 w-4" />
                         </a>
                       )}
-                      {/* Edit — tidak untuk surat masuk */}
-                      {type !== "incoming" && (
                         <Link
                           href={`${prefix}/${letter.id}/edit`}
                           title="Edit"
@@ -191,7 +220,6 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
                         >
                           <Pencil className="h-4 w-4" />
                         </Link>
-                      )}
                       {/* Hapus */}
                       <Can action="delete" module="surat">
                         <button
@@ -210,6 +238,18 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {pages > 1 && (
+        <div className="flex items-center justify-between text-sm">
+          <span className="text-muted-foreground">Halaman {current} dari {pages} · {filtered.length} surat</span>
+          <span className="flex gap-2">
+            <button type="button" disabled={current <= 1} onClick={() => setPage(current - 1)}
+              className="rounded-md border border-border px-3 py-1.5 disabled:opacity-40">Sebelumnya</button>
+            <button type="button" disabled={current >= pages} onClick={() => setPage(current + 1)}
+              className="rounded-md border border-border px-3 py-1.5 disabled:opacity-40">Berikutnya</button>
+          </span>
         </div>
       )}
     </div>

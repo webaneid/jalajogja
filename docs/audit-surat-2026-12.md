@@ -120,3 +120,24 @@ dibuat ulang, satu berkas per surat, yang lama dimusnahkan.
 
 **Tidak dikerjakan:** PDF final permanen (M1, ditunda user), surat antar-tenant.
 **Uji:** `scripts/smoke-letter-*.ts` (termasuk penolakan) + alur browser; `security-auditor` sebelum push.
+
+## Status paket 2–4 (2026-12-27) — selesai kode, belum push/deploy
+
+Selesai: S6–S13, F1, F2, disposisi & kirim surat (tautan `/{slug}/surat/{token}`), email massal, pengurus nonaktif tidak
+bisa TTD. Uji lokal: `scripts/smoke-letter-lock.ts` 23 lulus; alur browser surat masuk, unggah, disposisi, tautan + PIN,
+ekspor, edit, batasan bendahara; halaman keluar/nota terbuka.
+
+**Belum diuji:** pengiriman WhatsApp dan email sungguhan (lokal tanpa gateway/SMTP — kegagalannya dilaporkan dengan benar),
+tampilan di HP, PDF dengan kop asli.
+
+**Audit paket 2–4:** 0 Critical, 1 High, 3 Medium, 6 Low — semua diperbaiki: token tautan bocor ke pelacak GA/Pixel/GTM,
+penerima non-anggota, `bulkParentId` dari klien, email massal dobel/tanpa batas, batas penerima, tautan penerima yang
+sudah keluar, daftar salinan massal untuk peran "Sendiri".
+
+**Catatan:** M1 (PDF final permanen) ditunda atas keputusan user. Log akses Nginx mencatat URL bertautan token.
+
+## Deploy (urutan wajib)
+1. Migration `0117` SEBELUM build.
+2. Build + restart.
+3. `scripts/cleanup-letter-legacy.ts` (laporan), lalu `--apply`.
+4. Pastikan Nginx `client_max_body_size` ≥ 6m untuk unggah scan.

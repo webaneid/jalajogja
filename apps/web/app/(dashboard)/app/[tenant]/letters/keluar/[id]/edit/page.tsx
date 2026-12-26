@@ -1,3 +1,4 @@
+import { canSeeLetter } from "@/lib/letter-access.server";
 import { createTenantDb, db, members, getSettings, refProvinces, refRegencies, refDistricts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit } from "@/lib/permissions";
@@ -28,6 +29,7 @@ export default async function SuratKeluarEditPage({
     .limit(1);
 
   if (!letter || letter.type !== "outgoing") notFound();
+  if (!(await canSeeLetter(createTenantDb(slug), access, letterId))) notFound();
 
   const isAdmin = canEdit(access.tenantUser, "surat");
 

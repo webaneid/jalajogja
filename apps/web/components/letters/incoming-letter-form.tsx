@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createIncomingLetterAction } from "@/app/(dashboard)/app/[tenant]/letters/actions";
+import { createIncomingLetterAction, updateLetterAction } from "@/app/(dashboard)/app/[tenant]/letters/actions";
 import { CanSave } from "@/components/dashboard/permission-context";
 
 type LetterType = { id: string; name: string; code: string | null };
@@ -10,6 +10,8 @@ type LetterType = { id: string; name: string; code: string | null };
 type Props = {
   slug:        string;
   letterTypes: LetterType[];
+  letterId?:   string;                 // diisi = mode edit
+  initial?:    Partial<typeof EMPTY>;
 };
 
 const EMPTY = {
@@ -19,12 +21,14 @@ const EMPTY = {
   body:         "",
   sender:       "",
   recipient:    "",
-  letterDate:   new Date().toISOString().split("T")[0],
+  letterDate:   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }),
+  receivedDate: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }),
+  agendaNumber: "",
 };
 
-export function IncomingLetterForm({ slug, letterTypes }: Props) {
+export function IncomingLetterForm({ slug, letterTypes, letterId, initial }: Props) {
   const router = useRouter();
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState({ ...EMPTY, ...initial });
   const [error, setError] = useState("");
   const [pending, startTransition] = useTransition();
 
@@ -40,7 +44,9 @@ export function IncomingLetterForm({ slug, letterTypes }: Props) {
     setError("");
 
     startTransition(async () => {
-      const res = await createIncomingLetterAction(slug, {
+      const data = {
+        receivedDate: form.receivedDate || null,
+        agendaNumber: form.agendaNumber || null,
         typeId:       form.typeId  || null,
         letterNumber: form.letterNumber || null,
         subject:      form.subject.trim(),
@@ -48,11 +54,17 @@ export function IncomingLetterForm({ slug, letterTypes }: Props) {
         sender:       form.sender.trim(),
         recipient:    form.recipient.trim() || "",
         letterDate:   form.letterDate,
-        status:       "received",
-      });
+        status:       "received" as const,
+      };
+      const res = letterId
+        ? await updateLetterAction(slug, letterId, data)
+        : await createIncomingLetterAction(slug, data);
 
       if (res.success) {
-        router.push(`/app/${slug}/letters/masuk`);
+        // Surat baru: langsung ke detail untuk unggah scan dan disposisi
+        const id = letterId ?? (res as { letterId?: string }).letterId;
+        router.push(`/app/${slug}/letters/masuk/${id}`);
+        router.refresh();
       } else {
         setError(res.error);
       }
@@ -88,6 +100,20 @@ export function IncomingLetterForm({ slug, letterTypes }: Props) {
           placeholder="Nomor surat asli dari pengirim"
           className="w-full mt-0.5 rounded border border-input bg-background px-3 py-2 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-ring"
         />
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="text-xs text-muted-foreground">Tanggal Diterima</label>
+          <input type="date" value={form.receivedDate} onChange={(e) => set("receivedDate", e.target.value)}
+            className="w-full mt-0.5 rounded border border-input bg-background px-3 py-2 text-sm" />
+        </div>
+        <div>
+          <label className="text-xs text-muted-foreground">Nomor Agenda</label>
+          <input type="text" value={form.agendaNumber} onChange={(e) => set("agendaNumber", e.target.value)}
+            placeholder="Kosongkan = otomatis"
+            className="w-full mt-0.5 rounded border border-input bg-background px-3 py-2 text-sm font-mono" />
+        </div>
       </div>
 
       {/* Perihal */}
@@ -158,7 +184,7 @@ export function IncomingLetterForm({ slug, letterTypes }: Props) {
           disabled={pending}
           className="rounded-md bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
-          {pending ? "Menyimpan..." : "Catat Surat Masuk"}
+          {pending ? "Menyimpan..." : letterId ? "Simpan Perubahan" : "Catat Surat Masuk"}
         </button></CanSave>
         <button
           type="button"

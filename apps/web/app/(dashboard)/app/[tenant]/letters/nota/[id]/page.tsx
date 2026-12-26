@@ -1,3 +1,5 @@
+import { canSeeLetter } from "@/lib/letter-access.server";
+import { LetterExtras } from "@/components/letters/letter-extras";
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit } from "@/lib/permissions";
@@ -67,6 +69,7 @@ export default async function NotaDinasDetailPage({
     .limit(1);
 
   if (!letter || letter.type !== "internal") notFound();
+  if (!(await canSeeLetter(tenantClient, access, letterId))) notFound();
 
   // dateFormat: per jenis surat > global
   const letterTypeData = letter.typeId
@@ -294,6 +297,8 @@ export default async function NotaDinasDetailPage({
           appUrl={appUrl}
         />
       </div>
+
+      <LetterExtras slug={slug} letterId={letterId} access={access} incoming={false} />
     </div>
   );
 }

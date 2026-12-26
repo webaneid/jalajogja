@@ -8,6 +8,8 @@ import { buildLetterHtml } from "@/lib/letter-html";
 import { isAllowedPdfResource, renderLetterPdf } from "@/lib/letter-pdf.server";
 import { LEGACY_LETTER_PDF } from "@/lib/minio";
 import { buildMergeContext, resolveMergeFields } from "@/lib/letter-merge";
+import { canSeeLetter, nextSequence } from "@/lib/letter-access.server";
+import { scanList } from "@/lib/letter-scan";
 
 if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
 const slug = process.argv[2] ?? "forcreator";
@@ -46,9 +48,27 @@ const city = await buildLetterHtml({
 });
 check("kota surat di-escape", !city.includes("<style>x"));
 
-// Kunci surat bertanda tangan
+// Paket 2-3: berkas scan, penomoran, nomor ganda, hak lihat
 const tenant = createTenantDb(slug);
 const { db, schema } = tenant;
+const id0 = "11111111-1111-1111-1111-111111111111";
+check("kunci berkas di luar folder surat diabaikan", scanList([{ key: "pengajuan/rahasia.pdf" }, { key: `letters/scan/${id0}/a.pdf` }], id0).length === 1);
+const seq = await Promise.all(Array.from({ length: 8 }, () => nextSequence(tenant, 1999, "incoming", "UJI")));
+check("nomor urut bersamaan tidak ganda", new Set(seq).size === 8);
+await db.delete(schema.letterNumberSequences).where(eq(schema.letterNumberSequences.category, "UJI"));
+const [me] = await db.select({ id: schema.users.id }).from(schema.users).limit(1);
+const base = { subject: "nomor", sender: "a", recipient: "b", letterDate: "2026-12-27", createdBy: me!.id, letterNumber: "SAMA/1" };
+const two = await db.insert(schema.letters).values([{ ...base, type: "incoming" }, { ...base, type: "incoming" }, { ...base, type: "outgoing" }]).returning();
+check("surat masuk boleh bernomor sama", two.length === 3);
+check("surat keluar tetap tidak boleh ganda", await db.insert(schema.letters).values({ ...base, type: "outgoing" }).then(() => false, () => true));
+const other = { tenantUser: { id: "22222222-2222-2222-2222-222222222222", role: "bendahara", memberId: null } } as never;
+const boss = { tenantUser: { id: "22222222-2222-2222-2222-222222222222", role: "sekretaris", memberId: null } } as never;
+check("bendahara tidak melihat surat orang lain", !(await canSeeLetter(tenant, other, two[0]!.id)));
+check("sekretaris melihat semua", await canSeeLetter(tenant, boss, two[0]!.id));
+check("pembuat melihat suratnya", await canSeeLetter(tenant, { tenantUser: { id: me!.id, role: "bendahara", memberId: null } } as never, two[0]!.id));
+for (const l of two) await db.delete(schema.letters).where(eq(schema.letters.id, l.id));
+
+// Kunci surat bertanda tangan
 const [user] = await db.select({ id: schema.users.id, memberId: schema.users.memberId }).from(schema.users).limit(1);
 if (!user?.memberId) throw new Error("Tenant uji butuh 1 pengguna yang tertaut anggota.");
 const [officer] = await db.insert(schema.officers).values({ memberId: user.memberId, position: "Uji Smoke", periodStart: "2026-01-01" }).returning();

@@ -1,8 +1,10 @@
+import { canSeeLetter, visibleLetters } from "@/lib/letter-access.server";
+import { LetterExtras } from "@/components/letters/letter-extras";
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit } from "@/lib/permissions";
 import { redirect, notFound } from "next/navigation";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { ChevronLeft, Pencil, Copy, Users } from "lucide-react";
 import { renderBody } from "@/lib/letter-render";
@@ -70,6 +72,7 @@ export default async function SuratKeluarDetailPage({
     .limit(1);
 
   if (!letter || letter.type !== "outgoing") notFound();
+  if (!(await canSeeLetter(tenantClient, access, letterId))) notFound();
 
   // dateFormat: per jenis surat > global
   const letterTypeData = letter.typeId
@@ -220,7 +223,8 @@ export default async function SuratKeluarDetailPage({
           createdAt:    schema.letters.createdAt,
         })
         .from(schema.letters)
-        .where(eq(schema.letters.bulkParentId, letterId))
+        // Peran "Sendiri" tidak melihat penerima salinan yang bukan haknya
+        .where(and(eq(schema.letters.bulkParentId, letterId), visibleLetters({ db: tenantDb, schema }, access)))
         .orderBy(schema.letters.createdAt)
     : [];
 
@@ -341,6 +345,8 @@ export default async function SuratKeluarDetailPage({
           appUrl={appUrl}
         />
       </div>
+
+      <LetterExtras slug={slug} letterId={letterId} access={access} incoming={false} />
 
       {/* Salinan surat (bulk children) */}
       {letter.isBulk && (

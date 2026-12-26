@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { CheckCircle2, Clock, Send, Loader2, ExternalLink, FileDown } from "lucide-react";
-import { markAllChildrenSentAction } from "@/app/(dashboard)/app/[tenant]/letters/actions";
+import { emailBulkCopiesAction, markAllChildrenSentAction } from "@/app/(dashboard)/app/[tenant]/letters/actions";
 
 type ChildLetter = {
   id:           string;
@@ -32,6 +33,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 export function BulkChildrenSection({ slug, parentId, isAdmin, initialChildren }: Props) {
+  const router = useRouter();
   const [children, setChildren]       = useState<ChildLetter[]>(initialChildren);
   const [error, setError]             = useState("");
   const [pending, startTransition]    = useTransition();
@@ -45,20 +47,29 @@ export function BulkChildrenSection({ slug, parentId, isAdmin, initialChildren }
     setPdfFiring(true);
     setPdfMessage(`Memulai generate ${children.length} PDF…`);
 
-    // Fire and forget — tidak perlu tunggu selesai
-    void Promise.allSettled(
-      children.map((c) =>
-        fetch(`/api/letters/${c.id}/generate-pdf?slug=${encodeURIComponent(slug)}`, {
-          method: "POST",
-        }).catch(() => null)
-      )
-    ).then(() => {
+    // Berurutan: server membatasi jumlah PDF yang dibuat sekaligus
+    void (async () => {
+      let failed = 0;
+      for (const [i, c] of children.entries()) {
+        setPdfMessage(`Membuat PDF ${i + 1} dari ${children.length}… (jangan tutup halaman)`);
+        const res = await fetch(`/api/letters/${c.id}/generate-pdf?slug=${encodeURIComponent(slug)}`, { method: "POST" })
+          .catch(() => null);
+        if (!res?.ok) failed++;
+      }
       setPdfFiring(false);
-      setPdfMessage(`${children.length} PDF selesai di-generate. Refresh halaman untuk mengunduh.`);
-    });
+      setPdfMessage(failed ? `Selesai, ${failed} gagal. Coba lagi.` : `${children.length} PDF selesai. Muat ulang halaman untuk mengunduh.`);
+    })();
+  }
 
-    // Re-enable tombol setelah 2 detik agar tidak klik ganda
-    setTimeout(() => setPdfFiring(false), 2000);
+  function handleEmailAll() {
+    if (!confirm("Kirim isi surat lewat email ke penerima yang belum terkirim (maks. 50 sekali jalan)?")) return;
+    setError("");
+    startTransition(async () => {
+      const res = await emailBulkCopiesAction(slug, parentId);
+      if (!res.success) { setError(res.error); return; }
+      setPdfMessage(`${res.sent} email terkirim, ${res.failed} gagal, ${res.noEmail} tanpa email${res.remaining ? `, ${res.remaining} tersisa — klik lagi` : ""}.`);
+      router.refresh();
+    });
   }
 
   function handleMarkAllSent() {
@@ -88,6 +99,10 @@ export function BulkChildrenSection({ slug, parentId, isAdmin, initialChildren }
               : `Semua ${children.length} salinan sudah terkirim`
             }
           </p>
+          <button type="button" onClick={handleEmailAll} disabled={pending || draftCount === 0}
+            className="rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40 disabled:opacity-60">
+            Kirim Email ke Semua
+          </button>
           <div className="flex items-center gap-2">
             {/* Generate Semua PDF */}
             <button

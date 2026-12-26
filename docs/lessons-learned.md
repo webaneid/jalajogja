@@ -1080,3 +1080,8 @@ sekali, lihat `forum-membership-number.server.ts`).
 - Kunci "sudah TTD" pada satu baris tidak cukup bila ada `ON DELETE CASCADE` ke baris anak (salinan surat massal).
 - Syarat `signed_at IS NULL` harus ada di UPDATE/DELETE-nya sendiri, bukan hanya dibaca lebih dulu.
 - Nilai pengaturan yang masuk ke HTML server: periksa SEMUA field yang disimpan (`...config` meloloskan `letter_city`).
+
+## [2026-12-27] Halaman bertoken baru: daftarkan ke pengecualian pelacak
+
+- `/{slug}/surat/{token}` sempat memuat GA4/Pixel/GTM sehingga token terkirim ke pihak ketiga. Setiap rute publik yang URL-nya rahasia WAJIB ditambahkan ke regex di `components/website/public/tracking-scripts.tsx`.
+- Server Action "update" jangan menerima field milik proses lain (`attachmentUrls`, `bulkParentId`) dari klien.

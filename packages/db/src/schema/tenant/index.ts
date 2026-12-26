@@ -4,7 +4,7 @@ import { createCustomRolesTable } from "./custom-roles";
 import { createTenantInvitesTable } from "./tenant-invites";
 import { createPagesTable, createPostCategoriesTable, createPostsTable, createPostAuthorsTable, createPostTagsTable, createPostTagPivotTable, createMediaTable, createContactSubmissionsTable, createLegacyUrlRedirectsTable } from "./website";
 import { createAnnouncementsTable, createAnnouncementReadsTable } from "./announcements";
-import { createLetterTypesTable, createLetterContactsTable, createLetterTemplatesTable, createLettersTable, createLetterNumberSequencesTable } from "./letters";
+import { createLetterTypesTable, createLetterContactsTable, createLetterTemplatesTable, createLettersTable, createLetterNumberSequencesTable, createLetterDispositionsTable, createLetterEventsTable } from "./letters";
 import {
   createDivisionsTable,
   createOfficersTable,
@@ -76,6 +76,8 @@ function buildTenantSchema(slug: string) {
     letterTemplates:       createLetterTemplatesTable(s),
     letters:               createLettersTable(s),
     letterNumberSequences: createLetterNumberSequencesTable(s),
+    letterDispositions:    createLetterDispositionsTable(s),
+    letterEvents:          createLetterEventsTable(s),
     // Pengurus & Divisi organisasi
     divisions:        createDivisionsTable(s),
     officers:         createOfficersTable(s),

@@ -98,7 +98,7 @@ export default async function NotaDinasNewPage({
   const cRegencyMap  = new Map(cRegencyRows.map((r)  => [r.id, r.name]));
   const cDistrictMap = new Map(cDistrictRows.map((d) => [d.id, d.name]));
 
-  const today = new Date().toISOString().split("T")[0];
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
 
   return (
     <div className="p-6 space-y-6">

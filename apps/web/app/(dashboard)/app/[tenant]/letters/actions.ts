@@ -12,6 +12,13 @@ import { encryptPii } from "@jalajogja/db";
 import { withUnsignedLetter, letterContentHash, letterPdfKey, SIGNED_LOCK_MESSAGE } from "@/lib/letter-content.server";
 import { deletePrivate, deleteLegacyLetterPdf } from "@/lib/minio";
 import { safeFont, safeMargin, safeImageUrl } from "@/lib/letter-safety";
+import { actorName, dropLetterPdf, logLetter, nextSequence } from "@/lib/letter-access.server";
+import { scanList } from "@/lib/letter-scan";
+import { sendMailForTenant } from "@/lib/mail-dispatch.server";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { recipientDataFromMergeFields } from "@/lib/letter-content.server";
+import { buildMergeContext, resolveMergeFields } from "@/lib/letter-merge";
+import { renderBody } from "@/lib/letter-render";
 import { revalidatePath } from "next/cache";
 import { createHash, randomUUID } from "crypto";
 import { notifyWa, waAppUrl } from "@/lib/wa-notify";
@@ -32,19 +39,16 @@ export type LetterData = {
   subject:        string;
   body?:          string | null;
   mergeFields?:   Record<string, string>;
-  attachmentUrls?:  string[];
   attachmentLabel?: string | null;
   sender:         string;
   recipient:      string;
   letterDate:     string;        // ISO date string
+  receivedDate?:  string | null; // surat masuk
+  agendaNumber?:  string | null; // surat masuk; kosong = dibuat otomatis
   status?:        "draft" | "sent" | "received" | "archived";
   paperSize?:     "A4" | "F4" | "Letter";
   letterNumber?:  string | null;
   issuerOfficerId?: string | null;
-  isBulk?:        boolean;
-  bulkParentId?:  string | null;
-  interTenantTo?:     string | null;
-  interTenantStatus?: "pending" | "delivered" | null;
   signatureLayout?:   string | null;
   signatureShowDate?: boolean;
 };
@@ -125,32 +129,7 @@ export async function getNextLetterNumberAction(
   const year       = date.getFullYear();
 
   try {
-    let nextNum = 1;
-    await tenantDb.transaction(async (tx) => {
-      const [existing] = await tx
-        .select()
-        .from(schema.letterNumberSequences)
-        .where(
-          sql`${schema.letterNumberSequences.year} = ${year}
-           AND ${schema.letterNumberSequences.type} = ${type}
-           AND ${schema.letterNumberSequences.category} = ${category}
-           FOR UPDATE`
-        )
-        .limit(1);
-
-      if (existing) {
-        nextNum = existing.lastNumber + 1;
-        await tx
-          .update(schema.letterNumberSequences)
-          .set({ lastNumber: nextNum, updatedAt: new Date() })
-          .where(eq(schema.letterNumberSequences.id, existing.id));
-      } else {
-        await tx
-          .insert(schema.letterNumberSequences)
-          .values({ year, type, category, lastNumber: 1 });
-        nextNum = 1;
-      }
-    });
+    const nextNum = await nextSequence(tenantClient, year, type, category);
 
     const number = resolveLetterNumberFormat(config.number_format, {
       number:     nextNum,
@@ -198,7 +177,7 @@ export async function createLetterDraftAction(
         subject: "",
         sender: "",
         recipient: "",
-        letterDate: new Date().toISOString().split("T")[0],
+        letterDate: new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" }),
         status: "draft",
         createdBy: tenantUser.id,
       })
@@ -245,7 +224,6 @@ export async function createLetterAction(
         subject:          data.subject.trim(),
         body:             data.body              || null,
         mergeFields:      data.mergeFields       || {},
-        attachmentUrls:   data.attachmentUrls    || [],
         sender:           data.sender?.trim()    || "",
         recipient:        data.recipient?.trim() || "",
         letterDate:       data.letterDate,
@@ -291,16 +269,23 @@ export async function createIncomingLetterAction(
 
     if (!tenantUser) return { success: false, error: "User tidak ditemukan di tenant." };
 
+    const receivedDate = data.receivedDate || data.letterDate;
+    const year = Number(receivedDate.slice(0, 4));
+    const tenantClient = { db: tenantDb, schema };
+    const agendaNumber = data.agendaNumber?.trim()
+      || `${String(await nextSequence(tenantClient, year, "incoming", "AGENDA")).padStart(3, "0")}/${year}`;
+
     const [letter] = await tenantDb
       .insert(schema.letters)
       .values({
         type: "incoming",
+        receivedDate,
+        agendaNumber,
         typeId:      data.typeId      || null,
         templateId:  data.templateId  || null,
         subject:     data.subject.trim(),
         body:        data.body        || null,
         mergeFields: data.mergeFields || {},
-        attachmentUrls: data.attachmentUrls || [],
         sender:      data.sender.trim(),
         recipient:   data.recipient?.trim() || "",
         letterDate:  data.letterDate,
@@ -311,6 +296,7 @@ export async function createIncomingLetterAction(
       })
       .returning({ id: schema.letters.id });
 
+    await logLetter(tenantClient, letter.id, await actorName(access), "Surat masuk dicatat", agendaNumber);
     revalidatePath(`/app/${slug}/letters/masuk`);
     return { success: true, letterId: letter.id };
   } catch (err) {
@@ -350,18 +336,15 @@ export async function updateLetterAction(
           ...(data.subject    !== undefined && { subject:    data.subject.trim() }),
           ...(data.body       !== undefined && { body:       data.body }),
           ...(data.mergeFields !== undefined && { mergeFields: data.mergeFields }),
-          ...(data.attachmentUrls  !== undefined && { attachmentUrls:  data.attachmentUrls }),
-          ...(data.attachmentLabel !== undefined && { attachmentLabel: data.attachmentLabel ?? null }),
+            ...(data.attachmentLabel !== undefined && { attachmentLabel: data.attachmentLabel ?? null }),
           ...(data.sender     !== undefined && { sender:     data.sender.trim() }),
           ...(data.recipient  !== undefined && { recipient:  data.recipient.trim() }),
           ...(data.letterDate !== undefined && { letterDate: data.letterDate }),
+        ...(data.receivedDate !== undefined && { receivedDate: data.receivedDate || null }),
+        ...(data.agendaNumber !== undefined && { agendaNumber: data.agendaNumber?.trim() || null }),
           ...(data.letterNumber !== undefined && { letterNumber: data.letterNumber?.trim() || null }),
           ...(data.paperSize  !== undefined && { paperSize:  data.paperSize }),
           ...(data.issuerOfficerId !== undefined && { issuerOfficerId: data.issuerOfficerId || null }),
-          ...(data.isBulk     !== undefined && { isBulk:     data.isBulk }),
-          ...(data.bulkParentId !== undefined && { bulkParentId: data.bulkParentId || null }),
-          ...(data.interTenantTo !== undefined && { interTenantTo: data.interTenantTo || null }),
-          ...(data.interTenantStatus !== undefined && { interTenantStatus: data.interTenantStatus || null }),
           ...(data.signatureLayout   !== undefined && { signatureLayout:   (data.signatureLayout || "double") as "single-center" | "single-left" | "single-right" | "double" | "triple-row" | "triple-pyramid" | "double-with-witnesses" }),
           ...(data.signatureShowDate !== undefined && { signatureShowDate: data.signatureShowDate }),
           updatedAt: new Date(),
@@ -369,6 +352,9 @@ export async function updateLetterAction(
         .where(eq(schema.letters.id, letterId));
     });
     if (done.locked) return { success: false, error: SIGNED_LOCK_MESSAGE };
+
+    await dropLetterPdf({ db: tenantDb, schema }, slug, letterId);
+    await logLetter({ db: tenantDb, schema }, letterId, await actorName(access), "Surat diubah", data.subject);
 
     const path = existing.type === "incoming"
       ? `/app/${slug}/letters/masuk`
@@ -409,6 +395,7 @@ export async function updateLetterStatusAction(
     } else {
       await apply(tenantDb);
     }
+    await logLetter({ db: tenantDb, schema }, letterId, await actorName(access), "Status diubah", status);
 
     revalidatePath(`/app/${slug}/letters`);
     return { success: true };
@@ -432,12 +419,12 @@ export async function deleteLetterAction(
 
   try {
     const done = await withUnsignedLetter({ db: tenantDb, schema }, letterId, async (tx, ids) => {
-      const files = await tx.select({ id: schema.letters.id, pdfUrl: schema.letters.pdfUrl })
+      const files = await tx.select({ id: schema.letters.id, pdfUrl: schema.letters.pdfUrl, subject: schema.letters.subject, scans: schema.letters.attachmentUrls })
         .from(schema.letters).where(inArray(schema.letters.id, ids));
       // Hapus signatures dulu (CASCADE seharusnya handle ini, tapi eksplisit lebih aman)
       await tx.delete(schema.letterSignatures).where(inArray(schema.letterSignatures.letterId, ids));
       await tx.delete(schema.letters).where(eq(schema.letters.id, letterId));
-      return files.filter((f) => f.pdfUrl);
+      return files;
     }, true);
     if (done.locked) {
       return { success: false, error: "Surat ini atau salinannya sudah ditandatangani, tidak bisa dihapus. Arsipkan saja." };
@@ -446,7 +433,11 @@ export async function deleteLetterAction(
     await Promise.all(done.value.flatMap((f) => [
       deletePrivate(slug, letterPdfKey(f.id)),
       deleteLegacyLetterPdf(slug, f.pdfUrl),
-    ])).catch((err) => console.error("[deleteLetterAction] pdf", err));
+      ...scanList(f.scans, f.id).map((x) => deletePrivate(slug, x.key)),
+    ])).catch((err) => console.error("[deleteLetterAction] berkas", err));
+
+    const actor = await actorName(access);
+    for (const f of done.value) await logLetter({ db: tenantDb, schema }, f.id, actor, "Surat dihapus", f.subject);
 
     revalidatePath(`/app/${slug}/letters`);
     return { success: true };
@@ -1180,12 +1171,12 @@ export async function signByTokenAction(
 
     // Verifikasi officer.canSign + identitas penandatangan
     const [officer] = await tenantDb
-      .select({ memberId: schema.officers.memberId, canSign: schema.officers.canSign })
+      .select({ memberId: schema.officers.memberId, canSign: schema.officers.canSign, isActive: schema.officers.isActive })
       .from(schema.officers)
       .where(eq(schema.officers.id, sig.officerId))
       .limit(1);
 
-    if (!officer?.canSign) {
+    if (!officer?.canSign || !officer.isActive) {
       return { success: false, error: "Anda tidak memiliki otoritas menandatangi surat ini." };
     }
 
@@ -1228,6 +1219,8 @@ export async function signByTokenAction(
       return { success: false, error: "Isi surat berubah sejak halaman ini dibuka. Muat ulang dan baca kembali sebelum menandatangani." };
     }
     if (outcome === "gone") return { success: false, error: "Link tanda tangan sudah tidak berlaku. Muat ulang halaman." };
+    await dropLetterPdf({ db: tenantDb, schema }, slug, sig.letterId);
+    await logLetter({ db: tenantDb, schema }, sig.letterId, session.user.name ?? "Pengurus", "Ditandatangani");
 
     revalidatePath(`/app/${slug}/letters`);
     return { success: true, verificationHash };
@@ -1297,10 +1290,17 @@ export async function createBulkLettersAction(
 
     const childIds: string[] = [];
 
+    await tenantDb.transaction(async (tx) => {
+      // Kunci induk: dua gelombang bersamaan tidak boleh mengambil nomor yang sama
+      await tx.select({ id: schema.letters.id }).from(schema.letters).where(eq(schema.letters.id, parentId)).for("update");
+      const siblings = await tx.select({ number: schema.letters.letterNumber }).from(schema.letters)
+        .where(eq(schema.letters.bulkParentId, parentId));
+      const last = Math.max(siblings.length, ...siblings.map((x) => Number(x.number?.split("/").pop()) || 0));
+
     // Insert satu per satu — sequential agar nomor urut konsisten
     for (let i = 0; i < recipients.length; i++) {
       const r = recipients[i];
-      const suffix = i + 1;
+      const suffix = last + i + 1;
       // Nomor anak: tambah /{urutan} ke nomor parent, atau null jika parent tidak punya nomor
       const childNumber = parent.letterNumber
         ? `${parent.letterNumber}/${suffix}`
@@ -1316,7 +1316,7 @@ export async function createBulkLettersAction(
         "recipient.nik":     encryptPii(r.nik) ?? "",
       };
 
-      const [child] = await tenantDb
+      const [child] = await tx
         .insert(schema.letters)
         .values({
           type:         "outgoing",
@@ -1325,7 +1325,6 @@ export async function createBulkLettersAction(
           subject:      parent.subject,
           body:         parent.body         ?? null,
           mergeFields,
-          attachmentUrls: parent.attachmentUrls as string[] ?? [],
           sender:       parent.sender,
           recipient:    r.name,
           letterDate:   parent.letterDate,
@@ -1342,10 +1341,11 @@ export async function createBulkLettersAction(
     }
 
     // Tandai parent sebagai surat bulk
-    await tenantDb
+    await tx
       .update(schema.letters)
       .set({ isBulk: true, updatedAt: new Date() })
       .where(eq(schema.letters.id, parentId));
+    });
 
     revalidatePath(`/app/${slug}/letters/keluar/${parentId}`);
     revalidatePath(`/app/${slug}/letters/keluar`);
@@ -1447,4 +1447,62 @@ export async function markAllChildrenSentAction(
     console.error("[markAllChildrenSentAction]", err);
     return { success: false, error: "Gagal update status surat salinan." };
   }
+}
+
+// ─── Kirim email ke tiap salinan surat massal ────────────────────────────────
+// Massal hanya lewat email (keputusan user): isi surat dikirim langsung, tanpa tautan.
+
+export async function emailBulkCopiesAction(
+  slug: string, parentId: string,
+): Promise<{ success: true; sent: number; failed: number; noEmail: number; remaining: number } | { success: false; error: string }> {
+  const access = await getTenantAccess(slug);
+  if (!access || !canEdit(access.tenantUser, "surat")) return { success: false, error: "Akses ditolak." };
+
+  const tenantClient = createTenantDb(slug);
+  const { db: tenantDb, schema } = tenantClient;
+  const copies = await tenantDb.select().from(schema.letters)
+    .where(and(eq(schema.letters.bulkParentId, parentId), eq(schema.letters.status, "draft")))
+    .orderBy(schema.letters.updatedAt);   // yang baru gagal pindah ke belakang antrean
+
+  if (!checkRateLimit(`email-massal:${slug}`, 10, 60 * 60_000).allowed) {
+    return { success: false, error: "Batas email massal tercapai. Coba lagi satu jam lagi." };
+  }
+  const BATCH = 50;
+  let sent = 0, failed = 0, noEmail = 0, processed = 0;
+  for (const c of copies) {
+    if (processed >= BATCH) break;
+    const recipientData = recipientDataFromMergeFields(c.mergeFields);
+    if (!recipientData.email) { noEmail++; continue; }
+    processed++;
+    const general = await getSettings(tenantClient, "general");
+    const contact = await getSettings(tenantClient, "contact");
+    const ctx = buildMergeContext({
+      orgName: (general["site_name"] as string | undefined) ?? access.tenant.name,
+      orgAddress: (contact.contact_address as { detail?: string } | undefined)?.detail ?? "",
+      orgPhone: (contact.contact_phone as string | undefined) ?? "",
+      orgEmail: (contact.contact_email as string | undefined) ?? "",
+      letterNumber: c.letterNumber ?? "", letterDate: c.letterDate, subject: c.subject, sender: c.sender,
+      recipient: c.recipient, signers: [], recipientData: { name: c.recipient, ...recipientData, nik: "" },
+    });
+    const html = `<p><strong>${escapeText(c.subject)}</strong><br>${escapeText(c.letterNumber ?? "")} · ${escapeText(c.letterDate)}</p>`
+      + renderBody(resolveMergeFields(c.body ?? "", ctx));
+    // Klaim dulu: dua klik bersamaan tidak boleh mengirim dua kali
+    const claimed = await tenantDb.update(schema.letters).set({ status: "sent", updatedAt: new Date() })
+      .where(and(eq(schema.letters.id, c.id), eq(schema.letters.status, "draft"))).returning({ id: schema.letters.id });
+    if (!claimed.length) continue;
+    const res = await sendMailForTenant(tenantClient, { to: recipientData.email, subject: c.subject, html }).catch(() => ({ ok: false }));
+    if (!res.ok) {
+      failed++;
+      await tenantDb.update(schema.letters).set({ status: "draft", updatedAt: new Date() }).where(eq(schema.letters.id, c.id));
+      continue;
+    }
+    sent++;
+  }
+  await logLetter(tenantClient, parentId, await actorName(access), "Email massal dikirim", `${sent} terkirim, ${failed} gagal`);
+  revalidatePath(`/app/${slug}/letters/keluar/${parentId}`);
+  return { success: true, sent, failed, noEmail, remaining: Math.max(0, copies.length - sent - failed - noEmail) };
+}
+
+function escapeText(v: string) {
+  return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }

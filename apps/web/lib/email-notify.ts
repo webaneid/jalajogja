@@ -23,7 +23,7 @@ export type EmailEventKey = Extract<WaNotifKey,
   | "invoice_created" | "payment_submitted" | "payment_confirmed" | "payment_rejected" | "invoice_reminder"
   | "order_processing" | "order_shipped" | "order_delivered"
   | "event_registered" | "event_reminder" | "event_certificate_ready"
-  | "donation_received" | "member_welcome" | "profile_incomplete_reminder" | "letter_sign_request"
+  | "donation_received" | "member_welcome" | "profile_incomplete_reminder" | "letter_sign_request" | "letter_disposition"
   | "installment_converted" | "installment_payment_submitted" | "installment_payment_confirmed"
   | "installment_reminder" | "installment_due_today">;
 
@@ -58,6 +58,7 @@ export const EMAIL_EVENT_GROUPS: Array<{
     { key: "profile_incomplete_reminder", label: "Pengingat lengkapi profil", subject: "Lengkapi profil Anda — {{orgName}}", defaultOn: true },
   ]},
   { label: "Surat", items: [
+    { key: "letter_disposition", label: "Disposisi / kirim surat", subject: "Surat untuk Anda — {{orgName}}", defaultOn: true },
     { key: "letter_sign_request", label: "Permintaan tanda tangan", subject: "Surat menunggu tanda tangan Anda — {{orgName}}", defaultOn: true },
   ]},
   { label: "Cicilan", items: [

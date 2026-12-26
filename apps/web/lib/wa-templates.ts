@@ -81,6 +81,9 @@ export const WA_TEMPLATE_DEFAULTS: Record<string, string> = {
 
   // ── Surat ─────────────────────────────────────────────────────────────────────
 
+  letter_disposition:
+    "📩 *Surat untuk Anda*\n\nAssalamu'alaikum {{name}},\n\n{{kind}}:\n*{{letterSubject}}*\nDari: {{sender}}\nInstruksi: {{instruction}}\nBatas waktu: {{dueDate}}\n\nBaca surat:\n{{url}}\n\nTautan berlaku 30 hari.",
+
   letter_sign_request:
     "✍️ *Permintaan Tanda Tangan*\n\nAssalamu'alaikum {{name}},\n\nAnda diminta untuk menandatangani surat:\n*{{letterSubject}}*\nNomor: {{letterNumber}}\n\nTanda tangan melalui tautan:\n{{signUrl}}\n\nTautan berlaku 30 hari.",
 

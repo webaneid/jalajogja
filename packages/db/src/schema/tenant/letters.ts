@@ -99,7 +99,7 @@ export function createLettersTable(s: ReturnType<typeof pgSchema>) {
   return s.table("letters", {
     id: uuid("id").primaryKey().defaultRandom(),
     // Nomor surat — nullable untuk draft atau surat masuk (nomor dari pengirim)
-    letterNumber:   text("letter_number").unique(),
+    letterNumber:   text("letter_number"),   // unik hanya keluar/nota (index parsial di DDL)
     type:           text("type", { enum: LETTER_TYPES }).notNull(),
     // FK ke letter_types.id via SQL DDL
     typeId:         uuid("type_id"),
@@ -116,6 +116,8 @@ export function createLettersTable(s: ReturnType<typeof pgSchema>) {
     sender:         text("sender").notNull(),
     recipient:      text("recipient").notNull(),
     letterDate:     date("letter_date").notNull(),
+    receivedDate:   date("received_date"),    // surat masuk: tanggal diterima
+    agendaNumber:   text("agenda_number"),    // surat masuk: nomor buku agenda
     status:         text("status", { enum: LETTER_STATUSES }).notNull().default("draft"),
     // PDF — di-generate oleh Playwright saat surat diterbitkan
     paperSize:      text("paper_size", { enum: PAPER_SIZES }).notNull().default("A4"),
@@ -141,6 +143,41 @@ export function createLettersTable(s: ReturnType<typeof pgSchema>) {
     createdBy:      uuid("created_by").notNull(),
     createdAt:      timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt:      timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}
+
+// Disposisi / kirim surat ke anggota: tindak lanjut atau sekadar pemberitahuan
+export const DISPOSITION_KINDS = ["tindak_lanjut", "pemberitahuan"] as const;
+export const DISPOSITION_CHANNELS = ["none", "whatsapp", "email"] as const;
+
+export function createLetterDispositionsTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("letter_dispositions", {
+    id:             uuid("id").primaryKey().defaultRandom(),
+    letterId:       uuid("letter_id").notNull(),
+    memberId:       uuid("member_id").notNull(),
+    kind:           text("kind", { enum: DISPOSITION_KINDS }).notNull(),
+    instruction:    text("instruction"),
+    dueDate:        date("due_date"),
+    channel:        text("channel", { enum: DISPOSITION_CHANNELS }).notNull().default("none"),
+    token:          text("token").notNull(),
+    tokenExpiresAt: timestamp("token_expires_at", { withTimezone: true }).notNull(),
+    failedAttempts: integer("failed_attempts").notNull().default(0),
+    notifiedAt:     timestamp("notified_at", { withTimezone: true }),
+    doneAt:         timestamp("done_at", { withTimezone: true }),
+    doneNote:       text("done_note"),
+    createdBy:      uuid("created_by").notNull(),
+    createdAt:      timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}
+
+export function createLetterEventsTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("letter_events", {
+    id:        uuid("id").primaryKey().defaultRandom(),
+    letterId:  uuid("letter_id").notNull(),
+    actorName: text("actor_name").notNull(),
+    action:    text("action").notNull(),
+    detail:    text("detail"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   });
 }
 

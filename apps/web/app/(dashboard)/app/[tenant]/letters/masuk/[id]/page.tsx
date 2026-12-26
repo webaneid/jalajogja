@@ -1,3 +1,8 @@
+import { canSeeLetter } from "@/lib/letter-access.server";
+import { LetterExtras } from "@/components/letters/letter-extras";
+import { ScanPanel } from "@/components/letters/scan-panel";
+import { scanList } from "@/lib/letter-scan";
+import { canEdit, getPermission } from "@/lib/permissions";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect, notFound } from "next/navigation";
@@ -34,6 +39,9 @@ export default async function SuratMasukDetailPage({
     .limit(1);
 
   if (!letter || letter.type !== "incoming") notFound();
+  if (!(await canSeeLetter({ db: tenantDb, schema }, access, letterId))) notFound();
+  const mayWrite = canEdit(access.tenantUser, "surat")
+    || (getPermission(access.tenantUser, "surat") === "own" && letter.createdBy === access.tenantUser.id);
 
   const [letterType] = letter.typeId
     ? await tenantDb
@@ -56,6 +64,11 @@ export default async function SuratMasukDetailPage({
         </Link>
       </div>
 
+      {mayWrite && (
+        <Link href={`/app/${slug}/letters/masuk/${letterId}/edit`}
+          className="inline-flex rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40">Edit</Link>
+      )}
+
       {/* Header */}
       <div className="space-y-1">
         <div className="flex items-start gap-3">
@@ -74,6 +87,14 @@ export default async function SuratMasukDetailPage({
         <div className="grid grid-cols-[120px_1fr] px-4 py-2.5">
           <span className="text-muted-foreground">Tanggal</span>
           <span>{letter.letterDate}</span>
+        </div>
+        <div className="grid grid-cols-[120px_1fr] px-4 py-2.5">
+          <span className="text-muted-foreground">Diterima</span>
+          <span>{letter.receivedDate ?? "—"}</span>
+        </div>
+        <div className="grid grid-cols-[120px_1fr] px-4 py-2.5">
+          <span className="text-muted-foreground">No. Agenda</span>
+          <span>{letter.agendaNumber ?? "—"}</span>
         </div>
         <div className="grid grid-cols-[120px_1fr] px-4 py-2.5">
           <span className="text-muted-foreground">Pengirim</span>
@@ -103,6 +124,9 @@ export default async function SuratMasukDetailPage({
           />
         </div>
       )}
+
+      <ScanPanel slug={slug} letterId={letterId} scans={scanList(letter.attachmentUrls, letter.id)} canWrite={mayWrite} />
+      <LetterExtras slug={slug} letterId={letterId} access={access} incoming />
     </div>
   );
 }

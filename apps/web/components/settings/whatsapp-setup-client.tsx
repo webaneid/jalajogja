@@ -83,6 +83,7 @@ const NOTIF_GROUPS: Array<{
   {
     label: "Surat",
     items: [
+      { key: "letter_disposition", label: "Disposisi / kirim surat", desc: "Teks WA saat surat didisposisikan atau dikirim (kanal dipilih saat mengirim)." },
       { key: "letter_sign_request", label: "Permintaan tanda tangan", desc: "Kirim link TTD ke officer saat ada slot TTD baru." },
     ],
   },

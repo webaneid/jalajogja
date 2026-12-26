@@ -10,6 +10,7 @@ import { eq, inArray } from "drizzle-orm"; // inArray masih dipakai untuk office
 import { getTenantAccess } from "@/lib/tenant";
 import { buildLetterHtml } from "@/lib/letter-html";
 import { renderLetterPdf, PdfBusyError } from "@/lib/letter-pdf.server";
+import { canSeeLetter } from "@/lib/letter-access.server";
 import { recipientDataFromMergeFields, letterPdfKey } from "@/lib/letter-content.server";
 import { uploadPrivate, ensurePrivateBucket, deleteLegacyLetterPdf } from "@/lib/minio";
 
@@ -39,8 +40,7 @@ export async function POST(
   if (!access) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const readAll = hasReadAccess(access.tenantUser, "surat");
-  if (!readAll && !canWrite(access.tenantUser, "surat")) return Response.json({ error: "Akses ditolak." }, { status: 403 });
+  if (!hasReadAccess(access.tenantUser, "surat") && !canWrite(access.tenantUser, "surat")) return Response.json({ error: "Akses ditolak." }, { status: 403 });
 
   const tenantClient            = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;
@@ -57,7 +57,8 @@ export async function POST(
   if (!letter) {
     return NextResponse.json({ error: "Surat tidak ditemukan" }, { status: 404 });
   }
-  if (!readAll && letter.createdBy !== access.tenantUser.id) {
+  // Peran "Sendiri": hanya surat yang boleh ia lihat
+  if (!(await canSeeLetter(tenantClient, access, letterId))) {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });
   }
 

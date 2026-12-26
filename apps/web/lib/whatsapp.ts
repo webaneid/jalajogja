@@ -30,6 +30,7 @@ export type WaNotifKey =
   | "profile_incomplete_reminder"
   | "officer_invite"
   | "letter_sign_request"
+  | "letter_disposition"
   | "otp_register"
   | "otp_reset_password"
   | "otp_login"
@@ -72,6 +73,7 @@ export const WA_NOTIF_DEFAULTS: WaNotifConfig["notifications"] = {
   profile_incomplete_reminder: false,
   officer_invite:          false,
   letter_sign_request:     false,
+  letter_disposition:      false,
   otp_register:            false,
   otp_reset_password:      false,
   otp_login:               false,

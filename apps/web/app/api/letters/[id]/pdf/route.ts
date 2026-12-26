@@ -5,7 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canWrite, hasReadAccess } from "@/lib/permissions";
+import { canSeeLetter } from "@/lib/letter-access.server";
 import { getPrivate } from "@/lib/minio";
 import { letterPdfKey } from "@/lib/letter-content.server";
 
@@ -19,15 +19,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const access = await getTenantAccess(slug);
   if (!access) return deny("Unauthorized", 401);
-  const readAll = hasReadAccess(access.tenantUser, "surat");
-  if (!readAll && !canWrite(access.tenantUser, "surat")) return deny("Akses ditolak.", 403);
+  const tenant = createTenantDb(slug);
+  if (!(await canSeeLetter(tenant, access, id))) return deny("Akses ditolak.", 403);
 
-  const { db, schema } = createTenantDb(slug);
+  const { db, schema } = tenant;
   const [letter] = await db
-    .select({ createdBy: schema.letters.createdBy, number: schema.letters.letterNumber })
+    .select({ number: schema.letters.letterNumber })
     .from(schema.letters).where(eq(schema.letters.id, id)).limit(1);
   if (!letter) return deny("Surat tidak ditemukan.", 404);
-  if (!readAll && letter.createdBy !== access.tenantUser.id) return deny("Akses ditolak.", 403);
 
   const file = await getPrivate(slug, letterPdfKey(id)).catch(() => null);
   if (!file) return deny("PDF belum dibuat.", 404);
