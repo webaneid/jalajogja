@@ -12,6 +12,9 @@ import { ONBOARDING_REFRESH_EVENT, type Onboarding } from "@/lib/onboarding";
 const QUIET = ["/login", "/register", "/forgot-password", "/reset-password", "/checkout", "/cart", "/keranjang",
   "/invoice", "/akun/transaksi", "/akun/jadi-anggota", "/sign", "/verify", "/verifikasi", "/invite", "/aktivasi"];
 
+// Halaman isian data: popup tidak boleh menutupi form, termasuk saat orang mengoreksi data lama
+const DATA_PAGES = ["/akun/lengkapi", "/akun/data", "/akun/usaha", "/akun/pesantren", "/akun/profesional"];
+
 const under = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: string }) {
@@ -48,8 +51,8 @@ export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: stri
 
   if (!data?.current || !data.actions.length || !key) return null;
   if (QUIET.some((p) => under(path, p))) return null;
-  // Sedang di halaman langkahnya sendiri → biarkan mengisi
-  if (!advanced && data.actions.some((a) => under(path, a.href))) return null;
+  // Sedang mengisi data atau di halaman langkahnya sendiri → biarkan
+  if (!advanced && (DATA_PAGES.some((p) => under(path, p)) || data.actions.some((a) => under(path, a.href)))) return null;
   if (!data.mandatory && skipped === key) return null;
 
   const skip = () => {
@@ -66,10 +69,10 @@ export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: stri
         <div className="rounded-xl border border-border p-4">
           <OnboardingSteps data={data} />
         </div>
-        <div className="flex flex-col gap-2">
+        <div className="flex min-w-0 flex-col gap-2">
           {data.actions.map((a, i) => (
             <a key={a.href} href={`${baseUrl}${a.href}`}
-              className={`btn btn-md btn-full ${i === 0 ? "btn-primary" : "btn-outline-primary"}`}>
+              className={`btn btn-md btn-full whitespace-normal! text-center ${i === 0 ? "btn-primary" : "btn-outline-primary"}`}>
               {a.label}
             </a>
           ))}

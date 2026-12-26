@@ -40,3 +40,13 @@ yang mengarahkan, dan wizard selesai tanpa menyebut langkah berikutnya.
 ## Ditunda
 - Definisi "Profesional" (dosen, guru, pegawai tidak merasa profesional) — dibahas setelah alur ini.
 - Daftar calon forum di dashboard pengurus.
+
+## Hasil uji layar HP + simpan form asli (2026-12-26, localhost, lebar 375px)
+
+Diperbaiki:
+- Tombol popup berlabel panjang tidak turun baris sehingga popup melebar dari layar.
+- Popup (wajib di forum) menutupi form data diri. Sekarang popup tidak muncul di halaman isian data
+  (`/akun/lengkapi`, `/akun/data`, `/akun/usaha`, `/akun/pesantren`, `/akun/profesional`), kecuali setelah form itu menyimpan.
+
+Lolos: simpan data diri 3 langkah, simpan data profesional lalu popup "Gabung" muncul sendiri, `/gabung` tidak disela,
+popup cabang bisa dilewati. Belum diuji: bayar iuran, persetujuan, daftar lewat Google, custom domain, HP sungguhan.
