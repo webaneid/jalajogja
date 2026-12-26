@@ -159,7 +159,7 @@ export function AkunFormClient({ slug }: { slug: string }) {
           Akses Login <span className="normal-case font-normal">(opsional)</span>
         </legend>
         <p className="text-xs text-muted-foreground -mt-2">
-          Isi password jika ingin akun ini bisa login ke website publik. Kosongkan jika tidak perlu.
+          Kosongkan bila tidak ingin menentukan password: pemilik akun mengaturnya sendiri lewat “Lupa password” (email).
         </p>
 
         <div className="space-y-1.5">

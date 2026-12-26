@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import {
   db, tenants, platformUsers, members, tenantMemberships,
   refIkpmCabang, createTenantSchemaInDb, createTenantDb,
-  user as authUser, platformSettings,
+  user as authUser, account, session, platformSettings,
 } from "@jalajogja/db";
 import { eq, and, sql } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -250,7 +250,8 @@ export async function createFirstOwnerAction(
   ownerName:     string,
   ownerEmail:    string,
   ownerPassword: string,
-): Promise<{ error: string } | { ok: true; email: string }> {
+  pakaiAkunAda = false,
+): Promise<{ error: string; akunAda?: boolean } | { ok: true; email: string; akunLama: boolean }> {
   await requirePlatformSession();
 
   if (!ownerName.trim() || !ownerEmail.trim() || ownerPassword.length < 8) {
@@ -284,6 +285,22 @@ export async function createFirstOwnerAction(
       return { error: "Email sudah terdaftar di sistem tapi belum terhubung ke data anggota. Hubungkan manual dari halaman Akun." };
     }
     memberId = existingMember.id;
+
+    // Email bisa sudah didaftarkan orang lain lebih dulu (email tidak diverifikasi): password-nya bukan isian di atas.
+    if (!pakaiAkunAda) {
+      const [data] = await db.select({ name: members.name, createdAt: authUser.createdAt }).from(members)
+        .innerJoin(authUser, eq(authUser.id, members.betterAuthUserId)).where(eq(members.id, memberId)).limit(1);
+      return {
+        akunAda: true,
+        error: `Email ini sudah punya akun atas nama "${data?.name}" (dibuat ${data?.createdAt.toLocaleDateString("id-ID")}). `
+          + "Password di form TIDAK dipakai. Bila dikonfirmasi, password lama dihapus dan semua perangkat dikeluarkan; "
+          + "pemilik email mengatur password baru lewat \"Lupa password\".",
+      };
+    }
+
+    // Hanya pemilik email yang boleh memegang akun owner: buang password & sesi milik siapa pun yang mendaftar lebih dulu
+    await db.delete(account).where(and(eq(account.userId, betterAuthUserId), eq(account.providerId, "credential")));
+    await db.delete(session).where(eq(session.userId, betterAuthUserId));
   } else {
     // Buat akun baru
     const signUpResult = await auth.api.signUpEmail({
@@ -321,7 +338,7 @@ export async function createFirstOwnerAction(
   }
 
   revalidatePath(`/platform/tenants/${tenantSlug}`);
-  return { ok: true, email: normalizedEmail };
+  return { ok: true, email: normalizedEmail, akunLama: !!existingAuth };
 }
 
 export async function linkTenantToCabangAction(

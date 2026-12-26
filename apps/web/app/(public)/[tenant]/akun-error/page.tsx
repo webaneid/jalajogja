@@ -24,18 +24,9 @@ export default async function AkunErrorPage({ params }: { params: Params }) {
         <div className="space-y-2">
           <h1 className="text-xl font-bold">Akun Belum Terhubung</h1>
           <p className="text-sm text-muted-foreground">
-            Anda sudah login, tetapi akun Anda belum terhubung ke data keanggotaan.
-            Ini bisa terjadi jika data Anda diinput oleh admin sebelum Anda mendaftar sendiri.
+            Anda sudah login, tetapi akun ini belum punya profil aktif (misalnya sudah dinonaktifkan,
+            atau dibuat hanya untuk pengurus). Hubungi pengurus untuk menyambungkan atau mengaktifkannya kembali.
           </p>
-        </div>
-
-        <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm text-left space-y-1">
-          <p className="font-medium">Langkah yang disarankan:</p>
-          <ol className="list-decimal list-inside space-y-1 text-muted-foreground">
-            <li>Klik &ldquo;Keluar&rdquo; di bawah</li>
-            <li>Daftar ulang sebagai Anggota IKPM menggunakan email atau nomor HP yang sama</li>
-            <li>Sistem akan otomatis menghubungkan akun Anda</li>
-          </ol>
         </div>
 
         <p className="text-xs text-muted-foreground">

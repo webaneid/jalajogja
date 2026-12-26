@@ -1,10 +1,10 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse }                              from "next/server";
-import { eq }                                                    from "drizzle-orm";
-import { db, members, memberMedia }                              from "@jalajogja/db";
+import { and, eq }                                               from "drizzle-orm";
+import { db, members, memberMedia, tenants }                     from "@jalajogja/db";
 import { auth }                                                  from "@/lib/auth";
 import { uploadFile, deleteFile, ensureBucket, publicUrl }       from "@/lib/minio";
-import { shouldBypass, processImage, getVariantsForModule, type VariantKey } from "@/lib/image-processor";
+import { processImage, getVariantsForModule, type VariantKey } from "@/lib/image-processor";
 import { randomUUID } from "crypto";
 import path from "path";
 
@@ -13,7 +13,6 @@ const ALLOWED_TYPES: Record<string, string> = {
   "image/png":     "png",
   "image/gif":     "gif",
   "image/webp":    "webp",
-  "image/svg+xml": "svg",
   "image/heic":    "heic",
   "image/heif":    "heif",
 };
@@ -56,6 +55,11 @@ export async function POST(req: NextRequest) {
   const slug = req.nextUrl.searchParams.get("tenant");
   if (!slug) return NextResponse.json({ error: "tenant required" }, { status: 400 });
 
+  // Slug menentukan bucket yang dibuat/ditulisi → harus tenant yang benar-benar ada
+  const [tenant] = await db.select({ id: tenants.id }).from(tenants)
+    .where(and(eq(tenants.slug, slug), eq(tenants.isActive, true))).limit(1);
+  if (!tenant) return NextResponse.json({ error: "Organisasi tidak ditemukan." }, { status: 404 });
+
   const formData = await req.formData();
   const file = formData.get("file") as File | null;
   if (!file) return NextResponse.json({ error: "file required" }, { status: 400 });
@@ -77,32 +81,6 @@ export async function POST(req: NextRequest) {
   const now      = new Date();
   const yearMonth = `${now.getFullYear()}/${String(now.getMonth() + 1).padStart(2, "0")}`;
   const basePath  = `akun/${member!.id}/${yearMonth}`;
-
-  // ── Bypass: SVG ─────────────────────────────────────────────────────────────
-  if (shouldBypass(file.type)) {
-    const filename = `${uuid}.${ext}`;
-    const filePath = `${basePath}/${filename}`;
-    await uploadFile(slug, filePath, buffer, file.type);
-
-    // File fisik tetap di bucket tenant-{slug} (tidak berubah) — metadata sekarang
-    // global di public.member_media, bukan per-tenant. Lihat docs/arsitektur-medialibrary.md § 3.
-    const [media] = await db.insert(memberMedia).values({
-      memberId:         member!.id,
-      sourceTenantSlug: slug,
-      filename,
-      originalName:     file.name,
-      mimeType:         file.type,
-      size:             file.size,
-      path:             filePath,
-      processingStatus: "bypass",
-    }).returning();
-
-    return NextResponse.json({
-      id:       media.id,
-      url:      publicUrl(slug, filePath),
-      variants: null,
-    });
-  }
 
   // ── Pipeline gambar: generate hanya variant yang dibutuhkan ─────────────────
   const variantKeys = getVariantsForModule("akun");

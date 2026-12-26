@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { auth } from "@/lib/auth";
 import { db, profiles } from "@jalajogja/db";
 import { headers } from "next/headers";
@@ -27,7 +27,7 @@ export async function GET() {
       waliSantri:    profiles.waliSantri,
     })
     .from(profiles)
-    .where(eq(profiles.betterAuthUserId, session.user.id))
+    .where(and(eq(profiles.betterAuthUserId, session.user.id), isNull(profiles.deletedAt)))
     .limit(1);
 
   if (!profile) return NextResponse.json({ error: "Profile not found" }, { status: 404 });
@@ -43,7 +43,7 @@ export async function PATCH(req: NextRequest) {
   const [profile] = await db
     .select({ id: profiles.id, phone: profiles.phone, whatsapp: profiles.whatsapp })
     .from(profiles)
-    .where(eq(profiles.betterAuthUserId, session.user.id))
+    .where(and(eq(profiles.betterAuthUserId, session.user.id), isNull(profiles.deletedAt)))
     .limit(1);
 
   if (!profile) return NextResponse.json({ error: "Profile not found" }, { status: 404 });

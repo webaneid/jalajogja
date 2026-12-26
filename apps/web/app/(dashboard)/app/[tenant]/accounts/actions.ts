@@ -59,12 +59,15 @@ export async function createProfileAction(
     .limit(1);
   if (memberPhone) return { success: false, error: "Nomor HP ini milik anggota IKPM. Tidak bisa dibuatkan akun publik." };
 
-  // Jika password diisi → buat Better Auth user sekaligus
+  if (data.password && data.password.length < 8) return { success: false, error: "Password minimal 8 karakter." };
+
+  // Akun login SELALU dibuat: tanpa itu orangnya tidak bisa masuk, reset, maupun daftar ulang (email dianggap terpakai).
+  // Password kosong → acak; orangnya mengatur sendiri lewat "Lupa password" (email).
   let betterAuthUserId: string | undefined;
-  if (data.password && data.password.length >= 8) {
+  {
     try {
       const signUpResult = await auth.api.signUpEmail({
-        body: { name, email, password: data.password },
+        body: { name, email, password: data.password || `${crypto.randomUUID()}${crypto.randomUUID()}` },
       });
       if (!signUpResult?.user?.id) {
         return { success: false, error: "Gagal membuat akun login. Coba lagi." };

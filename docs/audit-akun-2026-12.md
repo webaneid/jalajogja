@@ -76,3 +76,25 @@ Tambahan dari audit ulang (`security-auditor`), semua diperbaiki:
 2 putaran `security-auditor`; putaran kedua: 0 Critical/High tersisa dari perubahan ini. Uji `smoke-akun-phone.ts` (gagal sebelum perbaikan, lulus sesudah), `smoke-google-register.ts`, type-check, build: lulus.
 
 Diterima / tidak diubah: pemegang HP gateway WA tenant bisa membaca kode (§ 12.2 upgrade anggota); baris OTP terhitung walau kirim gagal; batas per nomor bisa dipakai orang lain untuk menunda OTP korban; tamu tanpa kanal OTP tidak lagi dideteksi tagihan tiket gandanya; token verifikasi checkout yang terbit sebelum deploy harus diulang.
+
+## 9. Tahap 2 — sisa temuan (2026-12-26): SELESAI KODE, belum push/deploy
+
+| Temuan | Perbaikan |
+|---|---|
+| Sedang: tagihan tamu tertaut dari email ketikan | `checkoutAction` tidak lagi menautkan lewat email (hanya sesi / nomor lolos OTP). Akibat: tamu yang hanya cocok email tidak muncul di riwayat akunnya. |
+| Sedang: reset password | `revokeSessionsOnPasswordReset` |
+| Sedang: `/sign-up` publik | ditolak di route handler |
+| Sedang: akun terhapus | `profile-data` mengecualikan `deletedAt` |
+| Sedang: unggah media anggota | tenant harus ada & aktif; SVG ditolak |
+| Rendah: klaim di jalur daftar | cek pengurus + update atomik |
+| F1 | akun buatan admin selalu punya login (password acak bila kosong) |
+| F2 | teks `/akun-error` |
+| F3 | akun Google: tombol kirim tautan atur password |
+| F4 | tahap 1 |
+| F5 | jalur upgrade (`rencana-akun-naik-anggota.md`) |
+| **Critical (ditemukan audit akhir, sudah lama ada)** | `registerAction` (buat tenant) bisa dipanggil user login biasa → ditutup di server |
+| Sedang (audit akhir) | owner pertama dari akun yang sudah ada: perlu konfirmasi, password & sesi lama dibuang |
+
+Uji browser lokal: daftar publik → ajakan di `/akun` → upgrade → `/akun/lengkapi` berhasil. Belum diuji di browser: klaim
+dengan OTP, klaim/daftar lewat Google, tautan atur password, panel platform, form akun admin.
+Perubahan setelah audit akhir (penutupan `registerAction`, konfirmasi owner) belum diaudit ulang oleh subagent.

@@ -1036,3 +1036,7 @@ selalu milik tenant. Audit SEO harus membaca HTML live, bukan hanya kode.
 ## [2026-12-26] Nomor HP tak terverifikasi dipakai sebagai identitas → ambil alih akun
 - **Pola:** nomor diketik bebas, tetapi dipakai mencari akun (`findUserByPhone`) dan kodenya dikirim ke kanal lain (email akun). Bukti "punya email" diperlakukan sebagai bukti "punya nomor".
 - **Aturan:** (1) kode OTP hanya lewat kanal yang membuktikan hal yang diklaim; (2) kode diikat ke tujuannya (akun/anggota + tenant), bukan hanya nomor; (3) semua jalur yang menyimpan nomor wajib `phoneTaken()`; (4) nomor di >1 akun → tolak, jangan pilih salah satu; (5) batas per jam yang dihitung dari baris DB jangan menghapus barisnya.
+
+## [2026-12-26] "Ditutup" di UI bukan penutupan
+- `REGISTRATION_OPEN = false` hanya di halaman; Server Action-nya tetap bisa dipanggil siapa saja yang login.
+- **Aturan:** saklar fitur dicek di server (action/route). Endpoint bawaan library yang tidak dipakai (`/sign-up`) ditolak.

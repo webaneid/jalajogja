@@ -707,9 +707,11 @@ export async function checkoutAction(
 
     const identity = await resolveIdentity(db, {
       betterAuthUserId: session?.user?.id ?? null,
-      // Tamu tak tertaut: jangan cocokkan nomor/email ke member/profile mana pun (hanya sesi login).
+      // Tamu tak tertaut: jangan cocokkan nomor ke member/profile mana pun (hanya sesi login).
+      // Email ketikan TIDAK pernah dipakai menautkan: siapa pun bisa mengetik email orang lain
+      // (nomor yang cocok data lama sudah wajib OTP di atas).
       phone: unlinkedGuest ? null : normalizePhone(customer.phone),
-      email: unlinkedGuest ? null : (customer.email?.trim() || null),
+      email: null,
     });
 
     const memberId  = identity.memberId;

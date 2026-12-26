@@ -15,7 +15,8 @@ export function CreateOwnerClient({ tenantSlug }: Props) {
   const [password, setPassword] = useState("");
   const [showPw,   setShowPw]   = useState(false);
   const [error,    setError]    = useState("");
-  const [success,  setSuccess]  = useState<{ email: string } | null>(null);
+  const [success,  setSuccess]  = useState<{ email: string; akunLama: boolean } | null>(null);
+  const [akunAda,  setAkunAda]  = useState<string | null>(null); // email yang menunggu konfirmasi
 
   const inputCls = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring";
 
@@ -23,9 +24,9 @@ export function CreateOwnerClient({ tenantSlug }: Props) {
     e.preventDefault();
     setError("");
     startTransition(async () => {
-      const res = await createFirstOwnerAction(tenantSlug, name, email, password);
-      if ("error" in res) { setError(res.error); return; }
-      setSuccess({ email: res.email });
+      const res = await createFirstOwnerAction(tenantSlug, name, email, password, akunAda === email);
+      if ("error" in res) { setError(res.error); setAkunAda(res.akunAda ? email : null); return; }
+      setSuccess({ email: res.email, akunLama: res.akunLama });
     });
   }
 
@@ -38,7 +39,9 @@ export function CreateOwnerClient({ tenantSlug }: Props) {
           <span className="font-mono">jalakarta.com/app/login</span>
         </p>
         <p className="text-xs text-green-600 dark:text-green-400 mt-1">
-          Bagikan email dan password kepada pengurus tersebut. Mereka dapat mengubah password setelah login.
+          {success.akunLama
+            ? "Akun lama dipakai dan password-nya dihapus. Minta pemiliknya membuat password baru lewat “Lupa password” (email)."
+            : "Bagikan email dan password kepada pengurus tersebut. Mereka dapat mengubah password setelah login."}
         </p>
       </div>
     );
@@ -102,6 +105,9 @@ export function CreateOwnerClient({ tenantSlug }: Props) {
         </p>
       </div>
 
+      {akunAda === email && akunAda && (
+        <p className="text-xs text-amber-700">Tekan tombol di bawah sekali lagi untuk memakai akun yang sudah ada.</p>
+      )}
       <button
         type="submit"
         disabled={pending}

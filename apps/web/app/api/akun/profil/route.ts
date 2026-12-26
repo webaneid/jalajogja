@@ -1,8 +1,8 @@
 export const dynamic = "force-dynamic";
 import { bumpEditVersion } from "@/lib/member-lock.server";
 import { NextRequest, NextResponse } from "next/server";
-import { eq }                        from "drizzle-orm";
-import { db, profiles, members } from "@jalajogja/db";
+import { and, eq }                   from "drizzle-orm";
+import { db, profiles, members, account } from "@jalajogja/db";
 import { auth }                      from "@/lib/auth";
 
 // ─── Resolve identity dari session ───────────────────────────────────────────
@@ -35,9 +35,15 @@ export async function GET(req: NextRequest) {
   if (!identity.member && !identity.profile)
     return NextResponse.json({ error: "Profil tidak ditemukan." }, { status: 404 });
 
+  // Akun yang dibuat lewat Google belum punya password: form "Ganti Password" tidak berlaku baginya
+  const [sandi] = await db.select({ id: account.id }).from(account)
+    .where(and(eq(account.userId, session.user.id), eq(account.providerId, "credential"))).limit(1);
+  const login = { hasPassword: !!sandi, loginEmail: session.user.email };
+
   if (identity.isMember) {
     const m = identity.member;
     return NextResponse.json({
+      ...login,
       success: true,
       type: "member",
       data: {
@@ -54,6 +60,7 @@ export async function GET(req: NextRequest) {
   if (p.deletedAt) return NextResponse.json({ error: "Akun sudah dihapus." }, { status: 410 });
 
   return NextResponse.json({
+    ...login,
     success: true,
     type: "public",
     data: {

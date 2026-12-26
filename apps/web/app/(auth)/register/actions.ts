@@ -21,6 +21,10 @@ type RegisterActionResult =
   | { success: true }
   | { success: false; error: string };
 
+// Tenant hanya dibuat dari panel platform. Penutupan WAJIB di server: konstanta di halaman tidak melindungi apa pun,
+// Server Action bisa dipanggil langsung oleh siapa saja yang login. (tipe `boolean` supaya kode di bawah tetap dicek)
+const REGISTRATION_OPEN: boolean = false;
+
 // Validasi slug server-side — tidak pernah trust client
 function isValidSlug(slug: string): boolean {
   if (slug.length < 3 || slug.length > 20) return false;
@@ -32,6 +36,8 @@ function isValidSlug(slug: string): boolean {
 export async function registerAction(
   input: RegisterActionInput
 ): Promise<RegisterActionResult> {
+  if (!REGISTRATION_OPEN) return { success: false, error: "Pendaftaran organisasi ditutup." };
+
   const { orgName, slug } = input;
 
   // 1. Ambil userId dari session server — jangan trust client

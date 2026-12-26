@@ -1195,6 +1195,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   Aturan: simpan nomor wajib `phoneTaken()`; OTP login/reset tidak pernah lewat email. Detail: `docs/audit-akun-2026-12.md`.
 - **2026-12-26 — Akun publik upgrade jadi anggota (`/akun/jadi-anggota`): selesai kode, belum push/deploy/uji browser, tanpa
   migration.** Keputusan user: sama seperti daftar anggota biasa, tanpa persetujuan. `docs/rencana-akun-naik-anggota.md`.
+- **2026-12-26 — Sisa temuan akun tuntas (termasuk Critical lama: buat tenant mandiri lewat Server Action).** Belum push/deploy.
+  Sebelum deploy cek daftar tenant di VPS. `docs/audit-akun-2026-12.md` § 9.
 - **2026-12-26 — Audit modul Donasi: selesai kode, tanpa migration.** Input donasi pengurus kini lewat tagihan (tabel
   `donations` benar-benar legacy), biaya sembelih terpisah, penyaluran donasi lewat Pengeluaran. **Ditunda:** stok + peserta
   qurban (sesi qurban). Detail: `docs/audit-donasi-2026-12.md`.

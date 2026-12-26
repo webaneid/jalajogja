@@ -1,12 +1,13 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
-import { eq, or, and, gt }           from "drizzle-orm";
+import { eq, or, and, gt, isNull }   from "drizzle-orm";
 import { db, profiles, tenants, contacts, members, user as authUser, verification } from "@jalajogja/db";
 import { auth }                      from "@/lib/auth";
 import { normalizePhone }            from "@/lib/phone";
 import { rateLimitGuard }            from "@/lib/rate-limit";
 import { joinTenantOnRegister }      from "@/lib/register-join.server";
 import { phoneTaken }                from "@/lib/find-user-by-phone";
+import { holdsStaffRole }            from "@/lib/member-access.server";
 
 // Cleanup Better Auth account jika app-level insert gagal.
 // Tanpa ini, signUpEmail yang berhasil + insert gagal = orphan account yang bisa
@@ -135,6 +136,9 @@ export async function POST(req: NextRequest) {
         if (existingMember.betterAuthUserId)
           return NextResponse.json({ error: "Akun sudah terdaftar. Gunakan fitur lupa password." }, { status: 409 });
 
+        if (await holdsStaffRole(claimMemberId))
+          return NextResponse.json({ error: "Data ini milik pengurus. Hubungi admin untuk menyambungkan akun." }, { status: 403 });
+
         // Cek email sudah dipakai di Better Auth
         if (await checkEmailTaken())
           return NextResponse.json({ error: "Email sudah terdaftar. Silakan masuk atau gunakan lupa password." }, { status: 409 });
@@ -148,7 +152,7 @@ export async function POST(req: NextRequest) {
         // Link akun ke member + daftarkan ke tenant
         // Kalau gagal: cleanup Better Auth account agar tidak jadi orphan
         try {
-          await db
+          const [linked] = await db
             .update(members)
             .set({
               betterAuthUserId:   signUpResult.user.id,
@@ -156,7 +160,12 @@ export async function POST(req: NextRequest) {
               ...(tenantRefCabangId ? { primaryCabangRefId: tenantRefCabangId } : {}),
               updatedAt:          new Date(),
             })
-            .where(eq(members.id, claimMemberId));
+            .where(and(eq(members.id, claimMemberId), isNull(members.betterAuthUserId)))
+            .returning({ id: members.id });
+          if (!linked) { // kalah cepat dari permintaan lain
+            await cleanupAuthUser(signUpResult.user.id);
+            return NextResponse.json({ error: "Akun sudah terdaftar. Gunakan fitur lupa password." }, { status: 409 });
+          }
           await joinTenant(claimMemberId);
         } catch (linkErr) {
           await cleanupAuthUser(signUpResult.user.id);

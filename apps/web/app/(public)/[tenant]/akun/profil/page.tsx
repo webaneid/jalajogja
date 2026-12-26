@@ -21,6 +21,8 @@ export default function ProfilPage({ params }: { params: Params }) {
   const baseUrl = useBaseUrl(slug);
 
   const [data,       setData]       = useState<ProfileData | null>(null);
+  const [login,      setLogin]      = useState({ hasPassword: true, loginEmail: "" });
+  const [linkState,  setLinkState]  = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const [name,       setName]       = useState("");
   const [loading,    setLoading]    = useState(true);
   const [nameSaved,  setNameSaved]  = useState(false);
@@ -40,8 +42,9 @@ export default function ProfilPage({ params }: { params: Params }) {
   useEffect(() => {
     fetch("/api/akun/profil")
       .then(r => r.json())
-      .then((res: { data?: ProfileData; error?: string; type?: string }) => {
+      .then((res: { data?: ProfileData; error?: string; type?: string; hasPassword?: boolean; loginEmail?: string }) => {
         if (res.data) {
+          setLogin({ hasPassword: res.hasPassword !== false, loginEmail: res.loginEmail ?? res.data.email });
           setData({ ...res.data, type: (res.type ?? "public") as "member" | "public" });
           setName(res.data.name);
         }
@@ -67,6 +70,16 @@ export default function ProfilPage({ params }: { params: Params }) {
     });
   }
 
+  async function kirimTautanPassword() {
+    setLinkState("sending");
+    const res = await fetch("/api/auth/request-password-reset", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: login.loginEmail, redirectTo: `/${slug}/reset-password` }),
+    }).catch(() => null);
+    setLinkState(res?.ok ? "sent" : "failed");
+  }
+
   function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     setPwError(null);
@@ -82,7 +95,7 @@ export default function ProfilPage({ params }: { params: Params }) {
       });
       const json = await res.json() as { error?: string; message?: string };
       if (!res.ok) {
-        setPwError(json.message ?? json.error ?? "Password saat ini salah.");
+        setPwError("Password saat ini salah, atau gagal diganti.");
         return;
       }
       setPwSaved(true);
@@ -138,12 +151,32 @@ export default function ProfilPage({ params }: { params: Params }) {
         </div>
         <div className="space-y-1.5">
           <Label>Email</Label>
-          <Input value={data?.email ?? ""} disabled className="bg-muted cursor-not-allowed" />
+          <Input value={login.loginEmail} disabled className="bg-muted cursor-not-allowed" />
         </div>
       </section>
 
+      {/* ── Akun tanpa password (Google) ── */}
+      {!login.hasPassword && (
+        <section className="space-y-3">
+          <div className="border-b border-border pb-2">
+            <h2 className="text-sm font-semibold">Password</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Anda masuk dengan Google dan belum punya password. Tambahkan bila ingin juga masuk dengan email.
+            </p>
+          </div>
+          {linkState === "sent" ? (
+            <p className="text-sm text-primary">Tautan sudah dikirim ke {login.loginEmail}.</p>
+          ) : (
+            <Button type="button" size="sm" disabled={linkState === "sending"} onClick={() => void kirimTautanPassword()}>
+              {linkState === "sending" ? "Mengirim..." : "Kirim tautan atur password"}
+            </Button>
+          )}
+          {linkState === "failed" && <p className="text-sm text-destructive">Gagal mengirim. Coba lagi beberapa saat.</p>}
+        </section>
+      )}
+
       {/* ── Ganti password ── */}
-      <section className="space-y-4">
+      {login.hasPassword && <section className="space-y-4">
         <div className="border-b border-border pb-2">
           <h2 className="text-sm font-semibold">Ganti Password</h2>
           <p className="text-xs text-muted-foreground mt-0.5">Kosongkan jika tidak ingin mengganti password.</p>
@@ -216,7 +249,7 @@ export default function ProfilPage({ params }: { params: Params }) {
             {isPwPending ? <><Loader2 className="h-4 w-4 mr-1.5 animate-spin" />Menyimpan...</> : "Ganti Password"}
           </Button>
         </form>
-      </section>
+      </section>}
 
       <a href={`${baseUrl}/akun`}
         className="inline-flex items-center gap-2 rounded-lg border border-border px-5 py-2.5 text-sm font-medium hover:bg-muted transition-colors">

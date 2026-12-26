@@ -218,6 +218,9 @@ public.profiles
 
 ### Hapus Akun — Soft Delete (Self-Service) vs Hard Delete (Admin)
 
+> Sejak 2026-12: `checkProfileDeletion` membatasi hapus ke tenant tempat akun didaftarkan dan menolak akun pengurus;
+> catatan di bawah tentang "admin tenant mana pun" sudah tidak berlaku.
+
 Dua jalur hapus yang berbeda tujuan, jangan disamakan:
 
 **Soft delete — `DELETE /api/akun/profil`** (self-service, dipanggil user sendiri saat login):
@@ -459,7 +462,7 @@ Masa jabatan berakhir (dari modul /pengurus)
 app/(public)/[tenant]/
 ├── login/page.tsx          → email + password (untuk semua level)
 ├── register/page.tsx       → 2 jalur: klaim anggota IKPM vs daftar publik
-├── forgot-password/        → reset via email
+├── forgot-password/        → reset via OTP WhatsApp, atau tautan email (reset mematikan sesi lama)
 ├── reset-password/         → konfirmasi password baru
 └── akun/
     ├── page.tsx            → dashboard front-end (anggota + publik)

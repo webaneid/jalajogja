@@ -37,6 +37,14 @@ export async function POST(req: NextRequest) {
   // supaya tidak mengganggu get-session/sign-out yang wajar dipanggil sering
   // dari client. Dicek sebelum logic spoof-Origin custom domain di bawah —
   // limit berlaku terlepas domain mana yang dipakai.
+  // Akun hanya dibuat lewat jalur aplikasi (server memanggil auth.api langsung, tidak lewat sini):
+  // endpoint bawaan akan membuat akun tanpa data anggota/publik, dan bisa "memesan" email orang lain.
+  if (req.nextUrl.pathname.includes("/sign-up")) {
+    return new Response(JSON.stringify({ message: "Pendaftaran lewat halaman daftar." }), {
+      status: 403, headers: { "content-type": "application/json" },
+    });
+  }
+
   if (req.nextUrl.pathname.includes("/sign-in")) {
     const blocked = rateLimitGuard(req, "auth-sign-in", 10, 60_000);
     if (blocked) return blocked;
