@@ -1191,9 +1191,10 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
-- **2026-12-27 — Audit Surat SELESAI semua paket (tanda tangan, PDF privat, surat masuk + scan, disposisi, agenda): commit
-  lokal, belum push/deploy.** Migration **0117 wajib sebelum build**, lalu `cleanup-letter-legacy.ts`. Aturan: peran "Sendiri"
-  hanya lewat `visibleLetters`/`canSeeLetter`; surat ber-TTD terkunci. `docs/audit-surat-2026-12.md`.
+- **2026-12-27 — Surat: editor berhalaman, tanda tangan penerima (`{{ttd.penerima}}`, verifikasi 6 digit nomor HP), Lampiran,
+  Susunan nama, isian variabel. Sudah push; deploy belum dikonfirmasi.** Migration **0118 + 0119 wajib sebelum build**.
+  **MoU BELUM dibuat dan belum dicoba** (rencana: dua pihak + NIK kontak + verifikasi KETAT pakai kode).
+  `docs/rencana-surat-mou-kesediaan.md`. Audit Surat sebelumnya (0117) sudah deploy.
 - **2026-12-26 — Sinergi satu sumber (kode selesai, belum push):** tawaran/kebutuhan HANYA dari entri Usaha/Profesional/
   Pesantren; jangan baca `member_needs.needed_tags` / `need_posts` lagi. `docs/rencana-sinergi-anggota.md` § 12.
 - **2026-12-26 — Profesional / ASN / Pegawai / Pendidik: selesai + audit.** Migration **0116 wajib sebelum kode** di VPS.

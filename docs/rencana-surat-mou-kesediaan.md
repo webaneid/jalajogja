@@ -49,3 +49,6 @@ Risiko diterima: nomor HP bukan rahasia, pemegang tautan yang tahu nomornya bisa
 Tombol **Susunan** (`components/letters/susunan-button.tsx`): tabel amanah + nama dari anggota/kontak, disalin ke isi
 surat. Tanpa kolom NIK (teks polos di isi surat akan terbaca semua penerima). `{{recipient.nik}}` hanya boleh ditulis
 oleh pengelola surat atau yang punya akses anggota. Halaman **Lampiran** menaruh tanda tangan pengurus di atasnya.
+
+## Status saat push 2026-12-27
+MoU **belum dibuat dan belum dicoba** oleh user; yang sudah jalan: surat kesediaan, SK, Susunan nama.
