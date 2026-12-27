@@ -257,8 +257,8 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
     css: `
     body {
       font-family: "${template.bodyFont}", "Times New Roman", serif;
-      font-size: 12pt;
-      line-height: 1.6;
+      font-size: 11pt;
+      line-height: 13.5pt;
     }
 
     /* Kop surat — inline, muncul sekali di atas halaman pertama */

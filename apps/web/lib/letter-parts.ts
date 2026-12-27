@@ -132,7 +132,7 @@ export const LETTER_PARTS_CSS = `
     }
     .id-kiri  { flex: 1; }
     .id-kanan { text-align: right; white-space: nowrap; }
-    .id-tanggal { font-size: 12pt; }
+    .id-tanggal { font-size: 11pt; }
 
     /* Layout 2 — identitas kiri, tanggal kanan sejajar */
     .identitas-layout2 {
@@ -145,14 +145,14 @@ export const LETTER_PARTS_CSS = `
     /* Layout 3 — terpusat */
     .identitas-layout3 { text-align: center; margin-top: 16px; }
     .identitas-jenis   { font-size: 14pt; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
-    .identitas-nomor   { font-size: 12pt; margin-top: 4px; }
+    .identitas-nomor   { font-size: 11pt; margin-top: 4px; }
 
     /* Tabel identitas (Layout 1 & 2) */
-    .id-table    { border-collapse: collapse; font-size: 12pt; }
+    .id-table    { border-collapse: collapse; font-size: 11pt; }
     .id-label    { width: 80px; vertical-align: top; }
     .id-sep      { width: 14px; vertical-align: top; }
 
     /* Tujuan Surat */
-    .tujuan-surat { margin-top: 20px; font-size: 12pt; line-height: 1.8; }
+    .tujuan-surat { margin-top: 20px; font-size: 11pt; line-height: 13.5pt; }
 
 `;
