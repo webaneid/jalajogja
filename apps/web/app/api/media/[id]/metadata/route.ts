@@ -55,6 +55,10 @@ export async function PATCH(
   return NextResponse.json({
     ...updated,
     url: publicUrl(slug, updated.path),
+    // Variant di DB berupa path — harus jadi URL lengkap seperti di /api/media/list
+    variants: updated.variants
+      ? Object.fromEntries(Object.entries(updated.variants).map(([k, v]) => [k, publicUrl(slug, v as string)]))
+      : null,
     createdAt: updated.createdAt.toISOString(),
   });
 }

@@ -49,3 +49,6 @@ docs/template/
 # JANGAN andalkan gitignore global personal saja untuk file ini — harus eksplisit
 # di project supaya aman di mesin/clone manapun.
 .claude/settings.local.json
+
+# Pedoman laporan tahunan PP IKPM (jangan diunggah)
+docs/modullaporan/

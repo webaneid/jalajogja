@@ -12,10 +12,11 @@ type SidebarProps = {
   showPlatformFooter?: boolean;
   /** true untuk tenant tipe "pusat" (IKPM Pusat) — tampilkan menu "Ringkasan Tenant" */
   isPusatTenant?: boolean;
+  hasReport?: boolean;
 };
 
 export function Sidebar({
-  slug, orgName, tenantUser, logoUrl = null, showPlatformFooter = true, isPusatTenant = false,
+  slug, orgName, tenantUser, logoUrl = null, showPlatformFooter = true, isPusatTenant = false, hasReport = false,
 }: SidebarProps) {
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col border-r bg-card">
@@ -39,7 +40,7 @@ export function Sidebar({
 
       {/* Navigasi modul */}
       <div className="flex-1 overflow-y-auto py-4">
-        <SidebarNav slug={slug} tenantUser={tenantUser} isPusatTenant={isPusatTenant} />
+        <SidebarNav slug={slug} tenantUser={tenantUser} isPusatTenant={isPusatTenant} hasReport={hasReport} />
       </div>
 
       {/* Footer sidebar — atribusi platform hanya di domain sendiri, bukan custom domain tenant */}

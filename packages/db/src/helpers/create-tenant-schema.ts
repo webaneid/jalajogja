@@ -209,6 +209,45 @@ export async function createTenantSchemaInDb(
       )
     `));
 
+    // ── Kegiatan & rapat untuk Laporan Tahunan (migration 0120) ────────────
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".activities (
+        id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        kind         text NOT NULL DEFAULT 'kegiatan' CHECK (kind IN ('kegiatan','rapat')),
+        program      smallint CHECK (program BETWEEN 1 AND 5),
+        title        text NOT NULL,
+        start_date   date NOT NULL,
+        end_date     date,
+        location     text,
+        audience     text,
+        participants integer,
+        result       text,
+        story        text,
+        detail       jsonb NOT NULL DEFAULT '{}'::jsonb,
+        photo_ids    jsonb NOT NULL DEFAULT '[]'::jsonb,
+        doc_url      text,
+        created_by   uuid REFERENCES "${s}".users(id) ON DELETE SET NULL,
+        created_at   timestamptz NOT NULL DEFAULT now(),
+        updated_at   timestamptz NOT NULL DEFAULT now(),
+        CHECK (kind = 'rapat' OR program IS NOT NULL)
+      )
+    `));
+    await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS activities_date_idx ON "${s}".activities (start_date)`));
+
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".annual_reports (
+        id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        year         integer NOT NULL UNIQUE,
+        period_start date NOT NULL,
+        period_end   date NOT NULL,
+        content      jsonb NOT NULL DEFAULT '{}'::jsonb,
+        created_by   uuid REFERENCES "${s}".users(id) ON DELETE SET NULL,
+        created_at   timestamptz NOT NULL DEFAULT now(),
+        updated_at   timestamptz NOT NULL DEFAULT now(),
+        CHECK (period_end >= period_start)
+      )
+    `));
+
     // ── Pengumuman (migration 0111) ────────────────────────────────────────
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".announcements (

@@ -11,6 +11,7 @@ export type Module =
   | "anggota"   // Data anggota, kontak, pendidikan, usaha
   | "media"     // Upload, hapus, metadata
   | "pengurus"  // Officer, divisi
+  | "laporan"   // Laporan Tahunan: kegiatan, rapat, laporan
   | "pengumuman"; // Pengumuman + lonceng ("own" = buat & kelola milik sendiri)
 
 export type Level = "full" | "edit" | "read" | "own" | "none";
@@ -45,25 +46,25 @@ const SYSTEM_PERMISSIONS: Record<string, Record<Module, Level>> = {
     website:  "full", surat:    "full", keuangan: "full",
     toko:     "full", donasi:   "full", event:    "full",
     dokumen:  "full", anggota:  "full", media:    "full", pengurus: "full",
-    pengumuman: "full",
+    pengumuman: "full", laporan: "full",
   },
   ketua: {
     website:  "full", surat:    "full", keuangan: "full",
     toko:     "full", donasi:   "full", event:    "full",
     dokumen:  "full", anggota:  "full", media:    "full", pengurus: "full",
-    pengumuman: "full",
+    pengumuman: "full", laporan: "full",
   },
   sekretaris: {
     website:  "full", surat:    "full", keuangan: "read",
     toko:     "read", donasi:   "read", event:    "full",
     dokumen:  "full", anggota:  "full", media:    "full", pengurus: "full",
-    pengumuman: "full",
+    pengumuman: "full", laporan: "full",
   },
   bendahara: {
     website:  "none", surat:    "own",  keuangan: "full",
     toko:     "read", donasi:   "read", event:    "read",
     dokumen:  "read", anggota:  "none", media:    "read", pengurus: "read",
-    pengumuman: "own",
+    pengumuman: "own", laporan: "edit",
   },
 };
 

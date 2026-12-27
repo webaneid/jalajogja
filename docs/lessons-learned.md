@@ -1123,3 +1123,15 @@ sekali, lihat `forum-membership-number.server.ts`).
   Google/Meta.
 - DDL yang dibangkitkan skrip: uji `createTenantSchemaInDb` sungguhan (satu kutip berlebih = tenant baru gagal dibuat,
   dan type-check tidak melihatnya).
+
+## [2026-12-27] Build di VPS gagal tipe padahal lolos di lokal: sisa pustaka lama di `node_modules`
+- **Gejala:** `next build` gagal "prosemirror-model@1.25.4 Node is not assignable to ...@1.25.11" di `field-nodes.ts`.
+- **Sebab:** `bun.lock` hanya memuat 1.25.11; VPS masih punya tautan ke 1.25.4 dari pemasangan lama.
+- **Obat:** `rm -rf node_modules apps/*/node_modules packages/*/node_modules && bun install --frozen-lockfile`, lalu build.
+- **Pencegahan:** sebelum push yang mengubah dependency, buktikan dengan klon bersih + `bun install --frozen-lockfile` + tsc.
+
+## [2026-12-27] Simpan keterangan gambar di Media Library membuat halaman error
+`PATCH /api/media/[id]/metadata` mengembalikan baris DB mentah: `url` diubah jadi URL lengkap, `variants` tetap path
+relatif. Klien menimpa item di daftar → `next/image` gagal ("is not a valid URL"). **Aturan:** setiap rute yang
+mengembalikan baris `media` wajib mengubah `url` DAN `variants` lewat `publicUrl()`.
+

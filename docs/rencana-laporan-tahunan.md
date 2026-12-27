@@ -1,0 +1,229 @@
+# Rencana Modul Laporan Tahunan
+
+Status: **ANALISA + USULAN** (2026-12-27). Belum ada kode. Menunggu koreksi user.
+
+Sumber: Pedoman Penyusunan dan Format Laporan Tahunan PC, PCI, dan Forum IKPM Gontor (PP IKPM, SK 81/Kep./PP-IKPM-j/XI/2026,
+12 November 2026). Berkas asli di `docs/modullaporan/` (sengaja di `.gitignore`).
+
+## 1. Susunan laporan (mengikuti contoh format di pedoman, hal. 26–40)
+
+| Bagian | Isi |
+|---|---|
+| Sampul | "Laporan Tahunan", tingkat + nama wilayah, logo, daerah + tanggal penyusunan, tahun |
+| Kop surat | Di tiap halaman |
+| BAB I Pendahuluan | Latar belakang, maksud dan tujuan, periode pelaporan (bulan–bulan) |
+| BAB II Profil | A. Identitas (nama, lingkup daerah, alamat sekretariat, ketua, sekretaris, bendahara, masa khidmat, jumlah anggota, kontak) B. Struktur kepengurusan C. Data keanggotaan (6 baris) |
+| BAB III Lima Program Pokok | Tiap program: pengantar, tabel kegiatan, evaluasi |
+| BAB IV Administrasi | A. Kondisi administrasi (7 komponen) B. Koordinasi dengan PP C. Keuangan D. Rapat dan pertemuan |
+| BAB V Evaluasi + RTL | Capaian, kendala, rencana tindak lanjut (tabel), rekomendasi ke PP |
+| BAB VI Penutup | + tanda tangan Ketua dan Sekretaris + stempel |
+| Lampiran | Foto kegiatan, SK pengurus, rekap keuangan/iuran, notula, data pendukung |
+
+### Lima Program Pokok (RENSTRA 2024–2029) dan kolom tabelnya
+
+| Program | Kolom tabel kegiatan |
+|---|---|
+| I. Silaturahim dan Jaringan Anggota | Nama, waktu+tempat, peserta, jumlah, capaian, dokumentasi |
+| II. Pembinaan dan Pengembangan SDM | + bidang pembinaan |
+| III. Kesejahteraan Anggota | Nama, waktu+tempat, bentuk bantuan, penerima, jumlah penerima, sumber dana, dokumentasi |
+| IV. Kontribusi terhadap PMDG | Bentuk kontribusi (langsung/tidak langsung), waktu, penerima, bentuk dukungan, nilai, capaian, dokumentasi |
+| V. Pendidikan dan Masyarakat | Bidang (Pendidikan, Dakwah+Sosbud, Ekonomi, Layanan Informasi, Keputrian), bentuk kegiatan, sasaran, waktu+tempat, capaian, dokumentasi |
+
+### Aturan wajib dari pedoman
+- Minimal satu kegiatan di tiap program. Bila kosong: tulis "Belum Terlaksana" + alasan.
+- Keluaran **PDF**, kop resmi, tanda tangan Ketua + Sekretaris, stempel.
+- Nama berkas: `LAPORAN TAHUNAN_PC|PCI|FORUM_NAMA WILAYAH_TAHUN`.
+- Dikirim ke email resmi PP IKPM.
+
+### Ketidakjelasan di pedoman (perlu dikonfirmasi ke PP, jangan ditebak)
+1. Tabel Data Keanggotaan punya baris "Total", padahal barisnya saling tumpang tindih. Usul: tidak dijumlahkan.
+2. Judul menyebut Forum, tetapi diktum KESATU/KEDUA SK hanya menyebut PC dan PCI.
+3. Batas waktu pengumpulan tidak disebut.
+4. Angkatan/marhalah tidak disebut sama sekali.
+
+## 2. Peta data: sudah ada vs belum
+
+Dicek ke skema database (`packages/db/src/schema`), bukan uji data nyata.
+
+| Kebutuhan | Keadaan | Sumber / celah |
+|---|---|---|
+| Nama, alamat, kontak, logo | Ada | Settings, `tenants` |
+| Ketua/Sekretaris/Bendahara, struktur, masa khidmat | Ada | `officers`, `divisions` |
+| Lingkup daerah / wilayah kerja | **Sebagian** | Hanya kota/provinsi cabang resmi; perlu daftar kab/kota wilayah kerja |
+| Anggota terdata, anggota baru | Ada, dengan catatan | `tenant_memberships`; "baru" = baru **dimasukkan** ke aplikasi |
+| Anggota aktif | **Perlu definisi** | Kolom status ada, arti "aktif" belum disepakati |
+| Domisili dalam/luar wilayah | Sebagian | Alamat rumah anggota; butuh wilayah kerja |
+| Anggota yang berubah datanya | **Lemah** | Tidak ada riwayat perubahan umum; hanya `updated_at` |
+| Jumlah alumni di daerah | **Tidak ada** | Isian manual |
+| Kegiatan 5 program | **Belum** | `events` untuk acara bertiket; tanpa program pokok, capaian, evaluasi, penerima, sumber dana |
+| Program kerja / rencana | **Belum** | — |
+| Rapat + notula | **Belum** | — |
+| Surat masuk/keluar | Ada | `letters`; surat lama belum terarsip |
+| Arsip dokumen | Ada | Modul Dokumen |
+| Pesantren alumni, pebisnis alumni | Ada | `pesantren`, `member_businesses` |
+| Media komunikasi resmi | Ada | Website, media sosial, jumlah pos |
+| Keuangan 8 baris | **Sebagian** | Jurnal ada; akun bawaan kasar (4100 iuran, 4200 donasi, 4300 usaha, 4400 event; 5100–5300 beban). Perlu pemetaan akun → baris laporan, saldo awal, impor Excel |
+| Kontribusi wakaf/infak | Sebagian | Campaign donasi + pengeluaran; penerima Pondok tidak ditandai |
+| Koordinasi PP, evaluasi, kendala, rekomendasi | Manual | Isian teks |
+| Kop, tanda tangan, PDF | Ada | Infrastruktur modul Surat |
+| Grafik, baca Excel | Ada | `recharts`, `xlsx` |
+
+## 3. Usulan modul
+
+### 3a. Modul baru "Program & Kegiatan" (tulang punggung)
+Satu formulir ringkas, nyaman di HP, tiga jenis:
+- **Kegiatan**: pilih Program Pokok → kolom tambahan mengikuti tabel di atas. Foto langsung. Opsional tautkan Acara (jumlah hadir dari check-in) dan pengeluaran (biaya).
+- **Rapat**: jenis (kerja/pengurus/anggota/lain), peserta, hasil, notula.
+- **Rencana**: program pokok, rencana, sasaran, waktu, indikator. Tahun berikutnya rencana bisa ditandai terlaksana → realisasi.
+
+Siklus: rencana tahun ini → kegiatan → evaluasi → BAB V → rencana tahun depan.
+
+### 3b. Penyempurnaan modul lama
+- Keuangan: templat Excel (tanggal, uraian, kategori laporan, masuk, keluar) + pratinjau sebelum impor; saldo awal; pemetaan akun.
+  Risiko: transaksi yang sudah tercatat otomatis di aplikasi bisa **terhitung dua kali** bila ikut diimpor.
+- Surat: unggah cepat arsip surat lama (berkas, tanggal, nomor, perihal).
+- Anggota: wilayah kerja, definisi aktif, statistik.
+
+### 3c. Modul "Laporan Tahunan"
+- Satu laporan per tahun/periode; daftar kelengkapan ("Program III masih kosong").
+- Angka otomatis **selalu bisa ditimpa manual**, dengan tanda asalnya.
+- Narasi diberi draf dari data, bisa diubah.
+- Saat difinalkan, angka **dibekukan** (laporan lama tidak berubah; dasar perbandingan antartahun).
+- Tanda tangan, stempel, PDF, nama berkas sesuai pedoman.
+- Nama penerima bantuan sosial tidak dicetak, hanya jumlah.
+
+## 4. Tampilan
+- Badan laporan setia pada format PP (tabel resmi). Tambahan: 1–2 halaman "Sekilas Tahun Ini" berupa infografis.
+- Infografis: angka kunci, jumlah kegiatan per program, komposisi pemasukan/pengeluaran, galeri foto.
+- Grafik anggota: (1) sebaran per **tahun lulus** (bisa dari data sekarang), (2) pertumbuhan terdata per bulan/tahun — hanya bermakna sejak
+  aplikasi dipakai; impor massal akan tampak sebagai lonjakan.
+- Dokumentasi: tiap kegiatan punya halaman tautan publik + QR di PDF.
+- DOCX: bukan tahap awal. Pedoman meminta PDF; desain infografis sulit dipertahankan di DOCX.
+
+## 5. Tahapan usulan
+Konteks: laporan tahun 2026 akan disusun sekitar awal 2027, sementara data kegiatan 2026 belum ada di aplikasi. Jadi **isian manual harus
+menjadi jalur utama sejak tahap 1**.
+
+1. Laporan Tahunan + isian Kegiatan dan Rapat + data otomatis (profil, pengurus, anggota, pesantren, usaha) + keuangan isian manual 8 baris
+   + PDF resmi + sampul. Laporan 2026 sudah bisa dibuat.
+2. Program Kerja (rencana → realisasi), tautan Acara dan Keuangan, impor Excel, arsip surat.
+3. Infografis lanjutan, perbandingan antartahun, setor laporan ke tenant IKPM Pusat + rekap PP, DOCX bila masih perlu.
+
+## 6. Keputusan user (2026-12-27)
+- Organisasi resmi IKPM hanya **Forum** dan **IKPM Cabang**. Marhalah bukan organisasi resmi → modul laporan tidak tampil di tenant marhalah.
+- Pemakai pertama: **forbis** (forum). Tenant resmi lain: forcreator (forum), PC IKPM Jogjakarta (cabang).
+- Target: laporan **2026**, batas kumpul **20 Januari 2027** (info user, "katanya").
+- **Anggota aktif = anggota yang punya Nomor Keanggotaan forum** (`tenant_memberships.membership_number`), sudah klaim akun ataupun belum
+  ("Pending Claim" tetap dihitung). Tanpa nomor tidak dihitung. Asumsi saya: yang ditangguhkan/ditolak tidak dihitung walau bernomor.
+  Untuk cabang, nomor induk mana yang dipakai belum ditanyakan.
+- DOCX belakangan. Contoh laporan bendahara menyusul.
+
+## 7. Rancangan tahap 1 (menunggu persetujuan sebelum kode)
+
+### Bedanya Forum dan Cabang
+Format sama; judul, kop, dan identitas mengikuti tipe tenant. Untuk forum, baris "alumni di daerah" dan "di dalam/luar wilayah kerja"
+tidak punya arti (forum tidak berbasis wilayah): tetap ditampilkan sesuai format, diisi "-", bisa ditimpa manual.
+
+### Data baru (migration 0120, schema tenant + `create-tenant-schema.ts`)
+- `activities`: jenis (kegiatan|rapat), program pokok 1–5 (kosong untuk rapat), judul, tanggal mulai/selesai, tempat, sasaran/peserta,
+  jumlah, capaian, `detail` JSON (kolom khusus per program; jenis rapat + keputusan), foto, tautan dokumentasi, tautan acara (opsional),
+  pembuat.
+- `annual_reports`: tahun (unik), periode, status draft|final, `content` JSON (narasi, evaluasi per program, keuangan 8 baris,
+  administrasi, rencana tindak lanjut, angka yang ditimpa), `snapshot` JSON (dibekukan saat final).
+Rencana tindak lanjut tahap 1 cukup di dalam laporan; modul Program Kerja terpisah menyusul bila diperlukan.
+
+### Hak akses (modul baru `laporan`)
+Owner, ketua, sekretaris: penuh. Bendahara: ubah (isi kegiatan dan keuangan, tanpa hapus). Peran kustom: diatur di matriks.
+
+### Urutan
+| Langkah | Isi | Hasil yang bisa dipakai |
+|---|---|---|
+| T1 | Menu Laporan Tahunan → Kegiatan dan Rapat (input + foto) | Pengurus Forbis mulai mengisi data 2026. **Deploy lebih dulu** |
+| T2 | Halaman laporan: data otomatis, narasi, keuangan manual, rencana, daftar kelengkapan | Laporan bisa dilengkapi |
+| T3 | PDF resmi + sampul + halaman infografis + nama berkas | Laporan bisa dicetak, ditandatangani, dikirim |
+| T4 | Impor Excel bendahara (setelah contoh diterima), tanda tangan digital | Penyempurnaan |
+
+Tanda tangan di T3: ruang tanda tangan + stempel (basah). Digital menyusul di T4.
+
+## 8. Temuan dari rekap Forbis Des 2024 – Okt 2025 (2026-12-27)
+Berkas: `docs/modullaporan/Rekap Kegiatan FORBIS.pdf` (tidak masuk git). 12 kegiatan, berupa cerita + foto; tanpa jumlah peserta,
+capaian, evaluasi, keuangan. Program II dan III (untuk anggota) tidak terlihat ada kegiatan.
+Dampak rancangan tahap 1: tambah kolom `story` (cerita singkat); jenis rapat boleh diberi program pokok (opsional).
+Persetujuan user untuk mulai tahap 1: 2026-12-27.
+
+## 9. Status tahap 1 (2026-12-27): KODE SELESAI, belum commit/push/deploy
+- Menu "Laporan Tahunan" (cabang + forum): `/app/{slug}/laporan/kegiatan` — daftar per tahun + kelengkapan 5 program, tambah/ubah/hapus,
+  foto (maks 12) dari Media Library. Aturan isian di `apps/web/lib/activities.ts`.
+- Migration **0120_laporan_kegiatan.sql** (wajib sebelum kode). Lokal sudah dijalankan.
+- Izin modul `laporan`: owner/ketua/sekretaris penuh, bendahara ubah; peran kustom lama = tidak ada akses sampai diatur.
+- Perubahan dari rancangan § 7: `annual_reports` dibuat di tahap 2 (migration tersendiri); tautan acara ditunda ke tahap 2.
+- Diuji di browser lokal (forcreator): tambah Program IV + 2 foto, buka ulang, hapus. **Belum diuji:** jenis Rapat, unggah foto baru,
+  layar HP, peran bendahara/kustom, build produksi.
+
+## 10. Laporan per tahun + isian + PDF (2026-12-27, belum commit/push/deploy)
+
+**Keputusan user:** laporan dibuat per tahun lewat "Buat Laporan"; kegiatan dan semua isian ada di dalamnya. Deploy
+ditahan sampai user puas.
+
+- Tabel `annual_reports` (migration **0120_laporan_tahunan**, menggantikan nama `0120_laporan_kegiatan`): `year` unik,
+  periode, `content` = `{fields, plans}`. Kolom `status`/`snapshot` dari § 7 BELUM dibuat (menyusul kalau laporan perlu dibekukan).
+- Kegiatan tidak diikat ke laporan: laporan menampilkan kegiatan yang tanggalnya masuk periode.
+- Isian: `lib/report-fields.ts`. Yang tersimpan hanya nilai yang berbeda dari otomatis (`lib/report-data.server.ts`).
+- Keuangan diisi manual (saldo awal + 7 baris pedoman); tidak mengambil jurnal.
+- PDF: `lib/report-html.ts`, rute `/api/reports/[id]/pdf?slug=`. Sampul (foto = foto kegiatan pertama), Sekilas, BAB I–VI,
+  lampiran. Nama berkas `LAPORAN TAHUNAN_FORUM|PC_NAMA_TAHUN.pdf`. Kop memakai kop surat bila ada.
+- **Sudah diuji (lokal, forcreator):** buat laporan, simpan isian, render 11 halaman, rute 200/404/403.
+- **Belum diuji:** tenant cabang, tampilan HP, peran bendahara/kustom, tambah kegiatan lewat formulir baru, build produksi.
+- **Terbuka:** definisi anggota aktif cabang (sementara: status aktif); pilih foto sampul; impor Excel bendahara;
+  tanda tangan digital; DOCX.
+- Data contoh berlabel "(Contoh)" ada di DB lokal forcreator (laporan 2026), hapus bila tak perlu.
+
+## 11. Editor Tiptap + pengaturan kertas Surat (2026-12-27)
+
+**Permintaan user:** semua editor teks memakai Tiptap (boleh tanpa tampilan kertas), pengaturannya diambil dari Surat
+karena ukuran kop dan footer sudah disesuaikan dengan pengaturan itu.
+
+- `components/reports/rich-field.tsx`: toolbar `DocumentToolbar compact` + `documentBodyCss`; lebar ketik = kertas − margin.
+  Dipakai semua isian panjang laporan serta Hasil dan Cerita kegiatan/rapat. Editor modul lain tidak diubah.
+- `lib/page-settings.ts`: kertas, margin, huruf, kop, footer, jarak dari `letter_config`. PDF laporan memakai cara susun
+  yang sama dengan Surat; kop teks dipakai bersama (`renderTextKop` di `lib/letter-parts.ts`).
+- `lib/rich-text.ts`: isian disimpan sebagai JSON Tiptap (teks lama tetap terbaca); terlalu panjang = ditolak, tidak dipotong.
+- Keterbatasan: bila footer gambar dipakai, PDF tidak bernomor halaman (margin bawah 0).
+
+## 12. Gambaran Anggota (2026-12-27)
+
+**Permintaan user:** diagram dengan persentase — pertumbuhan per tahun sejak forum berdiri, jenis kelamin, sektor usaha,
+bidang usaha, omzet, provinsi, anggota baru 2026.
+
+- `lib/member-stats.ts`: hitungan + HTML diagram, dipakai PDF (BAB II bagian D) dan tab Profil.
+- Tahun bergabung dibaca dari **nomor anggota forum** (`2017.00002` = 2017); tanpa nomor memakai tanggal gabung/data.
+  "Anggota baru" mengikuti tahun itu (bukan tanggal impor). Anggota yang bergabung setelah tahun laporan tidak dihitung.
+- Sektor/bidang: satu anggota dihitung sekali per sektor/bidang. Omzet: yang tertinggi per anggota. Persentase
+  sektor/bidang/omzet memakai anggota yang mengisi (cakupannya ditulis); jenis kelamin/provinsi memakai semua anggota.
+- Omzet hanya tampil sebagai gabungan (tanpa nama).
+
+## 13. Lampiran dokumentasi (2026-12-27)
+
+- `lib/report-gallery.ts`: satu kartu bernomor per kegiatan (label program, judul, tanggal, peserta, foto, cerita,
+  capaian). Susunan: 1 foto = foto + teks di samping; 2 = sejajar; 3–4 = satu besar + tumpukan; 5+ = baris rata.
+  Kolom "Dok." di tabel BAB III menunjuk nomor kartu ("Foto 02").
+- `lib/report-photos.server.ts`: foto diperkecil ke JPEG (900px) sebelum dicetak — WebP membengkak di Chromium
+  (13 foto: 6,2 MB → 1,1 MB). Foto pertama kegiatan jadi foto besar; foto kegiatan pertama jadi sampul.
+- Diuji: 1, 2, 3, 4, 7, 12 foto melebar. Belum diuji: foto tegak.
+
+## 14. Sampul (2026-12-27)
+
+- Tab **Sampul**: tiga desain (Blok, Foto Penuh, Editorial) + Sampul Sendiri (unggah gambar jadi), dengan pratinjau.
+  Teks bisa diedit, foto dipilih dari Media Library (bawaan: foto kegiatan pertama), fokus foto digeser mendatar.
+- `lib/report-cover.ts` satu sumber HTML/CSS untuk pratinjau dan PDF. Pilihan disimpan di `content.cover`
+  (tanpa migration baru).
+- Unggahan: `POST /api/reports/[id]/cover`, maks. 15 MB, diolah ulang Sharp, maks. 2480 px, tercatat di Media Library.
+  Ukuran ideal A4: 2480 × 3508 px (mengikuti kertas Surat).
+- Sebagian media tidak punya varian `large` dan `original`-nya persegi: sampul memakai `large ?? medium ?? path`.
+
+## 15. Kaki halaman dan penyebutan organisasi (2026-12-27)
+
+- Gambar footer Surat **tidak** dipakai di Laporan (menggantikan § 11): kaki halaman = garis warna organisasi, nama
+  organisasi, dan lencana nomor halaman. Sampul tanpa nomor. Kop Surat tetap dipakai.
+- Jangan menambahkan kata "Forum"/"Pimpinan Cabang" di depan nama organisasi (nama sudah memuatnya, dan tidak semua
+  tenant forum). Nama berkas PDF tetap format pedoman `FORUM|PC`, tanpa mengulang kata itu.

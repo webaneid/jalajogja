@@ -18,7 +18,7 @@ import {
   Settings,
   Network,
   Boxes,
-  Megaphone,
+  Megaphone, BookOpenCheck
 } from "lucide-react";
 import { canAccess, type Module, type TenantUserForPermission } from "@/lib/permissions";
 
@@ -29,6 +29,8 @@ type NavItem = {
   module: Module | null; // null = selalu tampil
   /** true = hanya tampil untuk tenant tipe "pusat" (IKPM Pusat), terlepas role/module */
   pusatOnly?: boolean;
+  /** true = hanya organisasi resmi (cabang/forum) */
+  reportOnly?: boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
@@ -45,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Keuangan",   icon: Wallet,          path: "finance",    module: "keuangan" },
   { label: "Donasi",     icon: HeartHandshake,  path: "donasi",     module: "donasi"   },
   { label: "Event",      icon: CalendarDays,    path: "event",      module: "event"    },
+  { label: "Laporan Tahunan", icon: BookOpenCheck, path: "laporan",       module: "laporan", reportOnly: true },
   { label: "Dokumen",    icon: FolderOpen,      path: "dokumen",    module: "dokumen"  },
   { label: "Toko",       icon: ShoppingBag,     path: "toko",       module: "toko"     },
   { label: "Pengaturan", icon: Settings,        path: "settings",   module: null       },
@@ -54,16 +57,19 @@ export function SidebarNav({
   slug,
   tenantUser,
   isPusatTenant,
+  hasReport,
 }: {
   slug:          string;
   tenantUser:    TenantUserForPermission;
   isPusatTenant: boolean;
+  hasReport:     boolean;
 }) {
   const pathname = usePathname();
 
   const visibleItems = NAV_ITEMS.filter((item) => {
     // Menu khusus IKPM Pusat — dicek DULUAN, independen dari module permission apa pun.
     if (item.pusatOnly) return isPusatTenant;
+    if (item.reportOnly && !hasReport) return false;
     if (!item.module) return true;
     // Surat: level minimum "own" (bisa akses module dengan akses sendiri)
     if (item.module === "surat" || item.module === "pengumuman") return canAccess(tenantUser, item.module, "own");

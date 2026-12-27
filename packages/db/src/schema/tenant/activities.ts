@@ -1,0 +1,44 @@
+import { uuid, text, integer, smallint, date, jsonb, timestamp, pgSchema } from "drizzle-orm/pg-core";
+
+// Kegiatan dan rapat untuk Laporan Tahunan (docs/rencana-laporan-tahunan.md § 7, migration 0120)
+export const ACTIVITY_KINDS = ["kegiatan", "rapat"] as const;
+export type ActivityKind = typeof ACTIVITY_KINDS[number];
+
+export function createActivitiesTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("activities", {
+    id:           uuid("id").primaryKey().defaultRandom(),
+    kind:         text("kind", { enum: ACTIVITY_KINDS }).notNull().default("kegiatan"),
+    program:      smallint("program"),                 // 1–5 program pokok; wajib untuk kegiatan
+    title:        text("title").notNull(),
+    startDate:    date("start_date").notNull(),
+    endDate:      date("end_date"),
+    location:     text("location"),
+    audience:     text("audience"),                    // sasaran / peserta / penerima
+    participants: integer("participants"),
+    result:       text("result"),                      // capaian / hasil rapat
+    story:        text("story"),                       // cerita singkat
+    detail:       jsonb("detail").$type<Record<string, string>>().notNull().default({}),
+    photoIds:     jsonb("photo_ids").$type<string[]>().notNull().default([]),
+    docUrl:       text("doc_url"),
+    createdBy:    uuid("created_by"),
+    createdAt:    timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt:    timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}
+
+export type ReportPlanRow = { program: number; agenda: string; plan: string; target: string; time: string; indicator: string };
+export type ReportCover = { design: string; photoId?: string | null; customId?: string | null; focus?: number };
+export type ReportContent = { fields?: Record<string, string>; plans?: ReportPlanRow[]; cover?: ReportCover };
+
+export function createAnnualReportsTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("annual_reports", {
+    id:          uuid("id").primaryKey().defaultRandom(),
+    year:        integer("year").notNull().unique(),
+    periodStart: date("period_start").notNull(),
+    periodEnd:   date("period_end").notNull(),
+    content:     jsonb("content").$type<ReportContent>().notNull().default({}),
+    createdBy:   uuid("created_by"),
+    createdAt:   timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt:   timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}

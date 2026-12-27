@@ -8,8 +8,9 @@ import {
   Redo2, Rows3, SeparatorHorizontal, Table as TableIcon, Trash2, Underline as UnderlineIcon, Undo2,
 } from "lucide-react";
 
-export function DocumentToolbar({ editor, fullscreen, onFullscreen, extra }: {
-  editor: Editor; fullscreen: boolean; onFullscreen: () => void; extra?: React.ReactNode;
+export function DocumentToolbar({ editor, fullscreen = false, onFullscreen, extra, compact = false }: {
+  editor: Editor; fullscreen?: boolean; onFullscreen?: () => void; extra?: React.ReactNode;
+  compact?: boolean;   // tanpa ganti halaman, lampiran, dan layar penuh (editor tanpa kertas)
 }) {
   // Hanya toolbar yang digambar ulang mengikuti kursor. Menggambar ulang seluruh editor membuat
   // putaran tanpa akhir dengan paket paginasi (ia mengirim transaksi sendiri).
@@ -61,6 +62,8 @@ export function DocumentToolbar({ editor, fullscreen, onFullscreen, extra }: {
           {button("Hapus tabel", <Trash2 className={icon} />, () => run().deleteTable().run())}
         </>
       )}
+      {!compact && (
+        <>
       <span className="mx-1 h-5 w-px bg-border" />
       {button("Ganti halaman", <><SeparatorHorizontal className={icon} /> Halaman baru</>, () => run().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run())}
       {button("Halaman lampiran — tanda tangan surat tetap di atasnya", <>Lampiran</>, () => (
@@ -68,9 +71,11 @@ export function DocumentToolbar({ editor, fullscreen, onFullscreen, extra }: {
           ? run().updateAttributes("pageBreak", { lampiran: true }).run()
           : run().insertContent([{ type: "pageBreak", attrs: { lampiran: true } }, { type: "paragraph" }]).run()
       ), editor.isActive("pageBreak", { lampiran: true }))}
+        </>
+      )}
       {extra}
       <span className="ml-auto" />
-      {button(fullscreen ? "Keluar layar penuh" : "Layar penuh", fullscreen ? <Minimize2 className={icon} /> : <Maximize2 className={icon} />, onFullscreen)}
+      {onFullscreen && button(fullscreen ? "Keluar layar penuh" : "Layar penuh", fullscreen ? <Minimize2 className={icon} /> : <Maximize2 className={icon} />, onFullscreen)}
     </div>
   );
 }

@@ -156,3 +156,13 @@ export const LETTER_PARTS_CSS = `
     .tujuan-surat { margin-top: 20px; font-size: 11pt; line-height: 13.5pt; }
 
 `;
+
+/** Kop teks (bila tenant tidak punya gambar kop). */
+export function renderTextKop(name: string, address: string, phone: string, email: string): string {
+  return `<div class="kop-surat kop-text">
+        <h1 class="org-name">${escapeHtml(name)}</h1>
+        ${address ? `<p class="org-detail">${escapeHtml(address)}</p>` : ""}
+        ${phone || email ? `<p class="org-detail">${[phone, email].filter(Boolean).map(escapeHtml).join(" | ")}</p>` : ""}
+        <div class="kop-garis"></div>
+       </div>`;
+}

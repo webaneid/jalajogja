@@ -6,6 +6,7 @@ import { getProducerAccessUngated } from "@/lib/producer-access.server";
 import { isOwnHost } from "@/lib/is-own-host";
 import { createTenantDb, getSettings } from "@jalajogja/db";
 import { foregroundFor } from "@/lib/theme-palette";
+import { hasReportModule } from "@/lib/activities";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { MobileSidebar } from "@/components/dashboard/mobile-sidebar";
@@ -36,6 +37,7 @@ export default async function TenantLayout({
 
   const { tenant, tenantUser } = access;
   const isPusatTenant = tenant.tenantType === "pusat";
+  const hasReport = hasReportModule(tenant.tenantType);
 
   // Admin-on-Custom-Domain: diakses lewat /admin/* di custom domain tenant sendiri (bukan
   // jalakarta.com) → dashboard WAJIB tenant-branded (Prinsip #2, docs/arsitektur-domain.md § 1).
@@ -73,6 +75,7 @@ export default async function TenantLayout({
           logoUrl={isCustomDomainAdmin ? brandLogoUrl : null}
           showPlatformFooter={!isCustomDomainAdmin}
           isPusatTenant={isPusatTenant}
+          hasReport={hasReport}
         />
       </div>
 
@@ -89,6 +92,7 @@ export default async function TenantLayout({
             logoUrl={isCustomDomainAdmin ? brandLogoUrl : null}
             showPlatformFooter={!isCustomDomainAdmin}
             isPusatTenant={isPusatTenant}
+          hasReport={hasReport}
           />
 
           {/* Nama org — hanya muncul di mobile */}

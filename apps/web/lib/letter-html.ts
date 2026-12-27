@@ -4,7 +4,7 @@
 import { OFFICER_MARK, RECIPIENT_MARK, recipientSignatureHtml, replaceMark, type RecipientSignature } from "./letter-consent";
 import { renderBody } from "./letter-render";
 import { documentBodyCss, type Paper } from "./document-style";
-import { escapeHtml, renderIdentitasSurat, renderTujuanSurat, LETTER_PARTS_CSS } from "./letter-parts";
+import { escapeHtml, renderIdentitasSurat, renderTujuanSurat, LETTER_PARTS_CSS, renderTextKop } from "./letter-parts";
 import { buildDocumentHtml } from "./document-page";
 import { safeFont, safeMargin, safeImageUrl, safeHexColor } from "./letter-safety";
 import { resolveMergeFields, buildMergeContext } from "./letter-merge";
@@ -189,12 +189,7 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
   // Jika hanya teks: kop-garis tetap ada sebagai pemisah
   const headerSection = template.headerImageUrl
     ? `<img src="${template.headerImageUrl}" alt="Kop Surat" />`
-    : `<div class="kop-surat kop-text">
-        <h1 class="org-name">${escapeHtml(orgName)}</h1>
-        ${orgAddress ? `<p class="org-detail">${escapeHtml(orgAddress)}</p>` : ""}
-        ${orgPhone || orgEmail ? `<p class="org-detail">${[orgPhone, orgEmail].filter(Boolean).map(escapeHtml).join(" | ")}</p>` : ""}
-        <div class="kop-garis"></div>
-       </div>`;
+    : renderTextKop(orgName, orgAddress, orgPhone, orgEmail);
 
   // Identitas surat (Layout 1/2/3) + Tujuan surat
   const identitasHtml = renderIdentitasSurat({

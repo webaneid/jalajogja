@@ -226,6 +226,7 @@ pasca-login) — **jangan diduplikasi di sini**, referensi utamanya:
 
 | Topik | Dokumen |
 |---|---|
+| Laporan Tahunan (format PP IKPM, kegiatan per Program Pokok) | `docs/rencana-laporan-tahunan.md` |
 | Add-on Ongkos Kirim (RajaOngkir, dropship mitra) | `docs/arsitektur-addon-ongkir.md` |
 | Section landing "CTA" | `docs/arsitektur-cta-section.md` |
 | Section landing "Keunggulan/Layanan" | `docs/arsitektur-keunggulan-section.md` |
@@ -1191,8 +1192,11 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2026-12-27 — Laporan Tahunan (isian per tahun + PDF, galeri foto, sampul): selesai, sudah push, belum dikonfirmasi deploy.**
+  Migration **0120 wajib sebelum kode**. Target 2026, batas 20 Jan 2027, forbis dulu. Belum: impor Excel bendahara
+  (menunggu contoh), DOCX, tanda tangan digital. `docs/rencana-laporan-tahunan.md`.
 - **2026-12-27 — Surat: editor berhalaman, tanda tangan penerima (`{{ttd.penerima}}`, verifikasi 6 digit nomor HP), Lampiran,
-  Susunan nama, isian variabel. Sudah push; deploy belum dikonfirmasi.** Migration **0118 + 0119 wajib sebelum build**.
+  Susunan nama, isian variabel. Sudah push + DEPLOYED.** Migration 0118 + 0119.
   **MoU BELUM dibuat dan belum dicoba** (rencana: dua pihak + NIK kontak + verifikasi KETAT pakai kode).
   `docs/rencana-surat-mou-kesediaan.md`. Audit Surat sebelumnya (0117) sudah deploy.
 - **2026-12-26 — Sinergi satu sumber (kode selesai, belum push):** tawaran/kebutuhan HANYA dari entri Usaha/Profesional/
