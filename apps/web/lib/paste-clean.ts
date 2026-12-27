@@ -31,6 +31,17 @@ export function cleanPastedHtml(html: string): string {
     const bold = weight ? weight === "bold" || Number(weight) >= 600 : tag === "B" || tag === "STRONG";
     const italic = el.style?.fontStyle ? el.style.fontStyle === "italic" : tag === "I" || tag === "EM";
 
+    // Blok milik editor sendiri (salin-tempel di dalam dokumen) dipertahankan
+    const own = ["data-fields", "data-field-row", "data-field-label", "data-field-value", "data-page-break"].find((a) => el.hasAttribute(a));
+    if (own) {
+      const block = out.createElement("div");
+      block.setAttribute(own, "");
+      if (el.hasAttribute("data-width")) block.setAttribute("data-width", el.getAttribute("data-width")!);
+      into.appendChild(block);
+      el.childNodes.forEach((child) => copy(child, block));
+      return;
+    }
+
     let target: Node = into;
     const name = RENAME[tag] ?? tag;
     // DIV pembungkus (bukan paragraf) cukup diteruskan isinya

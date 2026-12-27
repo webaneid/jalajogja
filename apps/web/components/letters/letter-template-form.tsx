@@ -7,7 +7,7 @@ import {
   createLetterTemplateAction,
   updateLetterTemplateAction,
 } from "@/app/(dashboard)/app/[tenant]/letters/actions";
-import { TiptapEditor } from "@/components/editor/tiptap-editor";
+import { LetterPageEditor } from "@/components/letters/letter-page-editor";
 import { SignatureBlock } from "@/components/letters/signature-block";
 import {
   type SignatureLayout,
@@ -51,6 +51,16 @@ const MERGE_VARS = [
       { v: "{{signer.position}}", desc: "Jabatan penandatangan" },
       { v: "{{signer.division}}", desc: "Divisi penandatangan" },
       { v: "{{signer.qr}}",       desc: "QR verifikasi tanda tangan" },
+    ],
+  },
+  {
+    group: "Acara — isian buatan sendiri (nama bebas, tanpa titik)",
+    vars: [
+      { v: "{{acara}}",   desc: "Muncul sebagai kotak isian saat membuat surat" },
+      { v: "{{tanggal}}", desc: "Dipilih dari kalender" },
+      { v: "{{hari}}",    desc: "Terisi otomatis dari tanggal" },
+      { v: "{{waktu}}",   desc: "Waktu acara" },
+      { v: "{{tempat}}",  desc: "Tempat acara" },
     ],
   },
   {
@@ -134,7 +144,7 @@ export function LetterTemplateForm({ slug, templateId, defaultValues }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 max-w-2xl">
+    <form onSubmit={handleSubmit} className="space-y-5 max-w-4xl">
 
       {/* Nama */}
       <div>
@@ -182,15 +192,7 @@ export function LetterTemplateForm({ slug, templateId, defaultValues }: Props) {
       {/* Isi Surat — TiptapEditor */}
       <div>
         <label className="text-xs text-muted-foreground block mb-1">Isi Surat (opsional)</label>
-        <div className="rounded-md border border-input overflow-hidden">
-          <TiptapEditor
-            slug={slug}
-            content={body || null}
-            onChange={(json, _html) => setBody(json)}
-            placeholder="Tulis isi template surat... Gunakan {{recipient.name}}, {{letter.date}}, dll"
-            editable={true}
-          />
-        </div>
+        <LetterPageEditor slug={slug} content={body} onChange={setBody} />
       </div>
 
       {/* Panel variabel merge fields — collapsible */}

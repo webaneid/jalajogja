@@ -105,6 +105,8 @@ type MergeContext = {
     number:       string; // nomor anggota
     nik:          string;
   };
+  /** Variabel buatan sendiri (sudah diformat) — lihat lib/letter-variables.ts */
+  vars?: Record<string, string>;
 };
 
 import { ROMAN_MONTHS, ID_MONTHS, formatHijri } from "./letter-date";
@@ -164,9 +166,12 @@ export function resolveMergeFields(template: string, ctx: MergeContext, hijriOff
   // Isi Tiptap berupa JSON: nilai harus di-escape supaya kutip/baris baru tidak merusak atau menyisipkan node
   const isJson = sanitized.trimStart().startsWith("{\"");
   return sanitized.replace(/\{\{([^}]+)\}\}/g, (_, key: string) => {
-    const value = flat[key.trim()];
+    // hasOwn: nama seperti {{constructor}} tidak boleh mengambil bawaan objek
+    const name = key.trim().toLowerCase();
+    const value = Object.hasOwn(flat, key.trim()) ? flat[key.trim()]
+      : ctx.vars && Object.hasOwn(ctx.vars, name) ? ctx.vars[name] : undefined;
     if (value === undefined) return `{{${key}}}`;
-    return isJson ? JSON.stringify(value).slice(1, -1) : value;
+    return isJson ? JSON.stringify(String(value)).slice(1, -1) : String(value);
   });
 }
 
@@ -192,6 +197,7 @@ export function buildMergeContext(params: {
     address?:      string;
     number?:       string;
     nik?:          string;
+    vars?:         Record<string, string>;
   };
 }): MergeContext {
   return {
@@ -209,6 +215,7 @@ export function buildMergeContext(params: {
       recipient: params.recipient,
     },
     signers: params.signers,
+    vars: params.recipientData?.vars,
     recipient: params.recipientData
       ? {
           name:         params.recipientData.name,

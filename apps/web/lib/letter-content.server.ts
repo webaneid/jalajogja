@@ -5,6 +5,7 @@ import "server-only";
 import { createHash } from "crypto";
 import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
 import { decryptPii, type createTenantDb } from "@jalajogja/db";
+import { VAR_PREFIX, variableValues } from "./letter-variables";
 
 type Tenant = ReturnType<typeof createTenantDb>;
 type Tx = Parameters<Parameters<Tenant["db"]["transaction"]>[0]>[0];
@@ -35,7 +36,34 @@ export function recipientDataFromMergeFields(mergeFields: unknown) {
     title: get("title"), organization: get("organization"), address: get("address"),
     phone: get("phone"), email: get("email"), number: get("number"),
     nik: decryptPii(nik) ?? nik,   // data lama masih polos
+    vars: variableValues(mergeFields),
   };
+}
+
+type Shared = {
+  subject: string; body: string | null; typeId: string | null; letterDate: string; sender: string;
+  attachmentLabel: string | null; mergeFields: unknown;
+};
+
+/** Bagian yang HARUS sama persis antara induk dan salinan agar tanda tangan induk berlaku. */
+const sharedContent = (l: Shared) => JSON.stringify([
+  l.subject, l.body, l.typeId, l.letterDate, l.sender, l.attachmentLabel ?? "",
+  Object.entries((l.mergeFields ?? {}) as Record<string, unknown>).filter(([k]) => k.startsWith(VAR_PREFIX)).sort(),
+]);
+
+/**
+ * Surat yang tanda tangannya dipakai `letterId`. Salinan per penerima memakai tanda tangan induk selama ia
+ * tidak punya tanda tangan sendiri dan isinya masih sama; selain itu miliknya sendiri.
+ */
+export async function signatureSourceId(exec: Tenant["db"] | Tx, schema: Tenant["schema"], letterId: string): Promise<string> {
+  const [copy] = await exec.select().from(schema.letters).where(eq(schema.letters.id, letterId)).limit(1);
+  if (!copy?.bulkParentId) return letterId;
+  const [parent] = await exec.select().from(schema.letters).where(eq(schema.letters.id, copy.bulkParentId)).limit(1);
+  if (!parent || sharedContent(parent) !== sharedContent(copy)) return letterId;
+  const signed = await exec.select({ letterId: schema.letterSignatures.letterId }).from(schema.letterSignatures)
+    .where(and(inArray(schema.letterSignatures.letterId, [copy.id, parent.id]), isNotNull(schema.letterSignatures.signedAt)));
+  if (signed.some((s) => s.letterId === copy.id)) return letterId;
+  return signed.some((s) => s.letterId === parent.id) ? parent.id : letterId;
 }
 
 /**
@@ -58,6 +86,8 @@ export async function withUnsignedLetter<T>(
       .where(and(inArray(schema.letterSignatures.letterId, ids), isNotNull(schema.letterSignatures.signedAt)))
       .limit(1);
     if (signed) return { locked: true as const };
+    // Salinan yang memakai tanda tangan induk ikut terkunci (menghapusnya tetap boleh)
+    if (!withCopies && (await signatureSourceId(tx, schema, letterId)) !== letterId) return { locked: true as const };
     return { locked: false as const, value: await fn(tx, ids) };
   });
 }

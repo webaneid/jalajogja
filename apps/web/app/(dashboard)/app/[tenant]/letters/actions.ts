@@ -1,7 +1,7 @@
 "use server";
 
 import type { TenantUserForPermission } from "@/lib/permissions";
-import { createTenantDb, getSettings, upsertSetting, db, members, contacts } from "@jalajogja/db";
+import { createTenantDb, getSettings, upsertSetting, db, members, contacts, refRegencies } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit, canDelete, canWrite, getPermission } from "@/lib/permissions";
 import { auth } from "@/lib/auth";
@@ -16,6 +16,7 @@ import { actorName, dropLetterPdf, logLetter, nextSequence } from "@/lib/letter-
 import { scanList } from "@/lib/letter-scan";
 import { sendMailForTenant } from "@/lib/mail-dispatch.server";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { withVariables } from "@/lib/letter-variables";
 import { recipientDataFromMergeFields } from "@/lib/letter-content.server";
 import { buildMergeContext, resolveMergeFields } from "@/lib/letter-merge";
 import { renderBody } from "@/lib/letter-render";
@@ -320,12 +321,26 @@ export async function updateLetterAction(
 
   try {
     const [existing] = await tenantDb
-      .select({ id: schema.letters.id, type: schema.letters.type })
+      .select({
+        id: schema.letters.id, type: schema.letters.type, isBulk: schema.letters.isBulk, bulkParentId: schema.letters.bulkParentId,
+        letterNumber: schema.letters.letterNumber, recipient: schema.letters.recipient, mergeFields: schema.letters.mergeFields,
+      })
       .from(schema.letters)
       .where(eq(schema.letters.id, letterId))
       .limit(1);
 
     if (!existing) return { success: false, error: "Surat tidak ditemukan." };
+
+    // Salinan per penerima: nomor dan penerimanya ditetapkan server (ikut memakai tanda tangan induk)
+    if (existing.bulkParentId) {
+      const recipientKeys = (m: unknown) => JSON.stringify(Object.entries((m ?? {}) as Record<string, unknown>)
+        .filter(([k]) => k.startsWith("recipient")).sort());
+      if ((data.letterNumber !== undefined && (data.letterNumber?.trim() || null) !== existing.letterNumber)
+        || (data.recipient !== undefined && data.recipient.trim() !== existing.recipient)
+        || (data.mergeFields !== undefined && recipientKeys(data.mergeFields) !== recipientKeys(existing.mergeFields))) {
+        return { success: false, error: "Nomor dan penerima salinan tidak bisa diubah. Hapus salinannya, lalu tambahkan lagi penerimanya." };
+      }
+    }
 
     const done = await withUnsignedLetter({ db: tenantDb, schema }, letterId, async (tx) => {
       await tx
@@ -355,6 +370,8 @@ export async function updateLetterAction(
 
     await dropLetterPdf({ db: tenantDb, schema }, slug, letterId);
     await logLetter({ db: tenantDb, schema }, letterId, await actorName(access), "Surat diubah", data.subject);
+    // Salinan per penerima yang belum dikirim/ditandatangani ikut isi induk (hanya pengelola surat)
+    if (existing.isBulk && canEdit(access.tenantUser, "surat")) await syncDraftCopies({ db: tenantDb, schema }, slug, letterId);
 
     const path = existing.type === "incoming"
       ? `/app/${slug}/letters/masuk`
@@ -366,6 +383,29 @@ export async function updateLetterAction(
   } catch (err) {
     console.error("[updateLetterAction]", err);
     return { success: false, error: "Gagal menyimpan surat." };
+  }
+}
+
+/** Samakan salinan draf dengan induknya. Data penerima dan nomor salinan tidak disentuh. */
+async function syncDraftCopies(tenant: ReturnType<typeof createTenantDb>, slug: string, parentId: string) {
+  const { db: tenantDb, schema } = tenant;
+  const [parent] = await tenantDb.select().from(schema.letters).where(eq(schema.letters.id, parentId)).limit(1);
+  if (!parent) return;
+  const copies = await tenantDb.select({ id: schema.letters.id, mergeFields: schema.letters.mergeFields })
+    .from(schema.letters)
+    .where(and(eq(schema.letters.bulkParentId, parentId), eq(schema.letters.status, "draft")));
+  for (const copy of copies) {
+    const done = await withUnsignedLetter(tenant, copy.id, async (tx) => {
+      await tx.update(schema.letters).set({
+        typeId: parent.typeId, subject: parent.subject, body: parent.body, sender: parent.sender,
+        letterDate: parent.letterDate, paperSize: parent.paperSize,
+        signatureLayout: parent.signatureLayout, signatureShowDate: parent.signatureShowDate,
+        // Salinan bernomor sama ikut bila nomor induk berubah
+        ...((copy.mergeFields as Record<string, string> | null)?.["recipient.numbering"] === "same" && { letterNumber: parent.letterNumber }), attachmentLabel: parent.attachmentLabel,
+        mergeFields: withVariables(copy.mergeFields, parent.mergeFields), updatedAt: new Date(),
+      }).where(and(eq(schema.letters.id, copy.id), eq(schema.letters.status, "draft")));
+    });
+    if (!done.locked) await dropLetterPdf(tenant, slug, copy.id);
   }
 }
 
@@ -1220,6 +1260,9 @@ export async function signByTokenAction(
     }
     if (outcome === "gone") return { success: false, error: "Link tanda tangan sudah tidak berlaku. Muat ulang halaman." };
     await dropLetterPdf({ db: tenantDb, schema }, slug, sig.letterId);
+    // PDF salinan per penerima dibuat ulang supaya ikut memuat tanda tangan ini
+    const copies = await tenantDb.select({ id: schema.letters.id }).from(schema.letters).where(eq(schema.letters.bulkParentId, sig.letterId));
+    for (const c of copies) await dropLetterPdf({ db: tenantDb, schema }, slug, c.id);
     await logLetter({ db: tenantDb, schema }, sig.letterId, session.user.name ?? "Pengurus", "Ditandatangani");
 
     revalidatePath(`/app/${slug}/letters`);
@@ -1237,6 +1280,8 @@ export type BulkRecipient = {
   type:     "member" | "contact";
   id:       string;          // member.id atau letter_contact.id
   name:     string;
+  title?:        string | null;
+  organization?: string | null;
   phone?:   string | null;
   email?:   string | null;
   address?: string | null;
@@ -1245,11 +1290,12 @@ export type BulkRecipient = {
 };
 
 // Buat salinan surat untuk setiap penerima
-// Nomor surat anak: {nomor_parent}/{urutan} — contoh: 001/IKPM/IV/2025/1
+// Nomor salinan, dipilih tiap kali menambah penerima: "same" = nomor induk, "new" = urutan surat berikutnya
 export async function createBulkLettersAction(
   slug: string,
   parentId: string,
-  recipients: BulkRecipient[]
+  recipients: BulkRecipient[],
+  numbering: "same" | "new" = "same",
 ): Promise<{ success: true; count: number; childIds: string[] } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
@@ -1257,6 +1303,15 @@ export async function createBulkLettersAction(
   if (!canEdit(access.tenantUser, "surat")) {
     return { success: false, error: "Hanya admin yang bisa membuat surat massal." };
   }
+
+  // Data penerima dari klien: paksa jadi teks satu baris dan dibatasi — ia tercetak di surat bertanda tangan
+  const line = (v: unknown, max = 150) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u2028\u2029]+/g, " ").trim().slice(0, max) : "");
+  if (!Array.isArray(recipients)) return { success: false, error: "Data penerima tidak valid." };
+  recipients = recipients.map((r) => ({
+    type: r.type === "member" ? "member" as const : "contact" as const, id: line(r.id, 40),
+    name: line(r.name), title: line(r.title), organization: line(r.organization), phone: line(r.phone, 30),
+    email: line(r.email), address: line(r.address, 300), number: line(r.number, 40), nik: line(r.nik, 200),
+  })).filter((r) => r.name && r.id);
 
   if (recipients.length === 0) {
     return { success: false, error: "Pilih minimal satu penerima." };
@@ -1288,27 +1343,65 @@ export async function createBulkLettersAction(
     if (!parent)                    return { success: false, error: "Surat induk tidak ditemukan." };
     if (parent.type !== "outgoing") return { success: false, error: "Hanya surat keluar yang bisa di-bulk." };
 
+    // Nomor baru mengikuti jenis surat dan pengeluar surat induk
+    let typeCode: string | null = null, issuerCode: string | null = null;
+    if (numbering === "new") {
+      const [type] = parent.typeId ? await tenantDb.select({ code: schema.letterTypes.code }).from(schema.letterTypes)
+        .where(eq(schema.letterTypes.id, parent.typeId)).limit(1) : [];
+      if (!type) return { success: false, error: "Pilih jenis surat di surat induk dulu, supaya nomor baru bisa dibuat." };
+      typeCode = type.code;
+      if (parent.issuerOfficerId) {
+        const [division] = await tenantDb.select({ code: schema.divisions.code }).from(schema.officers)
+          .innerJoin(schema.divisions, eq(schema.officers.divisionId, schema.divisions.id))
+          .where(eq(schema.officers.id, parent.issuerOfficerId)).limit(1);
+        issuerCode = division?.code ?? null;
+      }
+    }
+
+    /** Nomor urut berikutnya yang belum dipakai surat mana pun (bisa saja pernah diketik manual). */
+    const nextFreeNumber = async () => {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const res = await getNextLetterNumberAction(slug, "outgoing", { typeCode, issuerCode, letterDate: parent.letterDate });
+        if (!res.success) throw new Error(res.error);
+        const [used] = await tenantDb.select({ id: schema.letters.id }).from(schema.letters)
+          .where(eq(schema.letters.letterNumber, res.number)).limit(1);
+        if (!used) return res.number;
+      }
+      throw new Error("Tidak menemukan nomor surat yang kosong.");
+    };
+
+    // Nomor disiapkan SEBELUM transaksi: penomoran memakai koneksi lain dari pool yang sama
+    const invitedRefs = async (exec: typeof tenantDb) => new Set((await exec.select({ mergeFields: schema.letters.mergeFields })
+      .from(schema.letters).where(eq(schema.letters.bulkParentId, parentId)))
+      .map((x) => (x.mergeFields as Record<string, string> | null)?.["recipient.ref"]).filter(Boolean));
+    const numbers: string[] = [];
+    if (numbering === "new") {
+      const already = await invitedRefs(tenantDb);
+      for (const r of recipients) if (!already.has(`${r.type}:${r.id}`)) numbers.push(await nextFreeNumber());
+    }
+
     const childIds: string[] = [];
 
     await tenantDb.transaction(async (tx) => {
       // Kunci induk: dua gelombang bersamaan tidak boleh mengambil nomor yang sama
       await tx.select({ id: schema.letters.id }).from(schema.letters).where(eq(schema.letters.id, parentId)).for("update");
-      const siblings = await tx.select({ number: schema.letters.letterNumber }).from(schema.letters)
-        .where(eq(schema.letters.bulkParentId, parentId));
-      const last = Math.max(siblings.length, ...siblings.map((x) => Number(x.number?.split("/").pop()) || 0));
+      // Penerima yang sudah punya salinan dilewati, supaya daftar bisa ditambah berkali-kali
+      const invited = await invitedRefs(tx as unknown as typeof tenantDb);
+      const fresh = recipients.filter((r) => !invited.has(`${r.type}:${r.id}`));
 
     // Insert satu per satu — sequential agar nomor urut konsisten
-    for (let i = 0; i < recipients.length; i++) {
-      const r = recipients[i];
-      const suffix = last + i + 1;
-      // Nomor anak: tambah /{urutan} ke nomor parent, atau null jika parent tidak punya nomor
-      const childNumber = parent.letterNumber
-        ? `${parent.letterNumber}/${suffix}`
-        : null;
+    for (let i = 0; i < fresh.length; i++) {
+      const r = fresh[i]!;
+      const childNumber = numbering === "new" ? numbers[i] : parent.letterNumber;
+      if (childNumber === undefined) throw new Error("Daftar penerima berubah. Coba lagi.");
 
       // Merge fields untuk penerima ini — di-snapshot saat generate
       const mergeFields: Record<string, string> = {
+        "recipient.ref":     `${r.type}:${r.id}`,
+        "recipient.numbering": numbering,
         "recipient.name":    r.name,
+        "recipient.title":        r.title        ?? "",
+        "recipient.organization": r.organization ?? "",
         "recipient.phone":   r.phone    ?? "",
         "recipient.email":   r.email    ?? "",
         "recipient.address": r.address  ?? "",
@@ -1324,7 +1417,10 @@ export async function createBulkLettersAction(
           templateId:   parent.templateId   ?? null,
           subject:      parent.subject,
           body:         parent.body         ?? null,
-          mergeFields,
+          mergeFields: withVariables(mergeFields, parent.mergeFields),
+          attachmentLabel: parent.attachmentLabel,
+          signatureLayout:   parent.signatureLayout,
+          signatureShowDate: parent.signatureShowDate,
           sender:       parent.sender,
           recipient:    r.name,
           letterDate:   parent.letterDate,
@@ -1509,4 +1605,44 @@ export async function emailBulkCopiesAction(
 
 function escapeText(v: string) {
   return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+// ─── Pengaturan halaman untuk editor surat (sumber yang sama dengan PDF) ──────
+
+export async function getLetterPageSettingsAction(slug: string) {
+  const access = await getTenantAccess(slug);
+  if (!access || !(canWrite(access.tenantUser, "surat") || getPermission(access.tenantUser, "surat") === "read")) return null;
+
+  const tenantClient = createTenantDb(slug);
+  const [general, contact, types] = await Promise.all([
+    getSettings(tenantClient, "general"),
+    getSettings(tenantClient, "contact"),
+    tenantClient.db.select().from(tenantClient.schema.letterTypes),
+  ]);
+  const c = (general["letter_config"] ?? {}) as Partial<LetterConfig>;
+  const address = contact.contact_address as { regencyId?: number } | undefined;
+  let city = c.letter_city?.trim() ?? "";
+  if (!city && address?.regencyId) {
+    const [r] = await db.select({ name: refRegencies.name }).from(refRegencies).where(eq(refRegencies.id, address.regencyId)).limit(1);
+    city = r?.name.replace(/^(Kota|Kabupaten)\s+/i, "").trim() ?? "";
+  }
+
+  return {
+    paper: (["A4", "F4", "Letter"].includes(c.paper_size ?? "") ? c.paper_size : null) as "A4" | "F4" | "Letter" | null,
+    font: safeFont(c.body_font),
+    margins: {
+      top: safeMargin(c.margin_top, 20), right: safeMargin(c.margin_right, 20),
+      bottom: safeMargin(c.margin_bottom, 20), left: safeMargin(c.margin_left, 25),
+    },
+    headerUrl: safeImageUrl(c.header_image_url), footerUrl: safeImageUrl(c.footer_image_url),
+    headerGap: safeMargin(c.header_gap, 6), footerGap: safeMargin(c.footer_gap, 6),
+    orgName: (general["site_name"] as string | undefined) ?? access.tenant.name,
+    orgAddress: (contact.contact_address as { detail?: string } | undefined)?.detail ?? "",
+    orgPhone: (contact.contact_phone as string | undefined) ?? "",
+    orgEmail: (contact.contact_email as string | undefined) ?? "",
+    orgCity: city,
+    dateFormat: c.date_format ?? "masehi",
+    hijriOffset: Number(c.hijri_offset ?? 0),
+    types: types.map((t) => ({ id: t.id, name: t.name, identitasLayout: t.identitasLayout, showLampiran: t.showLampiran, dateFormat: t.dateFormat })),
+  };
 }

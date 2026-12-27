@@ -426,7 +426,7 @@ export async function createTenantSchemaInDb(
     `))
 
     // Nomor unik hanya surat keluar/nota — nomor surat masuk milik pengirim (boleh sama)
-    await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS letters_own_number_unique ON "${s}".letters (letter_number) WHERE type <> 'incoming'`));
+    await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS letters_number_unique_v2 ON "${s}".letters (letter_number) WHERE type <> 'incoming' AND bulk_parent_id IS NULL`));
 
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".letter_dispositions (

@@ -10,7 +10,8 @@ import {
   syncSignatureSlotsAction,
   type SlotInput,
 } from "@/app/(dashboard)/app/[tenant]/letters/actions";
-import { TiptapEditor } from "@/components/editor/tiptap-editor";
+import { LetterVariablesPanel } from "@/components/letters/letter-variables-panel";
+import { LetterPageEditor } from "@/components/letters/letter-page-editor";
 import { RecipientCombobox, type ContactOption, type RecipientSelection } from "./recipient-combobox";
 import { SIGNATURE_LAYOUTS, SIGNATURE_LAYOUT_KEYS, type SignatureLayout, type SignatureSlot } from "@/lib/letter-signature-layout";
 import { SignatureSlotManager, type AvailableOfficer } from "@/components/letters/signature-slot-manager";
@@ -51,9 +52,10 @@ type Props = {
   orgName:            string;
   availableOfficers:  AvailableOfficer[];
   initialSlots:       SlotInput[];
+  signedByParent?: boolean;
 };
 
-export function LetterForm({ slug, letterId, type, letterTypes, templates, officers, contacts: initialContacts, defaultValues, orgName, availableOfficers, initialSlots }: Props) {
+export function LetterForm({ slug, letterId, type, letterTypes, templates, officers, contacts: initialContacts, defaultValues, orgName, availableOfficers, initialSlots, signedByParent = false }: Props) {
   const router  = useRouter();
   const [form, setForm] = useState(defaultValues);
   const [error, setError] = useState("");
@@ -62,7 +64,7 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
   const [contacts, setContacts] = useState<ContactOption[]>(initialContacts);
   const [slots, setSlots] = useState<SlotInput[]>(initialSlots);
   // Sudah ada tanda tangan: isi terkunci, tinggal status dan slot penandatangan lain
-  const locked = initialSlots.some((s) => s.signedAt);
+  const locked = signedByParent || initialSlots.some((s) => s.signedAt);
   const lockCls = locked ? "opacity-60" : "";
 
   // Konversi SlotInput[] → SignatureSlot[] untuk display di SignatureSlotManager
@@ -143,7 +145,8 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
 
     startTransition(async () => {
       if (locked && letterId !== null) {
-        const synced = await syncSignatureSlotsAction(slug, letterId, slots);
+        // Salinan yang memakai tanda tangan induk tidak punya slot sendiri
+        const synced = signedByParent ? { success: true as const } : await syncSignatureSlotsAction(slug, letterId, slots);
         const res = await updateLetterStatusAction(slug, letterId, status);
         if (!res.success) { setError(res.error); return; }
         set("status", status);
@@ -186,12 +189,13 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
   const relevantTemplates = templates.filter((t) => t.type === type);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-6">
+    // Sidebar di atas pada layar sedang supaya kertas mendapat lebar penuh
+    <div className="flex flex-col gap-6 2xl:grid 2xl:grid-cols-[1fr_280px]">
       {/* Main */}
       <div className="space-y-4">
         {locked && (
           <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            Surat sudah ditandatangani, isinya terkunci. Buat surat baru untuk koreksi.
+            {signedByParent ? "Surat ini memakai tanda tangan surat induk, isinya terkunci." : "Surat sudah ditandatangani, isinya terkunci. Buat surat baru untuk koreksi."}
           </p>
         )}
         <div inert={locked} className={`space-y-4 ${lockCls}`}>
@@ -280,20 +284,34 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
           />
         </div>
 
-        {/* Body */}
-        <div>
-          <label className="text-xs text-muted-foreground block mb-1">Isi Surat</label>
-          <div className="rounded-md border border-input overflow-hidden">
-            <TiptapEditor
-              slug={slug}
-              content={form.body || null}
-              onChange={(json, _html) => set("body", json)}
-              placeholder="Tulis isi surat di sini... Gunakan {{recipient.name}}, {{letter.date}}, dll"
-              editable={true}
-            />
-          </div>
         </div>
 
+        <div inert={locked} className={lockCls}>
+          <LetterVariablesPanel body={form.body} values={form.mergeFields ?? {}} onChange={(next) => set("mergeFields", next)} />
+        </div>
+
+        {/* Isi surat: kertas berhalaman */}
+        <div>
+          <label className="text-xs text-muted-foreground block mb-1">Isi Surat</label>
+          <LetterPageEditor
+            slug={slug}
+            content={form.body}
+            onChange={(json) => set("body", json)}
+            editable={!locked}
+            data={{
+              typeId: form.typeId,
+              letterNumber: form.letterNumber,
+              subject: form.subject,
+              attachmentLabel: form.attachmentLabel,
+              letterDate: form.letterDate,
+              recipient: form.recipient,
+              recipientTitle: form.mergeFields?.recipient_title ?? "",
+              recipientOrganization: form.mergeFields?.recipient_organization ?? "",
+              paperSize: form.paperSize,
+              signatureLayout: form.signatureLayout,
+              slots: toDisplaySlots(slots).filter((x) => x.officerId),
+            }}
+          />
         </div>
 
         {/* Layout Tanda Tangan — selalu tampil di bawah body */}
@@ -351,7 +369,7 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
       </div>
 
       {/* Sidebar */}
-      <div className="space-y-4">
+      <div className="order-first space-y-4 2xl:order-none">
         <div className="rounded-lg border border-border p-4 space-y-3">
           {/* Status badge */}
           <div>

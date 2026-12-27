@@ -1,7 +1,7 @@
 // Helper: generate nomor surat dengan format yang bisa dikonfigurasi
 // Format string contoh: "{number}/{type_code}/{org_code}/{month_roman}/{year}"
 // Variabel: {number}, {number:N}, {type_code}, {org_code}, {issuer_code},
-//           {month_roman}, {month}, {year}, {year:2}
+//           {day}, {month_roman}, {month}, {year}, {year:2}
 
 import { ROMAN_MONTHS } from "./letter-date";
 
@@ -40,6 +40,7 @@ export function resolveLetterNumberFormat(
     .replace(/\{type_code\}/g, typeCode)
     .replace(/\{org_code\}/g, orgCode)
     .replace(/\{issuer_code\}/g, issuerCode)
+    .replace(/\{day\}/g, String(date.getDate()).padStart(2, "0"))
     .replace(/\{month_roman\}/g, ROMAN_MONTHS[month])
     .replace(/\{month\}/g, String(month + 1).padStart(2, "0"))
     // {year:2} — harus lebih dulu dari {year}

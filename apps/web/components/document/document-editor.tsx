@@ -1,39 +1,67 @@
 "use client";
 
 // Editor dokumen berhalaman (kertas nyata). docs/rencana-editor-dokumen.md
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
+import { TextStyle } from "@tiptap/extension-text-style";
+import Color from "@tiptap/extension-color";
+import Highlight from "@tiptap/extension-highlight";
 import { PaginationPlus } from "tiptap-pagination-plus";
 import { TableKitPlus } from "tiptap-table-plus";
-import { documentBodyCss, mmToPx, PAPERS, type Margins, type Paper } from "@/lib/document-style";
+import { MediaImage } from "@/components/editor/media-image-ext";
+import { GalleryBlock } from "@/components/editor/gallery-block-ext";
+import { RelatedLinkBlock } from "@/components/editor/related-link-ext";
+import { FieldLabel, FieldList, FieldRow, FieldValue } from "./field-nodes";
+import { DocPart, DocPartGuard, PageBreak, stripParts, withParts } from "./page-nodes";
+import { DocumentToolbar } from "./document-toolbar";
+import { documentBodyCss, EDITOR_ONLY_CSS, mmToPx, PAPERS, type Margins, type Paper } from "@/lib/document-style";
 import { cleanPastedHtml } from "@/lib/paste-clean";
 
 export type PageImage = { src: string; gap: number }; // gap = jarak ke isi (mm)
 
 export type DocumentEditorProps = {
-  content?: object | null;
-  onChange?: (json: object) => void;
+  /** JSON Tiptap (string) atau teks lama. */
+  content?: string | null;
+  onChange?: (json: string) => void;
   paper: Paper;
   margins: Margins;
   font?: string;
   header?: PageImage | null;  // kop: halaman 1, menempel tepi atas selebar kertas
   footer?: PageImage | null;  // tiap halaman, menempel tepi bawah selebar kertas
+  /** HTML (sudah di-escape) di atas dan di bawah isi — tampil di kertas, tidak ikut disimpan. */
+  before?: string;
+  after?: string;
+  extraCss?: string;
+  editable?: boolean;
+  toolbar?: boolean;
 };
+
+type Doc = { type?: string; content?: Doc[]; text?: string; [k: string]: unknown };
+
+function parse(content: string | null | undefined): Doc {
+  if (!content?.trim()) return { type: "doc", content: [{ type: "paragraph" }] };
+  try {
+    const json = JSON.parse(content) as Doc;
+    if (json?.type === "doc") return json;
+  } catch { /* teks biasa lama */ }
+  return { type: "doc", content: content.split("\n").map((t) => ({ type: "paragraph", ...(t ? { content: [{ type: "text", text: t }] } : {}) })) };
+}
 
 /** Tinggi gambar harus diketahui SEBELUM paginasi mengukur — dihitung dari rasio aslinya. */
 function useImageHeight(src: string | undefined, width: number) {
-  const [height, setHeight] = useState<number | null>(null);
+  const [result, setResult] = useState<{ key: string; height: number } | null>(null);
+  const key = `${width}|${src}`;
   useEffect(() => {
-    setHeight(null);
     if (!src) return;
     const img = new Image();
-    img.onload = () => setHeight(img.naturalWidth ? (width * img.naturalHeight) / img.naturalWidth : 0);
-    img.onerror = () => setHeight(0);
+    img.onload = () => setResult({ key: `${width}|${src}`, height: img.naturalWidth ? (width * img.naturalHeight) / img.naturalWidth : 0 });
+    img.onerror = () => setResult({ key: `${width}|${src}`, height: 0 });
     img.src = src;
   }, [src, width]);
-  return src ? height : 0;
+  if (!src) return 0;
+  return result?.key === key ? result.height : null;
 }
 
 const imageHtml = (src: string, width: number, height: number) =>
@@ -43,25 +71,45 @@ export function DocumentEditor(props: DocumentEditorProps) {
   const width = mmToPx(PAPERS[props.paper].w);
   const headerHeight = useImageHeight(props.header?.src, width);
   const footerHeight = useImageHeight(props.footer?.src, width);
+  const [fullscreen, setFullscreen] = useState(false);
+  // Isi terakhir milik instance INI — bertahan saat halaman dipasang ulang (ganti kertas/margin/kop)
+  const latest = useRef(props.content);
+  const emitted = useRef(props.content);
+  if (props.content !== emitted.current) { latest.current = props.content; emitted.current = props.content; }
+
   if (headerHeight === null || footerHeight === null) return <p className="p-6 text-sm text-muted-foreground">Memuat kop…</p>;
   // Paket paginasi tidak menerima pergantian kop/footer yang andal → pasang ulang bila berubah
-  const key = JSON.stringify([props.paper, props.margins, props.header?.src.slice(-40), props.header?.gap, props.footer?.src.slice(-40), props.footer?.gap]);
-  return <Pages key={key} {...props} headerHeight={headerHeight} footerHeight={footerHeight} />;
+  const key = JSON.stringify([props.paper, props.margins, props.header?.src.slice(-60), props.header?.gap, props.footer?.src.slice(-60), props.footer?.gap]);
+  return (
+    <Pages key={key} {...props} headerHeight={headerHeight} footerHeight={footerHeight}
+      latest={latest} emitted={emitted} fullscreen={fullscreen} onFullscreen={() => setFullscreen((v) => !v)} />
+  );
 }
 
-let draft: object | null = null; // isi dipertahankan saat halaman dipasang ulang
+type PagesProps = DocumentEditorProps & {
+  headerHeight: number; footerHeight: number; fullscreen: boolean; onFullscreen: () => void;
+  latest: React.RefObject<string | null | undefined>; emitted: React.RefObject<string | null | undefined>;
+};
 
-function Pages({ content, onChange, paper, margins, font = "Times New Roman", header, footer, headerHeight, footerHeight }:
-  DocumentEditorProps & { headerHeight: number; footerHeight: number }) {
+function Pages({ content, onChange, paper, margins, font = "Times New Roman", header, footer, headerHeight, footerHeight,
+  before = "", after = "", extraCss = "", editable = true, toolbar = true, latest, emitted, fullscreen, onFullscreen }: PagesProps) {
   const width = mmToPx(PAPERS[paper].w);
   const left = mmToPx(margins.left);
+  const shown = useRef(latest.current);
 
   const editor = useEditor({
     immediatelyRender: false,
+    editable,
     extensions: [
-      StarterKit,
+      // trailingNode MATI: ia menambah paragraf setelah blok tanda tangan, DocPartGuard memindahkannya → putaran tanpa akhir
+      StarterKit.configure({ link: { autolink: false, openOnClick: false }, trailingNode: false }), // autolink salah mengenali {{variabel}}
       TextAlign.configure({ types: ["heading", "paragraph"] }),
+      TextStyle, Color, Highlight.configure({ multicolor: true }),
+      MediaImage.configure({ inline: false, allowBase64: false }),
+      GalleryBlock, RelatedLinkBlock,
       TableKitPlus,
+      DocPart, DocPartGuard, PageBreak,
+      FieldList, FieldRow, FieldLabel, FieldValue,
       PaginationPlus.configure({
         pageWidth: width, pageHeight: mmToPx(PAPERS[paper].h),
         marginTop: mmToPx(margins.top), marginLeft: left, marginRight: mmToPx(margins.right),
@@ -74,15 +122,41 @@ function Pages({ content, onChange, paper, margins, font = "Times New Roman", he
         customHeader: header ? { 1: { headerLeft: imageHtml(header.src, width, headerHeight), headerRight: "" } } : {},
       }),
     ],
-    content: draft ?? content ?? "<p></p>",
-    onUpdate: ({ editor }) => { draft = editor.getJSON(); onChange?.(draft); },
+    content: withParts(parse(latest.current), before, after),
+    onUpdate: ({ editor }) => {
+      const json = JSON.stringify(stripParts(editor.getJSON() as Doc));
+      if (json === latest.current) return;
+      latest.current = emitted.current = shown.current = json;
+      onChange?.(json);
+    },
     editorProps: { attributes: { class: "doc-body focus:outline-none", spellcheck: "false" }, transformPastedHTML: cleanPastedHtml },
   });
 
-  // Gambar selebar kertas: keluar dari margin kiri, menempel tepi atas/bawah
-  const bleed = `margin-left: -${left}px; width: ${width}px; max-width: none;`;
+  useEffect(() => { editor?.setEditable(editable); }, [editor, editable]);
+
+  // Isi diganti dari luar (mis. memilih template)
+  useEffect(() => {
+    if (!editor || content === shown.current) return;
+    shown.current = content;
+    editor.commands.setContent(withParts(parse(content), before, after));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor, content]);
+
+  // Identitas / tanda tangan berubah mengikuti isian form
+  useEffect(() => {
+    if (!editor) return;
+    const tr = editor.state.tr;
+    editor.state.doc.forEach((node, pos) => {
+      if (node.type.name !== "docPart") return;
+      const html = node.attrs.slot === "head" ? before : after;
+      if (node.attrs.html !== html) tr.setNodeMarkup(pos, undefined, { ...node.attrs, html });
+    });
+    if (tr.docChanged) editor.view.dispatch(tr.setMeta("addToHistory", false));
+  }, [editor, before, after]);
+
+  // Gambar selebar kertas: kop keluar dari margin kiri; wadah footer sudah selebar kertas
   const css = [
-    header ? `.doc-body .rm-first-page-header { padding-top: 0 !important; padding-bottom: ${mmToPx(header.gap)}px !important; max-height: none !important; ${bleed} }
+    header ? `.doc-body .rm-first-page-header { padding-top: 0 !important; padding-bottom: ${mmToPx(header.gap)}px !important; max-height: none !important; margin-left: -${left}px; width: ${width}px; max-width: none; }
 .doc-body .rm-first-page-header .rm-page-header-left { margin: 0; float: none; }` : "",
     // Pembungkus gambar milik paket inline → menyisakan celah garis dasar di bawah gambar
     `.doc-body .rm-page-header-left, .doc-body .rm-page-footer-left { display: block !important; line-height: 0; }
@@ -93,9 +167,13 @@ function Pages({ content, onChange, paper, margins, font = "Times New Roman", he
   ].join("\n");
 
   return (
-    <div className="overflow-auto rounded-lg border border-border bg-zinc-100 p-4">
-      <style>{documentBodyCss(".doc-body", font) + css}</style>
-      <EditorContent editor={editor} className="mx-auto w-fit bg-white shadow" />
+    <div className={fullscreen ? "fixed inset-0 z-50 overflow-auto bg-zinc-100" : "rounded-lg border border-border bg-zinc-100"}>
+      <style>{documentBodyCss(".doc-body", font) + EDITOR_ONLY_CSS + css + extraCss}</style>
+      {toolbar && editable && editor && <DocumentToolbar editor={editor} fullscreen={fullscreen} onFullscreen={onFullscreen} />}
+      {/* Tanpa wadah gulir sendiri di mode biasa, supaya toolbar tetap menempel saat halaman digulir */}
+      <div className="overflow-x-auto p-4">
+        <EditorContent editor={editor} className="mx-auto w-fit bg-white shadow" />
+      </div>
     </div>
   );
 }

@@ -5,6 +5,7 @@
 // atau prosemirror-model agar tidak ada dependency pada window/document (server-safe).
 
 import { stripTenantPrefix } from "./strip-tenant-prefix"; // pure string, aman di sini (nol DOM/Node dependency)
+import { FIELD_STYLE, fieldWidth } from "./document-fields";
 import sanitizeHtml          from "sanitize-html";          // Node-only (htmlparser2), TIDAK butuh window/document — aman di server
 
 type TiptapNode = {
@@ -256,6 +257,21 @@ function renderNode(node: TiptapNode, ctx?: RenderContext): string {
 
     case "codeBlock":
       return `<pre style="background:#f5f5f5;padding:1em;border-radius:4px;overflow-x:auto"><code>${renderChildren(node, ctx)}</code></pre>`;
+
+    case "fieldList": {
+      // Lebar label diambil dari daftar pilihan, lalu diturunkan ke tiap baris
+      const width = fieldWidth(node.attrs?.width);
+      const rows = (node.content ?? []).map((row) => {
+        const [label, value] = row.content ?? [];
+        return `<div style="${FIELD_STYLE.row}">`
+          + `<div style="${FIELD_STYLE.label(width)}">${label ? renderChildren(label, ctx) : ""}</div>`
+          + `<div style="${FIELD_STYLE.value}"><span style="${FIELD_STYLE.colon}">:</span>${value ? renderChildren(value, ctx) : ""}</div></div>`;
+      }).join("");
+      return `<div style="${FIELD_STYLE.list}">${rows}</div>`;
+    }
+
+    case "pageBreak":
+      return `<div style="break-after:page"></div>`;
 
     case "horizontalRule":
       return `<hr style="border:none;border-top:1px solid #ddd;margin:1em 0">`;

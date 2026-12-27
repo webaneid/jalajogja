@@ -3,6 +3,8 @@
 import { createTenantDb, db, members, tenants } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { isUuid } from "@/lib/address-book";
+import { signatureSourceId } from "@/lib/letter-content.server";
 import { CheckCircle2, XCircle, Shield } from "lucide-react";
 import { generateQrDataUrl, buildVerifyUrl } from "@/lib/qr-code";
 import { findProducerTermAcceptance } from "@/lib/producer-terms.server";
@@ -11,10 +13,13 @@ export const metadata = { robots: { index: false, follow: false } };
 
 export default async function VerifyPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenant: string; hash: string }>;
+  searchParams: Promise<{ s?: string }>;
 }) {
   const { tenant: slug, hash } = await params;
+  const { s: copyId } = await searchParams;
 
   // Cek tenant valid
   const [tenant] = await db
@@ -80,6 +85,10 @@ export default async function VerifyPage({
     return <VerifyLayout orgName={tenant.name} valid={false} />;
   }
 
+  // QR pada salinan per penerima membawa id salinannya: tampilkan nomor salinan itu, hanya bila ia
+  // benar memakai tanda tangan ini
+  const shownId = isUuid(copyId) && (await signatureSourceId(tenantDb, schema, copyId)) === sig.letterId ? copyId : sig.letterId;
+
   // Fetch surat
   const [letter] = await tenantDb
     .select({
@@ -90,7 +99,7 @@ export default async function VerifyPage({
       type:         schema.letters.type,
     })
     .from(schema.letters)
-    .where(eq(schema.letters.id, sig.letterId))
+    .where(eq(schema.letters.id, shownId))
     .limit(1);
 
   // Fetch officer
@@ -151,6 +160,13 @@ export default async function VerifyPage({
           </p>
         </div>
       </div>
+
+      {copyId && shownId !== copyId && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+          Salinan yang Anda pindai sudah tidak terkait dengan tanda tangan ini (dihapus atau diganti). Data di bawah
+          adalah surat induknya.
+        </p>
+      )}
 
       {/* Info surat */}
       {letter && (

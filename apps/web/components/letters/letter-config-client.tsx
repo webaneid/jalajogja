@@ -12,13 +12,13 @@ import { CanSave } from "@/components/dashboard/permission-context";
 const FONTS = ["Times New Roman", "Georgia", "Arial", "Lora", "Open Sans", "Philosopher"];
 const PAPER_SIZES = ["A4", "F4", "Letter"] as const;
 
-// Dimensi kertas dalam piksel (96 DPI, standar web/Chromium)
-// 1mm = 96/25.4 = 3.7795px
-const PAPER_SIZE_PX: Record<string, { label: string; width: number; height: number }> = {
-  A4:     { label: "A4",          width: 794,  height: 1123 },
-  F4:     { label: "F4 / Folio",  width: 813,  height: 1247 },
-  Letter: { label: "Letter",      width: 816,  height: 1056 },
+// Lebar gambar kop/footer: ideal = lebar kertas pada 300 DPI, minimal = 2× lebar kertas di layar (96 DPI)
+const PAPER: Record<string, { label: string; ideal: number; min: number }> = {
+  A4:     { label: "A4",         ideal: 2480, min: 1588 },
+  F4:     { label: "F4 / Folio", ideal: 2539, min: 1626 },
+  Letter: { label: "Letter",     ideal: 2550, min: 1632 },
 };
+const mmKePx = (mm: number) => Math.round((Number(mm) || 0) * 300 / 25.4);
 
 const FORMAT_VARS = [
   { var: "{number}",      desc: "Nomor urut (padding dari pengaturan)" },
@@ -26,6 +26,7 @@ const FORMAT_VARS = [
   { var: "{type_code}",   desc: "Kode jenis surat (dari Jenis Surat)" },
   { var: "{org_code}",    desc: "Kode organisasi (diisi di bawah)" },
   { var: "{issuer_code}", desc: "Kode divisi pengeluar surat (dipilih saat buat surat)" },
+  { var: "{day}",         desc: "Tanggal surat 2 digit: 01–31" },
   { var: "{month_roman}", desc: "Bulan Romawi: I–XII" },
   { var: "{month}",       desc: "Bulan angka 2 digit: 01–12" },
   { var: "{year}",        desc: "Tahun 4 digit: 2026" },
@@ -150,6 +151,8 @@ export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity }
     );
   }
 
+  const paper = PAPER[config.paper_size] ?? PAPER.A4;
+
   return (
     <>
       {/* MediaPicker dialog */}
@@ -173,14 +176,28 @@ export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity }
               label="Gambar Header (Kop Surat)"
               value={config.header_image_url}
               field="header"
-              hint="Tampil di bagian atas halaman pertama surat. Disarankan lebar penuh."
+              hint={`Halaman pertama saja. Lebar ideal ${paper.ideal} px.`}
             />
             <ImagePickerField
               label="Gambar Footer"
               value={config.footer_image_url}
               field="footer"
-              hint="Muncul di bawah setiap halaman PDF. Lebar penuh sesuai kertas."
+              hint={`Di bawah setiap halaman. Lebar ideal ${paper.ideal} px.`}
             />
+          </div>
+
+          <div className="rounded-md border border-border bg-muted/20 p-3 text-xs text-muted-foreground space-y-1.5">
+            <p className="font-medium text-foreground">Ukuran gambar kop dan footer untuk kertas {paper.label}</p>
+            <ul className="list-disc pl-4 space-y-1">
+              <li>Lebar ideal <strong>{paper.ideal} px</strong>, minimal <strong>{paper.min} px</strong>. Gambar yang lebih kecil akan diperbesar sehingga buram.</li>
+              <li>Tinggi bebas mengikuti desain, misalnya kop {paper.ideal} × 350 px dan footer {paper.ideal} × 240 px.</li>
+              <li>
+                Gambar menempel sampai tepi kertas, jadi beri ruang kosong di dalam desain. Agar sejajar dengan isi surat:
+                kiri <strong>{mmKePx(config.margin_left)} px</strong>, kanan <strong>{mmKePx(config.margin_right)} px</strong>
+                {" "}(pada lebar {paper.ideal} px, mengikuti margin di bawah).
+              </li>
+              <li>Buat dari file desain asli. Memperbesar gambar kecil tidak membuatnya tajam.</li>
+            </ul>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
@@ -194,18 +211,10 @@ export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity }
               >
                 {PAPER_SIZES.map((s) => (
                   <option key={s} value={s}>
-                    {PAPER_SIZE_PX[s]?.label ?? s}
+                    {PAPER[s]?.label ?? s}
                   </option>
                 ))}
               </select>
-              {PAPER_SIZE_PX[config.paper_size] && (
-                <p className="text-xs text-muted-foreground mt-1">
-                  Lebar: <strong>{PAPER_SIZE_PX[config.paper_size].width}px</strong>
-                  {" · "}
-                  Tinggi: <strong>{PAPER_SIZE_PX[config.paper_size].height}px</strong>
-                  {" "}(tergantung konten, tinggi bisa lebih)
-                </p>
-              )}
             </div>
             <div>
               <label className="text-xs text-muted-foreground">Font</label>
@@ -391,6 +400,7 @@ export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity }
                     .replace(/\{type_code\}/g, "UD")
                     .replace(/\{org_code\}/g, config.org_code || "ORG")
                     .replace(/\{issuer_code\}/g, "SEKR")
+                    .replace(/\{day\}/g, "09")
                     .replace(/\{month_roman\}/g, "IV")
                     .replace(/\{month\}/g, "04")
                     .replace(/\{year:2\}/g, "26")

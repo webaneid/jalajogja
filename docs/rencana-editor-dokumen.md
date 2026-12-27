@@ -48,5 +48,13 @@ Jebakan yang ditemukan:
 
 **Berubah untuk surat lama:** PDF yang dibuat ulang memakai tata letak baru (pembagian halaman bisa berbeda).
 
-### 1b. Form surat — belum
-Toolbar, ganti halaman manual, identitas/tujuan/tanda tangan tampil di kertas, pengaturan halaman dari Pengaturan Surat.
+### 1b. Form surat — SELESAI KODE (2026-12-27), menunggu evaluasi user
+`LetterPageEditor` di form surat keluar, nota, dan template: kop/identitas/tujuan/tanda tangan di kertas (simpul `docPart`,
+tidak disimpan), toolbar, ganti halaman (`pageBreak`), layar penuh, pengaturan halaman dari Pengaturan Surat.
+Uji lokal: layar 3 hal = PDF 3 hal; surat lama (tautan, kode, variabel) utuh setelah disimpan; surat ber-TTD terkunci.
+Belum: berkas Word asli, Safari/Firefox, HP, ukuran & jenis huruf, gambar, nomor halaman.
+
+## Blok "Rincian" (label : isian) — 2026-12-27
+Diketik langsung di kertas. Simpul `fieldList > fieldRow > fieldLabel + fieldValue` (`components/document/field-nodes.ts`),
+ukuran di `lib/document-fields.ts`, cetak di `lib/letter-render.ts`. Lebar label 25/35/50 mm. Enter = baris baru,
+Enter di baris kosong terakhir = keluar, Tab pindah sel, tombol Rincian mengubah baris "Label : isian" yang diblok.

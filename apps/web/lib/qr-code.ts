@@ -15,7 +15,7 @@ export async function generateQrDataUrl(text: string, darkColor = "#000000"): Pr
 }
 
 // Helper: bentuk URL verifikasi lengkap dari hash
-export function buildVerifyUrl(slug: string, verificationHash: string): string {
+export function buildVerifyUrl(slug: string, verificationHash: string, copyId?: string): string {
   const base = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:6202";
-  return `${base}/${slug}/verify/${verificationHash}`;
+  return `${base}/${slug}/verify/${verificationHash}${copyId ? `?s=${copyId}` : ""}`;
 }

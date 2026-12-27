@@ -1092,3 +1092,27 @@ sekali, lihat `forum-membership-number.server.ts`).
 - Skrip yang menghapus WAJIB berhenti bila ada argumen tak dikenal.
 - Perintah untuk server yang bergantung pada commit baru diberikan SESUDAH push, bukan sebelumnya.
 - Temuan ikutan: `scripts/backup-db.sh` gagal membuat `/var/backups/jalajogja` di VPS (belum terbukti pernah jalan).
+
+## [2026-12-27] Editor berhalaman: dua putaran tanpa akhir yang membekukan tab
+
+- `trailingNode` StarterKit menambah paragraf setelah simpul kaki; penjaga yang mewajibkan kaki di akhir memindahkannya → saling membatalkan. Matikan `trailingNode` bila ada simpul yang harus terakhir.
+- `shouldRerenderOnTransaction` + paket paginasi (mengirim transaksi sendiri) → putaran render. Perbarui hanya toolbar lewat `editor.on("transaction")`.
+- `tsc` tidak menangkap keduanya; wajib dibuka di browser.
+
+## [2026-12-27] Blok flex/grid di editor berhalaman rusak di batas halaman / saat kosong
+
+- `tiptap-pagination-plus` memisah halaman dengan pengganjal `float`. Blok flex/grid berlebar `auto` menyempit
+  di sebelah float (bukan turun ke halaman berikut) → wajib `width:100%`.
+- Paket memberi `:has(> br.ProseMirror-trailingBreak:only-child) { display: table; width: 100% }`, sehingga sel kosong
+  melebar penuh → kembalikan `display` dan `width` dengan `!important` (`EDITOR_ONLY_CSS`).
+- Simpul blok baru: uji dalam keadaan KOSONG dan saat MELEWATI batas halaman.
+
+## [2026-12-27] Audit editor surat: HTML mentah di atribut node, data penerima, tanda tangan turunan
+
+- Atribut node yang dipasang lewat `innerHTML` (`docPart`, `embedBlock`) bisa dikirim langsung ke Server Action di
+  kedalaman berapa pun → buang secara REKURSIF saat isi dimuat (`withoutRawHtml`), jangan hanya level teratas.
+- Argumen Server Action bisa berupa objek walau tipenya `string` → paksa jadi teks dan batasi panjang.
+- Data yang ikut "memakai" tanda tangan tetapi tidak masuk perbandingan isi (nomor, penerima salinan) wajib dikunci
+  di server.
+- Jangan minta koneksi kedua dari pool di dalam transaksi yang memegang kunci baris.
+- **Belum ditutup:** `embedBlock` di editor website/produk (`TiptapEditor`) masih merender HTML mentah dari database.

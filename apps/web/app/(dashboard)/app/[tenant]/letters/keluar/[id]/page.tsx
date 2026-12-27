@@ -15,7 +15,7 @@ import type { SignatureSlot } from "@/lib/letter-signature-layout";
 import { GeneratePdfButton } from "@/components/letters/generate-pdf-button";
 import { BulkChildrenSection } from "@/components/letters/bulk-children-section";
 import { resolveMergeFields, buildMergeContext } from "@/lib/letter-merge";
-import { recipientDataFromMergeFields } from "@/lib/letter-content.server";
+import { recipientDataFromMergeFields, signatureSourceId } from "@/lib/letter-content.server";
 
 const STATUS_COLORS: Record<string, string> = {
   draft:    "bg-zinc-100 text-zinc-600",
@@ -87,8 +87,8 @@ export default async function SuratKeluarDetailPage({
   const dateFormat = ((letterTypeData?.dateFormat as "masehi" | "masehi_hijri" | null) ?? globalDateFormat);
 
   // Layout TTD dari kolom surat
-  const signatureLayout   = (letter as { signatureLayout?: string }).signatureLayout as import("@/lib/letter-signature-layout").SignatureLayout ?? "double";
-  const signatureShowDate = (letter as { signatureShowDate?: boolean }).signatureShowDate ?? true;
+  let signatureLayout     = (letter as { signatureLayout?: string }).signatureLayout as import("@/lib/letter-signature-layout").SignatureLayout ?? "double";
+  let signatureShowDate   = (letter as { signatureShowDate?: boolean }).signatureShowDate ?? true;
 
   // Fetch semua officer (aktif — semua bisa jadi penandatangan)
   const officers = await tenantDb
@@ -146,16 +146,23 @@ export default async function SuratKeluarDetailPage({
     null;
 
   // Fetch tanda tangan yang sudah ada
+  const sourceId = await signatureSourceId(tenantDb, schema, letterId);
+  const signedByParent = sourceId !== letterId;
+  const [source] = signedByParent
+    ? await tenantDb.select({ signatureLayout: schema.letters.signatureLayout, signatureShowDate: schema.letters.signatureShowDate })
+        .from(schema.letters).where(eq(schema.letters.id, sourceId)).limit(1)
+    : [];
+  if (source) { signatureLayout = source.signatureLayout as typeof signatureLayout; signatureShowDate = source.signatureShowDate; }
   const rawSigs = await tenantDb
     .select()
     .from(schema.letterSignatures)
-    .where(eq(schema.letterSignatures.letterId, letterId));
+    .where(eq(schema.letterSignatures.letterId, sourceId));
 
   // Convert ke SignatureSlot[] — server-side generate QR hanya untuk yang sudah TTD
   const slots: SignatureSlot[] = await Promise.all(
     rawSigs.map(async (s) => {
       const off      = officers.find((o) => o.id === s.officerId);
-      const verifyUrl = s.verificationHash ? buildVerifyUrl(slug, s.verificationHash) : null;
+      const verifyUrl = s.verificationHash ? buildVerifyUrl(slug, s.verificationHash, signedByParent ? letterId : undefined) : null;
       const qrDataUrl = verifyUrl ? await generateQrDataUrl(verifyUrl) : null;
       return {
         id:           s.id,
@@ -169,7 +176,7 @@ export default async function SuratKeluarDetailPage({
         signedAt:     s.signedAt,
         qrDataUrl,
         verifyUrl,
-        signingToken: s.signingToken,
+        signingToken: signedByParent ? null : s.signingToken,
       };
     })
   );
@@ -248,13 +255,13 @@ export default async function SuratKeluarDetailPage({
             existingPdfUrl={letter.pdfUrl}
           />
           {/* Tombol Kirim Massal — hanya jika admin + belum punya anak */}
-          {isAdmin && !letter.isBulk && (
+          {isAdmin && !letter.bulkParentId && (
             <Link
               href={`/app/${slug}/letters/keluar/${letterId}/bulk`}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40"
             >
               <Users className="h-3.5 w-3.5" />
-              Kirim Massal
+              {letter.isBulk ? "Tambah Penerima" : "Kirim Massal"}
             </Link>
           )}
           <Link
@@ -267,13 +274,21 @@ export default async function SuratKeluarDetailPage({
         </div>
       </div>
 
+      {signedByParent && (
+        <p className="rounded-md border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+          Surat ini memakai tanda tangan <a className="underline" href={`/app/${slug}/letters/keluar/${sourceId}`}>surat induk</a>,
+          sehingga isinya terkunci.
+        </p>
+      )}
+
       {/* Warning jika surat sudah di-bulk */}
       {letter.isBulk && (
         <div className="flex items-start gap-2 rounded-md bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
           <Copy className="h-4 w-4 shrink-0 mt-0.5" />
           <p>
             Surat ini sudah memiliki <strong>{children.length} salinan</strong>.
-            Perubahan pada surat induk tidak akan mempengaruhi salinan yang sudah dibuat.
+            Perubahan pada surat induk ikut diterapkan ke salinan yang masih draf. Yang sudah terkirim atau
+            ditandatangani tetap seperti semula.
           </p>
         </div>
       )}

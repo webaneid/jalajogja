@@ -9,6 +9,7 @@ import { ChevronLeft, Users } from "lucide-react";
 import { LetterForm } from "@/components/letters/letter-form";
 import type { AvailableOfficer } from "@/components/letters/signature-slot-manager";
 import type { SlotInput } from "@/app/(dashboard)/app/[tenant]/letters/actions";
+import { signatureSourceId } from "@/lib/letter-content.server";
 
 export default async function SuratKeluarEditPage({
   params,
@@ -250,7 +251,8 @@ export default async function SuratKeluarEditPage({
           signatureShowDate: (letter as { signatureShowDate?: boolean }).signatureShowDate ?? true,
         }}
         availableOfficers={availableOfficers}
-        initialSlots={initialSlots}
+        signedByParent={(await signatureSourceId(tenantDb, schema, letterId)) !== letterId}
+      initialSlots={initialSlots}
       />
     </div>
   );

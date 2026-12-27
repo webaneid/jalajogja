@@ -32,6 +32,7 @@ type Props = {
   slug:     string;
   letterId: string;
   contacts: ContactItem[];
+  letterNumber: string | null;
 };
 
 type Tab = "members" | "contacts";
@@ -39,8 +40,9 @@ type MemberStatus = "active" | "alumni" | "all";
 
 // ─── Komponen utama ───────────────────────────────────────────────────────────
 
-export function BulkRecipientPicker({ slug, letterId, contacts }: Props) {
+export function BulkRecipientPicker({ slug, letterId, contacts, letterNumber }: Props) {
   const router = useRouter();
+  const [numbering, setNumbering] = useState<"same" | "new">("same");
 
   const [tab, setTab]                   = useState<Tab>("members");
   const [selected, setSelected]         = useState<BulkRecipient[]>([]);
@@ -138,6 +140,8 @@ export function BulkRecipientPicker({ slug, letterId, contacts }: Props) {
           type:    "contact",
           id:      c.id,
           name:    c.name,
+          title:        c.title,
+          organization: c.organization,
           phone:   c.phone,
           email:   c.email,
           address: c.address,
@@ -183,7 +187,7 @@ export function BulkRecipientPicker({ slug, letterId, contacts }: Props) {
     setError("");
 
     startTransition(async () => {
-      const res = await createBulkLettersAction(slug, letterId, selected);
+      const res = await createBulkLettersAction(slug, letterId, selected, numbering);
       if (res.success) {
         setResult({ count: res.count });
         // Redirect ke halaman parent setelah 1.5 detik
@@ -199,7 +203,7 @@ export function BulkRecipientPicker({ slug, letterId, contacts }: Props) {
   if (result) {
     return (
       <div className="rounded-lg border border-green-200 bg-green-50 px-6 py-8 text-center space-y-2">
-        <p className="text-green-700 font-semibold text-lg">{result.count} salinan surat berhasil dibuat</p>
+        <p className="text-green-700 font-semibold text-lg">{result.count > 0 ? `${result.count} salinan surat berhasil dibuat` : "Semua penerima itu sudah punya salinan"}</p>
         <p className="text-sm text-muted-foreground">Mengarahkan kembali ke halaman surat…</p>
       </div>
     );
@@ -432,6 +436,19 @@ export function BulkRecipientPicker({ slug, letterId, contacts }: Props) {
             ))}
           </div>
         )}
+
+        <fieldset className="space-y-1.5">
+          <legend className="text-xs font-medium text-muted-foreground mb-1">Nomor surat untuk penerima ini</legend>
+          {([
+            ["same", "Nomor sama", letterNumber ? `Semua memakai ${letterNumber}` : "Surat induk belum bernomor"],
+            ["new", "Nomor baru", "Tiap penerima mendapat urutan surat berikutnya"],
+          ] as const).map(([value, title, hint]) => (
+            <label key={value} className="flex items-start gap-2 text-sm cursor-pointer">
+              <input type="radio" name="numbering" className="mt-1" checked={numbering === value} onChange={() => setNumbering(value)} />
+              <span>{title} <span className="block text-xs text-muted-foreground">{hint}</span></span>
+            </label>
+          ))}
+        </fieldset>
 
         {error && <p className="text-sm text-destructive">{error}</p>}
 

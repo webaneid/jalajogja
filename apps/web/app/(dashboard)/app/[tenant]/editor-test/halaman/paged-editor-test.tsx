@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+
 import { DocumentEditor } from "@/components/document/document-editor";
 import type { Margins, Paper } from "@/lib/document-style";
 

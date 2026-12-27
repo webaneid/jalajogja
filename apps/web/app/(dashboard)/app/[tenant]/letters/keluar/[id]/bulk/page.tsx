@@ -90,12 +90,7 @@ export default async function BulkLetterPage({
       <div className="space-y-1">
         <h1 className="text-xl font-semibold">Kirim Massal</h1>
         <p className="text-sm text-muted-foreground">
-          Buat salinan surat untuk setiap penerima yang dipilih.
-          Setiap salinan mendapat nomor{" "}
-          <span className="font-mono">
-            {letter.letterNumber ? `${letter.letterNumber}/1` : "—/1"}
-          </span>
-          , dst.
+          Buat salinan surat untuk setiap penerima yang dipilih. Penerima yang sudah punya salinan dilewati.
         </p>
       </div>
 
@@ -114,6 +109,7 @@ export default async function BulkLetterPage({
       <BulkRecipientPicker
         slug={slug}
         letterId={letterId}
+        letterNumber={letter.letterNumber}
         contacts={rawContacts.map((c) => {
           const parts = [
             c.addressDetail,

@@ -11,7 +11,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { buildLetterHtml } from "@/lib/letter-html";
 import { renderLetterPdf, imageRatio, PdfBusyError } from "@/lib/letter-pdf.server";
 import { canSeeLetter } from "@/lib/letter-access.server";
-import { recipientDataFromMergeFields, letterPdfKey } from "@/lib/letter-content.server";
+import { recipientDataFromMergeFields, letterPdfKey, signatureSourceId } from "@/lib/letter-content.server";
 import { uploadPrivate, ensurePrivateBucket, deleteLegacyLetterPdf } from "@/lib/minio";
 
 // Default styling untuk PDF jika letter_config belum diatur
@@ -166,15 +166,19 @@ export async function POST(
   const letterTypeName  = letterTypeData?.name ?? "";
 
   // Fetch signatures + signer info
+  // Salinan per penerima memakai tanda tangan (dan tata letaknya) dari surat induk
+  const sourceId = await signatureSourceId(tenantDb, schema, letterId);
+  const [source] = sourceId === letterId ? [letter]
+    : await tenantDb.select().from(schema.letters).where(eq(schema.letters.id, sourceId)).limit(1);
   const rawSigs = await tenantDb
     .select()
     .from(schema.letterSignatures)
-    .where(eq(schema.letterSignatures.letterId, letterId));
+    .where(eq(schema.letterSignatures.letterId, sourceId));
 
   let signers: Array<{
     name: string; position: string; division: string | null;
     role: string; signedAt: Date; verificationHash: string; slug: string;
-    slotOrder: number; slotSection: "main" | "witnesses";
+    slotOrder: number; slotSection: "main" | "witnesses"; copyId?: string;
   }> = [];
 
   if (rawSigs.length > 0) {
@@ -220,6 +224,7 @@ export async function POST(
           slug,
           slotOrder:        s.slotOrder,
           slotSection:      s.slotSection as "main" | "witnesses",
+          copyId:           sourceId === letterId ? undefined : letterId,
         };
       });
   }
@@ -248,7 +253,7 @@ export async function POST(
     orgCity,
     hijriOffset,
     // Layout TTD
-    signatureLayout: ((letter as { signatureLayout?: string }).signatureLayout ?? "double") as import("@/lib/letter-signature-layout").SignatureLayout,
+    signatureLayout: ((source ?? letter).signatureLayout ?? "double") as import("@/lib/letter-signature-layout").SignatureLayout,
     primaryColor,
   });
 
