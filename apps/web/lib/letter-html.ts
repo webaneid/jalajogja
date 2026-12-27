@@ -1,7 +1,7 @@
 // Builder HTML surat untuk Playwright PDF
 // Menghasilkan HTML lengkap: kop surat, identitas, tujuan, isi, penandatangan + QR
 
-import { consentSheetHtml, type ConsentSheet } from "./letter-consent";
+import { OFFICER_MARK, RECIPIENT_MARK, recipientSignatureHtml, replaceMark, type RecipientSignature } from "./letter-consent";
 import { renderBody } from "./letter-render";
 import { documentBodyCss, type Paper } from "./document-style";
 import { escapeHtml, renderIdentitasSurat, renderTujuanSurat, LETTER_PARTS_CSS } from "./letter-parts";
@@ -60,6 +60,11 @@ type RecipientData = {
   email:        string;
   number?:      string;
   nik?:         string;
+  alumni?:      string;
+  stambuk?:     string;
+  birth_place?: string;
+  birth_date?:  string;
+  gender?:      string;
   vars?:        Record<string, string>;
 };
 
@@ -73,7 +78,8 @@ type LetterHtmlParams = {
   body:            string | null;
   template:        TemplateConfig;
   signers:         SignerInfo[];
-  consent?:        ConsentSheet | null;   // lembar form kesediaan (salinan per penerima)
+  varSigners?:     { name: string; position: string; division: string }[];   // nilai {{signer.*}}
+  recipientSign?:  RecipientSignature | null;   // tempat {{ttd.penerima}}
   orgName:         string;
   orgAddress:      string;
   orgPhone:        string;
@@ -137,7 +143,7 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
     subject:      params.subject,
     sender:       params.sender,
     recipient:    params.recipient,
-    signers: signers.map((s) => ({
+    signers: params.varSigners ?? signers.map((s) => ({
       name:     s.name,
       position: s.position,
       division: s.division ?? "",
@@ -151,6 +157,11 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
       email:        params.recipientData?.email        ?? "",
       number:       params.recipientData?.number       ?? "",
       nik:          params.recipientData?.nik          ?? "",
+      alumni:       params.recipientData?.alumni       ?? "",
+      stambuk:      params.recipientData?.stambuk      ?? "",
+      birth_place:  params.recipientData?.birth_place  ?? "",
+      birth_date:   params.recipientData?.birth_date   ?? "",
+      gender:       params.recipientData?.gender       ?? "",
       vars:         params.recipientData?.vars,
     },
   });
@@ -251,6 +262,17 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
   <link href="https://fonts.googleapis.com/css2?family=${googleFontParam}&display=swap" rel="stylesheet">`
     : "";
 
+  // Penanda tanda tangan di isi surat. Tanpa {{ttd.pengurus}}, tanda tangan pengurus tetap di akhir surat.
+  const officerPlaced = bodyHtml.includes(OFFICER_MARK);
+  let finalBody = officerPlaced ? replaceMark(bodyHtml, OFFICER_MARK, signSection) : bodyHtml;
+  // Ada halaman lampiran: tanda tangan pengurus di atasnya (di luar gaya isi surat)
+  const attachmentBreak = '<div data-lampiran style="break-after:page"></div>';
+  const beforeAttachment = !officerPlaced && finalBody.includes(attachmentBreak);
+  if (beforeAttachment) {
+    finalBody = finalBody.replace(attachmentBreak, () => `</div>${signSection}${attachmentBreak}<div class="body-surat" style="margin-top:0">`);
+  }
+  finalBody = replaceMark(finalBody, RECIPIENT_MARK, params.recipientSign ? recipientSignatureHtml(params.recipientSign) : "");
+
   return buildDocumentHtml({
     paper:   template.paperSize as Paper,
     margins: { top: mt, right: mr, bottom: mb, left: ml },
@@ -284,9 +306,9 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
       : null,
     content: `${identitasHtml}
   ${tujuanHtml}
-  <div class="body-surat">${bodyHtml}</div>
-  ${signSection}
-  ${params.consent ? consentSheetHtml(params.consent) : ""}`,
+  <div class="body-surat">${finalBody}</div>
+  ${officerPlaced || beforeAttachment ? "" : signSection}
+`,
   });
 }
 

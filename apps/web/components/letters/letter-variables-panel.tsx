@@ -1,17 +1,20 @@
 "use client";
 
 // Satu isian per variabel {{…}} yang ada di isi surat — diketik sekali, tampil di semua tempat.
-import { VAR_PREFIX, extractVariables, isDateVariable, isDerived, variableValues } from "@/lib/letter-variables";
+import { useState } from "react";
+import { RECIPIENT_VARS, SIGNATURE_VARS, VAR_PREFIX, extractVariables, isDateVariable, isDerived, variableValues } from "@/lib/letter-variables";
 
 export function LetterVariablesPanel({ body, values, onChange }: {
   body: string; values: Record<string, string>; onChange: (next: Record<string, string>) => void;
 }) {
   const names = extractVariables(body);
-  if (!names.length) return null;
+  if (!names.length) return <RecipientVariables />;
   const resolved = variableValues(values);
   const label = (n: string) => n.charAt(0).toUpperCase() + n.slice(1).replace(/_/g, " ");
 
   return (
+    <>
+    <RecipientVariables />
     <div className="rounded-lg border border-border">
       <div className="border-b border-border bg-muted/5 px-4 py-3">
         <p className="text-sm font-medium">Isian surat</p>
@@ -43,5 +46,26 @@ export function LetterVariablesPanel({ body, values, onChange }: {
         ))}
       </div>
     </div>
+    </>
+  );
+}
+
+function RecipientVariables() {
+  const [copied, setCopied] = useState("");
+  return (
+    <details className="mb-3 rounded-lg border border-border px-4 py-3 text-sm">
+      <summary className="cursor-pointer font-medium">Variabel penerima &amp; tanda tangan</summary>
+      <p className="my-2 text-xs text-muted-foreground">
+        Klik untuk menyalin, lalu tempel di isi surat. Datanya diambil dari anggota atau kontak yang dipilih di &quot;Kepada&quot;.
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {[...RECIPIENT_VARS, ...SIGNATURE_VARS].map(({ v, desc }) => (
+          <button key={v} type="button" title={v} className="rounded border border-border px-2 py-1 text-xs hover:bg-muted/40"
+            onClick={() => { void navigator.clipboard.writeText(v); setCopied(v); }}>
+            {desc} {copied === v ? "✓ disalin" : ""}
+          </button>
+        ))}
+      </div>
+    </details>
   );
 }

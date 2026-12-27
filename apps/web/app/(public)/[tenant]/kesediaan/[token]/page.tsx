@@ -1,9 +1,7 @@
-// Surat permohonan kesediaan + form yang dijawab penerima — tanpa login.
+// Penerima membaca surat lalu tanda tangan — tanpa login.
 import { inArray, eq, and, isNotNull } from "drizzle-orm";
 import { db, members } from "@jalajogja/db";
-import { loadConsentLink, textHash } from "@/lib/letter-consent.server";
-import { letterBodyHtml } from "@/lib/letter-preview.server";
-import { signatureSourceId } from "@/lib/letter-content.server";
+import { loadConsentLink } from "@/lib/letter-consent.server";
 import { ConsentForm } from "./consent-client";
 
 export const metadata = { robots: { index: false, follow: false }, referrer: "no-referrer" as const };
@@ -23,10 +21,9 @@ export default async function ConsentPage({ params }: { params: Promise<{ tenant
   const { tenant: slug, token } = await params;
   const link = await loadConsentLink(slug, token);
   if (!link) return <Card><p className="text-center text-sm">Tautan tidak berlaku atau sudah kedaluwarsa.</p></Card>;
-  const { tenant, letter, form, row, orgName } = link;
+  const { tenant, letter, row, orgName, sourceId } = link;
   const { db: tdb, schema } = tenant;
 
-  const sourceId = await signatureSourceId(tdb, schema, letter.id);
   const sigs = await tdb.select({ officerId: schema.letterSignatures.officerId, hash: schema.letterSignatures.verificationHash })
     .from(schema.letterSignatures)
     .where(and(eq(schema.letterSignatures.letterId, sourceId), isNotNull(schema.letterSignatures.signedAt)));
@@ -35,19 +32,12 @@ export default async function ConsentPage({ params }: { params: Promise<{ tenant
   const names = officers.length ? await db.select({ id: members.id, name: members.name }).from(members)
     .where(inArray(members.id, officers.map((o) => o.memberId))) : [];
 
-  const html = await letterBodyHtml(slug, orgName, letter);
-  const text = row.statement ?? form;
-
   return (
     <Card org={orgName}>
       <div>
         <p className="text-xs text-muted-foreground">{letter.letterNumber} · untuk {letter.recipient}</p>
         <h1 className="text-lg font-semibold">{letter.subject}</h1>
       </div>
-      {html && (
-        <div className="prose prose-sm max-w-none max-h-[50vh] overflow-auto rounded-lg border border-border px-3 py-3 [&_p]:my-2"
-          dangerouslySetInnerHTML={{ __html: html }} />
-      )}
       {sigs.length > 0 && (
         <ul className="space-y-1 text-sm">
           {sigs.map((s) => {
@@ -62,16 +52,13 @@ export default async function ConsentPage({ params }: { params: Promise<{ tenant
         </ul>
       )}
       <div className="border-t border-border pt-4 space-y-3">
-        <p className="text-sm font-semibold text-center">{text.title}</p>
-        <p className="text-sm whitespace-pre-line">{text.statement}</p>
-        {text.closing && <p className="text-sm whitespace-pre-line">{text.closing}</p>}
         {row.answeredAt ? (
           <p className="rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
             Terima kasih. Anda sudah menjawab <strong>{row.answer === "yes" ? "BERSEDIA" : "TIDAK BERSEDIA"}</strong>.{" "}
             <a className="underline" href={`/${slug}/verify/${row.verificationHash}`}>Lihat bukti</a>
           </p>
         ) : link.signed ? (
-          <ConsentForm slug={slug} token={token} seen={textHash(form)} />
+          <ConsentForm slug={slug} token={token} />
         ) : (
           <p className="text-sm text-amber-700">Surat ini belum ditandatangani pengurus, jadi belum bisa dijawab.</p>
         )}

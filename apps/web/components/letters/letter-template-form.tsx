@@ -1,5 +1,6 @@
 "use client";
 
+import { RECIPIENT_VARS, SIGNATURE_VARS } from "@/lib/letter-variables";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp } from "lucide-react";
@@ -35,15 +36,8 @@ const MERGE_VARS = [
       { v: "{{letter.subject}}", desc: "Perihal surat" },
     ],
   },
-  {
-    group: "Penerima",
-    vars: [
-      { v: "{{recipient.name}}",         desc: "Nama penerima" },
-      { v: "{{recipient.title}}",        desc: "Gelar/jabatan penerima" },
-      { v: "{{recipient.organization}}", desc: "Instansi penerima" },
-      { v: "{{recipient.address}}",      desc: "Alamat penerima" },
-    ],
-  },
+  { group: "Penerima — dari data anggota atau kontak", vars: RECIPIENT_VARS },
+  { group: "Tanda tangan di isi surat", vars: SIGNATURE_VARS },
   {
     group: "Penandatangan",
     vars: [

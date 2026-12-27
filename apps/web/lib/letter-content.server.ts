@@ -4,7 +4,7 @@ import "server-only";
 
 import { createHash } from "crypto";
 import { and, eq, inArray, isNotNull, or } from "drizzle-orm";
-import { decryptPii, type createTenantDb } from "@jalajogja/db";
+import { db, decryptPii, members, type createTenantDb } from "@jalajogja/db";
 import { VAR_PREFIX, variableValues } from "./letter-variables";
 
 type Tenant = ReturnType<typeof createTenantDb>;
@@ -38,6 +38,25 @@ export function recipientDataFromMergeFields(mergeFields: unknown) {
     nik: decryptPii(nik) ?? nik,   // data lama masih polos
     vars: variableValues(mergeFields),
   };
+}
+
+/**
+ * Nilai {{signer.*}}: pengurus yang DIPASANG di slot, walau belum tanda tangan (supaya surat bisa diperiksa
+ * sebelum ditandatangani). QR dan blok tanda tangan tetap hanya untuk yang sudah tanda tangan.
+ */
+export async function assignedSigners({ db: tdb, schema }: Tenant, sourceId: string) {
+  const rows = await tdb
+    .select({ memberId: schema.officers.memberId, position: schema.officers.position, division: schema.divisions.name })
+    .from(schema.letterSignatures)
+    .innerJoin(schema.officers, eq(schema.officers.id, schema.letterSignatures.officerId))
+    .leftJoin(schema.divisions, eq(schema.divisions.id, schema.officers.divisionId))
+    .where(eq(schema.letterSignatures.letterId, sourceId))
+    .orderBy(schema.letterSignatures.slotSection, schema.letterSignatures.slotOrder);
+  const ids = rows.map((r) => r.memberId);
+  const names = new Map((ids.length
+    ? await db.select({ id: members.id, name: members.name }).from(members).where(inArray(members.id, ids))
+    : []).map((m) => [m.id, m.name]));
+  return rows.map((r) => ({ name: names.get(r.memberId) ?? "—", position: r.position, division: r.division ?? "" }));
 }
 
 type Shared = {

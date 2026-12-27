@@ -171,6 +171,12 @@ function applyMark(text: string, mark: TiptapMark): string {
   }
 }
 
+/** Lebar sel gabungan; hanya angka bulat kecil yang boleh masuk ke HTML. */
+function colspan(node: { attrs?: Record<string, unknown> }): string {
+  const n = Number(node.attrs?.colspan);
+  return Number.isInteger(n) && n > 1 && n <= 20 ? ` colspan="${n}"` : "";
+}
+
 function renderChildren(node: TiptapNode, ctx?: RenderContext): string {
   if (!node.content?.length) return "";
   return node.content.map((n) => renderNode(n, ctx)).join("");
@@ -271,7 +277,7 @@ function renderNode(node: TiptapNode, ctx?: RenderContext): string {
     }
 
     case "pageBreak":
-      return `<div style="break-after:page"></div>`;
+      return `<div${node.attrs?.lampiran ? " data-lampiran" : ""} style="break-after:page"></div>`;
 
     case "horizontalRule":
       return `<hr style="border:none;border-top:1px solid #ddd;margin:1em 0">`;
@@ -293,10 +299,10 @@ function renderNode(node: TiptapNode, ctx?: RenderContext): string {
       return `<tr>${renderChildren(node, ctx)}</tr>`;
 
     case "tableHeader":
-      return ctx?.document ? `<th>${renderChildren(node, ctx)}</th>` : `<th style="border:1px solid #ddd;padding:8px;background:#f5f5f5;text-align:left">${renderChildren(node, ctx)}</th>`;
+      return ctx?.document ? `<th${colspan(node)}>${renderChildren(node, ctx)}</th>` : `<th${colspan(node)} style="border:1px solid #ddd;padding:8px;background:#f5f5f5;text-align:left">${renderChildren(node, ctx)}</th>`;
 
     case "tableCell":
-      return ctx?.document ? `<td>${renderChildren(node, ctx)}</td>` : `<td style="border:1px solid #ddd;padding:8px">${renderChildren(node, ctx)}</td>`;
+      return ctx?.document ? `<td${colspan(node)}>${renderChildren(node, ctx)}</td>` : `<td${colspan(node)} style="border:1px solid #ddd;padding:8px">${renderChildren(node, ctx)}</td>`;
 
     case "embedBlock": {
       const html = node.attrs?.html as string | null;

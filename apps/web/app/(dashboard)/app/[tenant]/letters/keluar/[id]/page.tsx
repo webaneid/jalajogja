@@ -1,4 +1,6 @@
 import { canSeeLetter, visibleLetters } from "@/lib/letter-access.server";
+import { recipientData } from "@/lib/letter-recipient.server";
+import { OFFICER_MARK, RECIPIENT_MARK, replaceMark } from "@/lib/letter-consent";
 import { LetterExtras } from "@/components/letters/letter-extras";
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -15,7 +17,7 @@ import type { SignatureSlot } from "@/lib/letter-signature-layout";
 import { GeneratePdfButton } from "@/components/letters/generate-pdf-button";
 import { BulkChildrenSection } from "@/components/letters/bulk-children-section";
 import { resolveMergeFields, buildMergeContext } from "@/lib/letter-merge";
-import { recipientDataFromMergeFields, signatureSourceId } from "@/lib/letter-content.server";
+import { signatureSourceId, assignedSigners } from "@/lib/letter-content.server";
 
 const STATUS_COLORS: Record<string, string> = {
   draft:    "bg-zinc-100 text-zinc-600",
@@ -194,16 +196,7 @@ export default async function SuratKeluarDetailPage({
   const isAdmin = canEdit(access.tenantUser, "surat");
 
   // Build merge context untuk render body
-  const signerInfo = rawSigs
-    .filter((s) => s.signedAt !== null)
-    .map((s) => {
-      const off = officers.find((o) => o.id === s.officerId);
-      return {
-        name:     off ? (memberMap.get(off.memberId) ?? "—") : "—",
-        position: off?.position ?? "—",
-        division: off?.divisionId ? (divisionMap.get(off.divisionId) ?? "") : "",
-      };
-    });
+  const signerInfo = await assignedSigners({ db: tenantDb, schema }, sourceId);
 
   const mergeCtx = buildMergeContext({
     orgName, orgAddress, orgPhone, orgEmail,
@@ -213,11 +206,15 @@ export default async function SuratKeluarDetailPage({
     sender:       letter.sender       ?? "",
     recipient:    letter.recipient    ?? "",
     signers:      signerInfo,
-    recipientData: { name: letter.recipient ?? "", ...recipientDataFromMergeFields(letter.mergeFields) },
+    recipientData: await recipientData(slug, { db: tenantDb, schema }, letter),
   });
 
   const resolvedBody = resolveMergeFields(letter.body ?? "", mergeCtx);
-  const bodyHtml     = renderBody(resolvedBody);
+  // Penanda tanda tangan ditampilkan sebagai keterangan; bentuk jadinya ada di PDF
+  const bodyHtml     = replaceMark(
+    replaceMark(renderBody(resolvedBody), RECIPIENT_MARK, "<p><em>[Tanda tangan penerima]</em></p>"),
+    OFFICER_MARK, "<p><em>[Tanda tangan pengurus]</em></p>",
+  );
 
   // Fetch salinan surat (anak dari bulk) jika ini surat induk
   const children = letter.isBulk
@@ -254,12 +251,12 @@ export default async function SuratKeluarDetailPage({
             letterId={letterId}
             existingPdfUrl={letter.pdfUrl}
           />
-          {letter.isBulk && !letter.bulkParentId && (
+          {isAdmin && letter.body?.includes(RECIPIENT_MARK) && !letter.bulkParentId && (
             <Link
               href={`/app/${slug}/letters/keluar/${letterId}/kesediaan`}
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40"
             >
-              Form Kesediaan
+              Tanda Tangan Penerima
             </Link>
           )}
           {/* Tombol Kirim Massal — hanya jika admin + belum punya anak */}
@@ -269,7 +266,7 @@ export default async function SuratKeluarDetailPage({
               className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40"
             >
               <Users className="h-3.5 w-3.5" />
-              {letter.isBulk ? "Tambah Penerima" : "Kirim Massal"}
+              Tambah Penerima
             </Link>
           )}
           <Link

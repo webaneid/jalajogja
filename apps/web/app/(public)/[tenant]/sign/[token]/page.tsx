@@ -2,11 +2,12 @@
 // Alur: cek session → cek identitas + canSign → tampilkan form TTD
 // Jika belum login → tampilkan form login inline (redirect ke halaman ini setelah login)
 // Jika login tapi bukan pemilik slot → pesan akses ditolak
+import { recipientData } from "@/lib/letter-recipient.server";
 import { auth }           from "@/lib/auth";
 import { headers }        from "next/headers";
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
-import { and, eq, isNotNull, or } from "drizzle-orm";
-import { letterContentHash, recipientDataFromMergeFields } from "@/lib/letter-content.server";
+import { and, eq, or } from "drizzle-orm";
+import { letterContentHash, recipientDataFromMergeFields, assignedSigners, signatureSourceId } from "@/lib/letter-content.server";
 import { notFound }       from "next/navigation";
 import { SigningPageClient } from "@/components/letters/signing-page-client";
 import { SignLoginForm }  from "./sign-login-form";
@@ -121,30 +122,13 @@ export default async function SignPage({
   // Isian merge field disusun sama dengan PDF, supaya yang dibaca = yang dicetak
   let bodyHtml: string | null = null;
   try {
-    const [generalSettingsRaw, orgSettings, signed] = await Promise.all([
+    const [generalSettingsRaw, orgSettings, signers] = await Promise.all([
       getSettings(tenantClient, "general"),
       getSettings(tenantClient, "contact"),
-      tenantDb
-        .select({ officerId: schema.letterSignatures.officerId, slotOrder: schema.letterSignatures.slotOrder })
-        .from(schema.letterSignatures)
-        // Slot yang sedang dibuka ikut dihitung, supaya {{signer.*}} terbaca seperti setelah ditandatangani
-        .where(and(
-          eq(schema.letterSignatures.letterId, letter.id),
-          or(isNotNull(schema.letterSignatures.signedAt), eq(schema.letterSignatures.id, sig.id)),
-        ))
-        .orderBy(schema.letterSignatures.slotOrder),
+      assignedSigners(tenantClient, await signatureSourceId(tenantDb, schema, letter.id)),
     ]);
 
-    const signers = await Promise.all(signed.map(async (s) => {
-      const [o] = await tenantDb
-        .select({ memberId: schema.officers.memberId, position: schema.officers.position, division: schema.divisions.name })
-        .from(schema.officers)
-        .leftJoin(schema.divisions, eq(schema.divisions.id, schema.officers.divisionId))
-        .where(eq(schema.officers.id, s.officerId));
-      const [m] = o ? await db.select({ name: members.name }).from(members).where(eq(members.id, o.memberId)) : [];
-      return { name: m?.name ?? "—", position: o?.position ?? "—", division: o?.division ?? "" };
-    }));
-
+    const tenantClientForRecipient = createTenantDb(slug);
     const mergeCtx = buildMergeContext({
       orgName:    (generalSettingsRaw["site_name"] as string | undefined) ?? tenant.name ?? "",
       orgAddress: (orgSettings["contact_address"] as { detail?: string } | undefined)?.detail ?? "",
@@ -156,7 +140,7 @@ export default async function SignPage({
       sender:       letter.sender,
       recipient:    letter.recipient,
       signers,
-      recipientData: { name: letter.recipient, ...recipientDataFromMergeFields(letter.mergeFields) },
+      recipientData: await recipientData(slug, tenantClientForRecipient, letter),
     });
     const hijriOffset = Number((generalSettingsRaw["letter_config"] as { hijri_offset?: number } | undefined)?.hijri_offset ?? 0);
     const resolvedBody = resolveMergeFields(letter.body ?? "", mergeCtx, hijriOffset);

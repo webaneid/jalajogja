@@ -9,6 +9,7 @@ export const mmToPx = (mm: number) => (mm * 96) / 25.4;
 
 /** Hanya editor: penanda garis ganti halaman (tidak ikut tercetak). */
 export const EDITOR_ONLY_CSS = `.doc-body .doc-break::before { content: "— ganti halaman —"; position: absolute; left: 0; right: 0; top: 0; text-align: center; font: 11px sans-serif; color: #a1a1aa; border-top: 1px dashed #d4d4d8; }
+.doc-body .doc-break[data-lampiran]::before { content: "— lampiran —"; }
 .doc-body .doc-break.ProseMirror-selectednode::before { color: #2563eb; border-color: #2563eb; }
 /* Paket paginasi membuat blok kosong jadi tabel selebar 100% — sel Rincian harus tetap selebar kolomnya */
 .doc-body .doc-field-label { display: block !important; width: var(--doc-label, 35mm) !important; }

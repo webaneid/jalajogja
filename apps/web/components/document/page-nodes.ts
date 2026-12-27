@@ -37,7 +37,11 @@ export const DocPart = Node.create({
   },
 });
 
-/** Kepala harus simpul pertama dan kaki simpul terakhir, apa pun yang diketik atau dihapus. */
+/** Kaki (tanda tangan) duduk sebelum halaman lampiran pertama; tanpa lampiran, di akhir dokumen. */
+const isAttachment = (n: { type?: unknown; attrs?: unknown }, name?: string) =>
+  (name ?? n.type) === "pageBreak" && !!(n.attrs as { lampiran?: boolean } | undefined)?.lampiran;
+
+/** Kepala harus simpul pertama dan kaki di tempatnya, apa pun yang diketik atau dihapus. */
 export const DocPartGuard = Extension.create({
   name: "docPartGuard",
   addProseMirrorPlugins() {
@@ -46,24 +50,31 @@ export const DocPartGuard = Extension.create({
         appendTransaction: (transactions, _old, state) => {
           if (!transactions.some((t) => t.docChanged)) return null;
           const { docPart, paragraph } = state.schema.nodes;
-          const found: Record<string, number> = {};
-          const extra: { pos: number; size: number }[] = [];
-          state.doc.forEach((child, pos, index) => {
-            if (child.type !== docPart) return;
-            const slot = child.attrs.slot as string;
-            const rightPlace = slot === "head" ? index === 0 : index === state.doc.childCount - 1;
-            if (rightPlace && found[slot] === undefined) found[slot] = pos;
-            else extra.push({ pos, size: child.nodeSize });
-          });
           const tr = state.tr;
-          for (const e of extra.reverse()) tr.delete(e.pos, e.pos + e.size);
-          if (found.head === undefined) tr.insert(0, docPart!.create({ slot: "head" }));
-          if (found.foot === undefined) tr.insert(tr.doc.content.size, docPart!.create({ slot: "foot" }));
-          // Selalu ada paragraf tepat sebelum kaki, supaya bisa mengetik setelah tabel / di dokumen kosong
-          const count = tr.doc.childCount;
-          if (count < 3 || tr.doc.child(count - 2).type !== paragraph) {
-            tr.insert(tr.doc.content.size - tr.doc.child(count - 1).nodeSize, paragraph!.create());
+          const scan = () => {
+            const items: { slot: string; type: string; pos: number; size: number; index: number; attach: boolean }[] = [];
+            tr.doc.forEach((c, pos, index) => items.push({
+              slot: c.type === docPart ? (c.attrs.slot as string) : "", type: c.type.name, pos, size: c.nodeSize, index,
+              attach: isAttachment(c, c.type.name),
+            }));
+            return items;
+          };
+          const items = scan();
+          const attach = items.find((i) => i.attach);
+          const footIndex = attach ? attach.index - 1 : items.length - 1;
+          const wrong = items.filter((i, n) => i.slot && (i.slot === "head" ? i.index !== 0 : i.index !== footIndex)
+            || (i.slot && items.findIndex((x) => x.slot === i.slot) !== n));
+          // Simpul yang dipindah dipakai lagi, supaya isinya (HTML tanda tangan) tidak hilang
+          const moved = Object.fromEntries(wrong.map((w) => [w.slot, tr.doc.nodeAt(w.pos)!]));
+          for (const w of wrong.reverse()) tr.delete(w.pos, w.pos + w.size);
+          if (!scan().some((i) => i.slot === "head")) tr.insert(0, moved.head ?? docPart!.create({ slot: "head" }));
+          if (!scan().some((i) => i.slot === "foot")) {
+            tr.insert(scan().find((i) => i.attach)?.pos ?? tr.doc.content.size, moved.foot ?? docPart!.create({ slot: "foot" }));
           }
+          // Selalu ada paragraf tepat sebelum kaki, supaya bisa mengetik setelah tabel / di dokumen kosong
+          const now = scan();
+          const foot = now.find((i) => i.slot === "foot")!;
+          if (foot.index < 2 || now[foot.index - 1]!.type !== "paragraph") tr.insert(foot.pos, paragraph!.create());
           return tr.docChanged ? tr.setMeta("addToHistory", false) : null;
         },
       }),
@@ -77,8 +88,17 @@ export const PageBreak = Node.create({
   group: "block",
   atom: true,
   selectable: true,
+  addAttributes() {
+    return {
+      lampiran: {
+        default: false,
+        parseHTML: (el: HTMLElement) => el.hasAttribute("data-lampiran"),
+        renderHTML: (a: { lampiran?: boolean }) => (a.lampiran ? { "data-lampiran": "" } : {}),
+      },
+    };
+  },
   parseHTML: () => [{ tag: "div[data-page-break]" }],
-  renderHTML: () => ["div", { "data-page-break": "", class: "doc-break" }],
+  renderHTML: ({ HTMLAttributes }) => ["div", { ...HTMLAttributes, "data-page-break": "", class: "doc-break" }],
   addProseMirrorPlugins() {
     return [
       new Plugin({
@@ -135,13 +155,16 @@ export const stripParts = (doc: Json): Json => withoutRawHtml(doc);
 
 export function withParts(doc: Json, head: string, foot: string): Json {
   const body = withoutRawHtml(doc).content ?? [];
+  const at = body.findIndex((n) => isAttachment(n));
+  const main = at < 0 ? body : body.slice(0, at);
   return {
     ...doc,
     content: [
       { type: "docPart", attrs: { slot: "head", html: head } },
-      ...body,
-      ...(body.at(-1)?.type === "paragraph" ? [] : [{ type: "paragraph" }]),
+      ...main,
+      ...(main.at(-1)?.type === "paragraph" ? [] : [{ type: "paragraph" }]),
       { type: "docPart", attrs: { slot: "foot", html: foot } },
+      ...(at < 0 ? [] : body.slice(at)),
     ],
   };
 }

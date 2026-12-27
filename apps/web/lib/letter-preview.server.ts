@@ -1,15 +1,18 @@
 import "server-only";
 // Teks surat untuk dibaca di web (halaman tanda tangan punya versinya sendiri dengan sidik isi).
 
+import { recipientData } from "@/lib/letter-recipient.server";
+import { OFFICER_MARK, RECIPIENT_MARK, replaceMark } from "@/lib/letter-consent";
 import { getSettings, createTenantDb } from "@jalajogja/db";
 import { buildMergeContext, resolveMergeFields } from "@/lib/letter-merge";
 import { renderBody } from "@/lib/letter-render";
-import { recipientDataFromMergeFields } from "@/lib/letter-content.server";
+import { assignedSigners, recipientDataFromMergeFields, signatureSourceId } from "@/lib/letter-content.server";
 
 export async function letterBodyHtml(slug: string, orgFallback: string, l: {
+  id?: string;
   body: string | null; letterNumber: string | null; letterDate: string; subject: string;
   sender: string; recipient: string; mergeFields: unknown;
-}): Promise<string> {
+}, withNik = false): Promise<string> {
   const tenant = createTenantDb(slug);
   const [general, contact] = await Promise.all([getSettings(tenant, "general"), getSettings(tenant, "contact")]);
   const ctx = buildMergeContext({
@@ -18,8 +21,13 @@ export async function letterBodyHtml(slug: string, orgFallback: string, l: {
     orgPhone: (contact.contact_phone as string | undefined) ?? "",
     orgEmail: (contact.contact_email as string | undefined) ?? "",
     letterNumber: l.letterNumber ?? "", letterDate: l.letterDate, subject: l.subject, sender: l.sender,
-    recipient: l.recipient, signers: [],
-    recipientData: { name: l.recipient, ...recipientDataFromMergeFields(l.mergeFields), nik: "" },
+    recipient: l.recipient,
+    signers: l.id ? await assignedSigners(tenant, await signatureSourceId(tenant.db, tenant.schema, l.id)) : [],
+    // NIK hanya ikut bila diminta (halaman penandatanganan penerima, sesudah kode verifikasi)
+    recipientData: l.id
+      ? await recipientData(slug, tenant, { id: l.id, recipient: l.recipient, mergeFields: l.mergeFields }).then((d) => (withNik ? d : { ...d, nik: "" }))
+      : { name: l.recipient, ...recipientDataFromMergeFields(l.mergeFields), nik: "" },
   });
-  return renderBody(resolveMergeFields(l.body ?? "", ctx));
+  const html = renderBody(resolveMergeFields(l.body ?? "", ctx));
+  return replaceMark(replaceMark(html, RECIPIENT_MARK, ""), OFFICER_MARK, "");
 }

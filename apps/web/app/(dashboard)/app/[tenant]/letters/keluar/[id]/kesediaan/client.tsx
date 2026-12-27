@@ -3,18 +3,12 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import type { ConsentText } from "@/lib/letter-consent";
-import { createConsentLinksAction, resetConsentLinkAction, saveConsentFormAction, sendConsentWaAction } from "./actions";
+import { createConsentLinksAction, resetConsentLinkAction, sendConsentWaAction } from "./actions";
 
 export type ConsentRow = { id: string; name: string; number: string; answer: "yes" | "no" | null; path: string | null; wa: string; via: string };
 
-const field = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
-
-export function ConsentAdmin({ slug, letterId, saved, initial, rows }: {
-  slug: string; letterId: string; saved: boolean; initial: ConsentText; rows: ConsentRow[];
-}) {
+export function ConsentAdmin({ slug, letterId, rows }: { slug: string; letterId: string; rows: ConsentRow[] }) {
   const router = useRouter();
-  const [text, setText] = useState(initial);
   const [message, setMessage] = useState("");
   const [busy, start] = useTransition();
 
@@ -30,7 +24,7 @@ export function ConsentAdmin({ slug, letterId, saved, initial, rows }: {
     setMessage("Tautan disalin.");
   }
   function whatsapp(row: ConsentRow) {
-    const body = `Assalamualaikum ${row.name}, mohon membaca surat dan mengisi form kesediaan di tautan ini: ${window.location.origin}${row.path}`;
+    const body = `Assalamualaikum ${row.name}, mohon membaca surat dan menandatanganinya di tautan ini: ${window.location.origin}${row.path}`;
     window.open(`https://wa.me/${row.wa}?text=${encodeURIComponent(body)}`, "_blank", "noopener,noreferrer");
   }
 
@@ -38,21 +32,10 @@ export function ConsentAdmin({ slug, letterId, saved, initial, rows }: {
 
   return (
     <>
-      <div className="space-y-3 rounded-lg border border-border p-4">
-        <label className="block space-y-1 text-sm"><span>Judul form</span>
-          <input className={field} value={text.title} onChange={(e) => setText({ ...text, title: e.target.value })} /></label>
-        <label className="block space-y-1 text-sm"><span>Pernyataan</span>
-          <textarea className={field} rows={5} value={text.statement} onChange={(e) => setText({ ...text, statement: e.target.value })} /></label>
-        <label className="block space-y-1 text-sm"><span>Penutup</span>
-          <textarea className={field} rows={2} value={text.closing} onChange={(e) => setText({ ...text, closing: e.target.value })} /></label>
-        <p className="text-xs text-muted-foreground">Nama, alumni tahun, nomor HP, dan alamat diisi otomatis dari data penerima.</p>
-        <Button size="sm" disabled={busy} onClick={() => run(() => saveConsentFormAction(slug, letterId, text), "Form disimpan.")}>Simpan form</Button>
-      </div>
-
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm">{rows.length} penerima · {count("yes")} bersedia · {count("no")} tidak · {count(null)} belum menjawab</p>
-          <Button size="sm" variant="outline" disabled={busy || !saved}
+          <Button size="sm" variant="outline" disabled={busy}
             onClick={() => run(() => createConsentLinksAction(slug, letterId), "Tautan siap dibagikan.")}>Buat tautan</Button>
         </div>
         {message && <p className="text-sm text-muted-foreground">{message}</p>}
@@ -61,7 +44,7 @@ export function ConsentAdmin({ slug, letterId, saved, initial, rows }: {
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
               <div>
                 <p className="font-medium">{r.name}</p>
-                <p className="text-xs text-muted-foreground">{r.number}{r.via ? ` · kode dikirim ke ${r.via}` : ""}</p>
+                <p className="text-xs text-muted-foreground">{r.number}{r.via ? ` · diverifikasi: ${r.via}` : ""}</p>
               </div>
               <div className="flex items-center gap-2">
                 <span className={r.answer === "yes" ? "text-green-700" : r.answer === "no" ? "text-destructive" : "text-muted-foreground"}>

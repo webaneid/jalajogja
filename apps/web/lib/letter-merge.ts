@@ -104,6 +104,11 @@ type MergeContext = {
     address:      string;
     number:       string; // nomor anggota
     nik:          string;
+    alumni?: string;
+    stambuk?: string;
+    birth_place?: string;
+    birth_date?: string;
+    gender?: string;
   };
   /** Variabel buatan sendiri (sudah diformat) — lihat lib/letter-variables.ts */
   vars?: Record<string, string>;
@@ -159,6 +164,11 @@ export function resolveMergeFields(template: string, ctx: MergeContext, hijriOff
     "recipient.address":      ctx.recipient?.address      ?? "",
     "recipient.number":       ctx.recipient?.number       ?? "",
     "recipient.nik":          ctx.recipient?.nik          ?? "",
+    "recipient.alumni": ctx.recipient?.alumni ?? "",
+    "recipient.stambuk": ctx.recipient?.stambuk ?? "",
+    "recipient.birth_place": ctx.recipient?.birth_place ?? "",
+    "recipient.birth_date": ctx.recipient?.birth_date ?? "",
+    "recipient.gender": ctx.recipient?.gender ?? "",
     // Tanggal hari ini — di-resolve server-side saat render/generate PDF
     ...buildTodayVars(hijriOffset),
   };
@@ -197,6 +207,11 @@ export function buildMergeContext(params: {
     address?:      string;
     number?:       string;
     nik?:          string;
+    alumni?: string;
+    stambuk?: string;
+    birth_place?: string;
+    birth_date?: string;
+    gender?: string;
     vars?:         Record<string, string>;
   };
 }): MergeContext {
@@ -226,6 +241,11 @@ export function buildMergeContext(params: {
           address:      params.recipientData.address      ?? "",
           number:       params.recipientData.number       ?? "",
           nik:          params.recipientData.nik          ?? "",
+          alumni: params.recipientData.alumni ?? "",
+          stambuk: params.recipientData.stambuk ?? "",
+          birth_place: params.recipientData.birth_place ?? "",
+          birth_date: params.recipientData.birth_date ?? "",
+          gender: params.recipientData.gender ?? "",
         }
       : undefined,
   };

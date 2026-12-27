@@ -429,16 +429,6 @@ export async function createTenantSchemaInDb(
     await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS letters_number_unique_v2 ON "${s}".letters (letter_number) WHERE type <> 'incoming' AND bulk_parent_id IS NULL`));
 
     await tx.execute(sql.raw(`
-      CREATE TABLE IF NOT EXISTS "${s}".letter_consent_forms (
-      letter_id uuid PRIMARY KEY REFERENCES "${s}".letters(id) ON DELETE CASCADE,
-      title text NOT NULL,
-      statement text NOT NULL,
-      closing text NOT NULL DEFAULT '',
-      updated_at timestamptz NOT NULL DEFAULT now()
-      )
-    `));
-
-    await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".letter_consents (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       letter_id uuid NOT NULL UNIQUE REFERENCES "${s}".letters(id) ON DELETE CASCADE,

@@ -275,6 +275,7 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
                   recipient_address:      data.address,
                   recipient_phone:        data.phone,
                   recipient_email:        data.email,
+                  recipient_ref:          data.ref ?? "",
                 },
               }));
             }}
@@ -295,6 +296,7 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
           <label className="text-xs text-muted-foreground block mb-1">Isi Surat</label>
           <LetterPageEditor
             slug={slug}
+            contacts={contacts}
             content={form.body}
             onChange={(json) => set("body", json)}
             editable={!locked}

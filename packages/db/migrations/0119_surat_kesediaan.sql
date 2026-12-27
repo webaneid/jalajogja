@@ -1,4 +1,4 @@
--- Form kesediaan lampiran surat (docs/rencana-surat-mou-kesediaan.md). Semua schema tenant; aman diulang.
+-- Tanda tangan penerima surat (docs/rencana-surat-mou-kesediaan.md). Semua schema tenant; aman diulang.
 -- WAJIB sebelum kode baru.
 -- Jalankan: docker compose exec -T postgres psql -U jalakarta -d jalakarta < packages/db/migrations/0119_surat_kesediaan.sql
 DO $$
@@ -6,13 +6,6 @@ DECLARE s text;
 BEGIN
   FOR s IN SELECT nspname FROM pg_namespace WHERE nspname LIKE 'tenant\_%' LOOP
     IF to_regclass(format('%I.letters', s)) IS NULL THEN CONTINUE; END IF;
-    EXECUTE format('CREATE TABLE IF NOT EXISTS %I.letter_consent_forms (
-      letter_id uuid PRIMARY KEY REFERENCES %I.letters(id) ON DELETE CASCADE,
-      title text NOT NULL,
-      statement text NOT NULL,
-      closing text NOT NULL DEFAULT '''',
-      updated_at timestamptz NOT NULL DEFAULT now()
-    )', s, s);
     EXECUTE format('CREATE TABLE IF NOT EXISTS %I.letter_consents (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       letter_id uuid NOT NULL UNIQUE REFERENCES %I.letters(id) ON DELETE CASCADE,

@@ -36,6 +36,7 @@ export function cleanPastedHtml(html: string): string {
     if (own) {
       const block = out.createElement("div");
       block.setAttribute(own, "");
+      if (el.hasAttribute("data-lampiran")) block.setAttribute("data-lampiran", "");
       if (el.hasAttribute("data-width")) block.setAttribute("data-width", el.getAttribute("data-width")!);
       into.appendChild(block);
       el.childNodes.forEach((child) => copy(child, block));

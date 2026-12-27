@@ -29,6 +29,7 @@ export type RecipientSelection = {
   address:      string;
   phone:        string;
   email:        string;
+  ref?:         string;   // "member:id" | "contact:id" — data lain diambil dari database
 };
 
 type MemberResult = {
@@ -215,7 +216,7 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
                 <button
                   key={c.id}
                   type="button"
-                  onMouseDown={(e) => { e.preventDefault(); selectRecipient({ name: c.name, title: c.title ?? "", organization: c.organization ?? "", address: c.address ?? "", phone: c.phone ?? "", email: c.email ?? "" }); }}
+                  onMouseDown={(e) => { e.preventDefault(); selectRecipient({ ref: `contact:${c.id}`, name: c.name, title: c.title ?? "", organization: c.organization ?? "", address: c.address ?? "", phone: c.phone ?? "", email: c.email ?? "" }); }}
                   className="flex items-start gap-2 w-full px-3 py-2 text-left text-sm hover:bg-muted/50"
                 >
                   <BookUser className="h-3.5 w-3.5 mt-0.5 shrink-0 text-muted-foreground" />
@@ -242,7 +243,7 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
                 <button
                   key={m.id}
                   type="button"
-                  onMouseDown={(e) => { e.preventDefault(); selectRecipient({ name: m.name, title: `Anggota ${orgName}`, organization: orgName, address: m.address ?? "", phone: m.phone ?? "", email: m.email ?? "" }); }}
+                  onMouseDown={(e) => { e.preventDefault(); selectRecipient({ ref: `member:${m.id}`, name: m.name, title: `Anggota ${orgName}`, organization: orgName, address: m.address ?? "", phone: m.phone ?? "", email: m.email ?? "" }); }}
                   className="flex items-start gap-2 w-full px-3 py-2 text-left text-sm hover:bg-muted/50"
                 >
                   <UserRound className="h-3.5 w-3.5 mt-0.5 shrink-0 text-muted-foreground" />

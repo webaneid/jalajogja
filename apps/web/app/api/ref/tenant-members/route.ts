@@ -18,6 +18,7 @@ const PAGE_SIZE = 30;
 // Alias untuk JOIN ganda (addresses + ref_regencies)
 const homeAddress = alias(addresses, "home_address");
 const homeRegency = alias(refRegencies, "home_regency");
+const birthRegency = alias(refRegencies, "birth_regency");
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
@@ -95,6 +96,13 @@ export async function GET(request: NextRequest) {
       phone:        contacts.phone,
       email:        contacts.email,
       status:       tenantMemberships.status,
+      membershipNumber: tenantMemberships.membershipNumber,
+      graduationYear:   members.graduationYear,
+      stambuk:          members.stambukNumber,
+      gender:           members.gender,
+      birthDate:        members.birthDate,
+      birthPlace:       members.birthPlaceText,
+      birthRegency:     birthRegency.name,
       // Alamat: detail jalan + nama kabupaten/kota sebagai ringkasan
       addressDetail: homeAddress.detail,
       addressRegency: homeRegency.name,
@@ -107,6 +115,7 @@ export async function GET(request: NextRequest) {
     .leftJoin(contacts,     eq(contacts.id,     members.contactId))
     .leftJoin(homeAddress,  eq(homeAddress.id,  members.homeAddressId))
     .leftJoin(homeRegency,  eq(homeRegency.id,  homeAddress.regencyId))
+    .leftJoin(birthRegency, eq(birthRegency.id, members.birthRegencyId))
     .where(searchCondition)
     .orderBy(members.name)
     .limit(PAGE_SIZE)
@@ -125,6 +134,13 @@ export async function GET(request: NextRequest) {
         email:        seeContact ? (r.email ?? null) : null,
         address:      seeAddress && addrParts.length > 0 ? addrParts.join(", ") : null,
         status:       r.status,
+        membershipNumber: r.membershipNumber ?? null,
+        graduationYear:   r.graduationYear ?? null,
+        // Data pribadi: sama ketatnya dengan NIK (izin anggota atau pengelola surat)
+        stambuk:    seeNik ? (r.stambuk ?? null) : null,
+        gender:     seeNik ? (r.gender ?? null) : null,
+        birthDate:  seeNik ? (r.birthDate ?? null) : null,
+        birthPlace: seeNik ? (r.birthRegency ?? r.birthPlace ?? null) : null,
       };
     }),
     total,

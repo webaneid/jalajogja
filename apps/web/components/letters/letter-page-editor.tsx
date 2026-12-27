@@ -7,6 +7,8 @@ import { getLetterPageSettingsAction } from "@/app/(dashboard)/app/[tenant]/lett
 import { escapeHtml, LETTER_PARTS_CSS, renderIdentitasSurat, renderTujuanSurat } from "@/lib/letter-parts";
 import { renderSignatureBlockHtml, SIGNATURE_CSS, type SignatureLayout, type SignatureSlot } from "@/lib/letter-signature-layout";
 import type { Paper } from "@/lib/document-style";
+import { SusunanButton } from "./susunan-button";
+import type { ContactOption } from "./recipient-combobox";
 
 type Settings = NonNullable<Awaited<ReturnType<typeof getLetterPageSettingsAction>>>;
 
@@ -33,7 +35,8 @@ const PARTS_EDITOR_CSS = `
 
 const QR_PLACEHOLDER = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><rect x="1" y="1" width="88" height="88" fill="#f4f4f5" stroke="#d4d4d8"/><text x="45" y="49" font-size="11" text-anchor="middle" fill="#a1a1aa">QR TTD</text></svg>')}`;
 
-export function LetterPageEditor({ slug, content, onChange, data, editable = true }: {
+export function LetterPageEditor({ slug, content, onChange, data, editable = true, contacts = [] }: {
+  contacts?: ContactOption[];
   slug: string;
   content: string;
   onChange: (json: string) => void;
@@ -91,6 +94,7 @@ export function LetterPageEditor({ slug, content, onChange, data, editable = tru
       )}
       <DocumentEditor
         content={content}
+        tools={(editor) => <SusunanButton editor={editor} slug={slug} contacts={contacts} />}
         onChange={onChange}
         editable={editable}
         paper={settings.paper ?? data?.paperSize ?? "A4"}

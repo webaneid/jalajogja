@@ -2,16 +2,14 @@
 
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { checkConsentCodeAction, sendConsentCodeAction, submitConsentAction } from "./actions";
+import { checkConsentCodeAction, submitConsentAction } from "./actions";
 
-type Data = { name: string; alumni: string; phone: string; address: string };
 const input = "w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
-export function ConsentForm({ slug, token, seen }: { slug: string; token: string; seen: string }) {
+export function ConsentForm({ slug, token }: { slug: string; token: string }) {
   const router = useRouter();
-  const [sentTo, setSentTo] = useState("");
   const [code, setCode] = useState("");
-  const [data, setData] = useState<Data | null>(null);
+  const [data, setData] = useState<{ html: string; seen: string } | null>(null);
   const [answer, setAnswer] = useState<"yes" | "no" | "">("");
   const [error, setError] = useState("");
   const [busy, start] = useTransition();
@@ -43,41 +41,26 @@ export function ConsentForm({ slug, token, seen }: { slug: string; token: string
     setDrawn(false);
   }
 
-  const send = () => run(async () => {
-    const r = await sendConsentCodeAction(slug, token);
-    if (r.ok) setSentTo(r.sentTo);
-    return r;
-  });
-
   return (
     <div className="space-y-3">
-      {!data && !sentTo && (
-        <button type="button" className="btn btn-primary btn-md btn-full" disabled={busy} onClick={send}>
-          Kirim kode verifikasi untuk menjawab
-        </button>
-      )}
-      {!data && sentTo && (
+      {!data && (
         <>
-          <p className="text-sm">Kode dikirim ke {sentTo}.</p>
-          <input className={input} inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6 angka"
+          <label className="block text-sm" htmlFor="hp">Masukkan 6 digit terakhir nomor HP Anda</label>
+          <input id="hp" className={input} inputMode="numeric" autoComplete="off" maxLength={6} placeholder="6 angka"
             value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
           <button type="button" className="btn btn-primary btn-md btn-full" disabled={busy || code.length !== 6}
             onClick={() => run(async () => {
               const r = await checkConsentCodeAction(slug, token, code);
-              if (r.ok) setData(r.data);
+              if (r.ok) setData(r);
               return r;
             })}>Lanjut</button>
-          <button type="button" className="text-xs text-primary underline" disabled={busy} onClick={send}>Kirim ulang kode</button>
         </>
       )}
       {data && (
         <>
-          {([["name", "Nama lengkap *"], ["alumni", "Alumni tahun"], ["phone", "No. HP / WA *"], ["address", "Alamat"]] as const).map(([k, label]) => (
-            <label key={k} className="block space-y-1 text-sm">
-              <span>{label}</span>
-              <input className={input} value={data[k]} onChange={(e) => setData({ ...data, [k]: e.target.value })} />
-            </label>
-          ))}
+          <div className="prose prose-sm max-w-none max-h-[60vh] overflow-auto rounded-lg border border-border px-3 py-3 [&_p]:my-2"
+            dangerouslySetInnerHTML={{ __html: data.html }} />
+          <p className="text-xs text-muted-foreground">Bila ada data Anda yang keliru, jangan tanda tangani dulu dan beri tahu pengurus.</p>
           <div className="flex gap-4 text-sm">
             {([["yes", "Bersedia"], ["no", "Tidak bersedia"]] as const).map(([v, label]) => (
               <label key={v} className="flex items-center gap-1.5">
@@ -93,10 +76,10 @@ export function ConsentForm({ slug, token, seen }: { slug: string; token: string
             <button type="button" className="text-xs text-primary underline" onClick={clear}>Hapus coretan</button>
           </div>
           <button type="button" className="btn btn-primary btn-md btn-full"
-            disabled={busy || !answer || !data.name.trim() || !data.phone.trim() || (answer === "yes" && !drawn)}
+            disabled={busy || !answer || (answer === "yes" && !drawn)}
             onClick={() => run(async () => {
               const png = drawn ? canvas.current!.toDataURL("image/png") : "";
-              const r = await submitConsentAction(slug, token, code, answer as "yes" | "no", data, png, seen);
+              const r = await submitConsentAction(slug, token, code, answer as "yes" | "no", png, data.seen);
               if (r.ok) router.refresh();
               return r;
             })}>Kirim jawaban</button>

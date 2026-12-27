@@ -2,7 +2,8 @@ export const dynamic = "force-dynamic";
 // POST /api/letters/[id]/generate-pdf?slug={slug}
 // Generate PDF surat via Playwright → bucket privat → update letters.pdf_url
 
-import { consentRecipient } from "@/lib/letter-consent.server";
+import { recipientData } from "@/lib/letter-recipient.server";
+import { RECIPIENT_MARK } from "@/lib/letter-consent";
 import { buildVerifyUrl, generateQrDataUrl } from "@/lib/qr-code";
 import { canWrite, hasReadAccess } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
@@ -13,7 +14,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { buildLetterHtml } from "@/lib/letter-html";
 import { renderLetterPdf, imageRatio, PdfBusyError } from "@/lib/letter-pdf.server";
 import { canSeeLetter } from "@/lib/letter-access.server";
-import { recipientDataFromMergeFields, letterPdfKey, signatureSourceId } from "@/lib/letter-content.server";
+import { letterPdfKey, signatureSourceId, assignedSigners } from "@/lib/letter-content.server";
 import { uploadPrivate, ensurePrivateBucket, deleteLegacyLetterPdf } from "@/lib/minio";
 
 // Default styling untuk PDF jika letter_config belum diatur
@@ -231,18 +232,13 @@ export async function POST(
       });
   }
 
-  // Lembar form kesediaan menempel di salinan per penerima
-  let consent: import("@/lib/letter-consent").ConsentSheet | null = null;
-  const [consentForm] = letter.bulkParentId
-    ? await tenantDb.select().from(schema.letterConsentForms).where(eq(schema.letterConsentForms.letterId, letter.bulkParentId)).limit(1)
-    : [];
-  if (consentForm) {
+  // Data penerima dari database + tanda tangan penerima (bila surat memintanya)
+  const recipient = await recipientData(slug, tenantClient, letter);
+  let recipientSign: import("@/lib/letter-consent").RecipientSignature | null = null;
+  if (letter.body?.includes(RECIPIENT_MARK)) {
     const [c] = await tenantDb.select().from(schema.letterConsents).where(eq(schema.letterConsents.letterId, letterId)).limit(1);
-    const text = c?.statement ?? consentForm;
-    consent = {
-      title: text.title, statement: text.statement, closing: text.closing,
-      answer: c?.answer ?? null, answeredAt: c?.answeredAt ?? null, signaturePng: c?.signaturePng ?? null,
-      data: c?.data ?? (await consentRecipient(slug, tenantClient, letter.mergeFields, letter.recipient)).prefill,
+    recipientSign = {
+      name: recipient.name, answer: c?.answer ?? null, answeredAt: c?.answeredAt ?? null, signaturePng: c?.signaturePng ?? null,
       qrDataUrl: c?.verificationHash ? await generateQrDataUrl(buildVerifyUrl(slug, c.verificationHash)) : null,
     };
   }
@@ -254,11 +250,12 @@ export async function POST(
     subject:         letter.subject,
     sender:          letter.sender,
     recipient:       letter.recipient,
-    recipientData:   recipientDataFromMergeFields(letter.mergeFields),
+    recipientData:   recipient,
     body:            letter.body,
     template,
     signers,
-    consent,
+    varSigners:      await assignedSigners(tenantClient, sourceId),
+    recipientSign,
     orgName,
     orgAddress,
     orgPhone,

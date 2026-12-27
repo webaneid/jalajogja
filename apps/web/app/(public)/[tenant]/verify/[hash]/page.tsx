@@ -81,10 +81,10 @@ export default async function VerifyPage({
         </VerifyLayout>
       );
     }
-    // Jawaban form kesediaan (tanpa nomor HP/alamat: halaman ini publik)
+    // Tanda tangan penerima surat (tanpa nomor HP/alamat: halaman ini publik)
     const [consent] = await tenantDb
       .select({
-        answer: schema.letterConsents.answer, name: sql<string>`${schema.letterConsents.data}->>'name'`, title: sql<string>`${schema.letterConsents.statement}->>'title'`,
+        answer: schema.letterConsents.answer, name: sql<string>`${schema.letterConsents.data}->>'name'`, title: sql<string>`${schema.letterConsents.statement}->>'title'`, method: sql<string | null>`${schema.letterConsents.data}->>'verifiedVia'`,
         answeredAt: schema.letterConsents.answeredAt, number: schema.letters.letterNumber, subject: schema.letters.subject, recipient: schema.letters.recipient,
       })
       .from(schema.letterConsents)
@@ -107,6 +107,7 @@ export default async function VerifyPage({
               ["Ditujukan kepada", consent.recipient],
               ["Nama pengisi", consent.name],
               ["Jawaban", consent.answer === "yes" ? "Bersedia" : "Tidak bersedia"],
+              ...(consent.method?.startsWith("6 digit") ? [["Cara verifikasi", consent.method]] : []),
               ["Nomor surat", consent.number],
               ["Perihal", consent.subject],
               ["Waktu", consent.answeredAt.toLocaleString("id-ID", { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Jakarta" })],

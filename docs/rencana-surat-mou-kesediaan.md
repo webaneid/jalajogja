@@ -34,3 +34,18 @@
 - Halaman: `/{slug}/kesediaan/{token}`; admin `letters/keluar/[id]/kesediaan`.
 - Tabel susunan: ID diambil dari `tenant_memberships.membership_number`, cadangan `members.member_number`.
 - Kirim tautan: per penerima saja (WA sendiri atau WA organisasi, maks. 10 per 10 menit). Tidak ada kirim massal (keputusan user).
+
+## Koreksi user 2026-12-27 — menggantikan "form kesediaan" terpisah
+Formnya adalah isi surat yang ditulis pengurus sendiri. Yang ditambah hanya variabel data penerima dari database
+(`lib/letter-recipient.server.ts`) dan penanda `{{ttd.penerima}}` / `{{ttd.pengurus}}`. Tabel `letter_consent_forms`
+dibuang. NIK kontak (bukan anggota) ditambah saat mengerjakan MoU.
+
+## Verifikasi penerima: 6 digit terakhir nomor HP (keputusan user 2026-12-27)
+Menggantikan kode OTP WA/email untuk surat kesediaan; 5 kali salah = terkunci sampai pengurus "Ganti tautan".
+Risiko diterima: nomor HP bukan rahasia, pemegang tautan yang tahu nomornya bisa menandatangani.
+**MoU nanti harus ketat** (kode OTP; kolom `code_*` di `letter_consents` disimpan untuk itu, versi lama di commit 0e440fef).
+
+## Susunan nama + audit (2026-12-27)
+Tombol **Susunan** (`components/letters/susunan-button.tsx`): tabel amanah + nama dari anggota/kontak, disalin ke isi
+surat. Tanpa kolom NIK (teks polos di isi surat akan terbaca semua penerima). `{{recipient.nik}}` hanya boleh ditulis
+oleh pengelola surat atau yang punya akses anggota. Halaman **Lampiran** menaruh tanda tangan pengurus di atasnya.

@@ -203,19 +203,9 @@ export type LetterTemplatesTable          = ReturnType<typeof createLetterTempla
 export type LettersTable                  = ReturnType<typeof createLettersTable>;
 export type LetterNumberSequencesTable    = ReturnType<typeof createLetterNumberSequencesTable>;
 
-// Form kesediaan: lampiran surat induk, dijawab + ditandatangani penerima tiap salinan
-export function createLetterConsentFormsTable(s: ReturnType<typeof pgSchema>) {
-  return s.table("letter_consent_forms", {
-    letterId:  uuid("letter_id").primaryKey(),   // surat induk
-    title:     text("title").notNull(),
-    statement: text("statement").notNull(),
-    closing:   text("closing").notNull().default(""),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-  });
-}
-
-export type ConsentData = { name: string; alumni: string; phone: string; address: string; verifiedVia?: string };
-export type ConsentStatement = { title: string; statement: string; closing: string };
+// Tanda tangan penerima surat: satu baris per surat/salinan
+export type ConsentData = Record<string, string>;
+export type ConsentStatement = { title: string; bodyHash: string };
 
 export function createLetterConsentsTable(s: ReturnType<typeof pgSchema>) {
   return s.table("letter_consents", {

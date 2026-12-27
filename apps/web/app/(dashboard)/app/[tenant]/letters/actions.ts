@@ -3,20 +3,21 @@
 import type { TenantUserForPermission } from "@/lib/permissions";
 import { createTenantDb, getSettings, upsertSetting, db, members, contacts, refRegencies } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit, canDelete, canWrite, getPermission } from "@/lib/permissions";
+import { canEdit, canDelete, canWrite, getPermission, hasReadAccess } from "@/lib/permissions";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { eq, sql, and, isNull, inArray } from "drizzle-orm";
 import { encryptPii } from "@jalajogja/db";
-import { withUnsignedLetter, letterContentHash, letterPdfKey, SIGNED_LOCK_MESSAGE } from "@/lib/letter-content.server";
+import { assignedSigners, signatureSourceId, withUnsignedLetter, letterContentHash, letterPdfKey, SIGNED_LOCK_MESSAGE } from "@/lib/letter-content.server";
 import { deletePrivate, deleteLegacyLetterPdf } from "@/lib/minio";
 import { safeFont, safeMargin, safeImageUrl } from "@/lib/letter-safety";
 import { actorName, dropLetterPdf, logLetter, nextSequence } from "@/lib/letter-access.server";
 import { scanList } from "@/lib/letter-scan";
 import { sendMailForTenant } from "@/lib/mail-dispatch.server";
 import { checkRateLimit } from "@/lib/rate-limit";
-import { tenantMemberNames } from "@/lib/letter-consent.server";
+import { OFFICER_MARK, RECIPIENT_MARK, replaceMark } from "@/lib/letter-consent";
+import { recipientData, tenantMemberNames } from "@/lib/letter-recipient.server";
 import { isUuid } from "@/lib/address-book";
 import { withVariables } from "@/lib/letter-variables";
 import { recipientDataFromMergeFields } from "@/lib/letter-content.server";
@@ -150,6 +151,18 @@ export async function getNextLetterNumberAction(
   }
 }
 
+/**
+ * {{recipient.nik}} mencetak NIK anggota ke surat: hanya yang memang boleh melihat NIK yang boleh menulis
+ * surat berisi variabel itu (izin anggota, atau pengelola surat). JSON diurai dulu supaya escape tidak lolos.
+ */
+function nikBlocked(user: TenantUserForPermission, body: string | null | undefined): boolean {
+  if (!body || hasReadAccess(user, "anggota") || canEdit(user, "surat")) return false;
+  let text = body;
+  try { text = JSON.stringify(JSON.parse(body)); } catch { /* HTML lama */ }
+  return text.includes("recipient.nik");
+}
+const NIK_DENIED = "Variabel {{recipient.nik}} hanya boleh dipakai oleh pengelola surat atau yang punya akses data anggota.";
+
 // ─── Surat Keluar & Nota Dinas: Pre-create draft ───────────────────────────
 
 export async function createLetterDraftAction(
@@ -207,6 +220,8 @@ export async function createLetterAction(
   if (!data.subject.trim()) return { success: false, error: "Subjek surat wajib diisi." };
   if (!data.letterDate) return { success: false, error: "Tanggal surat wajib diisi." };
 
+  if (nikBlocked(access.tenantUser, data.body)) return { success: false, error: NIK_DENIED };
+
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   try {
@@ -259,6 +274,8 @@ export async function createIncomingLetterAction(
   if (!data.subject.trim()) return { success: false, error: "Subjek surat wajib diisi." };
   if (!data.sender.trim()) return { success: false, error: "Pengirim wajib diisi." };
   if (!data.letterDate) return { success: false, error: "Tanggal surat wajib diisi." };
+
+  if (nikBlocked(access.tenantUser, data.body)) return { success: false, error: NIK_DENIED };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -326,12 +343,17 @@ export async function updateLetterAction(
       .select({
         id: schema.letters.id, type: schema.letters.type, isBulk: schema.letters.isBulk, bulkParentId: schema.letters.bulkParentId,
         letterNumber: schema.letters.letterNumber, recipient: schema.letters.recipient, mergeFields: schema.letters.mergeFields,
+        body: schema.letters.body,
       })
       .from(schema.letters)
       .where(eq(schema.letters.id, letterId))
       .limit(1);
 
     if (!existing) return { success: false, error: "Surat tidak ditemukan." };
+
+    if ((data.body !== undefined || data.mergeFields !== undefined) && nikBlocked(access.tenantUser, data.body ?? existing.body)) {
+      return { success: false, error: NIK_DENIED };
+    }
 
     // Salinan per penerima: nomor dan penerimanya ditetapkan server (ikut memakai tanda tangan induk)
     if (existing.bulkParentId) {
@@ -1586,8 +1608,8 @@ export async function emailBulkCopiesAction(
   let sent = 0, failed = 0, noEmail = 0, processed = 0;
   for (const c of copies) {
     if (processed >= BATCH) break;
-    const recipientData = recipientDataFromMergeFields(c.mergeFields);
-    if (!recipientData.email) { noEmail++; continue; }
+    const data = await recipientData(slug, { db: tenantDb, schema }, c);
+    if (!data.email) { noEmail++; continue; }
     processed++;
     const general = await getSettings(tenantClient, "general");
     const contact = await getSettings(tenantClient, "contact");
@@ -1597,15 +1619,16 @@ export async function emailBulkCopiesAction(
       orgPhone: (contact.contact_phone as string | undefined) ?? "",
       orgEmail: (contact.contact_email as string | undefined) ?? "",
       letterNumber: c.letterNumber ?? "", letterDate: c.letterDate, subject: c.subject, sender: c.sender,
-      recipient: c.recipient, signers: [], recipientData: { name: c.recipient, ...recipientData, nik: "" },
+      recipient: c.recipient,
+      signers: await assignedSigners({ db: tenantDb, schema }, await signatureSourceId(tenantDb, schema, c.id)), recipientData: { ...data, name: c.recipient, nik: "" },
     });
     const html = `<p><strong>${escapeText(c.subject)}</strong><br>${escapeText(c.letterNumber ?? "")} · ${escapeText(c.letterDate)}</p>`
-      + renderBody(resolveMergeFields(c.body ?? "", ctx));
+      + replaceMark(replaceMark(renderBody(resolveMergeFields(c.body ?? "", ctx)), RECIPIENT_MARK, ""), OFFICER_MARK, "");
     // Klaim dulu: dua klik bersamaan tidak boleh mengirim dua kali
     const claimed = await tenantDb.update(schema.letters).set({ status: "sent", updatedAt: new Date() })
       .where(and(eq(schema.letters.id, c.id), eq(schema.letters.status, "draft"))).returning({ id: schema.letters.id });
     if (!claimed.length) continue;
-    const res = await sendMailForTenant(tenantClient, { to: recipientData.email, subject: c.subject, html }).catch(() => ({ ok: false }));
+    const res = await sendMailForTenant(tenantClient, { to: data.email, subject: c.subject, html }).catch(() => ({ ok: false }));
     if (!res.ok) {
       failed++;
       await tenantDb.update(schema.letters).set({ status: "draft", updatedAt: new Date() }).where(eq(schema.letters.id, c.id));

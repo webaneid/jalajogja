@@ -41,3 +41,18 @@ export function withVariables(target: unknown, source: unknown): Record<string, 
   const vars = Object.entries((source ?? {}) as Record<string, string>).filter(([k]) => k.startsWith(VAR_PREFIX));
   return Object.fromEntries([...keep, ...vars]);
 }
+
+/** Satu daftar untuk halaman template dan form surat: data penerima (dari anggota/kontak) + tempat tanda tangan. */
+export const RECIPIENT_VARS: { v: string; desc: string }[] = [
+  ["recipient.name", "Nama penerima"], ["recipient.alumni", "Alumni tahun"], ["recipient.phone", "Nomor HP penerima"],
+  ["recipient.email", "Email penerima"], ["recipient.address", "Alamat lengkap penerima"],
+  ["recipient.number", "Nomor anggota"], ["recipient.stambuk", "Stambuk"], ["recipient.nik", "NIK (hanya anggota)"],
+  ["recipient.birth_place", "Tempat lahir"], ["recipient.birth_date", "Tanggal lahir"],
+  ["recipient.gender", "Jenis kelamin"], ["recipient.title", "Gelar/jabatan penerima"],
+  ["recipient.organization", "Instansi penerima"],
+].map(([name, desc]) => ({ v: `{{${name}}}`, desc: desc! }));
+
+export const SIGNATURE_VARS = [
+  { v: "{{ttd.penerima}}", desc: "Tempat tanda tangan penerima" },
+  { v: "{{ttd.pengurus}}", desc: "Tempat tanda tangan pengurus (opsional)" },
+];

@@ -2,7 +2,7 @@
 
 // Editor dokumen berhalaman (kertas nyata). docs/rencana-editor-dokumen.md
 import { useEffect, useRef, useState } from "react";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor , type Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import TextAlign from "@tiptap/extension-text-align";
 import { TextStyle } from "@tiptap/extension-text-style";
@@ -36,6 +36,7 @@ export type DocumentEditorProps = {
   extraCss?: string;
   editable?: boolean;
   toolbar?: boolean;
+  tools?: (editor: Editor) => React.ReactNode;   // tombol tambahan milik modul pemakai
 };
 
 type Doc = { type?: string; content?: Doc[]; text?: string; [k: string]: unknown };
@@ -92,7 +93,7 @@ type PagesProps = DocumentEditorProps & {
 };
 
 function Pages({ content, onChange, paper, margins, font = "Times New Roman", header, footer, headerHeight, footerHeight,
-  before = "", after = "", extraCss = "", editable = true, toolbar = true, latest, emitted, fullscreen, onFullscreen }: PagesProps) {
+  before = "", after = "", extraCss = "", editable = true, toolbar = true, latest, emitted, fullscreen, onFullscreen, tools }: PagesProps) {
   const width = mmToPx(PAPERS[paper].w);
   const left = mmToPx(margins.left);
   const shown = useRef(latest.current);
@@ -169,7 +170,7 @@ function Pages({ content, onChange, paper, margins, font = "Times New Roman", he
   return (
     <div className={fullscreen ? "fixed inset-0 z-50 overflow-auto bg-zinc-100" : "rounded-lg border border-border bg-zinc-100"}>
       <style>{documentBodyCss(".doc-body", font) + EDITOR_ONLY_CSS + css + extraCss}</style>
-      {toolbar && editable && editor && <DocumentToolbar editor={editor} fullscreen={fullscreen} onFullscreen={onFullscreen} />}
+      {toolbar && editable && editor && <DocumentToolbar editor={editor} fullscreen={fullscreen} onFullscreen={onFullscreen} extra={tools?.(editor)} />}
       {/* Tanpa wadah gulir sendiri di mode biasa, supaya toolbar tetap menempel saat halaman digulir */}
       <div className="overflow-x-auto p-4">
         <EditorContent editor={editor} className="mx-auto w-fit bg-white shadow" />

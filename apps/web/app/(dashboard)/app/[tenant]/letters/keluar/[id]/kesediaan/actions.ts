@@ -2,12 +2,13 @@
 
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { createTenantDb, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit } from "@/lib/permissions";
-import { actorName, dropLetterPdf, logLetter } from "@/lib/letter-access.server";
-import { consentRecipient } from "@/lib/letter-consent.server";
+import { actorName, logLetter } from "@/lib/letter-access.server";
+import { recipientData } from "@/lib/letter-recipient.server";
+import { RECIPIENT_MARK } from "@/lib/letter-consent";
 import { sendWaNotification } from "@/lib/whatsapp";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { signatureSourceId } from "@/lib/letter-content.server";
@@ -21,44 +22,28 @@ async function parentOf(slug: string, parentId: string) {
   if (!access || !canEdit(access.tenantUser, "surat")) return null;
   const tenant = createTenantDb(slug);
   const [parent] = await tenant.db.select({ id: tenant.schema.letters.id }).from(tenant.schema.letters)
-    .where(and(eq(tenant.schema.letters.id, parentId), eq(tenant.schema.letters.isBulk, true), isNull(tenant.schema.letters.bulkParentId))).limit(1);
+    .where(and(eq(tenant.schema.letters.id, parentId), isNull(tenant.schema.letters.bulkParentId))).limit(1);
   return parent ? tenant : null;
 }
 
-export async function saveConsentFormAction(
-  slug: string, parentId: string, input: { title: string; statement: string; closing: string },
-): Promise<Result> {
-  const tenant = await parentOf(slug, parentId);
-  if (!tenant) return { success: false, error: "Akses ditolak." };
-  const { db, schema } = tenant;
-  const value = {
-    title: String(input?.title ?? "").trim().slice(0, 200),
-    statement: String(input?.statement ?? "").trim().slice(0, 3000),
-    closing: String(input?.closing ?? "").trim().slice(0, 1000),
-  };
-  if (!value.title || !value.statement) return { success: false, error: "Judul dan pernyataan wajib diisi." };
-  await db.insert(schema.letterConsentForms).values({ letterId: parentId, ...value })
-    .onConflictDoUpdate({ target: schema.letterConsentForms.letterId, set: { ...value, updatedAt: new Date() } });
-  // PDF salinan memuat lembar form ini
-  const copies = await db.select({ id: schema.letters.id }).from(schema.letters).where(eq(schema.letters.bulkParentId, parentId));
-  for (const c of copies) await dropLetterPdf(tenant, slug, c.id);
-  revalidatePath(`/app/${slug}/letters/keluar/${parentId}/kesediaan`);
-  return { success: true };
+/** Surat yang ditandatangani penerima: semua salinan, atau surat itu sendiri bila tidak punya salinan. */
+async function targets({ db, schema }: NonNullable<Awaited<ReturnType<typeof parentOf>>>, parentId: string) {
+  const copies = await db.select().from(schema.letters).where(eq(schema.letters.bulkParentId, parentId));
+  return copies.length ? copies : db.select().from(schema.letters).where(eq(schema.letters.id, parentId));
 }
 
-/** Buat (atau perpanjang) tautan untuk semua salinan yang belum menjawab. */
+/** Buat (atau perpanjang) tautan untuk semua penerima yang belum menjawab. */
 export async function createConsentLinksAction(slug: string, parentId: string): Promise<Result> {
   const tenant = await parentOf(slug, parentId);
   if (!tenant) return { success: false, error: "Akses ditolak." };
   const { db, schema } = tenant;
-  const [form] = await db.select({ id: schema.letterConsentForms.letterId }).from(schema.letterConsentForms)
-    .where(eq(schema.letterConsentForms.letterId, parentId)).limit(1);
-  if (!form) return { success: false, error: "Simpan form kesediaan dulu." };
-  const copies = await db.select({ id: schema.letters.id }).from(schema.letters).where(eq(schema.letters.bulkParentId, parentId));
-  if (!copies.length) return { success: false, error: "Belum ada penerima." };
-  if ((await signatureSourceId(db, schema, copies[0]!.id)) === copies[0]!.id) {
-    return { success: false, error: "Tandatangani surat induk dulu, baru bagikan tautannya." };
-  }
+  const copies = await targets(tenant, parentId);
+  if (!copies.every((c) => c.recipient.trim())) return { success: false, error: "Isi dulu penerima surat (\"Kepada\")." };
+  if (!copies[0]?.body?.includes(RECIPIENT_MARK)) return { success: false, error: `Taruh ${RECIPIENT_MARK} di isi surat dulu.` };
+  const sourceId = await signatureSourceId(db, schema, copies[0].id);
+  const [signature] = await db.select({ id: schema.letterSignatures.id }).from(schema.letterSignatures)
+    .where(and(eq(schema.letterSignatures.letterId, sourceId), isNotNull(schema.letterSignatures.signedAt))).limit(1);
+  if (!signature) return { success: false, error: "Tandatangani surat ini dulu (pengurus), baru bagikan tautannya." };
   const until = new Date(Date.now() + LINK_DAYS * 86_400_000);
   const t = schema.letterConsents;
   await db.insert(t).values(copies.map((c) => ({ letterId: c.id, token: randomBytes(32).toString("hex"), tokenExpiresAt: until })))
@@ -73,8 +58,7 @@ export async function resetConsentLinkAction(slug: string, parentId: string, cop
   const tenant = await parentOf(slug, parentId);
   if (!tenant) return { success: false, error: "Akses ditolak." };
   const { db, schema } = tenant;
-  const [copy] = await db.select({ id: schema.letters.id }).from(schema.letters)
-    .where(and(eq(schema.letters.id, copyId), eq(schema.letters.bulkParentId, parentId))).limit(1);
+  const copy = (await targets(tenant, parentId)).find((c) => c.id === copyId);
   if (!copy) return { success: false, error: "Salinan tidak ditemukan." };
   const t = schema.letterConsents;
   await db.update(t).set({ token: randomBytes(32).toString("hex"), codeHash: null, codeAttempts: 0 })
@@ -88,8 +72,7 @@ export async function sendConsentWaAction(slug: string, parentId: string, copyId
   const tenant = await parentOf(slug, parentId);
   if (!tenant) return { success: false, error: "Akses ditolak." };
   const { db, schema } = tenant;
-  const [copy] = await db.select().from(schema.letters)
-    .where(and(eq(schema.letters.id, copyId), eq(schema.letters.bulkParentId, parentId))).limit(1);
+  const copy = (await targets(tenant, parentId)).find((c) => c.id === copyId);
   const [consent] = copy
     ? await db.select().from(schema.letterConsents).where(eq(schema.letterConsents.letterId, copyId)).limit(1)
     : [];
@@ -97,13 +80,13 @@ export async function sendConsentWaAction(slug: string, parentId: string, copyId
   if (!checkRateLimit(`kesediaan-wa:${slug}`, 10, 10 * 60_000).allowed) {
     return { success: false, error: "Sudah 10 pesan dalam 10 menit. Beri jeda supaya nomor WA tidak diblokir." };
   }
-  const { phone } = await consentRecipient(slug, tenant, copy.mergeFields, copy.recipient);
+  const { phone } = await recipientData(slug, tenant, copy);
   if (!phone) return { success: false, error: "Penerima ini belum punya nomor HP." };
 
   const general = await getSettings(tenant, "general");
   const org = (general["site_name"] as string | undefined) ?? "Pengurus";
   const url = `${process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:6202"}/${slug}/kesediaan/${consent.token}`;
-  const message = `Assalamualaikum ${copy.recipient},\n\n${org} mengirim surat "${copy.subject}". Mohon dibaca dan diisi form kesediaannya di tautan pribadi berikut:\n${url}`;
+  const message = `Assalamualaikum ${copy.recipient},\n\n${org} mengirim surat "${copy.subject}". Mohon dibaca dan ditandatangani di tautan pribadi berikut:\n${url}`;
   const sent = await sendWaNotification({ slug, event: "otp_login", to: phone, message, skipEventToggle: true });
   if (!sent.ok) return { success: false, error: "WA organisasi gagal mengirim. Periksa sambungannya di Pengaturan, atau pakai WA Anda." };
   await logLetter(tenant, copyId, await actorName((await getTenantAccess(slug))!), "Tautan kesediaan dikirim lewat WA", copy.recipient);

@@ -8,7 +8,9 @@ import {
   Redo2, Rows3, SeparatorHorizontal, Table as TableIcon, Trash2, Underline as UnderlineIcon, Undo2,
 } from "lucide-react";
 
-export function DocumentToolbar({ editor, fullscreen, onFullscreen }: { editor: Editor; fullscreen: boolean; onFullscreen: () => void }) {
+export function DocumentToolbar({ editor, fullscreen, onFullscreen, extra }: {
+  editor: Editor; fullscreen: boolean; onFullscreen: () => void; extra?: React.ReactNode;
+}) {
   // Hanya toolbar yang digambar ulang mengikuti kursor. Menggambar ulang seluruh editor membuat
   // putaran tanpa akhir dengan paket paginasi (ia mengirim transaksi sendiri).
   const [, refresh] = useReducer((n: number) => n + 1, 0);
@@ -61,6 +63,12 @@ export function DocumentToolbar({ editor, fullscreen, onFullscreen }: { editor: 
       )}
       <span className="mx-1 h-5 w-px bg-border" />
       {button("Ganti halaman", <><SeparatorHorizontal className={icon} /> Halaman baru</>, () => run().insertContent([{ type: "pageBreak" }, { type: "paragraph" }]).run())}
+      {button("Halaman lampiran — tanda tangan surat tetap di atasnya", <>Lampiran</>, () => (
+        editor.isActive("pageBreak")
+          ? run().updateAttributes("pageBreak", { lampiran: true }).run()
+          : run().insertContent([{ type: "pageBreak", attrs: { lampiran: true } }, { type: "paragraph" }]).run()
+      ), editor.isActive("pageBreak", { lampiran: true }))}
+      {extra}
       <span className="ml-auto" />
       {button(fullscreen ? "Keluar layar penuh" : "Layar penuh", fullscreen ? <Minimize2 className={icon} /> : <Maximize2 className={icon} />, onFullscreen)}
     </div>
