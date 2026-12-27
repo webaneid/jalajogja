@@ -16,6 +16,8 @@ import { actorName, dropLetterPdf, logLetter, nextSequence } from "@/lib/letter-
 import { scanList } from "@/lib/letter-scan";
 import { sendMailForTenant } from "@/lib/mail-dispatch.server";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { tenantMemberNames } from "@/lib/letter-consent.server";
+import { isUuid } from "@/lib/address-book";
 import { withVariables } from "@/lib/letter-variables";
 import { recipientDataFromMergeFields } from "@/lib/letter-content.server";
 import { buildMergeContext, resolveMergeFields } from "@/lib/letter-merge";
@@ -1313,6 +1315,7 @@ export async function createBulkLettersAction(
     email: line(r.email), address: line(r.address, 300), number: line(r.number, 40), nik: line(r.nik, 200),
   })).filter((r) => r.name && r.id);
 
+
   if (recipients.length === 0) {
     return { success: false, error: "Pilih minimal satu penerima." };
   }
@@ -1322,6 +1325,18 @@ export async function createBulkLettersAction(
   }
 
   const { db: tenantDb, schema } = createTenantDb(slug);
+  // Penerima harus benar milik tenant ini, dan namanya diambil dari data — id dari klien tidak dipercaya
+  const memberNames = await tenantMemberNames(slug, recipients.filter((r) => r.type === "member").map((r) => r.id));
+  const contactIds = recipients.filter((r) => r.type === "contact" && isUuid(r.id)).map((r) => r.id);
+  const contactNames = new Map(contactIds.length
+    ? (await tenantDb.select({ id: schema.letterContacts.id, name: schema.letterContacts.name }).from(schema.letterContacts)
+        .where(inArray(schema.letterContacts.id, contactIds))).map((c) => [c.id, c.name])
+    : []);
+  recipients = recipients.flatMap((r) => {
+    const name = (r.type === "member" ? memberNames : contactNames).get(r.id);
+    return name ? [{ ...r, name }] : [];
+  });
+  if (!recipients.length) return { success: false, error: "Penerima tidak ditemukan di organisasi ini." };
 
   try {
     // Fetch user di tenant schema untuk createdBy

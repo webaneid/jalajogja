@@ -86,6 +86,11 @@ export async function withUnsignedLetter<T>(
       .where(and(inArray(schema.letterSignatures.letterId, ids), isNotNull(schema.letterSignatures.signedAt)))
       .limit(1);
     if (signed) return { locked: true as const };
+    // Jawaban kesediaan = tanda tangan penerima: suratnya tidak boleh berubah atau hilang
+    const [answered] = await tx.select({ id: schema.letterConsents.id }).from(schema.letterConsents)
+      .where(and(inArray(schema.letterConsents.letterId, ids), isNotNull(schema.letterConsents.answeredAt)))
+      .limit(1);
+    if (answered) return { locked: true as const };
     // Salinan yang memakai tanda tangan induk ikut terkunci (menghapusnya tetap boleh)
     if (!withCopies && (await signatureSourceId(tx, schema, letterId)) !== letterId) return { locked: true as const };
     return { locked: false as const, value: await fn(tx, ids) };

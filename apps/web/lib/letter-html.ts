@@ -1,6 +1,7 @@
 // Builder HTML surat untuk Playwright PDF
 // Menghasilkan HTML lengkap: kop surat, identitas, tujuan, isi, penandatangan + QR
 
+import { consentSheetHtml, type ConsentSheet } from "./letter-consent";
 import { renderBody } from "./letter-render";
 import { documentBodyCss, type Paper } from "./document-style";
 import { escapeHtml, renderIdentitasSurat, renderTujuanSurat, LETTER_PARTS_CSS } from "./letter-parts";
@@ -72,6 +73,7 @@ type LetterHtmlParams = {
   body:            string | null;
   template:        TemplateConfig;
   signers:         SignerInfo[];
+  consent?:        ConsentSheet | null;   // lembar form kesediaan (salinan per penerima)
   orgName:         string;
   orgAddress:      string;
   orgPhone:        string;
@@ -283,7 +285,8 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
     content: `${identitasHtml}
   ${tujuanHtml}
   <div class="body-surat">${bodyHtml}</div>
-  ${signSection}`,
+  ${signSection}
+  ${params.consent ? consentSheetHtml(params.consent) : ""}`,
   });
 }
 

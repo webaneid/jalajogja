@@ -429,6 +429,39 @@ export async function createTenantSchemaInDb(
     await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS letters_number_unique_v2 ON "${s}".letters (letter_number) WHERE type <> 'incoming' AND bulk_parent_id IS NULL`));
 
     await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".letter_consent_forms (
+      letter_id uuid PRIMARY KEY REFERENCES "${s}".letters(id) ON DELETE CASCADE,
+      title text NOT NULL,
+      statement text NOT NULL,
+      closing text NOT NULL DEFAULT '',
+      updated_at timestamptz NOT NULL DEFAULT now()
+      )
+    `));
+
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".letter_consents (
+      id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      letter_id uuid NOT NULL UNIQUE REFERENCES "${s}".letters(id) ON DELETE CASCADE,
+      token text NOT NULL UNIQUE,
+      token_expires_at timestamptz NOT NULL,
+      code_hash text,
+      code_expires_at timestamptz,
+      code_attempts integer NOT NULL DEFAULT 0,
+      code_sent integer NOT NULL DEFAULT 0,
+      code_window_at timestamptz,
+      code_total integer NOT NULL DEFAULT 0,
+      code_last_at timestamptz,
+      answer text CHECK (answer IN ('yes','no')),
+      data jsonb,
+      statement jsonb,
+      signature_png text,
+      verification_hash text UNIQUE,
+      answered_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now()
+      )
+    `));
+
+    await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".letter_dispositions (
         id               UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
         letter_id        UUID        NOT NULL REFERENCES "${s}".letters(id) ON DELETE CASCADE,

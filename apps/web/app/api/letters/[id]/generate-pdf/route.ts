@@ -2,6 +2,8 @@ export const dynamic = "force-dynamic";
 // POST /api/letters/[id]/generate-pdf?slug={slug}
 // Generate PDF surat via Playwright → bucket privat → update letters.pdf_url
 
+import { consentRecipient } from "@/lib/letter-consent.server";
+import { buildVerifyUrl, generateQrDataUrl } from "@/lib/qr-code";
 import { canWrite, hasReadAccess } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, db, getSettings, members, tenants } from "@jalajogja/db";
@@ -229,6 +231,22 @@ export async function POST(
       });
   }
 
+  // Lembar form kesediaan menempel di salinan per penerima
+  let consent: import("@/lib/letter-consent").ConsentSheet | null = null;
+  const [consentForm] = letter.bulkParentId
+    ? await tenantDb.select().from(schema.letterConsentForms).where(eq(schema.letterConsentForms.letterId, letter.bulkParentId)).limit(1)
+    : [];
+  if (consentForm) {
+    const [c] = await tenantDb.select().from(schema.letterConsents).where(eq(schema.letterConsents.letterId, letterId)).limit(1);
+    const text = c?.statement ?? consentForm;
+    consent = {
+      title: text.title, statement: text.statement, closing: text.closing,
+      answer: c?.answer ?? null, answeredAt: c?.answeredAt ?? null, signaturePng: c?.signaturePng ?? null,
+      data: c?.data ?? (await consentRecipient(slug, tenantClient, letter.mergeFields, letter.recipient)).prefill,
+      qrDataUrl: c?.verificationHash ? await generateQrDataUrl(buildVerifyUrl(slug, c.verificationHash)) : null,
+    };
+  }
+
   // Build HTML
   const html = await buildLetterHtml({
     letterNumber:    letter.letterNumber ?? null,
@@ -240,6 +258,7 @@ export async function POST(
     body:            letter.body,
     template,
     signers,
+    consent,
     orgName,
     orgAddress,
     orgPhone,

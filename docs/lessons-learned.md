@@ -1116,3 +1116,10 @@ sekali, lihat `forum-membership-number.server.ts`).
   di server.
 - Jangan minta koneksi kedua dari pool di dalam transaksi yang memegang kunci baris.
 - **Belum ditutup:** `embedBlock` di editor website/produk (`TiptapEditor`) masih merender HTML mentah dari database.
+
+## [2026-12-27] Form kesediaan: id anggota dari klien, token publik di pelacak, DDL tenant baru
+- `public.members` yang dibaca berdasarkan id dari klien WAJIB JOIN `tenant_memberships` (`tenantMemberNames`).
+- Halaman publik bertoken baru → tambahkan ke pengecualian `tracking-scripts.tsx`, kalau tidak URL-nya terkirim ke
+  Google/Meta.
+- DDL yang dibangkitkan skrip: uji `createTenantSchemaInDb` sungguhan (satu kutip berlebih = tenant baru gagal dibuat,
+  dan type-check tidak melihatnya).

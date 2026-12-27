@@ -1,7 +1,7 @@
 // Halaman verifikasi tanda tangan digital — PUBLIC, tanpa auth
 // Siapapun bisa scan QR Code dan melihat validitas TTD
 import { createTenantDb, db, members, tenants } from "@jalajogja/db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { isUuid } from "@/lib/address-book";
 import { signatureSourceId } from "@/lib/letter-content.server";
@@ -77,6 +77,44 @@ export default async function VerifyPage({
               <p className="text-xs text-muted-foreground">Hash verifikasi</p>
               <p className="font-mono text-[11px] break-all text-muted-foreground bg-muted/30 rounded p-2">{hash}</p>
             </div>
+          </div>
+        </VerifyLayout>
+      );
+    }
+    // Jawaban form kesediaan (tanpa nomor HP/alamat: halaman ini publik)
+    const [consent] = await tenantDb
+      .select({
+        answer: schema.letterConsents.answer, name: sql<string>`${schema.letterConsents.data}->>'name'`, title: sql<string>`${schema.letterConsents.statement}->>'title'`,
+        answeredAt: schema.letterConsents.answeredAt, number: schema.letters.letterNumber, subject: schema.letters.subject, recipient: schema.letters.recipient,
+      })
+      .from(schema.letterConsents)
+      .innerJoin(schema.letters, eq(schema.letters.id, schema.letterConsents.letterId))
+      .where(eq(schema.letterConsents.verificationHash, hash))
+      .limit(1)
+      .catch(() => []);   // migration 0119 belum jalan = tidak ditemukan
+    if (consent?.answeredAt) {
+      return (
+        <VerifyLayout orgName={tenant.name} valid>
+          <div className="flex items-center gap-3 text-green-600">
+            <CheckCircle2 className="h-7 w-7 shrink-0" />
+            <div>
+              <p className="font-semibold text-base">Jawaban Tercatat</p>
+              <p className="text-sm text-muted-foreground">{consent.title}</p>
+            </div>
+          </div>
+          <div className="rounded-lg border border-border divide-y divide-border text-sm">
+            {[
+              ["Ditujukan kepada", consent.recipient],
+              ["Nama pengisi", consent.name],
+              ["Jawaban", consent.answer === "yes" ? "Bersedia" : "Tidak bersedia"],
+              ["Nomor surat", consent.number],
+              ["Perihal", consent.subject],
+              ["Waktu", consent.answeredAt.toLocaleString("id-ID", { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Jakarta" })],
+            ].map(([k, v]) => (
+              <div key={k} className="px-4 py-2.5 grid grid-cols-[140px_1fr]">
+                <span className="text-muted-foreground">{k}</span><span>{v || "—"}</span>
+              </div>
+            ))}
           </div>
         </VerifyLayout>
       );

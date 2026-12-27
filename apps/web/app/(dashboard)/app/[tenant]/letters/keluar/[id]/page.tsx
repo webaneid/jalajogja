@@ -254,6 +254,14 @@ export default async function SuratKeluarDetailPage({
             letterId={letterId}
             existingPdfUrl={letter.pdfUrl}
           />
+          {letter.isBulk && !letter.bulkParentId && (
+            <Link
+              href={`/app/${slug}/letters/keluar/${letterId}/kesediaan`}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40"
+            >
+              Form Kesediaan
+            </Link>
+          )}
           {/* Tombol Kirim Massal — hanya jika admin + belum punya anak */}
           {isAdmin && !letter.bulkParentId && (
             <Link

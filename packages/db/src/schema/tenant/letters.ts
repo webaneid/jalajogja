@@ -202,3 +202,40 @@ export type LetterContactsTable           = ReturnType<typeof createLetterContac
 export type LetterTemplatesTable          = ReturnType<typeof createLetterTemplatesTable>;
 export type LettersTable                  = ReturnType<typeof createLettersTable>;
 export type LetterNumberSequencesTable    = ReturnType<typeof createLetterNumberSequencesTable>;
+
+// Form kesediaan: lampiran surat induk, dijawab + ditandatangani penerima tiap salinan
+export function createLetterConsentFormsTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("letter_consent_forms", {
+    letterId:  uuid("letter_id").primaryKey(),   // surat induk
+    title:     text("title").notNull(),
+    statement: text("statement").notNull(),
+    closing:   text("closing").notNull().default(""),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}
+
+export type ConsentData = { name: string; alumni: string; phone: string; address: string; verifiedVia?: string };
+export type ConsentStatement = { title: string; statement: string; closing: string };
+
+export function createLetterConsentsTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("letter_consents", {
+    id:               uuid("id").primaryKey().defaultRandom(),
+    letterId:         uuid("letter_id").notNull(),   // salinan per penerima
+    token:            text("token").notNull(),
+    tokenExpiresAt:   timestamp("token_expires_at", { withTimezone: true }).notNull(),
+    codeHash:         text("code_hash"),
+    codeExpiresAt:    timestamp("code_expires_at", { withTimezone: true }),
+    codeAttempts:     integer("code_attempts").notNull().default(0),
+    codeSent:         integer("code_sent").notNull().default(0),
+    codeWindowAt:     timestamp("code_window_at", { withTimezone: true }),
+    codeTotal:        integer("code_total").notNull().default(0),
+    codeLastAt:       timestamp("code_last_at", { withTimezone: true }),
+    answer:           text("answer", { enum: ["yes", "no"] }),
+    data:             jsonb("data").$type<ConsentData>(),
+    statement:        jsonb("statement").$type<ConsentStatement>(),   // teks yang disetujui, dibekukan
+    signaturePng:     text("signature_png"),
+    verificationHash: text("verification_hash"),
+    answeredAt:       timestamp("answered_at", { withTimezone: true }),
+    createdAt:        timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}
