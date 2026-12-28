@@ -1195,7 +1195,7 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 - **2026-12-29 — Modul Anggota disatukan (selesai kode, BELUM push/deploy, tanpa migration):** menu Ekosistem dan
   Pengaturan → Keanggotaan pindah ke `/app/{slug}/members/{sinergi,pengaturan}`; alamat lama dialihkan. Simpan pengaturan:
   `canManageMembership`. Akun tetap menu sendiri (bawaan), Pengurus modul tersendiri (berikutnya).
-  `docs/rencana-modul-keanggotaan.md`. Grafik tren Bulanan/Tahunan di dashboard anggota (dasar = nomor induk) dan dashboard umum. Dashboard anggota juga memuat peta sebaran + rangkuman isian anggota (omzet hanya admin).
+  `docs/rencana-modul-keanggotaan.md`. Grafik tren Bulanan/Tahunan di dashboard anggota (dasar = nomor induk) dan dashboard umum. Dashboard anggota juga memuat peta sebaran + rangkuman isian anggota (omzet hanya admin). Export Anggota XLSX pilih kolom + pernyataan tanggung jawab tercatat (**migration 0122 wajib sebelum kode**).
 - **2026-12-29 — DEPLOYED di VPS dan dikonfirmasi user "aman semua" (sampai `3961ae0d`):** Dokumentasi Surat (migration 0121,
   `docs/rencana-surat-dokumentasi.md`); better-auth 1.7.32; perbaikan Dokumen `?category=`; reset password lewat email +
   `/app/lupa-password`; batas reset per email + IP asli pengunjung (snippet `real_ip` Cloudflare terpasang di Nginx

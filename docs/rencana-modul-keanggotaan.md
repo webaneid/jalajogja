@@ -85,3 +85,21 @@ usaha (omzet, sektor, bidang, kategori, legalitas, karyawan), pesantren, profesi
 - Hanya kueri baca tersaring `tenant_id`; tanpa migration, action, atau route baru.
 
 Tahap 3 selesai: type-check + build lolos; dicek di browser lokal. Keamanan (ditinjau sendiri): kueri baca tersaring `tenant_id`, SQL terparameter, hanya agregat, halaman dijaga `hasReadAccess(anggota)`. Belum: tampilan HP, data produksi.
+
+## Tahap 4 — Export Anggota XLSX (2026-12-29)
+- Halaman `/members/export`, tombol di Data Anggota. Hanya **owner, ketua, sekretaris** (`canManageMembership`).
+- Kolom **dipilih dengan centang**; NIK, tanggal lahir, dan omzet tidak tercentang dari awal. Kelompok Usaha/
+  Pesantren/Profesional hanya ada bila modulnya aktif (dicek juga di server).
+- Sheet "Anggota" satu baris per orang; Pendidikan, Usaha, Pesantren, Profesional di sheet sendiri (bernomor sama).
+- Cakupan: keanggotaan tenant ini, tanpa pendaftar pending.
+- **Pernyataan tanggung jawab** wajib dicentang tiap export. Dicatat di `public.member_export_logs` (siapa, kapan,
+  kolom, jumlah baris, versi pernyataan, IP) **sebelum** file dikirim; gagal mencatat = tidak ada file. Migration **0122**.
+- `POST /api/members/export`: cek Origin, izin, daftar putih kolom, batas 10 export/jam per pengguna.
+- Uji: `apps/web/scripts/smoke-member-export.ts` (DB lokal). Audit `security-auditor` sebelum commit.
+
+### Audit Keamanan tahap 4 (`security-auditor`, 2026-12-29): 0 Critical, 0 High, 1 Medium, 4 Low
+- Diperbaiki: sel > 32.767 karakter menggagalkan export (dipotong); status forum ditangguhkan/ditolak tertulis
+  "Aktif"; jejak export ikut terhapus bersama tenant (FK dilepas, `tenant_slug` disimpan).
+- Terbuka: tenant **pusat** mengekspor semua anggota platform, termasuk pendaftar pending di cabang (perlu keputusan);
+  nama berawalan `=` aman di XLSX, baru berisiko bila disimpan ulang sebagai CSV.
+- Cek di VPS: Nginx meneruskan `Host` asli (kalau tidak, export ditolak 403); file tenant besar belum diukur waktunya.

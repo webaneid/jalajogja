@@ -1,11 +1,11 @@
 import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
 import { eq, and, ilike, or, isNull, isNotNull, inArray, notInArray, sql } from "drizzle-orm";
-import { UserPlus, Search, Upload } from "lucide-react";
+import { UserPlus, Search, Upload, Download } from "lucide-react";
 import { db, members, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
-import { hasReadAccess } from "@/lib/permissions";
+import { canManageMembership, hasReadAccess } from "@/lib/permissions";
 import { membersHref, parsePage } from "@/lib/members-list-url";
 import { getIncompleteMemberIds } from "@/lib/member-incomplete.server";
 import { getPendingMembers } from "@/lib/member-pending.server";
@@ -144,6 +144,15 @@ export default async function MembersPage({
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {canManageMembership(access.tenantUser) && (
+            <Link
+              href={`/app/${slug}/members/export`}
+              className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              Export
+            </Link>
+          )}
           <Can action="write" module="anggota">
             <Link
               href={`/app/${slug}/members/import`}
