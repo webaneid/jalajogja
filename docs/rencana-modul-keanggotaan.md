@@ -1,0 +1,65 @@
+# Rencana: Modul Keanggotaan jadi satu kesatuan
+
+Status: **SELESAI KODE** (2026-12-29), belum di-push/deploy.
+
+## Tujuan
+Semua urusan keanggotaan berada di `/app/{slug}/members`: data, pending, sinergi, ekosistem, pengaturan.
+Kelak modul ini bisa diaktifkan/dimatikan (dijual) sebagai satu kesatuan.
+
+## Kondisi sekarang
+| Hal | Lokasi sekarang |
+|---|---|
+| Dashboard, Data Anggota, Pending, Program Sinergi | menu **Anggota** (`/members/*`) |
+| Ringkasan Sinergi, Pengaturan direktori, Taksonomi Usaha | menu **Ekosistem** (`/ekosistem/*`) |
+| Pendaftaran forum + grup WhatsApp | **Pengaturan** (`/settings/keanggotaan`) |
+| Akun publik | menu **Akun** (`/accounts`, izin modul `anggota`) |
+| PJ notifikasi | `/settings/notifications` (satu form lintas modul) |
+
+Ada dua hal bernama "Sinergi" di dua menu berbeda.
+
+## Susunan baru (menu kiri modul Anggota)
+| Menu | Rute | Asal |
+|---|---|---|
+| Dashboard | `/members/dashboard` | tetap |
+| Data Anggota (tambah, detail, impor) | `/members` | tetap |
+| Pending | `/members/pending` | tetap |
+| Sinergi — tab Ringkasan, Program | `/members/sinergi`, `/members/sinergi/program` | `/ekosistem/sinergi`, `/members/program` |
+| Pengaturan — tab Pendaftaran, Direktori, Taksonomi Usaha | `/members/pengaturan`, `…/direktori`, `…/taksonomi` | `/settings/keanggotaan`, `/ekosistem/pengaturan`, `/ekosistem/taksonomi` |
+
+- Sidebar utama: menu **Ekosistem** hilang.
+- "Pendaftaran" berisi syarat/iuran/nomor anggota (khusus forum) dan tautan grup WhatsApp (semua tipe).
+- PJ notifikasi **tetap** di Pengaturan umum.
+
+## Aturan
+- Pindah tempat saja: tanpa migration, tanpa perubahan data, halaman publik dan `/akun` tidak berubah.
+- Alamat lama dialihkan ke alamat baru (bookmark tidak putus).
+- Izin **menyimpan** semua pengaturan modul: `canManageMembership` (owner, ketua, sekretaris). Direktori dan
+  taksonomi sebelumnya hanya owner/ketua. Kelola pengguna/peran di Pengaturan umum tidak berubah.
+- Izin **melihat**: semua halaman modul memakai `hasReadAccess(anggota)`. Perubahan kecil: peran tanpa akses
+  anggota (mis. bendahara) tidak lagi bisa membuka halaman pengaturan direktori/pendaftaran.
+
+## Di luar lingkup (tahap berikutnya)
+- Saklar modul per paket/tenant.
+- Menghapus kekhususan IKPM.
+- Penggabungan isi/desain halaman (form tetap komponen yang sama).
+
+## Tahap
+1. Pindahkan halaman + server action ke bawah `members/`, submenu baru (termasuk tampilan HP).
+2. Pengalihan alamat lama, perbarui tautan internal dan `revalidatePath`.
+3. Rapikan sidebar utama.
+4. `type-check`, `build`, security review (halaman/izin berpindah), uji browser, perbarui dokumen.
+
+## Keputusan user (2026-12-29)
+1. **Akun** bukan bagian modul Anggota; tetap menu sendiri dan kelak jadi bawaan yang selalu ada.
+2. **Pengurus** modul tersendiri, dikembangkan setelah ini.
+3. Peran inti: owner/super admin, ketua (memantau), sekretaris (keanggotaan + surat), bendahara (keuangan).
+   Untuk sekarang owner, ketua, sekretaris disetarakan; eksekutor biasanya sekretaris dan super admin.
+
+## Audit Keamanan
+2026-12-29, `security-auditor`: 0 Critical, 0 High, 0 Medium, 2 Low.
+- Low (terbuka): peran kustom dengan izin anggota edit/full melihat tombol Simpan di Pengaturan, tetapi server menolak.
+- Low (sudah ada sebelumnya, terbuka): input `saveEkosistemModules/Labels/TaxonomyOverridesAction` tidak divalidasi bentuknya.
+
+## Uji
+Browser lokal (tenant forcreator): alamat lama taksonomi, keanggotaan, dan program teralih; halaman Sinergi dan Pengaturan tampil.
+Belum diuji: menyimpan form, tampilan HP, `/admin/*` di custom domain, akun sekretaris.

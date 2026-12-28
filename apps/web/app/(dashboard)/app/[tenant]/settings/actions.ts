@@ -45,7 +45,7 @@ export type CustomRoleFormData = {
 // ── Umum ──────────────────────────────────────────────────────────────────────
 // Toggle modul ekosistem (Usaha/Pesantren/Profesional) TIDAK LAGI ditulis di sini sejak modul
 // Ekosistem dibangun (2026-08-07) — lihat saveEkosistemModulesAction di
-// app/(dashboard)/app/[tenant]/ekosistem/actions.ts. Group storage juga pindah "general" →
+// app/(dashboard)/app/[tenant]/members/pengaturan/actions.ts. Group storage juga pindah "general" →
 // "ekosistem" (migration 0061).
 export async function saveGeneralSettingsAction(
   slug: string,
@@ -1198,7 +1198,7 @@ export async function saveMembershipConfigAction(
     requireApproval:    !!values.requireApproval,
   });
 
-  revalidatePath(`/app/${slug}/settings/keanggotaan`);
+  revalidatePath(`/app/${slug}/members/pengaturan`);
   revalidatePath(`/${slug}/gabung`);
   return {};
 }
@@ -1223,7 +1223,7 @@ export async function saveWhatsappGroupUrlAction(slug: string, url: string): Pro
   // String kosong (bukan null): kolom settings.value jsonb NOT NULL. Kosong = fitur nonaktif.
   await upsertSetting(tenantDb, WHATSAPP_GROUP_SETTING_KEY, "general", trimmed);
 
-  revalidatePath(`/app/${slug}/settings/keanggotaan`);
+  revalidatePath(`/app/${slug}/members/pengaturan`);
   revalidatePath(`/${slug}/akun`);
   return {};
 }

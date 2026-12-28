@@ -16,7 +16,6 @@ import {
   LayoutTemplate,
   Puzzle,
   Search,
-  UsersRound,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -34,19 +33,12 @@ const NAV_ITEMS = [
   { label: "Add-on",          href: "addons",        icon: Puzzle         },
 ] as const;
 
-// Item khusus tenant forum — ditambahkan kondisional, lihat prop isForum.
-const FORUM_NAV_ITEM = { label: "Keanggotaan", href: "keanggotaan", icon: UsersRound } as const;
-
-export function SettingsNav({ slug, isForum = false }: { slug: string; isForum?: boolean }) {
+export function SettingsNav({ slug }: { slug: string }) {
   const pathname = usePathname();
-  // Item Keanggotaan tampil untuk SEMUA tipe tenant (tautan grup WhatsApp); bagian khusus forum
-  // di dalam halamannya disaring di server. `isForum` dipertahankan agar pemanggil tidak berubah.
-  void isForum;
-  const items = [...NAV_ITEMS, FORUM_NAV_ITEM];
 
   return (
     <nav className="flex flex-row gap-1 overflow-x-auto lg:flex-col">
-      {items.map((item) => {
+      {NAV_ITEMS.map((item) => {
         const href = `/app/${slug}/settings/${item.href}`;
         const isActive = pathname === href || pathname.startsWith(href + "/");
         const Icon = item.icon;

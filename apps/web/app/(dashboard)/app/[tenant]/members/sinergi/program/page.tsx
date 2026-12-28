@@ -23,7 +23,7 @@ export default async function ProgramListPage({ params }: { params: Promise<{ te
           <p className="text-sm text-muted-foreground mt-1">Halaman pasar terarah: publik menemukan usaha anggota sesuai kebutuhannya.</p>
         </div>
         {canEdit(access.tenantUser, "anggota") && (
-          <Link href={`/app/${slug}/members/program/new`} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
+          <Link href={`/app/${slug}/members/sinergi/program/new`} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
             Program Baru
           </Link>
         )}
@@ -35,7 +35,7 @@ export default async function ProgramListPage({ params }: { params: Promise<{ te
           {programs.map((p) => (
             <li key={p.id} className="flex flex-wrap items-center gap-3 p-3">
               <div className="min-w-0 flex-1">
-                <Link href={`/app/${slug}/members/program/${p.id}`} className="font-medium hover:underline">{p.title}</Link>
+                <Link href={`/app/${slug}/members/sinergi/program/${p.id}`} className="font-medium hover:underline">{p.title}</Link>
                 <p className="text-xs text-muted-foreground">
                   {p.total} peserta tampil{p.pending > 0 ? ` · ${p.pending} menunggu persetujuan` : ""}
                 </p>

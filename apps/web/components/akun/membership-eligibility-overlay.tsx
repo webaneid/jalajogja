@@ -52,7 +52,7 @@ type Props = {
   // Modul mana yang aktif di tenant ini — diteruskan ke DirectoryChoicePopover supaya
   // popup 3 pilihan hanya menampilkan modul yang benar-benar ditawarkan tenant ini.
   enabledModules?: EkosistemModulesConfig;
-  // Label custom nama modul (2026-08-07, /ekosistem/pengaturan) — dipakai untuk pesan
+  // Label custom nama modul (2026-08-07, /members/pengaturan/direktori) — dipakai untuk pesan
   // spesifik-modul ("Lengkapi Data {label} Anda"). TIDAK dipakai DirectoryChoicePopover —
   // opsinya kalimat deskriptif ("Saya memiliki usaha"), bukan sekadar nama modul, rename
   // tidak natural disisipkan ke situ.

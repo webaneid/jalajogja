@@ -58,7 +58,7 @@ export function filterNavItemsByModules(
 }
 
 // Resolve label item nav — item dengan `moduleKey` (Usaha/Pesantren/Profesional) pakai label
-// custom tenant kalau diisi (2026-08-07, /ekosistem/pengaturan); item lain (Beranda, Info
+// custom tenant kalau diisi (2026-08-07, /members/pengaturan/direktori); item lain (Beranda, Info
 // Login, dst) selalu pakai label bawaan. Di-export supaya AkunBottomNav pakai fungsi yang
 // SAMA — cegah drift resolusi label sidebar vs bottom-nav.
 export function resolveNavItemLabel(item: NavItem, moduleLabels?: EkosistemModuleLabels): string {

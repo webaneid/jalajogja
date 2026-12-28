@@ -280,7 +280,7 @@ export function GeneralSettingsForm({
       </div>
 
       {/* Modul Usaha/Pesantren/Profesional (toggle on/off) sekarang dikelola di modul
-          Ekosistem tersendiri: /app/{slug}/ekosistem/pengaturan — bukan di sini lagi. */}
+          Ekosistem tersendiri: /app/{slug}/members/pengaturan/direktori — bukan di sini lagi. */}
 
       <Button type="submit" disabled={pending}>
         {pending ? "Menyimpan..." : "Simpan"}

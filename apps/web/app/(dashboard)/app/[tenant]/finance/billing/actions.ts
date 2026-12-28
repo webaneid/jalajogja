@@ -1125,7 +1125,7 @@ export async function reactivateInvoiceAction(
 // ─── activateForumMembershipIfApplicable ──────────────────────────────────────
 // Setelah invoice benar-benar lunas (bukan partial): cek apakah tenant ini forum DAN
 // sudah mengonfigurasi produk/campaign sebagai syarat iuran (`membership_config`, key
-// tunggal group "forum", diisi via /app/{slug}/settings/keanggotaan — Fase D) DAN item
+// tunggal group "forum", diisi via /app/{slug}/members/pengaturan — Fase D) DAN item
 // invoice yang baru lunas cocok dengan konfigurasi itu → aktifkan tenant_memberships
 // forum untuk pembelinya. Keputusan produk (2026-07-24): pembayaran saja TIDAK CUKUP —
 // member tetap harus checkMemberEligibility() sebelum diaktifkan, supaya pembayaran dari

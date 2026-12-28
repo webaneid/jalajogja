@@ -1192,6 +1192,10 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2026-12-29 — Modul Anggota disatukan (selesai kode, BELUM push/deploy, tanpa migration):** menu Ekosistem dan
+  Pengaturan → Keanggotaan pindah ke `/app/{slug}/members/{sinergi,pengaturan}`; alamat lama dialihkan. Simpan pengaturan:
+  `canManageMembership`. Akun tetap menu sendiri (bawaan), Pengurus modul tersendiri (berikutnya).
+  `docs/rencana-modul-keanggotaan.md`.
 - **2026-12-29 — DEPLOYED di VPS dan dikonfirmasi user "aman semua" (sampai `3961ae0d`):** Dokumentasi Surat (migration 0121,
   `docs/rencana-surat-dokumentasi.md`); better-auth 1.7.32; perbaikan Dokumen `?category=`; reset password lewat email +
   `/app/lupa-password`; batas reset per email + IP asli pengunjung (snippet `real_ip` Cloudflare terpasang di Nginx

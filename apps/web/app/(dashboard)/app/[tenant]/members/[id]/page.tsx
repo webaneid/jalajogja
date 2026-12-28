@@ -260,7 +260,7 @@ export default async function MemberDetailPage({
     // Label Kategori/Sektor/Bidang Usaha custom tenant (docs/arsitektur-ekosistem.md § 10)
     getTaxonomyOverrides(createTenantDb(slug)),
 
-    // Label custom nama modul "Usaha"/"Pesantren" (2026-08-07, /ekosistem/pengaturan)
+    // Label custom nama modul "Usaha"/"Pesantren" (2026-08-07, /members/pengaturan/direktori)
     getEkosistemModuleLabels(createTenantDb(slug)),
 
     getProfessionalRows(memberId),

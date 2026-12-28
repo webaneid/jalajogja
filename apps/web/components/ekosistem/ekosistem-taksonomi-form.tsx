@@ -7,7 +7,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Combobox } from "@/components/ui/combobox";
-import { saveTaxonomyOverridesAction } from "@/app/(dashboard)/app/[tenant]/ekosistem/actions";
+import { saveTaxonomyOverridesAction } from "@/app/(dashboard)/app/[tenant]/members/pengaturan/actions";
 import {
   BUSINESS_CATEGORY_ENUM, BUSINESS_SECTOR_ENUM, type TaxonomyOverrides,
 } from "@/lib/taxonomy-overrides";

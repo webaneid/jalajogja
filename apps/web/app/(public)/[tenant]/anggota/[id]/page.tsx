@@ -87,7 +87,7 @@ export default async function AnggotaProfilePage({ params }: { params: Params })
     redirect(`/${slug}/akun`);
   }
 
-  // Label custom nama modul (2026-08-07, /ekosistem/pengaturan).
+  // Label custom nama modul (2026-08-07, /members/pengaturan/direktori).
   const moduleLabels = await getEkosistemModuleLabels(createTenantDb(slug));
 
   // ── Fetch semua data relasi ───────────────────────────────────────────────

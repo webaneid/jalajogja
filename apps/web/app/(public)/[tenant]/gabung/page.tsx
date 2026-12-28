@@ -110,7 +110,7 @@ export default async function GabungPage({ params }: { params: Params }) {
   const enabledModulesConfig = await getEnabledEkosistemModules(tenantDb);
   const enabledModulesArr    = enabledModuleList(enabledModulesConfig);
   const eligibility = await checkMemberEligibility(identity.memberId, enabledModulesArr);
-  // Label custom nama modul (2026-08-07, /ekosistem/pengaturan).
+  // Label custom nama modul (2026-08-07, /members/pengaturan/direktori).
   const moduleLabels = await getEkosistemModuleLabels(tenantDb);
 
   // Langkah pendaftaran (sumber kebenaran sama dengan overlay /akun). Juga mengaktifkan otomatis

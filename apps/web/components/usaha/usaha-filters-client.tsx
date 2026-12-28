@@ -19,7 +19,7 @@ type Props = {
   hasFilter:        boolean;
   provinsiList:     { id: number; name: string }[];
   // Ketiganya SUDAH termasuk opsi "Semua X" (dihitung server-side, lib/taxonomy-overrides.ts)
-  // + label overridden sesuai pengaturan /app/{slug}/ekosistem/taksonomi — komponen ini murni
+  // + label overridden sesuai pengaturan /app/{slug}/members/pengaturan/taksonomi — komponen ini murni
   // render, tidak import const kanonik langsung lagi (docs/arsitektur-ekosistem.md § 10.5).
   kategoriOptions:  ComboboxOption[];
   sektorOptions:    ComboboxOption[];

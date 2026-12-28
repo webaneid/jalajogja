@@ -13,7 +13,7 @@ export type { ForumMembershipNumberFormat } from "@/lib/forum-membership-number"
  * dua titik: joinForumAction (jalur gratis) dan activateForumMembershipIfApplicable
  * (jalur pembayaran) — lihat kedua file itu untuk konteks pemanggilan. Nomor keanggotaan
  * lokal forum — opsional, dikonfigurasi admin per tenant forum di
- * /app/{slug}/settings/keanggotaan. Berbeda dari members.member_number (global lintas
+ * /app/{slug}/members/pengaturan. Berbeda dari members.member_number (global lintas
  * IKPM): ini penomoran sendiri per forum, counter TIDAK reset per tahun (jalan terus
  * selama umur tenant — dikunci 2026-07-24). Hasil disimpan sebagai STRING JADI di
  * tenant_memberships.membership_number, bukan direkonstruksi ulang dari bagian mentah setiap

@@ -71,7 +71,7 @@ export default async function AkunLayout({ children, params }: Props) {
   const tenantDbForModules = createTenantDb(slug);
   const enabledModules = await getEnabledEkosistemModules(tenantDbForModules);
   // Label custom nama modul (2026-08-07) — thread ke nav supaya "Usaha"/"Pesantren"/
-  // "Profesional" bisa diganti admin tenant, lihat /ekosistem/pengaturan.
+  // "Profesional" bisa diganti admin tenant, lihat /members/pengaturan/direktori.
   const moduleLabels   = await getEkosistemModuleLabels(tenantDbForModules);
 
   // Menu Produsen hanya untuk akun yang LOLOS akses produsen penuh di tenant ini (bukan sekadar baris login) —

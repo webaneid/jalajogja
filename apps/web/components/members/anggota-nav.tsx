@@ -2,14 +2,15 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Users, UserRoundSearch, Handshake } from "lucide-react";
+import { LayoutDashboard, Users, UserRoundSearch, Handshake, Settings2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
   { label: "Dashboard",       icon: LayoutDashboard, path: "/dashboard" },
   { label: "Data Anggota",    icon: Users,           path: ""           },
   { label: "Anggota Pending", icon: UserRoundSearch, path: "/pending"   },
-  { label: "Program Sinergi", icon: Handshake,       path: "/program"   },
+  { label: "Sinergi",         icon: Handshake,       path: "/sinergi"   },
+  { label: "Pengaturan",      icon: Settings2,       path: "/pengaturan" },
 ] as const;
 
 // Pola sama dengan components/toko/toko-nav.tsx
@@ -27,7 +28,7 @@ export function AnggotaNav({ slug, pendingCount }: { slug: string; pendingCount:
           // "Data Anggota" juga aktif di detail/tambah/edit/import
           const isActive = path
             ? pathname.startsWith(`${base}${path}`)
-            : !["/dashboard", "/pending", "/program"].some((p) => pathname.startsWith(`${base}${p}`));
+            : !["/dashboard", "/pending", "/sinergi", "/pengaturan"].some((p) => pathname.startsWith(`${base}${p}`));
           return (
             <li key={label} className="shrink-0">
               <Link

@@ -7,7 +7,7 @@ export default async function ProgramBaruPage({ params }: { params: Promise<{ te
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
-  if (!canEdit(access.tenantUser, "anggota")) redirect(`/app/${slug}/members/program`);
+  if (!canEdit(access.tenantUser, "anggota")) redirect(`/app/${slug}/members/sinergi/program`);
   return (
     <div className="p-4 md:p-6 max-w-3xl space-y-5">
       <h1 className="text-2xl font-bold">Program Baru</h1>

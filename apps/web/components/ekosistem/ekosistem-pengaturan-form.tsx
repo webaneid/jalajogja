@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   saveEkosistemModulesAction, saveEkosistemModuleLabelsAction,
-} from "@/app/(dashboard)/app/[tenant]/ekosistem/actions";
+} from "@/app/(dashboard)/app/[tenant]/members/pengaturan/actions";
 import type { EkosistemModule } from "@/lib/ekosistem-modules";
 
 type DefaultValues = {
@@ -26,7 +26,7 @@ const MODULE_ROWS: { key: keyof DefaultValues; module: EkosistemModule; defaultL
 // rumah ke modul Ekosistem sendiri (2026-08-07). Diperluas dengan override NAMA modul
 // (2026-08-07, susulan) — checkbox aktif/nonaktif TIDAK berubah, ditambah input teks nama
 // custom per modul di baris yang sama (mirror pola checkbox+label Kategori/Sektor di
-// /ekosistem/taksonomi). Disimpan via 2 action terpisah (key settings beda), dipanggil
+// /members/pengaturan/taksonomi). Disimpan via 2 action terpisah (key settings beda), dipanggil
 // sekuensial dari SATU tombol submit.
 export function EkosistemPengaturanForm({
   slug,

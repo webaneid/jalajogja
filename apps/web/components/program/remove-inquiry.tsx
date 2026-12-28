@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { removeInquiryAction } from "@/app/(dashboard)/app/[tenant]/members/program/actions";
+import { removeInquiryAction } from "@/app/(dashboard)/app/[tenant]/members/sinergi/program/actions";
 
 export function RemoveInquiry({ slug, id }: { slug: string; id: string }) {
   const router = useRouter();

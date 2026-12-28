@@ -11,7 +11,7 @@ import { TiptapEditor } from "@/components/editor/tiptap-editor";
 import { MediaPicker, type MediaItem } from "@/components/media/media-picker";
 import { SeoPanel, type SeoValues } from "@/components/seo/seo-panel";
 import { generateSlug } from "@/lib/seo";
-import { deleteProgramAction, saveProgramAction } from "@/app/(dashboard)/app/[tenant]/members/program/actions";
+import { deleteProgramAction, saveProgramAction } from "@/app/(dashboard)/app/[tenant]/members/sinergi/program/actions";
 
 type Status = "draft" | "published" | "archived";
 type Props = {
@@ -58,7 +58,7 @@ export function ProgramForm({ slug, programId, canDeleteProgram, initial }: Prop
       categories: categories.map(({ id, name }) => ({ id, name })),
     });
     if (!res.ok) { setMessage(res.error); return; }
-    if (!programId) router.push(`/app/${slug}/members/program/${res.id}`);
+    if (!programId) router.push(`/app/${slug}/members/sinergi/program/${res.id}`);
     else { setMessage("Tersimpan."); router.refresh(); }
   });
 
@@ -136,7 +136,7 @@ export function ProgramForm({ slug, programId, canDeleteProgram, initial }: Prop
               onClick={() => start(async () => {
                 const res = await deleteProgramAction(slug, programId);
                 if (!res.ok) { setMessage(res.error); return; }
-                router.push(`/app/${slug}/members/program`);
+                router.push(`/app/${slug}/members/sinergi/program`);
               })}>Ya, hapus</button>
             <button type="button" className="hover:underline" onClick={() => setAskDelete(false)}>Batal</button>
           </span>

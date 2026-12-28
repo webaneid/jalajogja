@@ -26,7 +26,7 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
   return (
     <div className="p-4 md:p-6 max-w-3xl space-y-8">
       <div>
-        <Link href={`/app/${slug}/members/program`} className="text-sm text-muted-foreground hover:text-foreground">← Program Sinergi</Link>
+        <Link href={`/app/${slug}/members/sinergi/program`} className="text-sm text-muted-foreground hover:text-foreground">← Program Sinergi</Link>
         <h1 className="mt-2 text-2xl font-bold">{program.title}</h1>
         {program.status === "published" && (
           <p className="text-sm text-muted-foreground">

@@ -32,7 +32,7 @@ interface MemberEditShellProps {
   // Label Kategori/Sektor/Bidang Usaha custom tenant (docs/arsitektur-ekosistem.md § 10).
   // Opsional: caller lama yang belum di-update tetap dapat label kanonik bawaan.
   taxonomyOverrides?: TaxonomyOverrides
-  // Label custom nama modul "Usaha" (2026-08-07, /ekosistem/pengaturan) — dipakai untuk tab
+  // Label custom nama modul "Usaha" (2026-08-07, /members/pengaturan/direktori) — dipakai untuk tab
   // "Data Usaha". Opsional: caller lama tetap dapat label kanonik bawaan.
   moduleLabels?: EkosistemModuleLabels
 }

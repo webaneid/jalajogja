@@ -8,7 +8,7 @@ import { Combobox } from "@/components/ui/combobox";
 import { ListingForm, type BusinessOption } from "./listing-form";
 import {
   memberBusinessesAction, moderateListingAction, removeListingAsAdminAction, saveListingAsAdminAction, searchMembersAction,
-} from "@/app/(dashboard)/app/[tenant]/members/program/actions";
+} from "@/app/(dashboard)/app/[tenant]/members/sinergi/program/actions";
 
 type Listing = {
   id: string; categoryId: string; businessId: string; offer: string; status: "pending" | "approved" | "hidden";

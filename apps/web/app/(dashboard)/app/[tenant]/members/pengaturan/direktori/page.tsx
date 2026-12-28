@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getTenantAccess } from "@/lib/tenant";
+import { hasReadAccess } from "@/lib/permissions";
 import { createTenantDb, getSettings } from "@jalajogja/db";
 import { EkosistemPengaturanForm } from "@/components/ekosistem/ekosistem-pengaturan-form";
 import { resolveEkosistemModuleLabels } from "@/lib/ekosistem-modules";
@@ -13,6 +14,7 @@ export default async function EkosistemPengaturanPage({
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
+  if (!hasReadAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
   const tenantDb  = createTenantDb(slug);
   const settings  = await getSettings(tenantDb, "ekosistem");

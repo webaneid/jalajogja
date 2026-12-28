@@ -75,7 +75,7 @@ export function StatistikSections({
 }: {
   data: MemberStatisticsData;
   enabledModules: EkosistemModulesConfig;
-  // Label custom nama modul (2026-08-07, /ekosistem/pengaturan) — opsional, default label
+  // Label custom nama modul (2026-08-07, /members/pengaturan/direktori) — opsional, default label
   // kanonik "Usaha"/"Pesantren"/"Profesional" untuk caller lama yang belum di-update.
   moduleLabels?: EkosistemModuleLabels;
 }) {

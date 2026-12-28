@@ -15,7 +15,7 @@ async function access(slug: string, need: "edit" | "delete" = "edit") {
   return { id: a.tenant.id, slug: a.tenant.slug, tenantType: a.tenant.tenantType, name: a.tenant.name };
 }
 
-const refresh = (slug: string) => revalidatePath(`/app/${slug}/members/program`, "layout");
+const refresh = (slug: string) => revalidatePath(`/app/${slug}/members/sinergi/program`, "layout");
 
 export async function saveProgramAction(slug: string, id: string | null, input: program.ProgramInput) {
   const tenant = await access(slug);

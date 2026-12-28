@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getTenantAccess } from "@/lib/tenant";
+import { hasReadAccess } from "@/lib/permissions";
 import { createTenantDb } from "@jalajogja/db";
 import { getTaxonomyOverrides } from "@/lib/taxonomy-overrides.server";
 import { EkosistemTaksonomiForm } from "@/components/ekosistem/ekosistem-taksonomi-form";
@@ -13,6 +14,7 @@ export default async function EkosistemTaksonomiPage({
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
+  if (!hasReadAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
   const tenantClient      = createTenantDb(slug);
   const defaultOverrides  = await getTaxonomyOverrides(tenantClient);

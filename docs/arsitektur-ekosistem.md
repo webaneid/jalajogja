@@ -1,5 +1,8 @@
 # Arsitektur Ekosistem Sinergi Anggota — Interkoneksi Usaha, Profesional & Pesantren
 
+> **2026-12-29:** halaman admin Ekosistem pindah ke modul Anggota (`/members/sinergi`, `/members/pengaturan/{direktori,taksonomi}`).
+> Rute `/app/{slug}/ekosistem/*` di bawah adalah riwayat. Lihat `rencana-modul-keanggotaan.md`.
+
 > **Dokumen Terkait & Saling Terhubung**:
 > - [`docs/arsitektur-usaha.md`](file:///Users/webane/sites/jalajogja/docs/arsitektur-usaha.md) — Data Usaha Anggota & Rencana Upgrade Sektor 3-Tier.
 > - [`docs/arsitektur-usaha-taxonomy-gemini.md`](file:///Users/webane/sites/jalajogja/docs/arsitektur-usaha-taxonomy-gemini.md) — Taksonomi Sub-Sektor Tier 3 & Sub-Bidang Custom Forcreator.

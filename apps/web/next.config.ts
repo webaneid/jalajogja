@@ -131,7 +131,24 @@ const nextConfig: NextConfig = {
       },
     ];
 
+    // Modul Anggota disatukan (2026-12-29, docs/rencana-modul-keanggotaan.md): alamat lama → baru.
+    // /admin/* = bentuk yang sama di custom domain (redirects() jalan sebelum middleware me-rewrite).
+    const membershipMoves: [string, string][] = [
+      ["ekosistem",                   "members/pengaturan/direktori"],
+      ["ekosistem/pengaturan",        "members/pengaturan/direktori"],
+      ["ekosistem/taksonomi",         "members/pengaturan/taksonomi"],
+      ["ekosistem/sinergi",           "members/sinergi"],
+      ["settings/keanggotaan",        "members/pengaturan"],
+      ["members/program",             "members/sinergi/program"],
+      ["members/program/:path*",      "members/sinergi/program/:path*"],
+    ];
+    const membershipRedirects = membershipMoves.flatMap(([from, to]) => [
+      { source: `/app/:slug/${from}`, destination: `/app/:slug/${to}`, permanent: false },
+      { source: `/admin/${from}`,     destination: `/admin/${to}`,     permanent: false },
+    ]);
+
     return [
+      ...membershipRedirects,
       // /favicon.ico di domain PLATFORM → ikon platform (docs/arsitektur-favicon.md § 3.3). Tidak bisa berupa file
       // app/favicon.ico (menyuntik <link rel="icon"> generik ke semua halaman tenant) dan tidak bisa Route Handler di
       // root (Next.js memperlakukan folder app/favicon.ico sebagai file metadata). WAJIB ownHostOnly: redirects()
