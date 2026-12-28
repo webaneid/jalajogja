@@ -47,7 +47,7 @@ export const auth = betterAuth({
   },
   // Masuk dengan Google (ID token) — docs/arsitektur-login-google.md. Mati bila env kosong.
   // Endpoint bawaan /sign-in/social tidak boleh membuat akun (akun tanpa data anggota). Di 1.6.35 jalur
-  // ID token TIDAK membaca disableSignUp → perlu disableImplicitSignUp + tolak requestSignUp (hook di bawah).
+  // ID token TIDAK membaca disableSignUp (1.7 sudah membaca) → tetap dipasang disableImplicitSignUp + tolak requestSignUp (hook di bawah).
   // requireLocalEmailVerified dibiarkan menyala; akun lama disambung lewat /api/akun/google-login.
   socialProviders: process.env.GOOGLE_CLIENT_ID
     ? { google: { clientId: process.env.GOOGLE_CLIENT_ID, disableImplicitSignUp: true, disableSignUp: true } }

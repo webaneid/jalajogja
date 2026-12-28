@@ -1144,3 +1144,19 @@ izin modul laporan.
 ## [2026-12-29] Penjaga berbasis `isUuid` harus fail-closed
 Postgres menerima UUID tanpa tanda hubung atau berkurung. Penjaga "bila bukan UUID → boleh lanjut" bisa dilewati,
 padahal query sesudahnya mengenai baris yang sama. Bila ID tidak baku: tolak.
+
+---
+
+## [2026-12-29] Upgrade better-auth 1.6 → 1.7: `info.user` Google tidak lagi membawa `id`
+**Masalah:** `bun audit` melaporkan 1 critical + 3 high di better-auth < 1.7.7 (tidak ada tambalan di jalur 1.6). Setelah naik ke 1.7.32, `lib/google-token.server.ts` menghasilkan `sub: "undefined"` — kunci penyambungan akun Google salah, **tanpa error type-check** (`String(info.user.id)`).
+**Root cause:** 1.7 memindahkan pengenal akun ke `accountSubject` (klaim `sub`), dan `verifyIdToken` per provider diganti `verifyProviderIdToken()`.
+**Fix:** `sub` dibaca dari `info.data.sub` dan ditolak bila kosong; verifikasi token lewat `verifyProviderIdToken` (`@better-auth/core`, dideklarasikan di `apps/web`). Tidak ada perubahan skema DB (≥ 1.7.3). `bun audit` tersisa 2 temuan esbuild (hanya alat dev drizzle-kit).
+**Pencegahan:** Setiap ganti versi better-auth jalankan `scripts/smoke-auth.ts`, `smoke-google-login.ts`, `smoke-google-register.ts`, `smoke-activation.ts`, `smoke-unlink-account.ts` sebelum dan sesudah. Uji Google sekarang memeriksa nilai `sub` yang tersimpan. Jangan memasang 1.7.0–1.7.2 (skema akun berbeda). Sebelum deploy, pastikan tidak ada akun ganda (`providerId`, `accountId`) — 1.7 menolaknya.
+
+## [2026-12-29] `?category=<teks>` di halaman Dokumen publik → galat 500
+**Masalah:** Log VPS: `invalid input syntax for type uuid: "tata-kelola-legalitas"` (tenant `visikita`). Sitemap menerbitkan `/dokumen?category=<slug>`, halamannya mengharapkan ID.
+**Root cause:** Dua pembuat alamat memakai kunci berbeda, dan nilai URL langsung dipakai di kolom `uuid`.
+**Fix:** Halaman menerima ID atau slug (tautan lama di mesin pencari tetap hidup), teks lain = daftar kosong; sitemap dan kanonik memakai ID.
+**Pencegahan:** Nilai dari query string juga harus dicek `isUuid()` sebelum ke kolom uuid — bukan hanya segmen `[id]` (lihat [2026-09-18]).
+
+**Audit keamanan (security-auditor, 2026-12-29):** 0 Critical/High/Medium, 4 Low. Diperbaiki: judul kategori Dokumen hanya untuk kategori yang punya dokumen publik; uji penjaga daftar sosial menuntut 403. Dicek sebelum deploy: akun ganda / kredensial tak cocok (lokal 0). Terbuka (sudah ada sejak 1.6): endpoint bawaan `/api/auth/sign-in/social` menyambung akun terverifikasi tanpa syarat Gmail/Workspace — menutupnya mengubah alur, menunggu keputusan user; OTP login ditandai terpakai tidak atomik.

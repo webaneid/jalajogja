@@ -11,7 +11,7 @@ process.env.GOOGLE_CLIENT_ID = "uji.apps.googleusercontent.com";
 const { auth } = await import("@/lib/auth");
 const { POST } = await import("@/app/api/akun/google-register/route");
 const google = (await auth.$context).socialProviders.find((p) => p.id === "google");
-if (google) google.verifyIdToken = async (t: string) => !t.endsWith(".palsu");
+if (google) google.idToken = { verify: async (t: string) => !t.endsWith(".palsu") };
 
 const SLUG = "pc-ikpm-jogjakarta";
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");

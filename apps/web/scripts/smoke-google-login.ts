@@ -12,7 +12,7 @@ const { auth } = await import("@/lib/auth");
 const { issueActivationCode, redeemActivationCode } = await import("@/lib/activation-code.server");
 const { POST } = await import("@/app/api/akun/google-login/route");
 const google = (await auth.$context).socialProviders.find((p) => p.id === "google");
-if (google) google.verifyIdToken = async (t: string) => !t.endsWith(".palsu");
+if (google) google.idToken = { verify: async (t: string) => !t.endsWith(".palsu") };
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString("base64url");
 const tok = (email: string, verified = true, tail = "ok") =>
@@ -49,6 +49,9 @@ try {
   cek("password salah ditolak", (await masuk({ idToken: tok(a), password: sandi.slice(1) })).status === "wrong_password" && !(await punya(ua.id, "google")));
   const r2 = await masuk({ idToken: tok(a), password: sandi });
   cek("password benar: masuk dan tersambung", r2.user?.email === a && r2.cookie.includes("session_token") && (await punya(ua.id, "google")));
+  // Kunci akun Google = klaim `sub` (sejak 1.7 tidak ada di info.user) — salah ambil = akun tertukar
+  const [tersambung] = await db.select({ id: account.accountId }).from(account).where(and(eq(account.userId, ua.id), eq(account.providerId, "google")));
+  cek("sambungan memakai sub Google", tersambung?.id === `sub-${a}`);
   cek("password lama tetap berlaku", !!(await auth.api.signInEmail({ body: { email: a, password: sandi } })).user);
   cek("berikutnya langsung masuk", (await masuk({ idToken: tok(a) })).user?.email === a);
 

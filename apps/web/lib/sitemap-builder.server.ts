@@ -177,13 +177,13 @@ export async function fetchCategoryEntries(tenantClient: TenantDb, baseUrl: stri
     tenantDb.select({ slug: schema.productCategories.slug }).from(schema.productCategories).limit(ENTRY_CAP),
     tenantDb.select({ slug: schema.eventCategories.slug }).from(schema.eventCategories).limit(ENTRY_CAP),
     tenantDb.select({ slug: schema.campaignCategories.slug }).from(schema.campaignCategories).limit(ENTRY_CAP),
-    tenantDb.select({ slug: schema.documentCategories.slug }).from(schema.documentCategories).limit(ENTRY_CAP),
+    tenantDb.select({ id: schema.documentCategories.id }).from(schema.documentCategories).limit(ENTRY_CAP),
   ]);
   return [
     ...productCats.map((r) => ({ loc: `${baseUrl}/produk/kategori/${r.slug}` })),
     ...eventCats.map((r) => ({ loc: `${baseUrl}/agenda?category=${r.slug}` })),
     ...campaignCats.map((r) => ({ loc: `${baseUrl}/campaign?category=${r.slug}` })),
-    ...documentCats.map((r) => ({ loc: `${baseUrl}/dokumen?category=${r.slug}` })),
+    ...documentCats.map((r) => ({ loc: `${baseUrl}/dokumen?category=${r.id}` })),   // halaman Dokumen memakai ID
   ];
 }
 

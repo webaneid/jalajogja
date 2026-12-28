@@ -1,5 +1,5 @@
 import { notFound }      from "next/navigation";
-import { eq, and, ilike, isNotNull } from "drizzle-orm";
+import { eq, and, ilike, isNotNull, sql } from "drizzle-orm";
 import { createTenantDb, db, tenants } from "@jalajogja/db";
 import { FileText, FolderOpen, Search, FileDown, Eye } from "lucide-react";
 import type { Metadata } from "next";
@@ -7,11 +7,16 @@ import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { getPageSeoOverride } from "@/lib/get-page-seo-override";
 import { isActiveTenant } from "@/lib/tenant-active";
+import { isUuid } from "@/lib/address-book";
 
 export const revalidate = 60;
 
 type Params       = Promise<{ tenant: string }>;
 type SearchParams = Promise<{ q?: string; category?: string }>;
+
+/** `?category=` berisi ID atau slug. Teks lain tidak boleh sampai ke kolom uuid (galat 500). */
+const byCategory = (schema: ReturnType<typeof createTenantDb>["schema"], value: string) =>
+  isUuid(value) ? eq(schema.documentCategories.id, value) : eq(schema.documentCategories.slug, value);
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 // SEO ringan per kategori (Fase 2, docs/arsitektur-seo.md § 3.2) — kalau ?category= aktif
@@ -35,12 +40,14 @@ export async function generateMetadata({ params, searchParams }: { params: Param
   if (category) {
     const { db: tenantDb, schema } = tenantClient;
     const [cat] = await tenantDb
-      .select({ name: schema.documentCategories.name, metaTitle: schema.documentCategories.metaTitle, metaDesc: schema.documentCategories.metaDesc })
-      .from(schema.documentCategories).where(eq(schema.documentCategories.id, category)).limit(1);
+      .select({ id: schema.documentCategories.id, name: schema.documentCategories.name, metaTitle: schema.documentCategories.metaTitle, metaDesc: schema.documentCategories.metaDesc })
+      .from(schema.documentCategories)
+      // Hanya kategori yang punya dokumen publik — nama kategori internal tidak ikut tampil
+      .where(and(byCategory(schema, category), sql`exists (select 1 from ${schema.documents} where ${schema.documents.categoryId} = ${schema.documentCategories.id} and ${schema.documents.visibility} = 'public')`)).limit(1);
     if (cat) {
       title        = cat.metaTitle || `Dokumen ${cat.name} — ${base.siteName}`;
       description  = cat.metaDesc || undefined;
-      canonicalUrl = `${base.baseUrl}/dokumen?category=${category}`;
+      canonicalUrl = `${base.baseUrl}/dokumen?category=${cat.id}`;
     }
   }
 
@@ -90,6 +97,10 @@ export default async function DokumenArchivePage({
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
+  // Slug diterjemahkan ke ID; kategori yang tidak ada = daftar kosong
+  const categoryId = !category ? undefined : (await tenantDb.select({ id: schema.documentCategories.id })
+    .from(schema.documentCategories).where(byCategory(schema, category)).limit(1))[0]?.id ?? null;
+
   // Query dokumen publik + join versi aktif + join kategori
   const rows = await tenantDb
     .select({
@@ -121,7 +132,7 @@ export default async function DokumenArchivePage({
         eq(schema.documents.visibility, "public"),
         isNotNull(schema.documents.currentVersionId),
         q ? ilike(schema.documents.title, `%${q}%`) : undefined,
-        category ? eq(schema.documents.categoryId, category) : undefined,
+        categoryId === undefined ? undefined : categoryId ? eq(schema.documents.categoryId, categoryId) : sql`false`,
       ),
     )
     .orderBy(schema.documentCategories.name, schema.documents.title);
@@ -186,7 +197,7 @@ export default async function DokumenArchivePage({
         {allCategories.length > 1 && (
           <select
             name="category"
-            defaultValue={category ?? ""}
+            defaultValue={categoryId ?? ""}
             className="px-3 py-2 text-sm border border-border rounded-lg bg-background
                        focus:outline-none focus:ring-2 focus:ring-ring"
           >
