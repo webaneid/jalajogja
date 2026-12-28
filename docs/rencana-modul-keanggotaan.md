@@ -74,3 +74,14 @@ Belum diuji: menyimpan form, tampilan HP, `/admin/*` di custom domain, akun sekr
 - Bulan/tahun dihitung dengan zona Asia/Jakarta. Tanpa migration.
 
 Tahap 2: type-check + build lolos; hanya kueri baca tersaring per tenant (tanpa action/route/izin baru). Browser: kedua grafik tampil, pilihan Tahunan dashboard anggota dicoba. Belum: tampilan HP, data produksi.
+
+## Tahap 3 — Rangkuman data anggota di Dashboard Anggota (2026-12-29)
+Di bawah grafik kenaikan: **peta sebaran** (komponen Statistik publik), lalu rangkuman isian anggota:
+wilayah (provinsi, kabupaten/kota), status domisili, IKPM Cabang, angkatan, gender, wali santri, profesi,
+usaha (omzet, sektor, bidang, kategori, legalitas, karyawan), pesantren, profesional.
+- **Omzet hanya di admin** (perlu izin baca anggota); tidak pernah ke halaman publik. Hanya agregat.
+- Cakupan sama dengan Statistik publik (keanggotaan `active` + `inactive`); "Belum diisi" ditampilkan.
+- Istilah Sektor/Bidang/Kategori dan modul Usaha/Pesantren/Profesional mengikuti pengaturan tenant.
+- Hanya kueri baca tersaring `tenant_id`; tanpa migration, action, atau route baru.
+
+Tahap 3 selesai: type-check + build lolos; dicek di browser lokal. Keamanan (ditinjau sendiri): kueri baca tersaring `tenant_id`, SQL terparameter, hanya agregat, halaman dijaga `hasReadAccess(anggota)`. Belum: tampilan HP, data produksi.

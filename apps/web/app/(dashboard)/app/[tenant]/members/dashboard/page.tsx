@@ -8,7 +8,14 @@ import { hasReadAccess } from "@/lib/permissions";
 import { getPendingMembers } from "@/lib/member-pending.server";
 import { getMemberDashboard } from "@/lib/member-dashboard.server";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
+import { resolveEkosistemModuleLabel } from "@/lib/ekosistem-modules";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { MemberSummary } from "@/components/members/member-summary";
+import { PetaSebaran } from "@/components/statistik/peta-sebaran";
+import { computeMemberStatistics } from "@/lib/member-statistics.server";
+import { computePetaSebaran } from "@/lib/peta-sebaran.server";
+import { getMemberSummary } from "@/lib/member-summary.server";
+import { getTaxonomyOverrides } from "@/lib/taxonomy-overrides.server";
 import { TrendCard } from "@/components/dashboard/trend-card";
 
 export default async function AnggotaDashboardPage({ params }: { params: Promise<{ tenant: string }> }) {
@@ -28,6 +35,15 @@ export default async function AnggotaDashboardPage({ params }: { params: Promise
   const { sum, angkatan, latest, directory, growth, unnumbered } = await getMemberDashboard(
     access.tenant.id, pending.map((p) => p.id), modules, forum, config?.membershipNumberFormat ?? null,
   );
+
+  // Key peta memang terlihat di browser; dibatasi domain + kuota di Google Cloud (docs/rencana-peta.md § 4)
+  const mapsKey = process.env.GOOGLE_MAPS_API_KEY;
+  const [stats, extra, taxonomy, petaLayers] = await Promise.all([
+    computeMemberStatistics(access.tenant.id),
+    getMemberSummary(access.tenant.id),
+    getTaxonomyOverrides(tenantDb),
+    mapsKey ? computePetaSebaran(access.tenant.id, modules, labels) : [],
+  ]);
 
   const maxAngkatan = Math.max(1, ...angkatan.map((a) => a.n));
   const num = (n: number) => n.toLocaleString("id-ID");
@@ -61,11 +77,15 @@ export default async function AnggotaDashboardPage({ params }: { params: Promise
         {unnumbered > 0 && ` ${num(unnumbered)} orang belum bernomor, tidak ikut grafik.`}
       </p>
 
+      {mapsKey && petaLayers.length > 0 && (
+        <PetaSebaran layers={petaLayers} apiKey={mapsKey} mapId={process.env.GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID"} />
+      )}
+
       {directory.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-3">
           {directory.map((d) => (
             <div key={d.key} className="rounded-xl border border-border bg-card p-5">
-              <p className="text-xs text-muted-foreground">{labels[d.key]}</p>
+              <p className="text-xs text-muted-foreground">{resolveEkosistemModuleLabel(d.key, labels)}</p>
               <p className="text-xl font-bold">{num(d.n)}</p>
               <p className="text-xs text-muted-foreground">milik {num(d.owners)} anggota</p>
             </div>
@@ -103,6 +123,8 @@ export default async function AnggotaDashboardPage({ params }: { params: Promise
           </ul>
         </section>
       </div>
+
+      <MemberSummary stats={stats} extra={extra} modules={modules} labels={labels} taxonomy={taxonomy} />
     </div>
   );
 }

@@ -23,7 +23,7 @@ function StatCard({ label, value, sub }: { label: string; value: string | number
   );
 }
 
-function BarList({ items, total }: { items: { label: string; value: number }[]; total: number }) {
+export function BarList({ items, total }: { items: { label: string; value: number }[]; total: number }) {
   if (items.length === 0) return <p className="text-sm text-muted-foreground italic">Belum ada data.</p>;
   const max = Math.max(...items.map(i => i.value), 1);
   return (
