@@ -30,6 +30,7 @@ export default async function SuratMasukPage({
       createdAt:    schema.letters.createdAt,
       typeName:     schema.letterTypes.name,
       agendaNumber: schema.letters.agendaNumber,
+      isArchive:    schema.letters.isArchive,
     })
     .from(schema.letters)
     .leftJoin(schema.letterTypes, eq(schema.letterTypes.id, schema.letters.typeId))

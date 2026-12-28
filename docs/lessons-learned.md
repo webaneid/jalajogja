@@ -1135,3 +1135,12 @@ sekali, lihat `forum-membership-number.server.ts`).
 relatif. Klien menimpa item di daftar → `next/image` gagal ("is not a valid URL"). **Aturan:** setiap rute yang
 mengembalikan baris `media` wajib mengubah `url` DAN `variants` lewat `publicUrl()`.
 
+
+## [2026-12-29] Ringkasan lintas modul bisa membocorkan data yang dibatasi di modul asalnya
+Laporan Tahunan (izin modul `laporan`) merangkum surat; bendahara punya `laporan: edit` tetapi `surat: own`. Saat
+memasukkan data modul lain ke laporan/rekap, periksa izin MODUL ASAL untuk rinciannya (`getSuratScope`), bukan hanya
+izin modul laporan.
+
+## [2026-12-29] Penjaga berbasis `isUuid` harus fail-closed
+Postgres menerima UUID tanpa tanda hubung atau berkurung. Penjaga "bila bukan UUID → boleh lanjut" bisa dilewati,
+padahal query sesudahnya mengenai baris yang sama. Bila ID tidak baku: tolak.

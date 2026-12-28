@@ -1,6 +1,6 @@
 # Rencana — Dokumentasi Surat Masuk & Keluar
 
-> Status 2026-12-29: tahap 1 selesai (lokal, belum commit). Tahap 2–3 belum.
+> Status 2026-12-29: tahap 1–3 SELESAI dan diuji di lokal. Belum push/deploy. Migration **0121 wajib sebelum kode**.
 
 ## 1. Tujuan
 Semua surat yang benar-benar ada tercatat (termasuk sebelum aplikasi dipakai), beserta dokumennya bila ada,
@@ -62,3 +62,17 @@ Migration wajib sebelum kode.
 3. Rekap + bagian Surat Menyurat di Laporan Tahunan (§ 4.6) + perbaikan hitungan draf.
 
 Tiap tahap: type-check, security review, uji di browser lokal. Commit/push hanya atas permintaan user.
+
+## 7. Hasil pelaksanaan
+- Tambahan dari rencana: PDF Laporan hanya mencetak tabel instansi/orang dan daftar surat untuk yang boleh melihat
+  SEMUA surat (bendahara punya akses Laporan tetapi surat "Sendiri").
+- "Kirim Surat" tetap manual: surat keluar yang masih Draft tidak dihitung; jumlahnya diperingatkan di Rekap dan Laporan.
+- Uji: type-check, build produksi (salinan terpisah), `scripts/smoke-letter-record.ts` (13) + `smoke-letter-lock.ts`,
+  browser: catat/ubah/hapus Data Lama keluar & masuk, unggah, Rekap, PDF Laporan.
+- Belum diuji: tampilan HP, login peran bendahara/custom di browser, unggah JPG/PNG di surat keluar.
+
+## Audit Keamanan
+2026-12-29, subagent `security-auditor`: 0 Critical/High/Medium, 2 Low, keduanya diperbaiki (penjaga tanda tangan
+Data Lama fail-closed untuk ID tidak baku; nama lawan surat di PDF dibatasi). Catatan terbuka: peran "Sendiri" bisa
+menghapus dokumen pada suratnya yang sudah ditandatangani (tercatat di Riwayat).
+`bun audit`: 1 critical + 3 high pada `better-auth` 1.6.x (advisory yang sudah ada, bukan dari perubahan ini) — belum ditangani.

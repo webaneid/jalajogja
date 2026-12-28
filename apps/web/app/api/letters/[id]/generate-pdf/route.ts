@@ -60,6 +60,8 @@ export async function POST(
   if (!letter) {
     return NextResponse.json({ error: "Surat tidak ditemukan" }, { status: 404 });
   }
+  // Data Lama hanya dokumentasi — dokumennya diunggah, bukan dibuat aplikasi
+  if (letter.isArchive) return NextResponse.json({ error: "Data Lama tidak bisa dibuatkan PDF." }, { status: 400 });
   // Peran "Sendiri": hanya surat yang boleh ia lihat
   if (!(await canSeeLetter(tenantClient, access, letterId))) {
     return NextResponse.json({ error: "Akses ditolak." }, { status: 403 });

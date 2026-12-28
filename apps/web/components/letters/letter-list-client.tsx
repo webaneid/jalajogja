@@ -20,6 +20,7 @@ type LetterRow = {
   createdAt:    Date;
   typeName:     string | null;
   agendaNumber: string | null;
+  isArchive:    boolean;
 };
 
 type Props = {
@@ -113,6 +114,11 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
           <Plus className="h-4 w-4" />
           {type === "incoming" ? "Catat Surat Masuk" : type === "internal" ? "Nota Dinas Baru" : "Surat Baru"}
         </Link>
+        {type !== "internal" && (
+          <Link href={`${prefix}/lama`} className="inline-flex items-center rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted/40">
+            Catat Surat Lama
+          </Link>
+        )}
       </div>
 
       {error && <p className="text-sm text-destructive">{error}</p>}
@@ -172,6 +178,9 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
                       >
                         {letter.subject || <span className="text-muted-foreground italic">Tanpa perihal</span>}
                       </Link>
+                      {letter.isArchive && (
+                        <span className="shrink-0 rounded border border-border px-1.5 text-[10px] font-normal text-muted-foreground">Data Lama</span>
+                      )}
                       {/* Badge bulk — surat induk massal */}
                       {letter.isBulk && (
                         <span title="Surat massal" className="shrink-0">

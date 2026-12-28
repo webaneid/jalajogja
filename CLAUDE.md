@@ -1192,8 +1192,11 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
-- **2026-12-27 — Laporan Tahunan (isian per tahun + PDF, galeri foto, sampul): selesai, sudah push, belum dikonfirmasi deploy.**
-  Migration **0120 wajib sebelum kode**. Target 2026, batas 20 Jan 2027, forbis dulu. Belum: impor Excel bendahara
+- **2026-12-29 — Dokumentasi Surat (unggah dokumen surat keluar, Data Lama, Rekap, rekap surat di Laporan Tahunan):
+  selesai + audit, commit lokal, BELUM push/deploy.** Migration **0121 wajib sebelum kode** di VPS.
+  Surat keluar berstatus Draft tidak dihitung. `docs/rencana-surat-dokumentasi.md`.
+- **2026-12-27 — Laporan Tahunan (isian per tahun + PDF, galeri foto, sampul): sudah push + DEPLOYED** (migration 0120).
+   Target 2026, batas 20 Jan 2027, forbis dulu. Belum: impor Excel bendahara
   (menunggu contoh), DOCX, tanda tangan digital. `docs/rencana-laporan-tahunan.md`.
 - **2026-12-27 — Surat: editor berhalaman, tanda tangan penerima (`{{ttd.penerima}}`, verifikasi 6 digit nomor HP), Lampiran,
   Susunan nama, isian variabel. Sudah push + DEPLOYED.** Migration 0118 + 0119.

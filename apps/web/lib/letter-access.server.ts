@@ -1,7 +1,7 @@
 import "server-only";
 // Siapa boleh melihat surat mana, riwayat perubahan, dan penomoran. docs/audit-surat-2026-12.md S6, F2, S12.
 
-import { eq, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, ne, or, sql, type SQL } from "drizzle-orm";
 import { createTenantDb, db, members } from "@jalajogja/db";
 import { getSuratScope } from "@/lib/permissions";
 import type { TenantAccessResult as TenantAccess } from "@/lib/tenant";
@@ -58,6 +58,20 @@ export async function nextSequence(
     .onConflictDoUpdate({ target: [t.year, t.type, t.category], set: { lastNumber: sql`${t.lastNumber} + 1`, updatedAt: new Date() } })
     .returning({ n: t.lastNumber });
   return row!.n;
+}
+
+/** Nomor berikutnya yang belum dipakai surat keluar/nota mana pun (nomor bisa pernah diketik manual). */
+export async function nextUnusedNumber(
+  tenant: Tenant, year: number, type: "outgoing" | "incoming" | "internal", category: string, format: (n: number) => string,
+): Promise<string> {
+  const { letters } = tenant.schema;
+  for (let attempt = 0; attempt < 500; attempt++) {
+    const number = format(await nextSequence(tenant, year, type, category));
+    const [used] = await tenant.db.select({ id: letters.id }).from(letters)
+      .where(and(eq(letters.letterNumber, number), ne(letters.type, "incoming"))).limit(1);
+    if (!used) return number;
+  }
+  throw new Error("Tidak menemukan nomor surat yang kosong.");
 }
 
 /** PDF tersimpan dibuang begitu isi atau tanda tangan berubah, supaya tidak pernah basi. */

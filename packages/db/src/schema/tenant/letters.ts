@@ -139,6 +139,10 @@ export function createLettersTable(s: ReturnType<typeof pgSchema>) {
     // Tanda tangan — layout blok TTD + toggle tanggal
     signatureLayout:   text("signature_layout", { enum: SIGNATURE_LAYOUTS }).notNull().default("double"),
     signatureShowDate: boolean("signature_show_date").notNull().default(true),
+    // Data Lama: surat di luar aplikasi yang hanya didokumentasikan (tanpa nomor otomatis, PDF, TTD)
+    isArchive:      boolean("is_archive").notNull().default(false),
+    // Pengirim (masuk) atau tujuan (keluar) dari Kontak — FK → letter_contacts.id via DDL
+    contactId:      uuid("contact_id"),
     // FK → users.id via SQL migration
     createdBy:      uuid("created_by").notNull(),
     createdAt:      timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

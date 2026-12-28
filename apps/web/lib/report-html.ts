@@ -5,6 +5,7 @@ import { renderBody } from "@/lib/letter-render";
 import { documentBodyCss, PAPERS } from "@/lib/document-style";
 import { pageSettings } from "@/lib/page-settings";
 import { memberChartsCss, memberChartsHtml } from "@/lib/member-stats";
+import { recapChartHtml } from "@/lib/letter-recap";
 import { galleryCss, galleryHtml } from "@/lib/report-gallery";
 import { COVER_TEXT_KEYS, coverCss, coverHtml, isCoverDesign, type CoverProps } from "@/lib/report-cover";
 import { isRichDoc } from "@/lib/rich-text";
@@ -19,6 +20,7 @@ type Params = {
   photos: Map<string, string>;      // media id → URL
   logoUrl: string | null;
   cover: { photo: string | null; custom: string | null };   // data URL resolusi cetak
+  showLetterList: boolean;          // nama lawan surat + daftar surat (izin melihat semua surat)
 };
 
 const e = (v: unknown) => escapeHtml(String(v ?? ""));
@@ -109,7 +111,7 @@ function graduationChart(points: { year: number; n: number }[], color: string) {
 /** Teks aman untuk CSS content: di dalam <style>, jadi karakter pemutus ditulis sebagai kode CSS. */
 const cssString = (t: string) => t.replace(/[\\"<>&\r\n\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
 
-export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImages }: Params): string {
+export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImages, showLetterList }: Params): string {
   const color = safeHexColor(typeof data.settings.display["primary_color"] === "string" ? data.settings.display["primary_color"] : "#166534");
   const v = data.value;
   const logo = safeImageUrl(logoUrl);
@@ -237,6 +239,31 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
           [6, 16, 20, 18, 14, 26])
       : "<p>Belum ada catatan rapat.</p>"}`;
 
+  // Rekapitulasi surat: hitungan sama dengan menu Surat → Rekap. Scan dokumen sengaja tidak ikut.
+  const mail = data.letters;
+  const inOut = (head: string, rows: { name: string; in: number; out: number }[]) => table(["No", head, "Masuk", "Keluar"],
+    rows.map((r, i) => [String(i + 1), e(r.name), String(r.in), String(r.out)]), [8, 62, 15, 15]);
+  const topParties = mail.parties.slice(0, 20);
+  const rest = mail.parties.slice(20);
+  if (rest.length) topParties.push({ name: `${rest.length} lainnya`, in: rest.reduce((n, p) => n + p.in, 0), out: rest.reduce((n, p) => n + p.out, 0) });
+  const mailRecap = `<h3 class="page">E. Rekapitulasi Surat Menyurat</h3>
+    ${mail.letters.length
+      ? `<p>Selama periode pelaporan tercatat ${mail.total.in} surat masuk dan ${mail.total.out} surat keluar.</p>
+         ${recapChartHtml(mail, color)}
+         <p style="break-after:avoid"><b>Menurut jenis surat</b></p>${inOut("Jenis Surat", mail.types)}
+         ${showLetterList ? `<p style="break-after:avoid"><b>Menurut instansi atau orang yang berkomunikasi</b></p>${inOut("Instansi / Orang", topParties)}
+         <p>Daftar surat selengkapnya terlampir.</p>` : ""}`
+      : "<p>Belum ada surat tercatat.</p>"}`;
+  // Nama lawan surat dan perihal hanya untuk yang berhak melihat SEMUA surat (bendahara: hanya buatannya sendiri)
+  const mailList = !showLetterList ? "" : mail.letters.length ? `<h2 class="page">LAMPIRAN DAFTAR SURAT</h2>
+    ${(["incoming", "outgoing"] as const).map((type) => {
+      const items = mail.letters.filter((l) => l.type === type);
+      return items.length ? `<h3>Surat ${type === "incoming" ? "Masuk" : "Keluar"}</h3>${table(
+        ["No", "Tanggal", "Nomor Surat", "Perihal", type === "incoming" ? "Pengirim" : "Kepada"],
+        items.map((l, i) => [String(i + 1), e(day(l.date)), e(l.number || "-"), e(l.subject), e(l.party || "-")]),
+        [6, 16, 24, 30, 24])}` : "";
+    }).join("")}` : "";
+
   const bab5 = `<h2 class="page">BAB V<br>EVALUASI DAN RENCANA TINDAK LANJUT</h2>
     <h3>A. Capaian Organisasi</h3>${rich(v("capaian") || "-")}
     <h3>B. Kendala dan Tantangan</h3>${rich(v("kendala") || "-")}
@@ -320,7 +347,7 @@ ${cover}
 ${glance}
 <table class="layout">
   <thead><tr><td><div class="kop">${kop}</div></td></tr></thead>
-  <tbody><tr><td class="content">${bab1}${bab2}${bab3}${bab4}${bab5}${bab6}${appendix}</td></tr></tbody>
+  <tbody><tr><td class="content">${bab1}${bab2}${bab3}${bab4}${mailRecap}${bab5}${bab6}${mailList}${appendix}</td></tr></tbody>
 </table>
 </body></html>`;
 }

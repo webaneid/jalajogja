@@ -1,6 +1,7 @@
+import { loadLetterRecap } from "@/lib/letter-recap.server";
 import "server-only";
 // Data otomatis Laporan Tahunan. Semua angka hanya DEFAULT — isian pengurus (content.fields) selalu menang.
-import { and, asc, between, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, between, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
   addresses, createTenantDb, db, getSettings, members, memberBusinesses, memberOwnedPesantren, refProvinces, tenantMemberships,
   type ReportContent,
@@ -54,9 +55,7 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
       .where(and(inArray(memberBusinesses.memberId, memberIds), eq(memberBusinesses.isActive, true))),
     db.select({ n: sql<number>`count(*)::int` }).from(memberOwnedPesantren)
       .where(inArray(memberOwnedPesantren.memberId, memberIds)),
-    tdb.db.select({ type: schema.letters.type, n: sql<number>`count(*)::int` }).from(schema.letters)
-      .where(and(between(schema.letters.letterDate, report.periodStart, report.periodEnd), isNull(schema.letters.bulkParentId)))
-      .groupBy(schema.letters.type),
+    loadLetterRecap(tdb, report.periodStart, report.periodEnd),
     tdb.db.select({ n: sql<number>`count(*)::int` }).from(schema.documents),
   ]);
 
@@ -84,7 +83,6 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
   const address = str((contact["contact_address"] as { detail?: string } | undefined)?.detail);
   const socials = Object.entries((contact["socials"] as Record<string, string> | undefined) ?? {})
     .filter(([, v]) => str(v)).map(([k]) => k);
-  const letterCount = (t: string) => letters.find((l) => l.type === t)?.n ?? 0;
   const periodText = `${month(report.periodStart)} sampai dengan ${month(report.periodEnd)}`;
 
   const auto: Record<string, string> = {
@@ -102,8 +100,8 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
     "member.luar": forum ? "-" : "",
     "member.baru": String(stats.fresh),
     "member.berubah": "-",
-    "admin.suratMasuk": `${letterCount("incoming")} surat tercatat`,
-    "admin.suratKeluar": `${letterCount("outgoing")} surat tercatat`,
+    "admin.suratMasuk": `${letters.total.in} surat tercatat`,
+    "admin.suratKeluar": `${letters.total.out} surat tercatat`,
     "admin.arsip": `${documents[0]?.n ?? 0} dokumen tersimpan; ${activities.reduce((n, a) => n + a.photoIds.length, 0)} foto kegiatan`,
     "admin.kepengurusan": `${officers.length} pengurus tercatat`,
     "admin.pesantren": `${pesantren[0]?.n ?? 0} pesantren terdata`,
@@ -147,11 +145,13 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
     if (!value(k!)) missing.push({ tab: "rencana", label: label! });
   }
   if (!plans.length) missing.push({ tab: "rencana", label: "Rencana tindak lanjut" });
+  if (letters.drafts.in + letters.drafts.out) missing.push({ tab: "administrasi", label: `${letters.drafts.in + letters.drafts.out} surat masih Draft, belum dihitung (Surat → Rekap)` });
   if (!value("cover.place") || !value("cover.date")) missing.push({ tab: "sampul", label: "Kota dan tanggal penyusunan" });
 
   return {
     auto, value, plans, activities, officers, missing, forum, settings: { general, contact, display },
     stats,
+    letters,
     cover: report.content.cover ?? null,
     finance: { openingBalance, income, expense, closing: openingBalance + income - expense, filled: financeFilled, money },
   };

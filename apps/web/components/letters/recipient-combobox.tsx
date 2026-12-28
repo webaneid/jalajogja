@@ -49,11 +49,12 @@ type Props = {
   onContactCreated: (contact: ContactOption) => void;
   /** Nama organisasi tenant — dipakai sebagai default title/organization saat pilih anggota */
   orgName:          string;
+  placeholder?:     string;
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
 
-export function RecipientCombobox({ slug, value, onChange, contacts, onContactCreated, orgName }: Props) {
+export function RecipientCombobox({ slug, value, onChange, contacts, onContactCreated, orgName, placeholder = "Ketik nama penerima / instansi..." }: Props) {
   const [inputValue,    setInputValue]    = useState(value);
   const [open,          setOpen]          = useState(false);
   const [members,       setMembers]       = useState<MemberResult[]>([]);
@@ -159,6 +160,7 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
         const newContact: ContactOption = { id: res.contactId, ...data, address: null, phone: null, email: null };
         onContactCreated(newContact);
         selectRecipient({
+          ref:          `contact:${res.contactId}`,
           name:         data.name,
           title:        data.title        ?? "",
           organization: data.organization ?? "",
@@ -185,7 +187,7 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
             value={inputValue}
             onChange={(e) => handleInputChange(e.target.value)}
             onFocus={() => setOpen(true)}
-            placeholder="Ketik nama penerima / instansi..."
+            placeholder={placeholder}
             className="w-full rounded border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring"
           />
           {loadingMember && (

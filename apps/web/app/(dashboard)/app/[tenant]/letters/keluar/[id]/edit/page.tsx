@@ -1,7 +1,8 @@
 import { canSeeLetter } from "@/lib/letter-access.server";
 import { createTenantDb, db, members, getSettings, refProvinces, refRegencies, refDistricts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit } from "@/lib/permissions";
+import { canEdit, getPermission } from "@/lib/permissions";
+import { RecordLetterScreen } from "@/components/letters/record-letter-screen";
 import { redirect, notFound } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
 import Link from "next/link";
@@ -31,6 +32,20 @@ export default async function SuratKeluarEditPage({
 
   if (!letter || letter.type !== "outgoing") notFound();
   if (!(await canSeeLetter(createTenantDb(slug), access, letterId))) notFound();
+
+  // Data Lama memakai form ringkas, bukan penyusun surat
+  if (letter.isArchive) {
+    if (!canEdit(access.tenantUser, "surat")
+      && !(getPermission(access.tenantUser, "surat") === "own" && letter.createdBy === access.tenantUser.id)) notFound();
+    return (
+      <RecordLetterScreen slug={slug} direction="outgoing" isArchive letterId={letterId}
+        initial={{
+          typeId: letter.typeId ?? "", letterNumber: letter.letterNumber ?? "", subject: letter.subject,
+          body: letter.body ?? "", sender: letter.sender, recipient: letter.recipient, letterDate: letter.letterDate,
+          contactId: letter.contactId ?? "",
+        }} />
+    );
+  }
 
   const isAdmin = canEdit(access.tenantUser, "surat");
 

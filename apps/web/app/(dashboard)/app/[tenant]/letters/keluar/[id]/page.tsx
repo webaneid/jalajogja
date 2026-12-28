@@ -6,6 +6,7 @@ import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit, getPermission } from "@/lib/permissions";
 import { scanList } from "@/lib/letter-scan";
+import { ArchiveOutgoingDetail } from "@/components/letters/archive-outgoing-detail";
 import { ScanPanel } from "@/components/letters/scan-panel";
 import { redirect, notFound } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
@@ -77,6 +78,10 @@ export default async function SuratKeluarDetailPage({
 
   if (!letter || letter.type !== "outgoing") notFound();
   if (!(await canSeeLetter(tenantClient, access, letterId))) notFound();
+
+  if (letter.isArchive) {
+    return <ArchiveOutgoingDetail slug={slug} letter={letter} access={access} />;
+  }
 
   // dateFormat: per jenis surat > global
   const letterTypeData = letter.typeId

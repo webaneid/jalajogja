@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { eq, inArray } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { hasReadAccess } from "@/lib/permissions";
+import { getSuratScope, hasReadAccess } from "@/lib/permissions";
 import { hasReportModule, isUuid } from "@/lib/activities";
 import { loadReportData } from "@/lib/report-data.server";
 import { buildReportHtml } from "@/lib/report-html";
@@ -51,6 +51,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
 
     const pdf = await renderLetterPdf(buildReportHtml({
       year: report.year, data, photos,
+      showLetterList: getSuratScope(access.tenantUser) === "all",
       cover: { photo: coverPhoto, custom: coverCustom },
       logoUrl: (data.settings.general["logo_url"] as string | undefined) ?? null,
     }), page.paper);

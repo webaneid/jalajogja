@@ -12,7 +12,7 @@ import { encryptPii } from "@jalajogja/db";
 import { assignedSigners, signatureSourceId, withUnsignedLetter, letterContentHash, letterPdfKey, SIGNED_LOCK_MESSAGE } from "@/lib/letter-content.server";
 import { deletePrivate, deleteLegacyLetterPdf } from "@/lib/minio";
 import { safeFont, safeMargin, safeImageUrl } from "@/lib/letter-safety";
-import { actorName, dropLetterPdf, logLetter, nextSequence } from "@/lib/letter-access.server";
+import { actorName, dropLetterPdf, logLetter, nextSequence, nextUnusedNumber } from "@/lib/letter-access.server";
 import { scanList } from "@/lib/letter-scan";
 import { sendMailForTenant } from "@/lib/mail-dispatch.server";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -55,6 +55,7 @@ export type LetterData = {
   issuerOfficerId?: string | null;
   signatureLayout?:   string | null;
   signatureShowDate?: boolean;
+  contactId?: string | null;     // pengirim (masuk) / tujuan (keluar) dari Kontak
 };
 
 export type LetterTypeData = {
@@ -89,6 +90,14 @@ export type LetterContactData = {
   phone?:         string | null;
   memberId?:      string | null;
 };
+
+async function isArchiveLetter(slug: string, letterId: string): Promise<boolean> {
+  // Bentuk ID tidak baku (mis. tanpa tanda hubung) tetap diterima Postgres — tolak, jangan loloskan
+  if (!isUuid(letterId)) return true;
+  const { db: tenantDb, schema } = createTenantDb(slug);
+  const [row] = await tenantDb.select({ a: schema.letters.isArchive }).from(schema.letters).where(eq(schema.letters.id, letterId)).limit(1);
+  return !!row?.a;
+}
 
 // ─── Letter Number Generator ────────────────────────────────────────────────
 
@@ -133,16 +142,14 @@ export async function getNextLetterNumberAction(
   const year       = date.getFullYear();
 
   try {
-    const nextNum = await nextSequence(tenantClient, year, type, category);
-
-    const number = resolveLetterNumberFormat(config.number_format, {
-      number:     nextNum,
+    const number = await nextUnusedNumber(tenantClient, year, type, category, (n) => resolveLetterNumberFormat(config.number_format, {
+      number:     n,
       padding:    config.number_padding,
       typeCode:   opts.typeCode?.trim()  ?? "",
       orgCode:    config.org_code,
       issuerCode,
       date,
-    });
+    }));
 
     return { success: true, number };
   } catch (err) {
@@ -161,6 +168,7 @@ function nikBlocked(user: TenantUserForPermission, body: string | null | undefin
   try { text = JSON.stringify(JSON.parse(body)); } catch { /* HTML lama */ }
   return text.includes("recipient.nik");
 }
+const ARCHIVE_DENIED = "Data Lama hanya dokumentasi: tidak bisa dikirim massal atau ditandatangani.";
 const NIK_DENIED = "Variabel {{recipient.nik}} hanya boleh dipakai oleh pengelola surat atau yang punya akses data anggota.";
 
 // ─── Surat Keluar & Nota Dinas: Pre-create draft ───────────────────────────
@@ -261,67 +269,86 @@ export async function createLetterAction(
   }
 }
 
-// ─── Surat Masuk: Direct create (tidak perlu pre-create) ──────────────────
+// ─── Surat yang dicatat: surat masuk, dan Data Lama (keluar/masuk) ─────────
 
-export async function createIncomingLetterAction(
+const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const NUMBER_TAKEN = "Nomor surat ini sudah dipakai surat keluar lain.";
+const numberTaken = (err: unknown) => /letters_number_unique/.test(String((err as { cause?: unknown })?.cause ?? err));
+
+/** Kontak harus milik tenant ini. */
+async function ownContact({ db: tdb, schema }: ReturnType<typeof createTenantDb>, id: string | null | undefined): Promise<string | null> {
+  if (!id || !isUuid(id)) return null;
+  const [row] = await tdb.select({ id: schema.letterContacts.id }).from(schema.letterContacts).where(eq(schema.letterContacts.id, id)).limit(1);
+  return row?.id ?? null;
+}
+
+export async function createRecordedLetterAction(
   slug: string,
-  data: Omit<LetterData, "type">
+  direction: "incoming" | "outgoing",
+  data: Omit<LetterData, "type">,
+  isArchive: boolean,
 ): Promise<{ success: true; letterId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!(canWrite(access.tenantUser, "surat"))) return { success: false, error: "Akses ditolak." };
 
-  if (!data.subject.trim()) return { success: false, error: "Subjek surat wajib diisi." };
-  if (!data.sender.trim()) return { success: false, error: "Pengirim wajib diisi." };
-  if (!data.letterDate) return { success: false, error: "Tanggal surat wajib diisi." };
+  if (direction !== "incoming" && direction !== "outgoing") return { success: false, error: "Jenis surat tidak dikenal." };
+  // Surat keluar buatan aplikasi punya jalurnya sendiri — di sini hanya Data Lama
+  const archive = direction === "outgoing" || isArchive === true;
+  const incoming = direction === "incoming";
+  if (!data.subject.trim()) return { success: false, error: "Perihal surat wajib diisi." };
+  if (incoming && !data.sender.trim()) return { success: false, error: "Pengirim wajib diisi." };
+  if (!incoming && !data.recipient.trim()) return { success: false, error: "Tujuan surat wajib diisi." };
+  if (!isDate(data.letterDate)) return { success: false, error: "Tanggal surat wajib diisi." };
+  if (data.receivedDate && !isDate(data.receivedDate)) return { success: false, error: "Tanggal diterima tidak valid." };
 
   if (nikBlocked(access.tenantUser, data.body)) return { success: false, error: NIK_DENIED };
 
-  const { db: tenantDb, schema } = createTenantDb(slug);
+  const tenantClient = createTenantDb(slug);
+  const { db: tenantDb, schema } = tenantClient;
 
   try {
-    const userId = access.userId;
     const [tenantUser] = await tenantDb
       .select({ id: schema.users.id })
       .from(schema.users)
-      .where(eq(schema.users.betterAuthUserId, userId))
+      .where(eq(schema.users.betterAuthUserId, access.userId))
       .limit(1);
 
     if (!tenantUser) return { success: false, error: "User tidak ditemukan di tenant." };
 
-    const receivedDate = data.receivedDate || data.letterDate;
-    const year = Number(receivedDate.slice(0, 4));
-    const tenantClient = { db: tenantDb, schema };
-    const agendaNumber = data.agendaNumber?.trim()
-      || `${String(await nextSequence(tenantClient, year, "incoming", "AGENDA")).padStart(3, "0")}/${year}`;
+    const receivedDate = incoming ? (data.receivedDate || data.letterDate) : null;
+    // Data Lama tidak memakai nomor agenda otomatis, supaya urutan agenda berjalan tidak tergeser
+    const agendaNumber = !incoming ? null : data.agendaNumber?.trim()
+      || (archive ? null : `${String(await nextSequence(tenantClient, Number(receivedDate!.slice(0, 4)), "incoming", "AGENDA")).padStart(3, "0")}/${receivedDate!.slice(0, 4)}`);
 
     const [letter] = await tenantDb
       .insert(schema.letters)
       .values({
-        type: "incoming",
+        type:        direction,
+        isArchive:   archive,
+        contactId:   await ownContact(tenantClient, data.contactId),
         receivedDate,
         agendaNumber,
         typeId:      data.typeId      || null,
-        templateId:  data.templateId  || null,
         subject:     data.subject.trim(),
         body:        data.body        || null,
-        mergeFields: data.mergeFields || {},
         sender:      data.sender.trim(),
         recipient:   data.recipient?.trim() || "",
         letterDate:  data.letterDate,
         letterNumber: data.letterNumber?.trim() || null,
-        status:      "received",
-        paperSize:   data.paperSize || "A4",
+        status:      incoming ? "received" : "sent",
         createdBy:   tenantUser.id,
       })
       .returning({ id: schema.letters.id });
 
-    await logLetter(tenantClient, letter.id, await actorName(access), "Surat masuk dicatat", agendaNumber);
-    revalidatePath(`/app/${slug}/letters/masuk`);
+    await logLetter(tenantClient, letter.id, await actorName(access),
+      archive ? "Data lama dicatat" : "Surat masuk dicatat", agendaNumber ?? data.letterNumber);
+    revalidatePath(`/app/${slug}/letters/${incoming ? "masuk" : "keluar"}`);
     return { success: true, letterId: letter.id };
   } catch (err) {
-    console.error("[createIncomingLetterAction]", err);
-    return { success: false, error: "Gagal menyimpan surat masuk." };
+    if (numberTaken(err)) return { success: false, error: NUMBER_TAKEN };
+    console.error("[createRecordedLetterAction]", err);
+    return { success: false, error: "Gagal mencatat surat." };
   }
 }
 
@@ -366,10 +393,13 @@ export async function updateLetterAction(
       }
     }
 
+    const contactId = data.contactId === undefined ? undefined : await ownContact({ db: tenantDb, schema }, data.contactId);
+
     const done = await withUnsignedLetter({ db: tenantDb, schema }, letterId, async (tx) => {
       await tx
         .update(schema.letters)
         .set({
+          ...(contactId !== undefined && { contactId }),
           ...(data.typeId     !== undefined && { typeId:     data.typeId     || null }),
           ...(data.templateId !== undefined && { templateId: data.templateId || null }),
           ...(data.subject    !== undefined && { subject:    data.subject.trim() }),
@@ -405,6 +435,7 @@ export async function updateLetterAction(
     revalidatePath(path);
     return { success: true };
   } catch (err) {
+    if (numberTaken(err)) return { success: false, error: NUMBER_TAKEN };
     console.error("[updateLetterAction]", err);
     return { success: false, error: "Gagal menyimpan surat." };
   }
@@ -865,6 +896,8 @@ export async function assignSignerSlotAction(
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
+  if (await isArchiveLetter(slug, letterId)) return { success: false, error: ARCHIVE_DENIED };
+
   try {
     // Cek officer exists
     const [officer] = await tenantDb
@@ -1031,6 +1064,8 @@ export async function syncSignatureSlotsAction(
 
   const tenantClient = createTenantDb(slug);
   const { db: tenantDb, schema } = tenantClient;
+
+  if (await isArchiveLetter(slug, letterId)) return { success: false, error: ARCHIVE_DENIED };
 
   try {
     // Ambil semua slot existing (termasuk signed) — butuh officerId + signingToken untuk perbandingan
@@ -1379,6 +1414,7 @@ export async function createBulkLettersAction(
 
     if (!parent)                    return { success: false, error: "Surat induk tidak ditemukan." };
     if (parent.type !== "outgoing") return { success: false, error: "Hanya surat keluar yang bisa di-bulk." };
+    if (parent.isArchive)           return { success: false, error: ARCHIVE_DENIED };
 
     // Nomor baru mengikuti jenis surat dan pengeluar surat induk
     let typeCode: string | null = null, issuerCode: string | null = null;

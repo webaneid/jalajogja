@@ -458,6 +458,8 @@ export async function createTenantSchemaInDb(
                                           'double','triple-row','triple-pyramid','double-with-witnesses'
                                         )),
         signature_show_date BOOLEAN     NOT NULL DEFAULT true,
+        is_archive          BOOLEAN     NOT NULL DEFAULT false,
+        contact_id          UUID        REFERENCES "${s}".letter_contacts(id) ON DELETE SET NULL,
         created_by          UUID        NOT NULL REFERENCES "${s}".users(id),
         created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
