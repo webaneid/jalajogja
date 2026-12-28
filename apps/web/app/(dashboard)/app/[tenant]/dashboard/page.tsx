@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { and, eq, gte, lte, inArray, sql, desc, asc } from "drizzle-orm";
+import { and, eq, gte, lte, inArray, isNotNull, sql, desc, asc } from "drizzle-orm";
 import { db, tenantMemberships, createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { countPendingApplicationsSafe } from "@/lib/producer-application-review.server";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ModuleCard } from "@/components/dashboard/module-card";
-import { IncomeExpenseChart } from "@/components/dashboard/income-expense-chart";
+import { TrendCard } from "@/components/dashboard/trend-card";
+import { sumSeries } from "@/lib/trend-series";
 import {
   Users, Wallet, AlertCircle, Calendar, ShoppingBag, Handshake, FileText, Globe,
   UserPlus, FilePlus, PenSquare, PackagePlus, HeartHandshake, CalendarPlus,
@@ -27,13 +28,6 @@ function formatDateShort(d: Date): string {
   return d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 }
 
-// Normalisasi hasil GROUP BY DATE(...) — postgres.js bisa kembalikan Date object atau string
-// tergantung tipe kolom sumber, jadi disamakan ke "YYYY-MM-DD" di sini.
-function normalizeDay(v: unknown): string {
-  if (v instanceof Date) return v.toISOString().slice(0, 10);
-  return String(v).slice(0, 10);
-}
-
 export default async function TenantDashboardPage({
   params,
 }: {
@@ -48,9 +42,6 @@ export default async function TenantDashboardPage({
   const now            = new Date();
   const startOfMonth   = new Date(now.getFullYear(), now.getMonth(), 1);
   const sevenDaysAhead = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-  const thirtyDaysAgo  = new Date(now);
-  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
-  thirtyDaysAgo.setHours(0, 0, 0, 0);
 
   const [
     memberTotalRow,
@@ -72,8 +63,8 @@ export default async function TenantDashboardPage({
     lettersDraftRow,
     recentPosts,
     mediaStatsRow,
-    dailyIncomeRows,
-    dailyExpenseRows,
+    monthlyIncomeRows,
+    monthlyExpenseRows,
   ] = await Promise.all([
     // Anggota — public schema, scoped ke tenant ini
     db.select({ count: sql<string>`COUNT(*)` }).from(tenantMemberships)
@@ -146,19 +137,19 @@ export default async function TenantDashboardPage({
       .limit(3),
     tdb.select({ count: sql<string>`COUNT(*)`, totalSize: sql<string>`COALESCE(SUM(${schema.media.size}), 0)` }).from(schema.media),
 
-    // Tren 30 hari — grouped by day, bukan 30 query terpisah
+    // Tren — dikelompokkan per bulan (Asia/Jakarta); tahunan dijumlahkan dari sini
     tdb.select({
-      day:   sql<unknown>`DATE(${schema.payments.confirmedAt})`,
+      month: sql<string>`to_char(${schema.payments.confirmedAt} AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM')`,
       total: sql<string>`COALESCE(SUM(${schema.payments.amount}), 0)`,
     }).from(schema.payments)
-      .where(and(eq(schema.payments.status, "paid"), gte(schema.payments.confirmedAt, thirtyDaysAgo)))
-      .groupBy(sql`DATE(${schema.payments.confirmedAt})`),
+      .where(and(eq(schema.payments.status, "paid"), isNotNull(schema.payments.confirmedAt)))
+      .groupBy(sql`1`),
     tdb.select({
-      day:   sql<unknown>`DATE(${schema.disbursements.paidAt})`,
+      month: sql<string>`to_char(${schema.disbursements.paidAt} AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM')`,
       total: sql<string>`COALESCE(SUM(${schema.disbursements.amount}), 0)`,
     }).from(schema.disbursements)
-      .where(and(eq(schema.disbursements.status, "paid"), gte(schema.disbursements.paidAt, thirtyDaysAgo)))
-      .groupBy(sql`DATE(${schema.disbursements.paidAt})`),
+      .where(and(eq(schema.disbursements.status, "paid"), isNotNull(schema.disbursements.paidAt)))
+      .groupBy(sql`1`),
   ]);
 
   // ── Derivasi angka ──────────────────────────────────────────────────────────
@@ -197,20 +188,10 @@ export default async function TenantDashboardPage({
 
   const totalActionItems = invoicesWaitingCount + pendingExpenseCount + eventRegPendingCount + lowStockCount + mitraPendingCount + producerPendingCount;
 
-  // Tren 30 hari
-  const days: string[] = [];
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date(now);
-    d.setDate(d.getDate() - i);
-    days.push(d.toISOString().slice(0, 10));
-  }
-  const incomeMap  = new Map(dailyIncomeRows.map((r) => [normalizeDay(r.day), parseFloat(String(r.total))]));
-  const expenseMap = new Map(dailyExpenseRows.map((r) => [normalizeDay(r.day), parseFloat(String(r.total))]));
-  const chartData  = days.map((date) => ({
-    date,
-    income:  incomeMap.get(date)  ?? 0,
-    expense: expenseMap.get(date) ?? 0,
-  }));
+  const financeTrend = sumSeries([
+    ...monthlyIncomeRows.map((r) => ({ month: r.month, a: parseFloat(r.total), b: 0 })),
+    ...monthlyExpenseRows.map((r) => ({ month: r.month, a: 0, b: parseFloat(r.total) })),
+  ]);
 
   const quickActions = [
     { label: "Tambah Anggota",       href: `/app/${slug}/members/new`,         icon: UserPlus },
@@ -265,17 +246,13 @@ export default async function TenantDashboardPage({
       </div>
 
       {/* Grafik Tren */}
-      <div className="rounded-xl border border-border bg-card p-5">
-        <div className="flex items-center justify-between mb-1">
-          <h2 className="text-sm font-semibold">Tren Pemasukan vs Pengeluaran</h2>
-          <p className="text-xs text-muted-foreground">30 hari terakhir</p>
-        </div>
-        <div className="flex items-center gap-4 mb-2 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-green-600" /> Pemasukan</span>
-          <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full bg-red-600" /> Pengeluaran</span>
-        </div>
-        <IncomeExpenseChart data={chartData} />
-      </div>
+      <TrendCard
+        title="Tren Pemasukan vs Pengeluaran"
+        data={financeTrend}
+        series={[{ label: "Pemasukan", color: "#16a34a" }, { label: "Pengeluaran", color: "#dc2626" }]}
+        format="rupiah"
+        emptyText="Belum ada transaksi pada periode ini."
+      />
 
       {/* Perlu Tindakan */}
       <div className="rounded-xl border border-border bg-card p-5">

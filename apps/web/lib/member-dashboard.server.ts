@@ -6,15 +6,21 @@ import {
   db, members, contacts, tenantMemberships, memberBusinesses, memberOwnedPesantren, memberProfessionals,
 } from "@jalajogja/db";
 import type { EkosistemModulesConfig } from "@/lib/ekosistem-modules";
+import { growthSeries } from "@/lib/trend-series";
+import { numberPeriodKey } from "@/lib/member-number-period";
+import type { ForumMembershipNumberFormat } from "@/lib/forum-membership-number";
 
-export async function getMemberDashboard(tenantId: string, pendingIds: string[], modules: EkosistemModulesConfig) {
+export async function getMemberDashboard(
+  tenantId: string, pendingIds: string[], modules: EkosistemModulesConfig,
+  forum: boolean, forumFormat: ForumMembershipNumberFormat | null,
+) {
   // Semua angka di bawah = anggota resmi (pendaftar pending tidak dihitung)
   const official = and(
     eq(tenantMemberships.tenantId, tenantId),
     pendingIds.length ? notInArray(tenantMemberships.memberId, pendingIds) : undefined,
   );
 
-  const [[sum], angkatan, latest, ...directory] = await Promise.all([
+  const [[sum], angkatan, latest, joined, ...directory] = await Promise.all([
     db.select({
       total:     sql<number>`count(*)::int`,
       unclaimed: sql<number>`count(*) filter (where ${members.betterAuthUserId} is null)::int`,
@@ -38,6 +44,14 @@ export async function getMemberDashboard(tenantId: string, pendingIds: string[],
       .where(official)
       .orderBy(desc(tenantMemberships.createdAt))
       .limit(5),
+    // Pemegang nomor induk (sudah klaim akun atau belum), dasar grafik kenaikan
+    db.select({
+      number:    forum ? tenantMemberships.membershipNumber : members.memberNumber,
+      joinMonth: sql<string>`to_char(coalesce(${tenantMemberships.joinedAt}, (${tenantMemberships.createdAt} at time zone 'Asia/Jakarta')::date), 'YYYY-MM')`,
+    })
+      .from(tenantMemberships)
+      .innerJoin(members, eq(members.id, tenantMemberships.memberId))
+      .where(eq(tenantMemberships.tenantId, tenantId)),
     ...([
       ["usaha", memberBusinesses], ["pesantren", memberOwnedPesantren], ["profesional", memberProfessionals],
     ] as const).filter(([key]) => modules[key]).map(async ([key, table]) => {
@@ -49,5 +63,14 @@ export async function getMemberDashboard(tenantId: string, pendingIds: string[],
     }),
   ]);
 
-  return { sum, angkatan, latest, directory };
+    // Forum yang tidak memakai penomoran: semua anggota resmi dihitung menurut tanggal masuk
+  const numbered = joined.filter((r) => r.number);
+  const useNumbers = !forum || numbered.length > 0;
+  const rows = useNumbers
+    ? numbered.map((r) => ({ month: numberPeriodKey(r.number!, r.joinMonth, forumFormat), a: 1, b: 0 }))
+    : joined.map((r) => ({ month: r.joinMonth, a: 1, b: 0 }));
+  const growth = growthSeries(rows);
+  const unnumbered = useNumbers ? joined.length - numbered.length : 0;
+
+  return { sum, angkatan, latest, directory, growth, unnumbered };
 }

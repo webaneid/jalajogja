@@ -63,3 +63,14 @@ Ada dua hal bernama "Sinergi" di dua menu berbeda.
 ## Uji
 Browser lokal (tenant forcreator): alamat lama taksonomi, keanggotaan, dan program teralih; halaman Sinergi dan Pengaturan tampil.
 Belum diuji: menyimpan form, tampilan HP, `/admin/*` di custom domain, akun sekretaris.
+
+## Tahap 2 — Grafik tren di dashboard (2026-12-29)
+- Dashboard Anggota: grafik **Kenaikan Anggota** (total kumulatif + anggota baru), pilihan **Tahunan** / **Bulanan**.
+  **Dasar = nomor induk** (keputusan user): forum memakai `membership_number`, cabang/marhalah `members.member_number`;
+  pemegang nomor dihitung anggota resmi, sudah maupun belum klaim akun. Tahun dibaca dari nomor; bulan dari nomor
+  (format Bulan-Tahun) atau tanggal masuk bila tahunnya sama. Forum tanpa penomoran: dihitung dari tanggal masuk.
+- Dashboard umum: **Tren Pemasukan vs Pengeluaran** diganti dari 30 hari harian menjadi **Bulanan** (12 bulan) /
+  **Tahunan**. Sumber data tidak berubah. Grafik portal produsen tidak berubah.
+- Bulan/tahun dihitung dengan zona Asia/Jakarta. Tanpa migration.
+
+Tahap 2: type-check + build lolos; hanya kueri baca tersaring per tenant (tanpa action/route/izin baru). Browser: kedua grafik tampil, pilihan Tahunan dashboard anggota dicoba. Belum: tampilan HP, data produksi.

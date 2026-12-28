@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Users, UserRoundSearch, UserX, UserPlus, PhoneOff, MapPinOff } from "lucide-react";
-import { createTenantDb } from "@jalajogja/db";
+import { createTenantDb, getSetting } from "@jalajogja/db";
+import type { MembershipConfigData } from "../../settings/actions";
 import { getTenantAccess } from "@/lib/tenant";
 import { hasReadAccess } from "@/lib/permissions";
 import { getPendingMembers } from "@/lib/member-pending.server";
 import { getMemberDashboard } from "@/lib/member-dashboard.server";
 import { getEnabledEkosistemModules, getEkosistemModuleLabels } from "@/lib/ekosistem-modules.server";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { TrendCard } from "@/components/dashboard/trend-card";
 
 export default async function AnggotaDashboardPage({ params }: { params: Promise<{ tenant: string }> }) {
   const { tenant: slug } = await params;
@@ -20,7 +22,12 @@ export default async function AnggotaDashboardPage({ params }: { params: Promise
   const tenantDb = createTenantDb(slug);
   const [modules, labels] = await Promise.all([getEnabledEkosistemModules(tenantDb), getEkosistemModuleLabels(tenantDb)]);
 
-  const { sum, angkatan, latest, directory } = await getMemberDashboard(access.tenant.id, pending.map((p) => p.id), modules);
+  const forum = access.tenant.tenantType === "forum";
+  const config = forum ? await getSetting<MembershipConfigData>(tenantDb, "membership_config", "forum") : null;
+
+  const { sum, angkatan, latest, directory, growth, unnumbered } = await getMemberDashboard(
+    access.tenant.id, pending.map((p) => p.id), modules, forum, config?.membershipNumberFormat ?? null,
+  );
 
   const maxAngkatan = Math.max(1, ...angkatan.map((a) => a.n));
   const num = (n: number) => n.toLocaleString("id-ID");
@@ -41,6 +48,18 @@ export default async function AnggotaDashboardPage({ params }: { params: Promise
         <StatCard label="Tanpa nomor HP" value={num(sum.noPhone)} icon={PhoneOff} />
         <StatCard label="Tanpa alamat" value={num(sum.noAddress)} icon={MapPinOff} />
       </div>
+
+      <TrendCard
+        title="Kenaikan Anggota"
+        data={growth}
+        series={[{ label: "Total anggota", color: "#2563eb" }, { label: "Anggota baru", color: "#16a34a" }]}
+        format="number"
+        emptyText="Belum ada anggota bernomor induk."
+      />
+      <p className="-mt-4 text-xs text-muted-foreground">
+        Dihitung dari nomor induk {forum ? "forum" : "IKPM"}, sudah maupun belum klaim akun.
+        {unnumbered > 0 && ` ${num(unnumbered)} orang belum bernomor, tidak ikut grafik.`}
+      </p>
 
       {directory.length > 0 && (
         <div className="grid gap-3 sm:grid-cols-3">
