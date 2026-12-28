@@ -1192,13 +1192,10 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
-- **2026-12-29 — better-auth 1.7.32 (menutup 1 critical + 3 high) + perbaikan halaman Dokumen `?category=`: commit lokal, BELUM
-  push/deploy.** Di VPS perlu `bun install`; sebelum deploy cek akun ganda `(provider_id, account_id)`. Login Google sungguhan
-  belum diuji di browser — coba setelah deploy. Termasuk pilihan reset lewat email + `/app/lupa-password`
-  (`docs/audit-akun-2026-12.md`); kirim email reset sungguhan belum diuji. `docs/lessons-learned.md` [2026-12-29].
-- **2026-12-29 — Dokumentasi Surat (unggah dokumen surat keluar, Data Lama, Rekap, rekap surat di Laporan Tahunan):
-  selesai + audit, commit lokal, BELUM push/deploy.** Migration **0121 wajib sebelum kode** di VPS.
-  Surat keluar berstatus Draft tidak dihitung. `docs/rencana-surat-dokumentasi.md`.
+- **2026-12-29 — DEPLOYED di VPS dan dikonfirmasi user "aman semua" (sampai `3961ae0d`):** Dokumentasi Surat (migration 0121,
+  `docs/rencana-surat-dokumentasi.md`); better-auth 1.7.32; perbaikan Dokumen `?category=`; reset password lewat email +
+  `/app/lupa-password`; batas reset per email + IP asli pengunjung (snippet `real_ip` Cloudflare terpasang di Nginx
+  `jalakarta.com`). `docs/audit-akun-2026-12.md`, `docs/lessons-learned.md` [2026-12-29].
 - **2026-12-27 — Laporan Tahunan (isian per tahun + PDF, galeri foto, sampul): sudah push + DEPLOYED** (migration 0120).
    Target 2026, batas 20 Jan 2027, forbis dulu. Belum: impor Excel bendahara
   (menunggu contoh), DOCX, tanda tangan digital. `docs/rencana-laporan-tahunan.md`.
