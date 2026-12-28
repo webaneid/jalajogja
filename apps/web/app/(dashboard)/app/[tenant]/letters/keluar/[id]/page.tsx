@@ -4,7 +4,9 @@ import { OFFICER_MARK, RECIPIENT_MARK, replaceMark } from "@/lib/letter-consent"
 import { LetterExtras } from "@/components/letters/letter-extras";
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit } from "@/lib/permissions";
+import { canEdit, getPermission } from "@/lib/permissions";
+import { scanList } from "@/lib/letter-scan";
+import { ScanPanel } from "@/components/letters/scan-panel";
 import { redirect, notFound } from "next/navigation";
 import { and, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
@@ -365,6 +367,10 @@ export default async function SuratKeluarDetailPage({
           appUrl={appUrl}
         />
       </div>
+
+      {/* Hasil scan yang sudah ditandatangani/dicap, opsional dan boleh menyusul */}
+      <ScanPanel slug={slug} letterId={letterId} title="Dokumen Surat" scans={scanList(letter.attachmentUrls, letter.id)}
+        canWrite={isAdmin || (getPermission(access.tenantUser, "surat") === "own" && letter.createdBy === access.tenantUser.id)} />
 
       <LetterExtras slug={slug} letterId={letterId} access={access} incoming={false} />
 

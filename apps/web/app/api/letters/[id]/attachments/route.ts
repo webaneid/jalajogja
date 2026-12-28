@@ -1,5 +1,5 @@
 export const dynamic = "force-dynamic";
-// Scan surat masuk: GET ?slug=&i= (unduh) · POST (unggah) · DELETE ?key= — bucket privat.
+// Dokumen/scan surat masuk & keluar: GET ?slug=&i= (unduh) · POST (unggah) · DELETE ?key= — bucket privat.
 import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -26,7 +26,7 @@ async function load(req: NextRequest, { params }: Ctx, write: boolean) {
   const tenant = createTenantDb(slug);
   if (!(await canSeeLetter(tenant, access, id))) return null;
   const [letter] = await tenant.db.select().from(tenant.schema.letters).where(eq(tenant.schema.letters.id, id)).limit(1);
-  if (!letter || letter.type !== "incoming") return null;
+  if (!letter || letter.type === "internal") return null; // nota dinas tidak termasuk
   // Menulis: izin Edit, atau "Sendiri" atas surat buatannya
   if (write && !canEdit(access.tenantUser, "surat")
     && !(getPermission(access.tenantUser, "surat") === "own" && letter.createdBy === access.tenantUser.id)) return null;
@@ -83,7 +83,7 @@ export async function POST(req: NextRequest, ctx: Ctx) {
     return deny(`Maksimal ${MAX_SCANS} berkas per surat.`, 400);
   }
   await logLetter(x.tenant, x.id, await actorName(x.access), "Berkas diunggah", name);
-  revalidatePath(`/app/${x.slug}/letters/masuk/${x.id}`);
+  revalidatePath(`/app/${x.slug}/letters/${x.letter.type === "incoming" ? "masuk" : "keluar"}/${x.id}`);
   return NextResponse.json({ success: true });
 }
 
@@ -104,6 +104,6 @@ export async function DELETE(req: NextRequest, ctx: Ctx) {
   if (!removed) return deny("Berkas tidak ditemukan.", 404);
   await deletePrivate(x.slug, removed.key);
   await logLetter(x.tenant, x.id, await actorName(x.access), "Berkas dihapus", removed.name);
-  revalidatePath(`/app/${x.slug}/letters/masuk/${x.id}`);
+  revalidatePath(`/app/${x.slug}/letters/${x.letter.type === "incoming" ? "masuk" : "keluar"}/${x.id}`);
   return NextResponse.json({ success: true });
 }

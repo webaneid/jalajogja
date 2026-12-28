@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { LetterScan } from "@/lib/letter-scan";
 
-export function ScanPanel({ slug, letterId, scans, canWrite }: {
-  slug: string; letterId: string; scans: LetterScan[]; canWrite: boolean;
+export function ScanPanel({ slug, letterId, scans, canWrite, title = "Berkas Surat Asli" }: {
+  slug: string; letterId: string; scans: LetterScan[]; canWrite: boolean; title?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -22,7 +22,7 @@ export function ScanPanel({ slug, letterId, scans, canWrite }: {
 
   return (
     <section className="space-y-2">
-      <h2 className="text-sm font-medium">Berkas Surat Asli</h2>
+      <h2 className="text-sm font-medium">{title}</h2>
       {scans.length === 0 && <p className="text-sm text-muted-foreground">Belum ada berkas.</p>}
       <ul className="space-y-1 text-sm">
         {scans.map((s, i) => (
