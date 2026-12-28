@@ -42,6 +42,12 @@ function AdminLoginForm() {
         </p>
       </div>
 
+      {searchParams.get("reset") && (
+        <p className="mb-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+          Password berhasil diganti. Silakan masuk dengan password baru.
+        </p>
+      )}
+
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label htmlFor="email" className="mb-1.5 block text-sm font-medium">
@@ -62,9 +68,10 @@ function AdminLoginForm() {
         </div>
 
         <div>
-          <label htmlFor="password" className="mb-1.5 block text-sm font-medium">
-            Password
-          </label>
+          <div className="mb-1.5 flex items-center justify-between">
+            <label htmlFor="password" className="block text-sm font-medium">Password</label>
+            <a href="/app/lupa-password" className="text-xs text-primary hover:underline">Lupa password?</a>
+          </div>
           <input
             id="password"
             type="password"

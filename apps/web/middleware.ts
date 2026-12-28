@@ -202,7 +202,10 @@ export async function middleware(request: NextRequest) {
 
   const isLoggedIn = !!sessionCookie;
 
-  if (pathname.startsWith("/app/") && pathname !== "/app/login" && !isLoggedIn) {
+  // Lupa/reset password pengurus harus bisa dibuka tanpa sesi
+  const isPublicAppPath = ["/app/login", "/app/lupa-password", "/app/reset-password"].includes(pathname);
+
+  if (pathname.startsWith("/app/") && !isPublicAppPath && !isLoggedIn) {
     const loginUrl = new URL("/app/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);

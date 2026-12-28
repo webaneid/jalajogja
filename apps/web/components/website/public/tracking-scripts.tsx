@@ -10,7 +10,7 @@ import type { TrackingConfig } from "@/lib/tracking-ids";
 export function TrackingScripts({ config }: { config: TrackingConfig }) {
   const pathname = usePathname() ?? "";
   // Alamat halaman ini berisi token rahasia — jangan pernah dikirim ke pihak ketiga
-  if (/\/(sign|surat|kesediaan|verify|verifikasi|invite|reset-password|aktivasi)(\/|$)/.test(pathname)) return null;
+  if (/\/(sign|surat|kesediaan|verify|verifikasi|invite|forgot-password|reset-password|aktivasi)(\/|$)/.test(pathname)) return null;
   const { gtm, ga4, pixel } = config;
   // Alamat tagihan membuka data pembeli: GA4 memakai alamat samaran; Pixel tidak dimuat (pembelian dikirim
   // lewat gambar tanpa referrer, lib/track.ts). Tautan menuju tagihan WAJIB muat halaman penuh (bukan <Link>).

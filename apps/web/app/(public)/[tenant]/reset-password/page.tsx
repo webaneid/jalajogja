@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!(await isActiveTenant(slug))) return {};
   const base = await getTenantSeoBase(slug);
   const override = await getPageSeoOverride(createTenantDb(slug), slug, "reset-password");
-  return buildMetadata({
+  const meta = buildMetadata({
     title:         override?.metaTitle || "Reset Password",
     description:   override?.metaDesc || undefined,
     ogTitle:       override?.ogTitle || undefined,
@@ -29,6 +29,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     canonicalUrl:  `${base.baseUrl}/reset-password`,
     robots:        "noindex,follow",
   });
+  return { ...meta, referrer: "no-referrer" };   // alamat halaman ini memuat token
 }
 
 export default async function ResetPasswordPage({ params }: { params: Params }) {

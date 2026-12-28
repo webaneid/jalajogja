@@ -118,3 +118,13 @@ Catatan: daftar akun publik (form maupun Google) tidak mengirim notifikasi apa p
 perbaikan N1 pada default tidak menimpa teks kustom.
 
 Keputusan user untuk N2: satu pesan saja (`lib/member-welcome.server.ts`). Pengiriman WA/email sungguhan belum diuji.
+
+## Lupa password lewat email (2026-12-29)
+Permintaan user: reset password jangan bergantung WhatsApp saja.
+- `/{slug}/forgot-password`: pilihan **Lewat Email** (awal) dan **Lewat WhatsApp** sejajar; tab WhatsApp hanya bila gateway tenant tersedia.
+- `/app/login` mendapat tautan "Lupa password?" → `/app/lupa-password` (email saja) → `/app/reset-password`. Kedua halaman ini dikecualikan dari penjaga sesi `/app/*` di middleware.
+- Komponen bersama: `components/auth/email-reset-form.tsx`, `components/auth/new-password-form.tsx`. Tidak ada endpoint baru; tetap `/api/auth/request-password-reset` bawaan (jawaban sama untuk email terdaftar maupun tidak).
+
+**Audit keamanan (security-auditor, 2026-12-29):** 0 Critical, 1 High, 3 Medium, 3 Low.
+- Diperbaiki: **High** — `redirectTo` reset kini hanya menerima halaman `…/reset-password` (sebelumnya bisa mendarat di halaman berpelacak); jalur OTP memuat halaman penuh dan `/forgot-password` tanpa pelacak; email reset tidak ditunggu (beda waktu) dan nama di-escape; `no-referrer`; pesan galat 429.
+- Terbuka, menunggu keputusan user: pembatas laju reset memakai IP yang belum tepercaya dan belum ada batas per email (butuh konfigurasi `real_ip` Nginx, lihat catatan 2026-10-30 di CLAUDE.md).
