@@ -133,6 +133,10 @@ project ini isolasi via **schema Postgres terpisah per tenant** (`tenant_{slug}`
   Tip cek konfigurasi: `sites-enabled/` berisi symlink — pakai `grep -rn ... /etc/nginx/sites-available/`
   (atau `grep -rnL`/`-R`), `grep -r` biasa tidak mengikuti symlink dan hasilnya kosong menyesatkan.
 
+- **Update 2026-12-29:** better-auth juga membaca `x-real-ip` (`lib/auth.ts`); reset password dibatasi 3/15 menit per email.
+  Untuk IP asli di `jalakarta.com`, pasang `scripts/nginx-cloudflare-realip.conf` sebagai
+  `/etc/nginx/snippets/cloudflare-realip.conf` lalu `include` di blok 443 domain itu (salin berkas DULU, baru include).
+
 ### 4d. `GET /api/akun/lookup-member` — nama disamarkan untuk stambuk & email (2026-10-11)
 Endpoint publik tanpa login dan tidak tenant-scoped (cari di semua anggota). Dulu mengembalikan nama lengkap untuk input
 stambuk/email/HP → stambuk berurutan bisa dipakai menyusun daftar nama anggota. Keputusan user 2026-10-11:

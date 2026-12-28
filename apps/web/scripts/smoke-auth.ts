@@ -57,6 +57,19 @@ try {
   check("password baru diterima", (await call("/sign-in/email", { email, password: next })).status === 200);
   check("tautan hanya sekali pakai", (await call("/reset-password", reset)).status === 400);
 
+  const junk = await call("/request-password-reset", { email: "a".repeat(5000) + "@x.id", redirectTo: "/app/reset-password" });
+  check("email kepanjangan ditolak sebelum disimpan", junk.status === 400);
+  const odd = await call("/request-password-reset", { email: { toString: 1 }, redirectTo: "/app/reset-password" });
+  check("email bukan teks ditolak tanpa galat server", odd.status === 400);
+  // Sudah 2 permintaan sah di atas: yang ke-3 lolos, ke-4 dibatasi
+  const ask = () => call("/request-password-reset", { email, redirectTo: "/app/reset-password" });
+  check("permintaan reset ke-3 diterima", (await ask()).status === 200);
+  check("permintaan reset ke-4 per email dibatasi", (await ask()).status === 429);
+  await db.delete(verification).where(eq(verification.value, userId));
+  const { getIP } = await import("@better-auth/core/utils/ip");
+  const headers = new Headers({ "x-real-ip": "203.0.113.7", "x-forwarded-for": "198.51.100.9, 172.64.0.1" });
+  check("IP pengunjung dibaca dari X-Real-IP", getIP(headers, auth.options) === "203.0.113.7");
+
   // Sesi buatan aplikasi sendiri (masuk lewat OTP) harus tetap dikenali pustaka
   await db.insert(profiles).values({ name: tag, email, phone, betterAuthUserId: userId });
   await db.insert(otpTokens).values({ phone, code: "135790", type: "login", slug: "forcreator", expiresAt: new Date(Date.now() + 300_000) });

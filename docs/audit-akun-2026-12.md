@@ -127,4 +127,4 @@ Permintaan user: reset password jangan bergantung WhatsApp saja.
 
 **Audit keamanan (security-auditor, 2026-12-29):** 0 Critical, 1 High, 3 Medium, 3 Low.
 - Diperbaiki: **High** — `redirectTo` reset kini hanya menerima halaman `…/reset-password` (sebelumnya bisa mendarat di halaman berpelacak); jalur OTP memuat halaman penuh dan `/forgot-password` tanpa pelacak; email reset tidak ditunggu (beda waktu) dan nama di-escape; `no-referrer`; pesan galat 429.
-- Terbuka, menunggu keputusan user: pembatas laju reset memakai IP yang belum tepercaya dan belum ada batas per email (butuh konfigurasi `real_ip` Nginx, lihat catatan 2026-10-30 di CLAUDE.md).
+- Pembatas laju (dikerjakan 2026-12-29): IP dibaca dari `X-Real-IP`; batas 3 permintaan/15 menit per email; di belakang Cloudflare perlu `scripts/nginx-cloudflare-realip.conf` di VPS. Audit ulang: 1 High (kunci memori tanpa batas panjang) + 1 Low (galat 500) diperbaiki; 1 Low diterima (orang lain bisa menghabiskan jatah email seseorang 15 menit — korban tetap menerima tautan sah, jalur WhatsApp tetap ada).

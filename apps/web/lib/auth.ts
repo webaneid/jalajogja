@@ -3,7 +3,8 @@ import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db, user, session, account, verification } from "@jalajogja/db";
 import { escapeHtml } from "@/lib/certificate-safety";
-import { sendPlatformMail } from "./mail";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { isValidEmailAddress, sendPlatformMail } from "./mail";
 
 const extraOrigins = process.env.BETTER_AUTH_TRUSTED_ORIGINS
   ? process.env.BETTER_AUTH_TRUSTED_ORIGINS.split(",").map((s) => s.trim()).filter(Boolean)
@@ -59,12 +60,22 @@ export const auth = betterAuth({
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path === "/sign-in/social" && ctx.body?.requestSignUp) throw new APIError("FORBIDDEN");
-      // Tautan reset membawa token: hanya boleh mendarat di halaman reset (tanpa pelacak), bukan halaman sembarang
-      if (ctx.path === "/request-password-reset" && !RESET_PAGE.test(String(ctx.body?.redirectTo ?? ""))) {
-        throw new APIError("FORBIDDEN");
+      if (ctx.path === "/request-password-reset") {
+        const { email, redirectTo } = (ctx.body ?? {}) as { email?: unknown; redirectTo?: unknown };
+        // Tautan reset membawa token: hanya boleh mendarat di halaman reset (tanpa pelacak), bukan halaman sembarang
+        if (typeof redirectTo !== "string" || !RESET_PAGE.test(redirectTo)) throw new APIError("FORBIDDEN");
+        // Hook berjalan sebelum validasi pustaka — nilai ini jadi kunci di memori, jadi batasi dulu panjangnya
+        if (typeof email !== "string" || !isValidEmailAddress(email)) throw new APIError("BAD_REQUEST");
+        // Batas per alamat email (terdaftar atau tidak): kotak masuk orang tidak bisa dibanjiri dari banyak IP
+        if (!checkRateLimit(`reset-email:${email.toLowerCase()}`, 3, 15 * 60_000).allowed) {
+          throw new APIError("TOO_MANY_REQUESTS");
+        }
       }
     }),
   },
+  // Nginx menimpa X-Real-IP dengan IP pengunjung (tidak bisa dipalsukan klien). Bawaan pustaka membaca
+  // X-Forwarded-For yang berantai → semua pengunjung berbagi satu jatah pembatas laju.
+  advanced: { ipAddress: { ipAddressHeaders: ["x-real-ip"] } },
   session: {
     expiresIn: 60 * 60 * 24 * 7,
   },

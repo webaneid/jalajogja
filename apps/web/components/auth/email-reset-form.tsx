@@ -24,7 +24,9 @@ export function EmailResetForm({ redirectTo }: { redirectTo: string }) {
           body:    JSON.stringify({ email: email.trim(), redirectTo }),
         });
         if (res.ok) setSent(true);
-        else setError("Gagal mengirim email reset. Coba lagi beberapa saat.");
+        else setError(res.status === 429
+          ? "Terlalu banyak permintaan. Cek email Anda, atau coba lagi 15 menit lagi."
+          : "Gagal mengirim email reset. Coba lagi beberapa saat.");
       } catch {
         setError("Terjadi kesalahan. Coba lagi.");
       }
