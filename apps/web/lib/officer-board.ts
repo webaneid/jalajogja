@@ -3,8 +3,11 @@
 /** Urutan Tampil: 0 = koordinator, selain itu 1. */
 export const displayOrder = (value: number): 0 | 1 => (value === 0 ? 0 : 1);
 
-/** Divisi menurut nomor urut; bila sama, menurut tingkat hirarki (induk dulu), lalu nama. */
-export function orderDivisions<T extends { id: string; parentId: string | null; sortOrder: number; name: string }>(divisions: T[]): T[] {
+/**
+ * Baris susunan: divisi bernomor urut sama berada di satu baris (mis. Ketua 1 dan Ketua 2).
+ * Bila nomor urut tidak diisi sama sekali (semua 0), barisnya mengikuti tingkat hirarki induk divisi.
+ */
+export function divisionRows<T extends { id: string; parentId: string | null; sortOrder: number; name: string }>(divisions: T[]): T[][] {
   const byId = new Map(divisions.map((d) => [d.id, d]));
   const depth = (d: T) => {
     const seen = new Set([d.id]); // data melingkar tidak boleh membuat putaran tanpa akhir
@@ -15,5 +18,10 @@ export function orderDivisions<T extends { id: string; parentId: string | null; 
     }
     return seen.size;
   };
-  return [...divisions].sort((a, b) => a.sortOrder - b.sortOrder || depth(a) - depth(b) || a.name.localeCompare(b.name));
+  const unnumbered = divisions.every((d) => d.sortOrder === 0);
+  const level = (d: T) => (unnumbered ? depth(d) : d.sortOrder);
+  const rows = new Map<number, T[]>();
+  for (const d of [...divisions].sort((a, b) => level(a) - level(b) || a.name.localeCompare(b.name, "id", { numeric: true })))
+    rows.set(level(d), [...(rows.get(level(d)) ?? []), d]);
+  return [...rows.values()];
 }

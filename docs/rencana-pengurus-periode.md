@@ -243,8 +243,8 @@ sejarah) dan Low (tahun berdiri tidak bisa dikosongkan) diperbaiki. **Deploy:** 
 ## 14. Tata letak susunan pengurus & sejarah (diminta 2026-12-30)
 Hanya tampilan publik + isian "Urutan Tampil". Tanpa migration.
 
-1. `/susunan-pengurus`: satu baris kartu per divisi. Urutan divisi = nomor urut divisi (0 ke bawah); bila sama,
-   menurut hirarki induk divisi. Pengurus tanpa divisi (termasuk nama lama) tampil paling atas.
+1. `/susunan-pengurus`: **divisi bernomor urut sama = satu baris**, bersebelahan, masing-masing dengan judulnya
+   (dikoreksi user). Baris diurutkan dari nomor 0 ke bawah; bila semua nomor 0, menurut hirarki induk divisi. Pengurus tanpa divisi (termasuk nama lama) tampil paling atas.
 2. "Urutan Tampil" hanya **0 = koordinator** (paling depan, latar warna utama tenant) dan **1** (bawaan baru).
    Nilai lama selain 0 dibaca sebagai 1. Nilai lama 0 akan tampil sebagai koordinator sampai diubah admin.
 3. `/susunan-pengurus/sejarah`: kartu berjajar ke samping (pindah baris bila penuh), periode paling lama dulu.
