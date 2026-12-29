@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
-import { createTenantDb } from "@jalajogja/db";
+import { createTenantDb, db, members, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageMembership } from "@/lib/permissions";
 import { listTerms } from "@/lib/officer-term.server";
@@ -23,17 +23,21 @@ export default async function StafPage({ params, searchParams }: {
   const term = terms.find((t) => t.id === termParam) ?? terms.find((t) => t.status === "active") ?? terms[0];
   if (!term) redirect(`/app/${slug}/pengurus/periode`);
 
-  const [rows, customRoles] = await Promise.all([
+  const [rows, customRoles, memberRows] = await Promise.all([
     tdb.select().from(schema.officerStaff).where(eq(schema.officerStaff.termId, term.id)).orderBy(asc(schema.officerStaff.name)),
     tdb.select({ id: schema.customRoles.id, name: schema.customRoles.name }).from(schema.customRoles).orderBy(schema.customRoles.name),
+    // Hanya id dan nama yang dikirim ke browser
+    db.select({ id: members.id, name: members.name, number: members.memberNumber }).from(tenantMemberships)
+      .innerJoin(members, eq(members.id, tenantMemberships.memberId))
+      .where(eq(tenantMemberships.tenantId, access.tenant.id)).orderBy(asc(members.name)),
   ]);
 
   return (
     <div className="max-w-3xl space-y-5 p-6">
       <div>
-        <h1 className="text-xl font-semibold">Staf (bukan anggota)</h1>
+        <h1 className="text-xl font-semibold">Staf</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          Untuk admin atau pegawai yang bukan anggota. Anggota ditambahkan lewat{" "}
+          Admin atau pegawai di luar susunan pengurus. Pengurus ditambahkan lewat{" "}
           <Link href={`/app/${slug}/pengurus`} className="text-primary hover:underline">Daftar Pengurus</Link>.
         </p>
       </div>
@@ -44,6 +48,7 @@ export default async function StafPage({ params, searchParams }: {
         termId={term.id}
         status={term.status}
         customRoles={customRoles}
+        members={memberRows.map((m) => ({ value: m.id, label: m.number ? `${m.name} (${m.number})` : m.name }))}
         staff={rows.map((r) => ({
           id: r.id, name: r.name, email: r.email, position: r.position, isActive: r.isActive,
           accessRole: r.accessRole, accepted: !!r.authUserId,

@@ -1195,7 +1195,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 
 - **2026-12-29 — Modul Pengurus di-upgrade (tahap 1–5 SELESAI KODE, commit lokal, BELUM push/deploy):** pengaturan masa,
   Role Kustom dipindah, periode kepengurusan, staf non-anggota, penegakan akses (mati sampai owner menyalakan).
-  **Migration 0123 → 0124 → 0125 wajib sebelum kode.**
+  **Migration 0123 → 0124 → 0125 → 0126 wajib sebelum kode.**
+  Staf bisa dipilih dari anggota; satu orang satu akun (§ 10).
   Hak akses pengurus kini per divisi per periode (peran "Ikut Divisi", ADR-0011, § 9); role kustom untuk staf. Sebelum deploy cek tenant ber-owner ganda. Belum diuji di browser:
   aktivasi periode, undangan staf (email), penegakan sebagai owner. Laman publik
   `/{slug}/susunan-pengurus/{masa}` (§ 8, masuk sitemap). `docs/rencana-pengurus-periode.md`.

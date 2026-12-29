@@ -34,7 +34,8 @@ export default async function StaffInvitePage({ params, searchParams }: {
             token={token}
             email={invite.email}
             hasAccount={invite.hasAccount}
-            isOwnAccount={session?.user.email.toLowerCase() === invite.email.toLowerCase()}
+            isOwnAccount={!!session && session.user.id === invite.requiredUserId}
+            blocked={invite.blocked}
             appUrl={process.env.NEXT_PUBLIC_APP_URL ?? "https://jalakarta.com"}
           />
         </>

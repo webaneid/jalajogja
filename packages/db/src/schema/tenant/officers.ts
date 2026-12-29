@@ -33,6 +33,7 @@ export function createOfficerStaffTable(s: ReturnType<typeof pgSchema>) {
     id:              uuid("id").primaryKey().defaultRandom(),
     termId:          uuid("term_id").notNull(),       // FK → officer_terms via DDL
     authUserId:      text("auth_user_id"),            // terisi setelah undangan diterima
+    memberId:        uuid("member_id"),               // staf yang dipilih dari anggota
     name:            text("name").notNull(),
     email:           text("email").notNull(),
     phone:           text("phone"),

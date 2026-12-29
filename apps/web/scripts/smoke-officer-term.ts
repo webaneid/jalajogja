@@ -1,9 +1,9 @@
 // Smoke periode kepengurusan + akses — HANYA DB lokal. Membuat tenant "smoketerm" sendiri lalu menghapusnya.
 // Jalankan di apps/web: bun run --preload ./scripts/stub-server-only.ts scripts/smoke-officer-term.ts
 import { eq, inArray, sql } from "drizzle-orm";
-import { db, tenants, members, tenantMemberships, user, createTenantDb, createTenantSchemaInDb, getSetting, upsertSetting } from "@jalajogja/db";
+import { contacts, db, tenants, members, tenantMemberships, user, createTenantDb, createTenantSchemaInDb, getSetting, upsertSetting } from "@jalajogja/db";
 import { activateTerm, createTerm, currentOfficer, grantAccess, listTerms, mirrorRoleToActiveTerm, officerChoices, termEndingWarning, type Actor } from "../lib/officer-term.server";
-import { acceptStaffInvite, findStaffInvite, isMemberEmail, mirrorStaffRole, sendStaffInvite, syncStaffAccess } from "../lib/officer-staff.server";
+import { acceptStaffInvite, findStaffInvite, isMemberEmail, mirrorStaffRole, sendStaffInvite, staffFromMember, syncStaffAccess } from "../lib/officer-staff.server";
 import { ACCESS_ENFORCEMENT_KEY, hasDashboardAccess, isPjRecipientAllowed } from "../lib/dashboard-access.server";
 import { termEndDate } from "../lib/officer-term";
 import { PJ_CONFIG_KEY } from "../lib/pj-config";
@@ -14,6 +14,7 @@ const SLUG = "smoketerm";
 let failed = 0;
 const check = (ok: boolean, label: string) => { console.log(`${ok ? "ok" : "GAGAL"}  ${label}`); if (!ok) failed++; };
 const userIds: string[] = [];
+const contactIds: string[] = [];
 const memberIds: string[] = [];
 let tenantId = "";
 
@@ -161,6 +162,74 @@ try {
   check(!wrong.success && (await staffRole(taken.authId!)) === null, "akun lain tidak bisa mengambil undangan");
   check(await isMemberEmail(tenantId, (await db.select({ email: user.email }).from(user).where(eq(user.id, siti.authId!)))[0]!.email), "email anggota dikenali");
 
+  // ── Staf dari anggota + satu orang satu akun ──
+  const withContact = async (name: string, email: string, hasAccount = false) => {
+    const p = await person(name, hasAccount);
+    const [c] = await db.insert(contacts).values({ email }).returning({ id: contacts.id });
+    contactIds.push(c!.id);
+    await db.update(members).set({ contactId: c!.id }).where(eq(members.id, p.memberId));
+    return p;
+  };
+  const invite = async (email: string, memberId: string | null = null) => {
+    const [row] = await td.db.insert(schema.officerStaff)
+      .values({ termId: t2, memberId, name: "Staf Uji", email, position: "Staf", accessRole: "bendahara" }).returning();
+    await sendStaffInvite(SLUG, row!.id);
+    const tok = (await td.db.select().from(schema.officerStaff).where(eq(schema.officerStaff.id, row!.id)))[0]!.inviteToken!;
+    return { row: row!, token: tok };
+  };
+  const mail = () => `smoke-term-${crypto.randomUUID().slice(0, 8)}@contoh.test`;
+  const linked = async (memberId: string) =>
+    (await db.select({ a: members.betterAuthUserId }).from(members).where(eq(members.id, memberId)))[0]!.a;
+
+  const luarMail = mail();
+  const luar = await withContact("anggota-lain", luarMail);
+  await db.delete(tenantMemberships).where(eq(tenantMemberships.memberId, luar.memberId)); // anggota IKPM, bukan anggota tenant ini
+  const inv1 = await invite(luarMail);
+  const acc1 = await acceptStaffInvite({ slug: SLUG, token: inv1.token, sessionEmail: null, sessionUserId: null, createAccount: create });
+  check(acc1.success && (await linked(luar.memberId)) === staffAuth, "anggota IKPM di luar tenant: akun disambungkan ke data anggotanya");
+
+  const twin = mail();
+  await withContact("kembar-1", twin);
+  await withContact("kembar-2", twin);
+  const inv2 = await invite(twin);
+  const acc2 = await acceptStaffInvite({ slug: SLUG, token: inv2.token, sessionEmail: null, sessionUserId: null, createAccount: create });
+  check(!acc2.success, "email dipakai dua anggota: undangan ditolak");
+
+  const lamaMail = mail();
+  const lama = await withContact("sudah-berakun", lamaMail, true); // email login-nya berbeda dari email kontak
+  const inv3 = await invite(lamaMail);
+  const found3 = await findStaffInvite(SLUG, inv3.token);
+  check(found3?.hasAccount === true && found3.requiredUserId === lama.authId, "anggota berakun: wajib login dengan akunnya, tidak dibuat akun kedua");
+
+  // Email kontak anggota = email akun orang lain: akun itu tidak boleh mendapat identitas anggota tersebut
+  const korban = await person("punya-akun-lain");
+  const korbanMail = (await db.select({ email: user.email }).from(user).where(eq(user.id, korban.authId!)))[0]!.email;
+  const palsu = await withContact("kontak-pinjam", korbanMail);
+  const inv5 = await invite(korbanMail, palsu.memberId);
+  const acc5 = await acceptStaffInvite({ slug: SLUG, token: inv5.token, sessionEmail: korbanMail, sessionUserId: korban.authId, createAccount: create });
+  await syncStaffAccess(SLUG, korban.authId!, "bendahara", null, palsu.memberId);
+  check(!acc5.success && (await roleOf(palsu.memberId)) === null && (await linked(palsu.memberId)) === null,
+    "akun orang lain tidak pernah mendapat identitas anggota");
+
+  const bersama = mail();
+  const satu = await withContact("bersama-1", bersama);
+  await withContact("bersama-2", bersama);
+  const inv6 = await invite(bersama, satu.memberId);
+  check(!!(await findStaffInvite(SLUG, inv6.token))?.blocked, "email bersama ditolak juga untuk staf pilihan");
+
+  const dariMail = mail();
+  const dari = await withContact("staf-anggota", dariMail);
+  const data = await staffFromMember(tenantId, dari.memberId);
+  check(data?.email === dariMail && (await staffFromMember(tenantId, luar.memberId)) === null, "dari anggota: hanya anggota tenant ini, email dari datanya");
+  const inv4 = await invite(dariMail, dari.memberId);
+  const acc4 = await acceptStaffInvite({ slug: SLUG, token: inv4.token, sessionEmail: null, sessionUserId: null, createAccount: create });
+  const dariAuth = (await linked(dari.memberId))!;
+  const dariMay = () => hasDashboardAccess(td, { id: crypto.randomUUID(), role: "bendahara", memberId: dari.memberId, betterAuthUserId: dariAuth });
+  check(acc4.success && (await roleOf(dari.memberId)) === "bendahara" && (await dariMay()), "staf anggota: akun tersambung dan dapat akses");
+  await td.db.update(schema.officerStaff).set({ isActive: false }).where(eq(schema.officerStaff.id, inv4.row.id));
+  check(!(await dariMay()), "staf anggota diberhentikan: akses dashboard hilang");
+  check((await linked(dari.memberId)) === dariAuth, "login anggotanya tetap ada");
+
   // ── Penegakan akses menurut periode ──
   await td.db.delete(schema.users).where(eq(schema.users.betterAuthUserId, siti.authId!));
   const [sitiUser] = await td.db.insert(schema.users).values({ betterAuthUserId: siti.authId!, memberId: siti.memberId, role: "ketua" }).returning();
@@ -196,6 +265,7 @@ try {
   await db.execute(sql.raw(`DROP SCHEMA IF EXISTS "tenant_${SLUG}" CASCADE`)); // dibuat oleh skrip ini
   if (tenantId) await db.delete(tenants).where(eq(tenants.id, tenantId));
   if (memberIds.length) await db.delete(members).where(inArray(members.id, memberIds));
+  if (contactIds.length) await db.delete(contacts).where(inArray(contacts.id, contactIds));
   if (userIds.length) await db.delete(user).where(inArray(user.id, userIds));
 }
 console.log(failed ? `${failed} GAGAL` : "semua lolos");

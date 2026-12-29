@@ -408,6 +408,7 @@ export async function createTenantSchemaInDb(
         id                UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
         term_id           UUID        NOT NULL REFERENCES "${s}".officer_terms(id) ON DELETE CASCADE,
         auth_user_id      TEXT        REFERENCES public."user"(id) ON DELETE SET NULL,
+        member_id         UUID        REFERENCES public.members(id) ON DELETE SET NULL,
         name              TEXT        NOT NULL,
         email             TEXT        NOT NULL,
         phone             TEXT,

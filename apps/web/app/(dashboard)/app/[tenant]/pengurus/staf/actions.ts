@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, or } from "drizzle-orm";
 import { createTenantDb, db, user as authUser } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageMembership, isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
 import { getTerm } from "@/lib/officer-term.server";
-import { isMemberEmail, sendStaffInvite, syncStaffAccess } from "@/lib/officer-staff.server";
+import { canonicalUuid } from "@/lib/officer-term";
+import { isMemberEmail, sendStaffInvite, staffFromMember, syncStaffAccess } from "@/lib/officer-staff.server";
 import { isValidEmailAddress } from "@/lib/mail";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/phone";
@@ -22,6 +23,18 @@ async function manager(slug: string) {
 }
 const refresh = (slug: string) => revalidatePath(`/app/${slug}/pengurus/staf`);
 
+/** Baris milik orang yang sama: emailnya bisa berbeda antar periode, jadi anggota & akunnya ikut dicocokkan. */
+function samePerson(
+  schema: ReturnType<typeof createTenantDb>["schema"],
+  p: { email: string; memberId: string | null; authUserId: string | null },
+) {
+  return or(
+    eq(schema.officerStaff.email, p.email),
+    p.memberId ? eq(schema.officerStaff.memberId, p.memberId) : undefined,
+    p.authUserId ? eq(schema.officerStaff.authUserId, p.authUserId) : undefined,
+  );
+}
+
 /** Staf milik tenant ini yang periodenya belum Selesai. */
 async function editable(slug: string, staffId: string) {
   if (!UUID_RE.test(staffId)) return null;
@@ -33,14 +46,22 @@ async function editable(slug: string, staffId: string) {
 }
 
 export async function addStaffAction(slug: string, data: {
-  termId: string; name: string; email: string; phone: string; position: string;
+  termId: string; memberId?: string; name: string; email: string; phone: string; position: string;
   role: "ketua" | "sekretaris" | "bendahara" | "custom"; customRoleId?: string;
 }): Promise<Result<{ notice: string }>> {
   const access = await manager(slug);
   if (!access) return DENIED;
-  const name = data.name?.trim().slice(0, 100);
+  // Dipilih dari anggota → nama, email, nomor diambil dari data anggota, bukan dari kiriman klien
+  const memberId = canonicalUuid(data.memberId);
+  if (memberId === undefined) return { success: false, error: "Anggota tidak valid." };
+  const person = memberId ? await staffFromMember(access.tenant.id, memberId) : null;
+  if (memberId && !person) return { success: false, error: "Anggota tidak ditemukan di organisasi ini." };
+  if (person && !person.email) return { success: false, error: "Anggota ini belum punya email. Isi dulu di data anggota." };
+  if (memberId && memberId === access.tenantUser.memberId) return { success: false, error: "Tidak bisa menambahkan diri sendiri sebagai staf." };
+
+  const name = (person?.name ?? data.name)?.trim().slice(0, 100);
   const position = data.position?.trim().slice(0, 100);
-  const email = data.email?.trim().toLowerCase() ?? "";
+  const email = (person?.email ?? data.email)?.trim().toLowerCase() ?? "";
   if (!name || !position) return { success: false, error: "Nama dan jabatan wajib diisi." };
   if (!isValidEmailAddress(email)) return { success: false, error: "Email tidak valid." };
   if (!isAssignableRole(data.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
@@ -53,17 +74,23 @@ export async function addStaffAction(slug: string, data: {
   const { db: tdb, schema } = tenantDb;
   const term = await getTerm(tenantDb, data.termId);
   if (!term || term.status === "closed") return { success: false, error: "Periode tidak bisa diubah." };
-  if (await isMemberEmail(access.tenant.id, email))
-    return { success: false, error: "Email ini milik anggota. Tambahkan lewat Daftar Pengurus." };
+  if (!memberId && await isMemberEmail(access.tenant.id, email))
+    return { success: false, error: "Email ini milik anggota. Tambahkan lewat pilihan \"Dari anggota\"." };
+  if (memberId) {
+    const [officer] = await tdb.select({ id: schema.officers.id }).from(schema.officers)
+      .where(and(eq(schema.officers.memberId, memberId), eq(schema.officers.termId, term.id), eq(schema.officers.isActive, true))).limit(1);
+    if (officer) return { success: false, error: "Orang ini sudah menjadi pengurus di periode tersebut." };
+  }
   const [dup] = await tdb.select({ id: schema.officerStaff.id }).from(schema.officerStaff)
-    .where(and(eq(schema.officerStaff.termId, term.id), eq(schema.officerStaff.email, email))).limit(1);
-  if (dup) return { success: false, error: "Email ini sudah ada di periode tersebut." };
+    .where(and(eq(schema.officerStaff.termId, term.id), samePerson(schema, { email, memberId, authUserId: person?.authUserId ?? null }))).limit(1);
+  if (dup) return { success: false, error: "Orang ini sudah ada di periode tersebut." };
 
-  // Staf yang sudah pernah menerima undangan di periode lain: akunnya dipakai lagi
-  const [known] = await tdb.select({ authUserId: schema.officerStaff.authUserId }).from(schema.officerStaff)
+  // Sudah punya akun (anggota, atau staf yang pernah menerima undangan) → akunnya dipakai, tanpa undangan
+  const [known] = person ? [{ authUserId: person.authUserId }] : await tdb.select({ authUserId: schema.officerStaff.authUserId })
+    .from(schema.officerStaff)
     .where(and(eq(schema.officerStaff.email, email), isNotNull(schema.officerStaff.authUserId))).limit(1);
   const [staff] = await tdb.insert(schema.officerStaff).values({
-    termId: term.id, name, email, position, phone: normalizePhone(data.phone ?? ""),
+    termId: term.id, memberId, name, email, position, phone: normalizePhone((person ? person.phone : data.phone) ?? ""),
     accessRole: data.role, customRoleId: data.role === "custom" ? data.customRoleId : null,
     authUserId: known?.authUserId ?? null,
   }).returning();
@@ -71,7 +98,7 @@ export async function addStaffAction(slug: string, data: {
   let notice = "Tersimpan. Undangan dikirim saat periode diaktifkan.";
   if (term.status === "active") {
     if (staff!.authUserId) {
-      await syncStaffAccess(slug, staff!.authUserId, staff!.accessRole, staff!.customRoleId);
+      await syncStaffAccess(slug, staff!.authUserId, staff!.accessRole, staff!.customRoleId, staff!.memberId);
       notice = "Tersimpan. Akses dashboard aktif.";
     } else {
       notice = (await sendStaffInvite(slug, staff!.id)) ? `Tersimpan. Undangan dikirim ke ${email}.` : SEND_FAILED;
@@ -92,12 +119,12 @@ export async function setStaffActiveAction(slug: string, staffId: string, isActi
     .set({ isActive, inviteToken: null, inviteExpiresAt: null, updatedAt: new Date() })
     .where(eq(tenantDb.schema.officerStaff.id, staff.id));
   if (term.status === "active") {
-    if (isActive && staff.authUserId) await syncStaffAccess(slug, staff.authUserId, staff.accessRole, staff.customRoleId);
+    if (isActive && staff.authUserId) await syncStaffAccess(slug, staff.authUserId, staff.accessRole, staff.customRoleId, staff.memberId);
     // Diberhentikan: rencana di periode Draf ikut nonaktif agar tidak hidup lagi saat diaktifkan
     if (!isActive) {
       const { db: tdb, schema } = tenantDb;
       await tdb.update(schema.officerStaff).set({ isActive: false, inviteToken: null, updatedAt: new Date() })
-        .where(and(eq(schema.officerStaff.email, staff.email), inArray(schema.officerStaff.termId,
+        .where(and(samePerson(schema, staff), inArray(schema.officerStaff.termId,
           tdb.select({ id: schema.officerTerms.id }).from(schema.officerTerms).where(eq(schema.officerTerms.status, "draft")))));
     }
   }

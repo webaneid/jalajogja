@@ -87,3 +87,7 @@ menautkan akun dashboard yang sudah ada; format tanggal dipaksa.
 
 Divisi berada di dalam periode (`/pengurus/periode/{id}/divisi`) dan menyimpan hak akses per modul. Peran penugasan "Ikut Divisi"
 memakai `lib/division-access.server.ts`. ADR-0011, `docs/rencana-pengurus-periode.md` § 9.
+
+## Staf (2026-12-29)
+
+Dari anggota atau orang luar; satu orang satu akun. `lib/officer-staff.server.ts`, `docs/rencana-pengurus-periode.md` § 10.

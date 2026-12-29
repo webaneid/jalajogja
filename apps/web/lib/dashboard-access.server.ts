@@ -2,7 +2,7 @@ import "server-only";
 
 // Penentu akses dashboard berdasarkan periode (docs/rencana-pengurus-periode.md § 2, ADR-0009/0010).
 // SATU fungsi untuk semua pintu; dihitung tiap permintaan, bukan dengan menghapus akun.
-import { and, eq, isNotNull, or } from "drizzle-orm";
+import { and, eq, isNotNull, ne, or } from "drizzle-orm";
 import { getSetting, type createTenantDb } from "@jalajogja/db";
 
 type Tdb = ReturnType<typeof createTenantDb>;
@@ -40,12 +40,21 @@ export async function hasTermAccess({ db: tdb, schema }: Tdb, u: DashboardUser):
 export async function hasDashboardAccess(tenantDb: Tdb, u: DashboardUser): Promise<boolean> {
   if (u.role === "owner") return true;
   if (await isAccessEnforced(tenantDb)) return hasTermAccess(tenantDb, u);
-  if (u.memberId) return true;
-  // Staf (tanpa keanggotaan, punya baris staf) selalu mengikuti periode
+  // Staf (anggota atau bukan) selalu mengikuti periode; baris di periode Draf belum dihitung
   const { db: tdb, schema } = tenantDb;
   const [staff] = await tdb.select({ id: schema.officerStaff.id }).from(schema.officerStaff)
-    .where(eq(schema.officerStaff.authUserId, u.betterAuthUserId)).limit(1);
-  return !staff || hasTermAccess(tenantDb, u);
+    .innerJoin(schema.officerTerms, eq(schema.officerTerms.id, schema.officerStaff.termId))
+    .where(and(eq(schema.officerStaff.authUserId, u.betterAuthUserId), ne(schema.officerTerms.status, "draft"))).limit(1);
+  if (!staff) return true;
+  // Pengurus periode aktif tidak terpengaruh baris stafnya
+  if (u.memberId) {
+    const [officer] = await tdb.select({ id: schema.officers.id }).from(schema.officers)
+      .innerJoin(schema.officerTerms, eq(schema.officerTerms.id, schema.officers.termId))
+      .where(and(eq(schema.officers.memberId, u.memberId), eq(schema.officers.isActive, true),
+        isNotNull(schema.officers.accessRole), eq(schema.officerTerms.status, "active"))).limit(1);
+    if (officer) return true;
+  }
+  return hasTermAccess(tenantDb, u);
 }
 
 /**

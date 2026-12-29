@@ -162,3 +162,23 @@ Audit penjaga ini: 1 High (ID divisi berhuruf besar lolos) — diperbaiki, ID ha
 "divisi" tanpa hak tetap bisa membuka dashboard kosong selama penegakan mati.
 Cek: type-check, build, `smoke-division-access.ts` 19 ok, `smoke-officer-term.ts`; browser: halaman Divisi + simpan hak.
 **Belum diuji di browser:** masuk sebagai akun "Ikut Divisi", terima undangannya, aktivasi periode.
+
+## 10. Staf dari anggota + satu orang satu akun (disetujui user 2026-12-29)
+
+- Tambah staf: **Dari anggota** (disarankan; semua anggota organisasi ini, termasuk yang belum punya nomor) atau **Orang
+  luar** (form nama/email). Untuk anggota, nama dan email diambil server dari data anggota.
+- Anggota yang sudah punya akun langsung mendapat akses (periode aktif); yang belum dikirimi undangan.
+- Sebelum akun baru dibuat, email dicari di **seluruh anggota IKPM**: ketemu satu → akun disambungkan ke data anggota itu
+  (atau wajib login dengan akunnya bila sudah punya). Dipakai lebih dari satu anggota, atau anggota itu pengurus di tempat
+  lain dan belum punya akun → undangan ditolak (aturan klaim yang sudah ada). Pengundang tidak diberi tahu data tenant lain.
+- Staf yang sudah jadi pengurus di periode itu ditolak; pengurus selalu menang atas staf. Pencabutan staf tidak menyentuh
+  login anggota. Menjadi staf tidak menambah keanggotaan.
+- Batas: email berbeda dari data anggota → tidak dikenali.
+- Migration **0126** (wajib sebelum kode): `officer_staff.member_id`.
+- Akun yang baru muncul sesudah staf ditambahkan tidak otomatis diberi akses saat aktivasi: dikirimi undangan.
+
+Audit (2026-12-29): 0 Critical, 1 High, 3 Medium, 2 Low. Diperbaiki: akun orang lain bisa memakai identitas anggota
+(email kontak sama); email bersama lewat "Dari anggota"; akses otomatis saat aktivasi; pencabutan/duplikat hanya per email;
+email login yang tercatat (kini email kontak diutamakan); keanggotaan dicek ulang, token diklaim sebelum menyambung.
+**Terbuka:** mengeluarkan anggota dari organisasi tidak menonaktifkan baris stafnya (sama seperti pengurus); staf yang
+belum menerima undangan tidak dilindungi dari aturan klaim akun admin.

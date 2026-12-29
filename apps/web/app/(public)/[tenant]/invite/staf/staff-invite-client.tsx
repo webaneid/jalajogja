@@ -4,8 +4,8 @@ import { useState, useTransition } from "react";
 import { PublicButton } from "@/components/website/public/ui/public-button";
 import { acceptStaffInviteAction } from "./actions";
 
-export function StaffInviteClient({ slug, token, email, hasAccount, isOwnAccount, appUrl }: {
-  slug: string; token: string; email: string; hasAccount: boolean; isOwnAccount: boolean; appUrl: string;
+export function StaffInviteClient({ slug, token, email, hasAccount, isOwnAccount, blocked, appUrl }: {
+  slug: string; token: string; email: string; hasAccount: boolean; isOwnAccount: boolean; blocked: string | null; appUrl: string;
 }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -31,10 +31,11 @@ export function StaffInviteClient({ slug, token, email, hasAccount, isOwnAccount
       </div>
     );
   }
+  if (blocked) return <p className="text-sm text-destructive">{blocked}</p>;
   if (hasAccount && !isOwnAccount) {
     return (
       <div className="space-y-3 text-sm">
-        <p>Email {email} sudah punya akun. Login dengan akun itu, lalu buka tautan undangan ini lagi. Lupa password bisa diatur ulang lewat email.</p>
+        <p>Anda sudah punya akun ({email}, atau akun anggota Anda). Login dengan akun itu, lalu buka tautan undangan ini lagi. Lupa password bisa diatur ulang lewat email.</p>
         <PublicButton href={`${appUrl}/app/login`}>Login</PublicButton>
       </div>
     );
