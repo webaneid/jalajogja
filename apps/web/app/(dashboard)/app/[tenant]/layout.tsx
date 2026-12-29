@@ -1,4 +1,7 @@
 import { PermissionProvider } from "@/components/dashboard/permission-context";
+import { termEndingWarning } from "@/lib/officer-term.server";
+import { canManageMembership } from "@/lib/permissions";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { getCurrentSession, getTenantAccess } from "@/lib/tenant";
@@ -36,6 +39,7 @@ export default async function TenantLayout({
   }
 
   const { tenant, tenantUser } = access;
+  const termWarning = canManageMembership(tenantUser) ? await termEndingWarning(createTenantDb(slug)) : null;
   const isPusatTenant = tenant.tenantType === "pusat";
   const hasReport = hasReportModule(tenant.tenantType);
 
@@ -110,6 +114,11 @@ export default async function TenantLayout({
 
         {/* Area konten scroll */}
         <main className="flex-1 overflow-y-auto">
+          {termWarning && (
+            <Link href={`/app/${slug}/pengurus/periode`} className="block border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 md:px-6">
+              {termWarning}
+            </Link>
+          )}
           <PermissionProvider user={{ role: tenantUser.role, customRole: tenantUser.customRole }}>
             {children}
           </PermissionProvider>

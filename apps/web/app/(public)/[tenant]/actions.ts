@@ -1,5 +1,6 @@
 "use server";
 
+import { hasDashboardAccess } from "@/lib/dashboard-access.server";
 import { eq, and, desc } from "drizzle-orm";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
@@ -47,12 +48,12 @@ export async function checkDashboardAccessAction(slug: string): Promise<boolean>
 
     const { db: tenantDb, schema } = createTenantDb(slug);
     const [row] = await tenantDb
-      .select({ id: schema.users.id })
+      .select({ id: schema.users.id, role: schema.users.role, memberId: schema.users.memberId })
       .from(schema.users)
       .where(eq(schema.users.betterAuthUserId, session.user.id))
       .limit(1);
 
-    return !!row;
+    return !!row && hasDashboardAccess({ db: tenantDb, schema }, { ...row, betterAuthUserId: session.user.id });
   } catch {
     return false;
   }

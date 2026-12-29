@@ -1,10 +1,11 @@
 "use server";
 
 import { isAssignableRole, INVALID_ROLE_MESSAGE, canManageMembership, canEdit, canDelete } from "@/lib/permissions";
-import { eq, and } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { createTenantDb, db, tenantMemberships } from "@jalajogja/db";
-import { getTerm, grantAccess, type AccessRole, type Actor } from "@/lib/officer-term.server";
+import { createTenantDb, db, tenantMemberships, upsertSetting } from "@jalajogja/db";
+import { ACCESS_ENFORCEMENT_KEY } from "@/lib/dashboard-access.server";
+import { currentOfficer, getTerm, grantAccess, type AccessRole, type Actor } from "@/lib/officer-term.server";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
 
@@ -46,7 +47,7 @@ const PERIOD_ERROR = "Tanggal jabatan tidak valid: tanggal akhir tidak boleh leb
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 // Format dipaksa YYYY-MM-DD supaya aman dibandingkan sebagai teks
 const CLOSED_ERROR = "Periode ini sudah selesai — riwayatnya tidak bisa diubah.";
-const ACCESS_ERROR = "Pengurus ini punya akses dashboard: hanya owner, ketua, atau sekretaris yang bisa menonaktifkannya, dan bukan diri sendiri.";
+const ACCESS_ERROR = "Pengurus ini punya akses dashboard: hanya owner, ketua, atau sekretaris yang bisa mengubah statusnya, dan bukan untuk diri sendiri.";
 type Invite = { url: string; phone: string | null; emailedTo?: string };
 
 const periodInvalid = (d: OfficerData) =>
@@ -82,6 +83,16 @@ async function divisionInTerm(slug: string, divisionId: string | null, termId: s
   return !!row && row.termId === termId;
 }
 
+/** Tidak lagi menjabat aktif di periode aktif → undangan yang belum diterima dibatalkan. */
+async function dropPendingInvite(slug: string, memberId: string) {
+  const tenantDb = createTenantDb(slug);
+  const { db: tdb, schema } = tenantDb;
+  const [held] = await tdb.select({ id: schema.officers.id }).from(schema.officers)
+    .where(and(eq(schema.officers.memberId, memberId), currentOfficer(tenantDb))).limit(1);
+  if (!held) await tdb.delete(schema.tenantInvites)
+    .where(and(eq(schema.tenantInvites.memberId, memberId), isNull(schema.tenantInvites.acceptedAt)));
+}
+
 // ─── Officer Actions ──────────────────────────────────────────────────────────
 
 export async function updateOfficerAction(
@@ -101,7 +112,7 @@ export async function updateOfficerAction(
   if ("error" in found) return { success: false, error: found.error! };
   if (!(await divisionInTerm(slug, data.divisionId, found.officer.termId)))
     return { success: false, error: "Divisi itu bukan milik periode ini." };
-  if (found.officer.isActive && !data.isActive && !(await mayRevoke(slug, found.officer.memberId, access.tenantUser)))
+  if (found.officer.isActive !== data.isActive && !(await mayRevoke(slug, found.officer.memberId, access.tenantUser)))
     return { success: false, error: ACCESS_ERROR };
   const { db, schema } = found.tenantDb;
 
@@ -120,6 +131,7 @@ export async function updateOfficerAction(
       })
       .where(eq(schema.officers.id, officerId));
 
+    if (!data.isActive) await dropPendingInvite(slug, found.officer.memberId);
     revalidatePengurus(slug);
     return { success: true, data: undefined };
   } catch (e) {
@@ -139,12 +151,13 @@ export async function toggleOfficerActiveAction(
   const found = await editableOfficer(slug, officerId);
   if ("error" in found) return { success: false, error: found.error! };
   const newActive = !found.officer.isActive;
-  if (!newActive && !(await mayRevoke(slug, found.officer.memberId, access.tenantUser)))
+  if (!(await mayRevoke(slug, found.officer.memberId, access.tenantUser)))
     return { success: false, error: ACCESS_ERROR };
 
   const { db, schema } = found.tenantDb;
   await db.update(schema.officers).set({ isActive: newActive, updatedAt: new Date() }).where(eq(schema.officers.id, officerId));
 
+  if (!newActive) await dropPendingInvite(slug, found.officer.memberId);
   revalidatePengurus(slug);
   return { success: true, data: { isActive: newActive } };
 }
@@ -175,6 +188,7 @@ export async function deleteOfficerAction(
 
   await db.delete(schema.officers).where(eq(schema.officers.id, officerId));
 
+  await dropPendingInvite(slug, found.officer.memberId);
   revalidatePengurus(slug);
   return { success: true, data: undefined };
 }
@@ -209,10 +223,16 @@ export async function setAccessRoleAction(
   if (found.officer.memberId === access.tenantUser.memberId) return { success: false, error: "Tidak bisa mengubah peran diri sendiri." };
   if (role !== "none" && !found.officer.isActive) return { success: false, error: "Pengurus nonaktif tidak bisa diberi akses." };
 
-  const invite = await assignRole(slug, {
-    memberId: found.officer.memberId, termId: found.term.id, termActive: found.term.status === "active",
-    role: role === "none" ? null : role, customRoleId: customRoleId ?? null, actor: access.tenantUser,
-  });
+  let invite: Invite | undefined;
+  try {
+    invite = await assignRole(slug, {
+      memberId: found.officer.memberId, termId: found.term.id, termActive: found.term.status === "active",
+      role: role === "none" ? null : role, customRoleId: customRoleId ?? null, actor: access.tenantUser,
+    });
+  } catch (e) {
+    console.error("setAccessRoleAction:", e instanceof Error ? e.message : "unknown");
+    return { success: false, error: "Akses tidak bisa dihapus karena akun ini sudah membuat data. Nonaktifkan jabatannya (dengan penegakan akses menyala)." };
+  }
   revalidatePengurus(slug);
   return { success: true, data: { invite } };
 }
@@ -283,12 +303,18 @@ export async function createOfficerWithAccountAction(
 
   const [linked] = await tenantDb.select({ id: schema.users.id, role: schema.users.role, customRoleId: schema.users.customRoleId })
     .from(schema.users).where(eq(schema.users.memberId, data.memberId)).limit(1);
+  // Jabatan baru menghidupkan akses akun yang sedang tidak menjabat → hanya pengelola
+  if (linked && linked.role !== "owner" && data.isActive && !isSelf && !canManageMembership(actor)) {
+    const [held] = await tenantDb.select({ id: schema.officers.id }).from(schema.officers)
+      .where(and(eq(schema.officers.memberId, data.memberId), eq(schema.officers.termId, term.id), eq(schema.officers.isActive, true))).limit(1);
+    if (!held) return { success: false, error: "Orang ini punya akun dashboard: hanya owner, ketua, atau sekretaris yang bisa menambahkannya." };
+  }
   // Peran yang sudah ada di periode ini berlaku juga untuk jabatan tambahan
   const [sibling] = await tenantDb.select({ accessRole: schema.officers.accessRole, customRoleId: schema.officers.customRoleId })
     .from(schema.officers)
     .where(and(eq(schema.officers.memberId, data.memberId), eq(schema.officers.termId, term.id))).limit(1);
   // Menambahkan diri sendiri hanya mencatat peran yang sedang dipegang, tidak mengubahnya
-  const own = isSelf && linked && linked.role !== "owner"
+  const own = isSelf && canManageMembership(actor) && linked && linked.role !== "owner"
     ? { accessRole: linked.role as AccessRole, customRoleId: linked.customRoleId } : null;
 
   try {
@@ -317,6 +343,11 @@ export async function createOfficerWithAccountAction(
       }
       return officer!.id;
     });
+    if (replaced) {
+      const [old] = await tenantDb.select({ memberId: schema.officers.memberId }).from(schema.officers)
+        .where(eq(schema.officers.id, replaced.id)).limit(1);
+      if (old) await dropPendingInvite(slug, old.memberId);
+    }
 
     let invite: Invite | undefined;
     if (data.activate && !isSelf) {
@@ -453,5 +484,16 @@ export async function deleteDivisionAction(
   await db.delete(schema.divisions).where(eq(schema.divisions.id, divisionId));
 
   revalidatePengurus(slug);
+  return { success: true, data: undefined };
+}
+
+// ─── Penegakan akses menurut periode ─────────────────────────────────────────
+
+export async function setAccessEnforcementAction(slug: string, enabled: boolean): Promise<ActionResult> {
+  const access = await getTenantAccess(slug);
+  if (!access) return { success: false, error: "Akses ditolak." };
+  if (access.tenantUser.role !== "owner") return { success: false, error: "Hanya owner yang bisa menyalakan atau mematikan penegakan akses." };
+  await upsertSetting(createTenantDb(slug), ACCESS_ENFORCEMENT_KEY, "general", enabled === true);
+  revalidatePath(`/app/${slug}`, "layout");
   return { success: true, data: undefined };
 }

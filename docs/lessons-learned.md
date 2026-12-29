@@ -1166,3 +1166,14 @@ padahal query sesudahnya mengenai baris yang sama. Bila ID tidak baku: tolak.
 tidak berlaku saat runtime dan CHECK database mengizinkan `owner`.
 **Fix:** Validasi ditambahkan.
 **Pencegahan:** Setiap Server Action yang menulis `users.role` / `tenant_invites.role` wajib `isAssignableRole()`.
+
+## [2026-12-29] Mencabut akses dengan menghapus baris `users` gagal untuk akun yang sudah bekerja
+**Root cause:** `letters.created_by`, `transactions.created_by`, dll. `NOT NULL REFERENCES users(id)` tanpa `ON DELETE`.
+**Fix:** Akses staf dihitung tiap permintaan dari status penugasan, baris `users` tidak dihapus.
+**Pencegahan:** Untuk mencabut akses, hitung (bukan hapus). Jalur lama yang masih menghapus (`removeUserAction`) akan
+gagal untuk pengguna yang sudah membuat data — belum diperbaiki.
+
+## [2026-12-29] Token pembuktian email tidak boleh lewat SMTP milik tenant
+**Root cause:** `sendMailForTenant` mendahulukan SMTP tenant; admin bisa membaca token dan membuat akun atas email orang.
+**Fix:** Undangan staf hanya lewat `sendPlatformMail` dengan alamat platform.
+**Pencegahan:** Tautan yang membuktikan kepemilikan email/akun selalu dikirim lewat kanal platform.

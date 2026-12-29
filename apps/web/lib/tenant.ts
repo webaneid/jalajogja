@@ -91,7 +91,7 @@ export async function getFirstTenantForUser(): Promise<string | null> {
   for (const { slug } of allTenants) {
     const { db: tenantDb, schema } = createTenantDb(slug);
     const [found] = await tenantDb
-      .select({ role: schema.users.role, memberId: schema.users.memberId })
+      .select({ id: schema.users.id, role: schema.users.role, memberId: schema.users.memberId })
       .from(schema.users)
       .where(eq(schema.users.betterAuthUserId, session.user.id))
       .limit(1);

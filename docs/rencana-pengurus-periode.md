@@ -17,7 +17,7 @@ Status: **disetujui user 2026-12-29, dikerjakan bertahap.** Keputusan inti: `doc
 Boleh masuk dashboard bila **owner**, atau ketiganya terpenuhi:
 1. punya peran dashboard (baris `users`, seperti sekarang);
 2. tercatat di periode berstatus **Aktif** yang tanggalnya mencakup hari ini;
-3. minimal satu jabatannya di periode itu **aktif**.
+3. minimal satu jabatannya di periode itu **aktif** dan **punya peran** di periode itu.
 
 - Dihitung saat tiap permintaan (bukan cron, bukan menghapus akun): pencabutan berlaku seketika, dan
   perpanjangan/pengaktifan kembali memulihkan akses.
@@ -40,7 +40,7 @@ Baris periode lama menyimpan peran waktu itu sebagai riwayat. Owner tetap di `us
 | 2 | Role Kustom pindah ke Pengurus → Pengaturan | selesai (lokal) |
 | 3 | Periode: tabel `officer_terms`, `term_id` pada divisi & pengurus, peran per penugasan, salin divisi, Ganti pengurus, pembaca (Surat, PJ, Laporan, Pengumuman) | selesai (lokal; wajib migration 0123) |
 | 4 | Jenis "Staf" (bukan alumni) + jalur akunnya | selesai (lokal; wajib migration 0124) |
-| 5 | Penegakan akses § 2 + daftar terdampak + peringatan 30 hari | belum |
+| 5 | Penegakan akses § 2 + daftar terdampak + peringatan 30 hari | selesai (lokal; menyala hanya bila owner mengaktifkan) |
 
 **Tahap 1 — rinci.** Halaman `/app/{slug}/pengurus/pengaturan`: satu isian "lama masa kepengurusan" 1–10 tahun.
 Disimpan di `settings` (group `general`, key `officer_term_years`), tanpa migration. Lihat & simpan:
@@ -72,6 +72,12 @@ login bila email sudah punya akun. Ditolak bila email milik anggota cabang (paka
 
 **Tahap 5.** Satu fungsi, dipakai `getTenantAccess()` dan semua tempat lain yang membaca `users` (surat, portal
 verifikasi PJ, undangan, akun, notifikasi). Berlaku setelah owner melihat daftar terdampak dan mengaktifkannya.
+
+**Tahap 5 — rinci** (tanpa migration). `lib/dashboard-access.server.ts`: setting `access_enforcement` (group
+`general`), tombol di Pengurus → Pengaturan (hanya owner, dengan daftar terdampak). Anggota: mati = perilaku lama.
+Staf: selalu mengikuti periode. Tautan verifikasi PJ memeriksa ulang penerimanya. Peringatan di dashboard 30 hari
+sebelum periode aktif berakhir. Tanda tangan surat dan penerima PJ mengikuti **status** periode (bukan tanggalnya):
+untuk mencabutnya, tutup periode atau nonaktifkan jabatan.
 
 ## 5. Yang boleh mengelola periode
 
@@ -111,3 +117,10 @@ Owner, ketua, sekretaris. Owner tidak bisa diberhentikan; tidak ada yang bisa me
   harus di-reset pemiliknya sebelum menerima undangan.
   Cek: type-check, `smoke-officer-term.ts` lolos; browser: halaman Staf dan undangan tak berlaku. **Belum diuji:**
   pengiriman email undangan sungguhan, alur terima undangan di browser, custom domain.
+- Tahap 5 (2026-12-29): `security-auditor` 0 Critical, 2 High, 4 Medium, 2 Low.
+  Diperbaiki: **High** peran periode lama terbawa ke periode baru (kini peran penugasan wajib ada); **High** tautan
+  verifikasi PJ tidak memeriksa ulang penerima; staf bisa lepas dari periode dengan menghapus baris; staf manajer bisa
+  menaikkan perannya sendiri atau menonaktifkan diri; level Edit menyiapkan perannya di Draf; undangan tertunda kini
+  dibatalkan saat diberhentikan. Tidak diubah: tanggal periode tidak memengaruhi tanda tangan (lihat tahap 5 rinci).
+  Cek: type-check, build, `smoke-officer-term.ts` 45 lolos; browser: halaman Pengaturan (akun ketua: tombol tidak
+  muncul). **Belum diuji di browser:** menyalakan penegakan sebagai owner, pengguna terblokir, peringatan 30 hari.

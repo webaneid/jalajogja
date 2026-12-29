@@ -2,6 +2,7 @@
 // (status produsen, public.producer_logins). Dipakai /dashboard-redirect untuk TIDAK menebak satu tenant saja
 // (sebelumnya: tenant pengurus pertama → produsen di tenant lain tak pernah terjangkau, dan pengurus di dua tenant
 // dilempar ke tenant yang acak). Doc: docs/arsitektur-portal-produsen.md § 16.
+import { hasDashboardAccess } from "@/lib/dashboard-access.server";
 import "server-only";
 import { eq } from "drizzle-orm";
 import { db, createTenantDb, tenants } from "@jalajogja/db";
@@ -24,9 +25,9 @@ export async function listUserContexts(): Promise<UserContext[]> {
   const pengurus = (await Promise.all(activeTenants.map(async (t) => {
     try {
       const { db: tdb, schema } = createTenantDb(t.slug);
-      const [found] = await tdb.select({ id: schema.users.id }).from(schema.users)
-        .where(eq(schema.users.betterAuthUserId, userId)).limit(1);
-      return found ? t : null;
+      const [found] = await tdb.select({ id: schema.users.id, role: schema.users.role, memberId: schema.users.memberId })
+        .from(schema.users).where(eq(schema.users.betterAuthUserId, userId)).limit(1);
+      return found && (await hasDashboardAccess({ db: tdb, schema }, { ...found, betterAuthUserId: userId })) ? t : null;
     } catch {
       return null;
     }

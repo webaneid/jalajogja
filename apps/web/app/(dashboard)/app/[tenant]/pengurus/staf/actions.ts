@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { and, eq, inArray, isNotNull, ne } from "drizzle-orm";
-import { createTenantDb } from "@jalajogja/db";
+import { createTenantDb, db, user as authUser } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageMembership, isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
 import { getTerm } from "@/lib/officer-term.server";
@@ -46,6 +46,9 @@ export async function addStaffAction(slug: string, data: {
   if (!isAssignableRole(data.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
   if (data.role === "custom" && !data.customRoleId) return { success: false, error: "Role kustom wajib dipilih." };
 
+  const [me] = await db.select({ email: authUser.email }).from(authUser).where(eq(authUser.id, access.userId)).limit(1);
+  if (me?.email.toLowerCase() === email) return { success: false, error: "Tidak bisa menambahkan diri sendiri sebagai staf." };
+
   const tenantDb = createTenantDb(slug);
   const { db: tdb, schema } = tenantDb;
   const term = await getTerm(tenantDb, data.termId);
@@ -79,9 +82,11 @@ export async function addStaffAction(slug: string, data: {
 }
 
 export async function setStaffActiveAction(slug: string, staffId: string, isActive: boolean): Promise<Result> {
-  if (!(await manager(slug))) return DENIED;
+  const access = await manager(slug);
+  if (!access) return DENIED;
   const found = await editable(slug, staffId);
   if (!found) return { success: false, error: "Staf tidak ditemukan atau periodenya sudah selesai." };
+  if (found.staff.authUserId === access.userId) return { success: false, error: "Tidak bisa mengubah status diri sendiri." };
   const { staff, term, tenantDb } = found;
   await tenantDb.db.update(tenantDb.schema.officerStaff)
     .set({ isActive, inviteToken: null, inviteExpiresAt: null, updatedAt: new Date() })
@@ -109,7 +114,9 @@ export async function deleteStaffAction(slug: string, staffId: string): Promise<
   if (staff.authUserId) {
     const { db: tdb, schema } = tenantDb;
     const [other] = await tdb.select({ id: schema.officerStaff.id }).from(schema.officerStaff)
-      .where(and(eq(schema.officerStaff.authUserId, staff.authUserId), ne(schema.officerStaff.id, staff.id))).limit(1);
+      .innerJoin(schema.officerTerms, eq(schema.officerTerms.id, schema.officerStaff.termId))
+      .where(and(eq(schema.officerStaff.authUserId, staff.authUserId), ne(schema.officerStaff.id, staff.id),
+        ne(schema.officerTerms.status, "draft"))).limit(1);
     if (!other) return { success: false, error: "Staf ini sudah menerima undangan — nonaktifkan saja agar riwayatnya tetap ada." };
   }
   await tenantDb.db.delete(tenantDb.schema.officerStaff).where(eq(tenantDb.schema.officerStaff.id, staff.id));

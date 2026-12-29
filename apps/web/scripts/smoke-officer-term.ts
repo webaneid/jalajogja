@@ -2,9 +2,9 @@
 // Jalankan di apps/web: bun run --preload ./scripts/stub-server-only.ts scripts/smoke-officer-term.ts
 import { eq, inArray, sql } from "drizzle-orm";
 import { db, tenants, members, tenantMemberships, user, createTenantDb, createTenantSchemaInDb, getSetting, upsertSetting } from "@jalajogja/db";
-import { activateTerm, createTerm, currentOfficer, grantAccess, listTerms, mirrorRoleToActiveTerm, officerChoices, type Actor } from "../lib/officer-term.server";
+import { activateTerm, createTerm, currentOfficer, grantAccess, listTerms, mirrorRoleToActiveTerm, officerChoices, termEndingWarning, type Actor } from "../lib/officer-term.server";
 import { acceptStaffInvite, findStaffInvite, isMemberEmail, mirrorStaffRole, sendStaffInvite, syncStaffAccess } from "../lib/officer-staff.server";
-import { hasDashboardAccess } from "../lib/dashboard-access.server";
+import { ACCESS_ENFORCEMENT_KEY, hasDashboardAccess, isPjRecipientAllowed } from "../lib/dashboard-access.server";
 import { termEndDate } from "../lib/officer-term";
 import { PJ_CONFIG_KEY } from "../lib/pj-config";
 
@@ -113,6 +113,7 @@ try {
   check(!reactivated && (await listTerms(td)).find((x) => x.id === t2)!.status === "active", "periode Selesai tidak bisa diaktifkan, periode aktif tetap");
 
   // ── Staf non-anggota ──
+  await td.db.update(schema.officerTerms).set({ startDate: "2020-01-01", endDate: null }).where(eq(schema.officerTerms.id, t2)); // periode sedang berjalan
   const staffEmail = `smoke-term-staf-${crypto.randomUUID().slice(0, 8)}@contoh.test`;
   const [staff] = await td.db.insert(schema.officerStaff)
     .values({ termId: t2, name: "Office Boy", email: staffEmail, position: "Staf", accessRole: "bendahara" }).returning();
@@ -137,14 +138,14 @@ try {
   await mirrorStaffRole(SLUG, staffAuth, null, null);
   const [off] = await td.db.select().from(schema.officerStaff).where(eq(schema.officerStaff.id, staff!.id));
   check(off!.isActive === false, "cabut akses di halaman Pengguna menonaktifkan baris staf");
-  const staffMay = () => hasDashboardAccess(td, { role: "bendahara", memberId: null, betterAuthUserId: staffAuth });
+  const staffMay = () => hasDashboardAccess(td, { id: crypto.randomUUID(), role: "bendahara", memberId: null, betterAuthUserId: staffAuth });
   check(!(await staffMay()), "staf diberhentikan: tidak bisa masuk dashboard");
   await td.db.update(schema.officerStaff).set({ isActive: true }).where(eq(schema.officerStaff.id, staff!.id));
   check(await staffMay(), "staf diaktifkan lagi: bisa masuk");
   await td.db.update(schema.officerTerms).set({ status: "closed" }).where(eq(schema.officerTerms.id, t2));
   check(!(await staffMay()), "periode selesai: staf tidak bisa masuk");
   await td.db.update(schema.officerTerms).set({ status: "active" }).where(eq(schema.officerTerms.id, t2));
-  check(await hasDashboardAccess(td, { role: "owner", memberId: null, betterAuthUserId: staffAuth }), "owner selalu bisa masuk");
+  check(await hasDashboardAccess(td, { id: crypto.randomUUID(), role: "owner", memberId: null, betterAuthUserId: staffAuth }), "owner selalu bisa masuk");
   await syncStaffAccess(SLUG, siti.authId!, "ketua", null);
   check((await roleOf(siti.memberId)) === null || (await staffRole(siti.authId!)) !== null, "jalur staf tidak mengubah akun pengurus");
 
@@ -159,6 +160,34 @@ try {
   const wrong = await acceptStaffInvite({ slug: SLUG, token: token2, sessionEmail: "lain@contoh.test", sessionUserId: boss.authId, createAccount: create });
   check(!wrong.success && (await staffRole(taken.authId!)) === null, "akun lain tidak bisa mengambil undangan");
   check(await isMemberEmail(tenantId, (await db.select({ email: user.email }).from(user).where(eq(user.id, siti.authId!)))[0]!.email), "email anggota dikenali");
+
+  // ── Penegakan akses menurut periode ──
+  await td.db.delete(schema.users).where(eq(schema.users.betterAuthUserId, siti.authId!));
+  const [sitiUser] = await td.db.insert(schema.users).values({ betterAuthUserId: siti.authId!, memberId: siti.memberId, role: "ketua" }).returning();
+  const who = { id: sitiUser!.id, role: "ketua", memberId: siti.memberId, betterAuthUserId: siti.authId! };
+  const may = () => hasDashboardAccess(td, who);
+  await td.db.update(schema.officerTerms).set({ startDate: "2020-01-01", endDate: null }).where(eq(schema.officerTerms.id, t2));
+  await td.db.update(schema.officers).set({ isActive: false }).where(eq(schema.officers.memberId, siti.memberId));
+  check(await may(), "penegakan mati: perilaku lama");
+  await upsertSetting(td, ACCESS_ENFORCEMENT_KEY, "general", true);
+  check(!(await may()), "menyala: jabatan nonaktif tidak bisa masuk");
+  await td.db.update(schema.officers).set({ isActive: true, accessRole: null }).where(eq(schema.officers.id, sitiT2));
+  check(!(await may()), "menyala: menjabat tanpa peran di periode ini tidak bisa masuk");
+  await td.db.update(schema.officers).set({ accessRole: "ketua" }).where(eq(schema.officers.id, sitiT2));
+  check(await may(), "menyala: menjabat aktif di periode berjalan bisa masuk");
+  await td.db.update(schema.officerTerms).set({ endDate: "2020-12-31" }).where(eq(schema.officerTerms.id, t2));
+  check(!(await may()), "menyala: tanggal periode lewat");
+  check((await termEndingWarning(td))!.includes("sudah berakhir"), "peringatan periode berakhir");
+  await td.db.update(schema.officerTerms).set({ endDate: null, status: "closed" }).where(eq(schema.officerTerms.id, t2));
+  check(!(await may()), "menyala: periode ditutup");
+  check(await hasDashboardAccess(td, { ...who, role: "owner" }), "menyala: owner tetap bisa masuk");
+  await td.db.update(schema.officerTerms).set({ status: "active" }).where(eq(schema.officerTerms.id, t2));
+  check(await may(), "menyala: diaktifkan lagi, akses pulih");
+  check(await isPjRecipientAllowed(td, sitiUser!.id), "tautan PJ: penerima yang menjabat diterima");
+  await upsertSetting(td, ACCESS_ENFORCEMENT_KEY, "general", false);
+  await td.db.update(schema.officers).set({ isActive: false }).where(eq(schema.officers.memberId, siti.memberId));
+  check(!(await isPjRecipientAllowed(td, sitiUser!.id)), "tautan PJ: penerima yang diberhentikan ditolak");
+  check(!(await isPjRecipientAllowed(td, crypto.randomUUID())), "tautan PJ: akun yang sudah dihapus ditolak");
 
   let second = false;
   try { await td.db.insert(schema.officerTerms).values({ name: "x", startDate: "2031-01-01", status: "active" }); second = true; } catch { /* diharapkan */ }

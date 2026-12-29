@@ -3,6 +3,7 @@
 //  - Dikirim lewat sendMailForTenant (SMTP tenant → fallback SMTP platform; nama pengirim = nama tenant).
 //  - Fire-and-forget: TIDAK PERNAH melempar dan tidak boleh menggagalkan/menunda keputusan. Kegagalan hanya dicatat (tanpa alamat/isi).
 //  - Semua teks dari pengguna (nama, brand, alasan) di-escape HTML.
+import { hasDashboardAccess } from "@/lib/dashboard-access.server";
 import "server-only";
 import { eq, inArray } from "drizzle-orm";
 import { db as publicDb, createTenantDb, members, user } from "@jalajogja/db";
@@ -100,10 +101,13 @@ export async function notifyApproversNewApplication(opts: {
   try {
     const { db: tdb, schema } = opts.tenantClient;
     const users = await tdb.select({
-      role: schema.users.role, memberId: schema.users.memberId, authId: schema.users.betterAuthUserId, permissions: schema.customRoles.permissions,
+      id: schema.users.id, role: schema.users.role, memberId: schema.users.memberId, authId: schema.users.betterAuthUserId, permissions: schema.customRoles.permissions,
     }).from(schema.users).leftJoin(schema.customRoles, eq(schema.customRoles.id, schema.users.customRoleId));
 
-    const approvers = users.filter((u) => {
+    const allowed = await Promise.all(users.map((u) =>
+      hasDashboardAccess(opts.tenantClient, { id: u.id, role: u.role, memberId: u.memberId, betterAuthUserId: u.authId })));
+    const approvers = users.filter((u, i) => {
+      if (!allowed[i]) return false;
       if (u.memberId && u.memberId === opts.applicantMemberId) return false;
       const perm = { role: u.role, customRole: u.permissions ? { permissions: u.permissions } : null };
       return canEdit(perm, "anggota") && hasReadAccess(perm, "toko");

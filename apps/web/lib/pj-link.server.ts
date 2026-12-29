@@ -1,4 +1,5 @@
 import "server-only";
+import { isPjRecipientAllowed } from "@/lib/dashboard-access.server";
 import { createHmac, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import { and, asc, eq } from "drizzle-orm";
@@ -36,6 +37,9 @@ export async function loadPjLink(slug: string, token: string): Promise<PjLinkLoa
   if (!link) return { ok: false, reason: "notfound" };
   if (link.lockedAt) return { ok: false, reason: "locked" };
   if (link.expiresAt.getTime() < Date.now()) return { ok: false, reason: "expired" };
+
+  if (link.recipientUserId && !(await isPjRecipientAllowed(createTenantDb(slug), link.recipientUserId)))
+    return { ok: false, reason: "expired" };
 
   return { ok: true, link, tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug } };
 }

@@ -4,6 +4,7 @@
 //  - Ke PRODUSEN: disetujui / ditolak / dibayar (lengkap dengan nominal & tautan bukti).
 //  - Pengingat saldo menganggur 30 hari (EMAIL saja, ke email akun login).
 // Semua fire-and-forget: TIDAK PERNAH melempar dan tidak boleh menggagalkan aksi uang. Teks pengguna dinetralkan (tanpa URL/format).
+import { hasDashboardAccess } from "@/lib/dashboard-access.server";
 import "server-only";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import { db as publicDb, createTenantDb, members, contacts, user, getSetting, upsertSetting, computeEligible, getPayoutSettings, tenants } from "@jalajogja/db";
@@ -57,9 +58,11 @@ export async function notifyTreasurers(slug: string, tc: Tc, subject: string, te
     if (reached > 0) return;
 
     const { db: tdb, schema } = tc;
-    const users = await tdb.select({ role: schema.users.role, authId: schema.users.betterAuthUserId, permissions: schema.customRoles.permissions })
+    const users = await tdb.select({ id: schema.users.id, role: schema.users.role, memberId: schema.users.memberId, authId: schema.users.betterAuthUserId, permissions: schema.customRoles.permissions })
       .from(schema.users).leftJoin(schema.customRoles, eq(schema.customRoles.id, schema.users.customRoleId));
-    const approvers = users.filter((u) => canEdit({ role: u.role, customRole: u.permissions ? { permissions: u.permissions } : null }, "keuangan")).slice(0, 10);
+    const allowed = await Promise.all(users.map((u) =>
+      hasDashboardAccess(tc, { id: u.id, role: u.role, memberId: u.memberId, betterAuthUserId: u.authId })));
+    const approvers = users.filter((u, i) => allowed[i] && canEdit({ role: u.role, customRole: u.permissions ? { permissions: u.permissions } : null }, "keuangan")).slice(0, 10);
     if (!approvers.length) return;
     const rows = await publicDb.select({ email: user.email }).from(user).where(inArray(user.id, approvers.map((a) => a.authId)));
     for (const to of new Set(rows.map((r) => r.email).filter((e): e is string => !!e))) {

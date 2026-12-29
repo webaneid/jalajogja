@@ -107,6 +107,11 @@ export function TermForm({ slug, term, sources = [], years }: {
           {asking ? (
             <>
               <p className="text-sm">{CONFIRM[asking]}</p>
+              {asking === "activate" && term.startDate > new Date().toLocaleDateString("en-CA") && (
+                <p className="text-sm text-amber-700">
+                  Tanggal mulainya masih di depan. Staf (dan anggota bila penegakan akses menyala) tidak bisa masuk sampai tanggal itu.
+                </p>
+              )}
               <div className="flex gap-2">
                 <button type="button" className={primary} disabled={pending} onClick={() => run(asking)}>Ya, lanjutkan</button>
                 <button type="button" className={outline} onClick={() => setAsking(null)}>Batal</button>

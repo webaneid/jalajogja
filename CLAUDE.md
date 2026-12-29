@@ -897,7 +897,7 @@ Anggota IKPM dan masyarakat umum pengguna layanan tenant.
 
 **Aturan yang tidak boleh dilanggar:**
 - Platform users ≠ tenant users — dua sistem auth terpisah (JWT vs Better Auth)
-- Pengurus wajib juga anggota IKPM (`tenant.users.member_id` tidak boleh NULL)
+- Pengurus wajib juga anggota IKPM; satu-satunya pengecualian `member_id` kosong adalah **staf** (ADR-0010)
 - Platform admin tidak bisa login ke dashboard tenant (dan sebaliknya)
 
 ### Modul Catalog (seeded di migration 0004)
@@ -1193,9 +1193,10 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
-- **2026-12-29 — Modul Pengurus di-upgrade bertahap (commit lokal, BELUM push, tanpa migration):** bug izin/email diperbaiki;
-  tahap 1 (Pengaturan → Masa Kepengurusan) dan 2 (Role Kustom pindah ke Pengurus → Pengaturan) dan 3 (periode kepengurusan;
-  **migration 0123 wajib sebelum kode**) selesai. Berikutnya tahap 4 (Staf) dan 5 (penegakan akses). Akses dashboard kelak ditentukan periode (ADR-0009). `docs/rencana-pengurus-periode.md`.
+- **2026-12-29 — Modul Pengurus di-upgrade (tahap 1–5 SELESAI KODE, commit lokal, BELUM push/deploy):** pengaturan masa,
+  Role Kustom dipindah, periode kepengurusan, staf non-anggota, penegakan akses (mati sampai owner menyalakan).
+  **Migration 0123 lalu 0124 wajib sebelum kode.** Sebelum deploy cek tenant ber-owner ganda. Belum diuji di browser:
+  aktivasi periode, undangan staf (email), penegakan sebagai owner. `docs/rencana-pengurus-periode.md`.
 - **2026-12-29 — Modul Anggota disatukan (selesai kode, BELUM push/deploy, tanpa migration):** menu Ekosistem dan
   Pengaturan → Keanggotaan pindah ke `/app/{slug}/members/{sinergi,pengaturan}`; alamat lama dialihkan. Simpan pengaturan:
   `canManageMembership`. Akun tetap menu sendiri (bawaan), Pengurus modul tersendiri (berikutnya).

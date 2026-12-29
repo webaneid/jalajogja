@@ -3,6 +3,7 @@ import "server-only";
 // Pengumuman tenant (docs/rencana-pengumuman.md). SEMUA pembacaan untuk front-end lewat sini supaya
 // isi "khusus anggota" disaring di satu tempat. Pemanggil wajib sudah memastikan tenant aktif.
 
+import { hasDashboardAccess } from "@/lib/dashboard-access.server";
 import { currentOfficer } from "@/lib/officer-term.server";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { createTenantDb, db, members } from "@jalajogja/db";
@@ -17,9 +18,9 @@ export type TenantRef = { id: string; slug: string; tenantType: string | null };
 export async function resolveViewer(tenant: TenantRef, userId: string | null): Promise<Viewer> {
   if (!userId) return { userId: null, isMember: false };
   const { db: tdb, schema } = createTenantDb(tenant.slug);
-  const [staff] = await tdb.select({ id: schema.users.id }).from(schema.users)
-    .where(eq(schema.users.betterAuthUserId, userId)).limit(1);
-  if (staff) return { userId, isMember: true };
+  const [staff] = await tdb.select({ id: schema.users.id, role: schema.users.role, memberId: schema.users.memberId })
+    .from(schema.users).where(eq(schema.users.betterAuthUserId, userId)).limit(1);
+  if (staff && (await hasDashboardAccess({ db: tdb, schema }, { ...staff, betterAuthUserId: userId }))) return { userId, isMember: true };
   const [member] = await db.select({ id: members.id }).from(members)
     .where(eq(members.betterAuthUserId, userId)).limit(1);
   return { userId, isMember: !!member && (await isTenantMember(member.id, tenant)) };

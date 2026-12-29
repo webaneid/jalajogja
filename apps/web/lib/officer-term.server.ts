@@ -205,6 +205,19 @@ export async function activateTerm(slug: string, termId: string, actor: Actor): 
     }
   }
   await remapPjTargets(tenantDb, termId);
-  await activateStaff(slug, termId);
+  await activateStaff(slug, termId, actor.id);
   return counts;
+}
+
+/** Peringatan bila periode aktif habis dalam 30 hari atau sudah lewat. */
+export async function termEndingWarning({ db: tdb, schema }: Tdb): Promise<string | null> {
+  const [term] = await tdb.select({ name: schema.officerTerms.name, end: schema.officerTerms.endDate })
+    .from(schema.officerTerms).where(eq(schema.officerTerms.status, "active")).limit(1);
+  if (!term?.end) return null;
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
+  const days = Math.round((Date.parse(term.end) - Date.parse(today)) / 86_400_000);
+  if (days > 30) return null;
+  return days < 0
+    ? `Masa "${term.name}" sudah berakhir. Siapkan dan aktifkan periode berikutnya.`
+    : `Masa "${term.name}" berakhir ${days === 0 ? "hari ini" : `dalam ${days} hari`}. Siapkan periode berikutnya.`;
 }

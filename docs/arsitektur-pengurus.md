@@ -26,6 +26,12 @@ disimpan per penugasan (`officers.access_role`) dan di periode aktif disalin ke 
 `lib/officer-term.server.ts`; halaman `/app/{slug}/pengurus/periode`. Pembaca "pengurus sekarang" **wajib** memakai
 `currentOfficer()`; riwayat surat memakai `officerChoices()`. Tahap dan keputusan: `docs/rencana-pengurus-periode.md`.
 
+## Staf dan penegakan akses (2026-12-29)
+
+Staf non-anggota di `officer_staff` (migration 0124, ADR-0010), halaman `/app/{slug}/pengurus/staf`. **Semua pintu
+dashboard wajib memakai `hasDashboardAccess()`** (`lib/dashboard-access.server.ts`) — jangan memutuskan akses hanya
+dari adanya baris `users`.
+
 ## 2. Data (schema tenant)
 
 - `divisions`: `name, code, description, parent_id, sort_order, is_active`.

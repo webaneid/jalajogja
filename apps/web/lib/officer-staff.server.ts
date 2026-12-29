@@ -81,8 +81,11 @@ export async function mirrorStaffRole(slug: string, authUserId: string, role: St
 }
 
 /** Dipanggil saat periode diaktifkan: yang sudah punya akun diberi akses, sisanya diundang. */
-export async function activateStaff(slug: string, termId: string): Promise<void> {
+export async function activateStaff(slug: string, termId: string, actorUserId: string): Promise<void> {
   const { db: tdb, schema } = createTenantDb(slug);
+  // Yang mengaktifkan tidak pernah mengubah perannya sendiri
+  const [actor] = await tdb.select({ authUserId: schema.users.betterAuthUserId }).from(schema.users)
+    .where(eq(schema.users.id, actorUserId)).limit(1);
   const rows = await tdb.select().from(schema.officerStaff)
     .where(and(eq(schema.officerStaff.termId, termId), eq(schema.officerStaff.isActive, true)));
   for (const s of rows) {
@@ -94,6 +97,7 @@ export async function activateStaff(slug: string, termId: string): Promise<void>
       authUserId = known?.authUserId ?? null;
       if (authUserId) await tdb.update(schema.officerStaff).set({ authUserId }).where(eq(schema.officerStaff.id, s.id));
     }
+    if (authUserId && authUserId === actor?.authUserId) continue;
     if (authUserId) await syncStaffAccess(slug, authUserId, s.accessRole, s.customRoleId);
     else await sendStaffInvite(slug, s.id);
   }
