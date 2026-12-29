@@ -1,7 +1,6 @@
-import { canWrite } from "@/lib/permissions";
 import { createTenantDb, db, members, tenantMemberships, contacts } from "@jalajogja/db";
 import { getOfficerEligibleIds } from "@/lib/officer-eligibility.server";
-import { canManageMembership } from "@/lib/permissions";
+import { canEdit, canManageMembership } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { eq, inArray } from "drizzle-orm";
@@ -17,7 +16,7 @@ export default async function PengurusNewPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
-  if (!canWrite(access.tenantUser, "pengurus")) redirect(`/app/${slug}/dashboard`);
+  if (!canEdit(access.tenantUser, "pengurus")) redirect(`/app/${slug}/dashboard`);
 
   const { db: tenantDb, schema } = createTenantDb(slug);
   const tenantId = access.tenant.id;
@@ -28,6 +27,8 @@ export default async function PengurusNewPage({
     .from(tenantMemberships)
     .where(eq(tenantMemberships.tenantId, tenantId));
 
+  // Email dan peran kustom hanya dipakai bagian "akses dashboard"
+  const canActivate = canManageMembership(access.tenantUser);
   const eligible = await getOfficerEligibleIds(access.tenant);
   const memberIds = memberships.map((m) => m.memberId).filter((id) => eligible.has(id));
 
@@ -50,7 +51,7 @@ export default async function PengurusNewPage({
       id:           r.id,
       name:         r.name,
       memberNumber: r.memberNumber,
-      email:        r.email,
+      email:        canActivate ? r.email : null,
       hasAccount:   !!r.betterAuthUserId,
     }));
   }
@@ -63,7 +64,7 @@ export default async function PengurusNewPage({
     .orderBy(schema.divisions.sortOrder, schema.divisions.name);
 
   // Fetch custom roles
-  const customRoles = await tenantDb
+  const customRoles = !canActivate ? [] : await tenantDb
     .select({ id: schema.customRoles.id, name: schema.customRoles.name })
     .from(schema.customRoles)
     .orderBy(schema.customRoles.name);
@@ -92,7 +93,7 @@ export default async function PengurusNewPage({
         members={allMembers}
         divisions={divisions.map((d) => ({ ...d, code: d.code ?? null }))}
         customRoles={customRoles}
-        canActivate={canManageMembership(access.tenantUser)}
+        canActivate={canActivate}
       />
     </div>
   );

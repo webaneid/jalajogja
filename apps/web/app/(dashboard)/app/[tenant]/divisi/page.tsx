@@ -1,6 +1,7 @@
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
+import { hasReadAccess } from "@/lib/permissions";
 import { eq, sql } from "drizzle-orm";
 import { PengurusNav } from "@/components/pengurus/pengurus-nav";
 import { DivisionManageClient } from "@/components/pengurus/division-manage-client";
@@ -13,6 +14,7 @@ export default async function DivisiPage({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!hasReadAccess(access.tenantUser, "pengurus")) redirect(`/app/${slug}/dashboard`);
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 

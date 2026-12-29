@@ -250,6 +250,7 @@ pasca-login) — **jangan diduplikasi di sini**, referensi utamanya:
 | Pengajuan Produsen (anggota mengajukan, kurasi pengurus, batas produk, produsen multi-tenant) — **KODE SELESAI P1–P7 + deployed 2026-11-03**; asumsi terbuka di § 19 | `docs/arsitektur-pengajuan-produsen.md` |
 | Produk & Voucher dikelola Produsen (form bersama, voucher dua jenis, bagi hasil, pembekuan, gratis ongkir; keputusan K18–K40) — **DEPLOYED 2026-11-04** | `docs/arsitektur-produk-produsen.md` |
 | Pencairan dana produsen (saldo/ledger per pengiriman, rekening, pengajuan→setujui→transfer+bukti wajib, refund→hutang, tahan, pesanan model lama, notifikasi) — **DEPLOYED 2026-11-04 (migration 0095–0097, 2 cron)**; runbook § 13.4, temuan § 13.7–13.8 | `docs/arsitektur-pencairan-produsen.md` |
+| Modul Pengurus (pengurus, divisi, akses dashboard) | `docs/arsitektur-pengurus.md` |
 | Penulis & Editor Post (byline system) | `docs/arsitektur-penulis-post.md` |
 | Data Pesantren anggota | `docs/arsitektur-pesantren.md` |
 | Data Profesional anggota — perencanaan, belum dieksekusi | `docs/arsitektur-profesional.md` |

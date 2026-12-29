@@ -371,6 +371,9 @@ dashboard dan front-end membaca tabel berbeda untuk menentukan hak akses.
 
 ## Alur Pengangkatan Pengurus
 
+> **Usang (2026-12-24):** alur di bawah (termasuk "admin set password" dan pembuatan akun oleh admin) sudah diganti
+> undangan. Yang berlaku: `docs/arsitektur-pengurus.md` § 3.
+
 ```
 Admin buka /{slug}/settings/users → "Tambah Pengurus"
 → Pilih dari public.members (combobox anggota aktif)
@@ -422,6 +425,9 @@ permanen, pengurus tidak bisa menikmati hak front-end sebagai anggota IKPM (bela
 
 ### Aktivasi Akun Login untuk Anggota Non-Pengurus (Admin Dashboard)
 
+> **Usang:** `activateMemberAccountAction` sudah tidak ada di kode; anggota mengaktifkan akun lewat kode/klaim
+> (`docs/arsitektur-anggota-upgrade.md` § 7).
+
 Berbeda dari `createOfficerWithAccountAction` (aktivasi akun PENGURUS di atas), ada jalur
 terpisah untuk anggota biasa hasil import/data historis yang belum punya akun Better Auth
 (`members.betterAuthUserId` null): `activateMemberAccountAction(slug, memberId, email, password)`
@@ -438,6 +444,9 @@ Password" biasa.
 ---
 
 ## Alur Masa Jabatan Berakhir
+
+> **Belum dibuat di kode:** tidak ada yang otomatis saat masa jabatan berakhir; akses dicabut manual di
+> Pengaturan → Pengguna. Lihat `docs/arsitektur-pengurus.md` § 5.
 
 ```
 Masa jabatan berakhir (dari modul /pengurus)

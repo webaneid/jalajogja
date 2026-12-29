@@ -1,7 +1,8 @@
-import { createTenantDb, db, members, tenantMemberships, contacts } from "@jalajogja/db";
+import { createTenantDb, db, members } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect, notFound } from "next/navigation";
-import { eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { hasReadAccess } from "@/lib/permissions";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { OfficerForm } from "@/components/pengurus/officer-form";
@@ -14,6 +15,8 @@ export default async function PengurusEditPage({
   const { tenant: slug, id: officerId } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!hasReadAccess(access.tenantUser, "pengurus")) redirect(`/app/${slug}/dashboard`);
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(officerId)) notFound();
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
@@ -26,31 +29,12 @@ export default async function PengurusEditPage({
 
   if (!officer) notFound();
 
-  // Fetch member data untuk officer ini
+  // Hanya nama anggota ini — formulir edit tidak butuh daftar anggota atau kontak
   const [memberData] = await db
-    .select({ id: members.id, name: members.name, memberNumber: members.memberNumber, email: contacts.email })
+    .select({ name: members.name })
     .from(members)
-    .leftJoin(contacts, eq(contacts.id, members.contactId))
     .where(eq(members.id, officer.memberId))
     .limit(1);
-
-  // Fetch semua member tenant untuk combobox (tidak dipakai di edit, tapi dikirim untuk type consistency)
-  const tenantId = access.tenant.id;
-  const memberships = await db
-    .select({ memberId: tenantMemberships.memberId })
-    .from(tenantMemberships)
-    .where(eq(tenantMemberships.tenantId, tenantId));
-
-  const memberIds = memberships.map((m) => m.memberId);
-  const allMembersRaw = memberIds.length > 0
-    ? await db
-        .select({ id: members.id, name: members.name, memberNumber: members.memberNumber, email: contacts.email, betterAuthUserId: members.betterAuthUserId })
-        .from(members)
-        .leftJoin(contacts, eq(contacts.id, members.contactId))
-        .where(inArray(members.id, memberIds))
-        .orderBy(members.name)
-    : [];
-  const allMembers = allMembersRaw.map(r => ({ ...r, hasAccount: !!r.betterAuthUserId }));
 
   // Fetch divisi aktif
   const divisions = await tenantDb
@@ -58,12 +42,6 @@ export default async function PengurusEditPage({
     .from(schema.divisions)
     .where(eq(schema.divisions.isActive, true))
     .orderBy(schema.divisions.sortOrder, schema.divisions.name);
-
-  // Fetch custom roles
-  const customRoles = await tenantDb
-    .select({ id: schema.customRoles.id, name: schema.customRoles.name })
-    .from(schema.customRoles)
-    .orderBy(schema.customRoles.name);
 
   return (
     <div className="p-6 space-y-6">
@@ -85,9 +63,9 @@ export default async function PengurusEditPage({
       <OfficerForm
         slug={slug}
         officerId={officerId}
-        members={allMembers}
+        members={[]}
         divisions={divisions.map((d) => ({ ...d, code: d.code ?? null }))}
-        customRoles={customRoles}
+        customRoles={[]}
         defaultValues={{
           memberId:    officer.memberId,
           memberName:  memberData?.name ?? "",
@@ -98,7 +76,6 @@ export default async function PengurusEditPage({
           isActive:    officer.isActive,
           canSign:     officer.canSign,
           sortOrder:   officer.sortOrder,
-          userId:      officer.userId ?? null,
         }}
       />
     </div>

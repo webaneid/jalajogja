@@ -121,7 +121,7 @@ State halaman yang mungkin:
 
 ### Fondasi: `divisions` + `officers` (Modul Pengurus)
 ```sql
-divisions   -- hierarkis self-referential (parent_id FK ke diri sendiri), kode singkatan (SEKR, BEND, dll)
+divisions   -- parent_id ada di DB, hierarki BELUM ada di layar; kode singkatan (SEKR, BEND, dll)
 officers    -- FK cross-schema ke public.members (bukan tenant members), can_sign flag untuk penandatangan resmi
 ```
 **Keputusan desain yang dikunci:**

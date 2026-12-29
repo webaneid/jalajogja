@@ -23,7 +23,6 @@ export type OfficerData = {
   isActive:    boolean;
   canSign:     boolean;
   sortOrder:   number;
-  userId:      string | null;
 };
 
 export type DivisionData = {
@@ -42,48 +41,13 @@ function revalidatePengurus(slug: string) {
   revalidatePath(`/app/${slug}/divisi`);
 }
 
+const PERIOD_ERROR = "Tanggal jabatan tidak valid: tanggal akhir tidak boleh lebih awal dari tanggal mulai.";
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+// Format dipaksa YYYY-MM-DD supaya aman dibandingkan sebagai teks
+const periodInvalid = (d: OfficerData) =>
+  !ISO_DATE.test(d.periodStart) || (!!d.periodEnd && (!ISO_DATE.test(d.periodEnd) || d.periodEnd < d.periodStart));
+
 // ─── Officer Actions ──────────────────────────────────────────────────────────
-
-export async function createOfficerAction(
-  slug: string,
-  data: OfficerData
-): Promise<ActionResult<{ officerId: string }>> {
-  const access = await getTenantAccess(slug);
-  if (!access) return { success: false, error: "Akses ditolak." };
-  if (!canEdit(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
-
-  if (!data.memberId?.trim()) return { success: false, error: "Anggota wajib dipilih." };
-  if (!data.position?.trim()) return { success: false, error: "Jabatan wajib diisi." };
-  if (!data.periodStart)      return { success: false, error: "Tanggal mulai wajib diisi." };
-
-  if (!(await isOfficerEligible(access.tenant, data.memberId)))
-    return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
-
-  const { db, schema } = createTenantDb(slug);
-
-  try {
-    const [officer] = await db
-      .insert(schema.officers)
-      .values({
-        memberId:    data.memberId,
-        divisionId:  data.divisionId  || null,
-        position:    data.position.trim(),
-        periodStart: data.periodStart,
-        periodEnd:   data.periodEnd   || null,
-        isActive:    data.isActive,
-        canSign:     data.canSign,
-        sortOrder:   data.sortOrder,
-        userId:      data.userId      || null,
-      })
-      .returning({ id: schema.officers.id });
-
-    revalidatePengurus(slug);
-    return { success: true, data: { officerId: officer.id } };
-  } catch (e) {
-    console.error("createOfficerAction:", e);
-    return { success: false, error: "Gagal menyimpan pengurus." };
-  }
-}
 
 export async function updateOfficerAction(
   slug: string,
@@ -96,6 +60,7 @@ export async function updateOfficerAction(
 
   if (!data.position?.trim()) return { success: false, error: "Jabatan wajib diisi." };
   if (!data.periodStart)      return { success: false, error: "Tanggal mulai wajib diisi." };
+  if (periodInvalid(data))    return { success: false, error: PERIOD_ERROR };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -110,7 +75,6 @@ export async function updateOfficerAction(
         isActive:    data.isActive,
         canSign:     data.canSign,
         sortOrder:   data.sortOrder,
-        userId:      data.userId      || null,
         updatedAt:   new Date(),
       })
       .where(eq(schema.officers.id, officerId));
@@ -199,6 +163,7 @@ export async function createOfficerWithAccountAction(
   if (!data.memberId?.trim()) return { success: false, error: "Anggota wajib dipilih." };
   if (!data.position?.trim()) return { success: false, error: "Jabatan wajib diisi." };
   if (!data.periodStart)      return { success: false, error: "Tanggal mulai wajib diisi." };
+  if (periodInvalid(data))    return { success: false, error: PERIOD_ERROR };
 
   if (data.activate) {
     if (!canManageMembership(access.tenantUser))
@@ -273,6 +238,16 @@ export async function createOfficerWithAccountAction(
       // tenantUserId (UUID) — ini yang valid untuk FK officers.user_id
       tenantUserId = insertedUser.id;
     }
+  }
+
+  // Anggota yang sudah punya akses dashboard tetap ditautkan walau "Aktifkan" tidak dicentang
+  if (!tenantUserId) {
+    const [linked] = await tenantDb
+      .select({ id: schema.users.id })
+      .from(schema.users)
+      .where(eq(schema.users.memberId, data.memberId))
+      .limit(1);
+    tenantUserId = linked?.id ?? null;
   }
 
   // ── Buat officer record ───────────────────────────────────────────────────

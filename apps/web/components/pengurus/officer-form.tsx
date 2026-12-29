@@ -133,7 +133,6 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
       isActive,
       canSign,
       sortOrder:   parseInt(sortOrder) || 0,
-      userId:      null,
     };
 
     startTransition(async () => {
