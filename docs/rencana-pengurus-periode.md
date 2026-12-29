@@ -130,8 +130,8 @@ Owner, ketua, sekretaris. Owner tidak bisa diberhentikan; tidak ada yang bisa me
 `/{slug}/susunan-pengurus/{masa}` mis. `2024-2029` (tanpa tanggal selesai: `2024`; tahun sama: `-2`). Alamat tanpa masa
 menampilkan periode aktif dengan kanonik ke alamat masanya. (`/{slug}/pengurus` dipakai pengalihan dashboard.) Tanpa migration.
 - Pilihan periode: Aktif dan Selesai (Draf tidak tampil).
-- Kartu: foto di atas, di bawahnya nama, lalu jabatan. Hanya pengurus aktif; staf tidak tampil. Tanpa data kontak.
-- **Satu baris per angka Urutan Tampil** (0 paling atas), 4 kartu per baris, selalu rata tengah; kelebihan turun ke
+- Kartu kotak: foto 1:1 penuh di atas, di bawahnya nama, lalu jabatan. Hanya pengurus aktif; staf tidak tampil. Tanpa data kontak.
+- **Satu baris per angka Urutan Tampil** (0 paling atas), 5 kartu per baris, selalu rata tengah; kelebihan turun ke
   bawahnya dan tetap di tengah. HP/tablet: 2 per baris.
 - Sitemap: satu alamat per masa jabatan yang punya pengurus. Menu website: bisa dipilih di pemilih tautan.
 

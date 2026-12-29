@@ -90,13 +90,13 @@ export async function SusunanView({ slug, periode }: { slug: string; periode?: s
               {list.map((o) => {
                 const p = person.get(o.memberId);
                 return (
-                  <li key={o.id} className="flex w-[calc(50%-0.5rem)] flex-col items-center gap-3 rounded-xl border border-border bg-card p-4 text-center lg:w-[calc(25%-0.75rem)]">
-                    <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-2xl md:h-32 md:w-32 font-semibold text-muted-foreground">
+                  <li key={o.id} className="flex w-[calc(50%-0.5rem)] flex-col border border-border bg-card text-center lg:w-[calc(20%-0.8rem)]">
+                    <div className="flex aspect-square w-full items-center justify-center overflow-hidden bg-muted text-4xl font-semibold text-muted-foreground">
                       {p?.photoUrl
-                        ? <img src={p.photoUrl} alt={p.name} className="h-full w-full object-cover" />
+                        ? <img src={p.photoUrl} alt={p.name} className="h-full w-full object-cover object-top" />
                         : (p?.name ?? "?").charAt(0).toUpperCase()}
                     </div>
-                    <div className="w-full min-w-0">
+                    <div className="w-full min-w-0 p-3">
                       <p className="font-semibold leading-snug">{p?.name ?? "—"}</p>
                       <p className="mt-0.5 text-sm text-muted-foreground">{o.position}</p>
                     </div>
