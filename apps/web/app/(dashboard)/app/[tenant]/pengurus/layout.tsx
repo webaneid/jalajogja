@@ -1,6 +1,7 @@
 import { ReadOnlyNotice } from "@/components/dashboard/permission-context";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
+import { canManageMembership, canManageUsers } from "@/lib/permissions";
 import { PengurusNav } from "@/components/pengurus/pengurus-nav";
 
 export default async function PengurusLayout({
@@ -16,7 +17,7 @@ export default async function PengurusLayout({
 
   return (
     <div className="flex min-h-screen">
-      <PengurusNav slug={slug} />
+      <PengurusNav slug={slug} showSettings={canManageMembership(access.tenantUser) || canManageUsers(access.tenantUser)} />
       <main className="flex-1 min-w-0"><ReadOnlyNotice module="pengurus" />{children}</main>
     </div>
   );

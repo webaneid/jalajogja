@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Users, Building2 } from "lucide-react";
+import { Users, Building2, SlidersHorizontal } from "lucide-react";
 
 const navItems = [
   { label: "Daftar Pengurus", icon: Users,     path: "pengurus" },
   { label: "Divisi / Bidang", icon: Building2, path: "divisi"   },
 ];
 
-export function PengurusNav({ slug }: { slug: string }) {
+export function PengurusNav({ slug, showSettings }: { slug: string; showSettings: boolean }) {
   const pathname = usePathname();
 
   return (
@@ -17,9 +17,12 @@ export function PengurusNav({ slug }: { slug: string }) {
       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-2">
         Pengurus
       </p>
-      {navItems.map(({ label, icon: Icon, path }) => {
+      {[...navItems, ...(showSettings ? [{ label: "Pengaturan", icon: SlidersHorizontal, path: "pengurus/pengaturan" }] : [])].map(({ label, icon: Icon, path }) => {
         const href = `/app/${slug}/${path}`;
-        const isActive = pathname === href || pathname.startsWith(`${href}/`);
+        // "Daftar Pengurus" tidak ikut menyala di dalam Pengaturan
+        const isActive = path === "pengurus"
+          ? pathname === href || (pathname.startsWith(`${href}/`) && !pathname.startsWith(`${href}/pengaturan`))
+          : pathname === href || pathname.startsWith(`${href}/`);
 
         return (
           <Link

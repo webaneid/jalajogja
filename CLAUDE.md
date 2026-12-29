@@ -1193,6 +1193,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2026-12-29 — Modul Pengurus di-upgrade bertahap (commit lokal, BELUM push, tanpa migration):** bug izin/email diperbaiki;
+  tahap 1 (Pengaturan → Masa Kepengurusan) dan 2 (Role Kustom pindah ke Pengurus → Pengaturan) selesai. Berikutnya tahap 3
+  (periode). Akses dashboard kelak ditentukan periode (ADR-0009). `docs/rencana-pengurus-periode.md`.
 - **2026-12-29 — Modul Anggota disatukan (selesai kode, BELUM push/deploy, tanpa migration):** menu Ekosistem dan
   Pengaturan → Keanggotaan pindah ke `/app/{slug}/members/{sinergi,pengaturan}`; alamat lama dialihkan. Simpan pengaturan:
   `canManageMembership`. Akun tetap menu sendiri (bawaan), Pengurus modul tersendiri (berikutnya).

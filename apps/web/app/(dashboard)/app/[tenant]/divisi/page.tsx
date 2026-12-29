@@ -1,7 +1,7 @@
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
-import { hasReadAccess } from "@/lib/permissions";
+import { hasReadAccess, canManageMembership, canManageUsers } from "@/lib/permissions";
 import { eq, sql } from "drizzle-orm";
 import { PengurusNav } from "@/components/pengurus/pengurus-nav";
 import { DivisionManageClient } from "@/components/pengurus/division-manage-client";
@@ -44,7 +44,7 @@ export default async function DivisiPage({
 
   return (
     <div className="flex min-h-screen">
-      <PengurusNav slug={slug} />
+      <PengurusNav slug={slug} showSettings={canManageMembership(access.tenantUser) || canManageUsers(access.tenantUser)} />
       <main className="flex-1 min-w-0 p-6 space-y-6">
         <div>
           <h1 className="text-xl font-semibold">Divisi / Bidang</h1>

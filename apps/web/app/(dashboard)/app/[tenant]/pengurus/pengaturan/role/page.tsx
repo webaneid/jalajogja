@@ -4,7 +4,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { canManageUsers } from "@/lib/permissions";
 import { RolesManageClient } from "@/components/settings/roles-manage-client";
 
-export default async function SettingsRolesPage({
+export default async function RoleKustomPage({
   params,
 }: {
   params: Promise<{ tenant: string }>;
@@ -15,7 +15,7 @@ export default async function SettingsRolesPage({
   if (!access) redirect("/dashboard-redirect");
 
   if (!canManageUsers(access.tenantUser)) {
-    redirect(`/app/${slug}/settings/general`);
+    redirect(`/app/${slug}/pengurus`);
   }
 
   const { db: tenantDb, schema } = createTenantDb(slug);
@@ -33,7 +33,7 @@ export default async function SettingsRolesPage({
     .orderBy(schema.customRoles.name);
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-4xl space-y-6 p-6">
       <div>
         <h2 className="text-lg font-semibold">Role Kustom</h2>
         <p className="text-sm text-muted-foreground">

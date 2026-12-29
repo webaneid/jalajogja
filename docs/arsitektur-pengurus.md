@@ -1,6 +1,9 @@
 # Arsitektur Modul Pengurus
 
 Sumber acuan modul Pengurus. Isi = **keadaan kode per 2026-12-29** (dicek dengan membaca kode, belum uji browser).
+**Arah upgrade (disetujui 2026-12-29):** periode kepengurusan menentukan akses dashboard —
+`docs/rencana-pengurus-periode.md`, ADR-0009. Dokumen ini diperbarui tiap tahap selesai.
+
 Undangan dan syarat pengurus: rincian keputusan di `docs/arsitektur-anggota-upgrade.md` § 7.5–7.9.
 
 ## 1. Halaman
@@ -11,6 +14,8 @@ Undangan dan syarat pengurus: rincian keputusan di `docs/arsitektur-anggota-upgr
 | `/app/{slug}/pengurus/new` | tambah pengurus + opsi akses dashboard | edit `pengurus` |
 | `/app/{slug}/pengurus/[id]/edit` | ubah, non-aktifkan, hapus | baca `pengurus` |
 | `/app/{slug}/divisi` | CRUD divisi/bidang (rute sejajar, bukan di bawah `pengurus`) | baca `pengurus` |
+| `/app/{slug}/pengurus/pengaturan` | lama masa kepengurusan (`settings`: `officer_term_years`) | `canManageMembership` |
+| `/app/{slug}/pengurus/pengaturan/role` | Role Kustom (dulu `/settings/roles`) | `canManageUsers` |
 
 Tidak ada halaman publik struktur pengurus.
 

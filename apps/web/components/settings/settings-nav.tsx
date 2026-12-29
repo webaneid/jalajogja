@@ -12,7 +12,6 @@ import {
   Mail,
   Bell,
   Users,
-  ShieldCheck,
   LayoutTemplate,
   Puzzle,
   Search,
@@ -29,7 +28,6 @@ const NAV_ITEMS = [
   { label: "Email / SMTP",    href: "email",         icon: Mail           },
   { label: "Notifikasi",      href: "notifications", icon: Bell           },
   { label: "Pengguna",        href: "users",         icon: Users          },
-  { label: "Role Kustom",     href: "roles",         icon: ShieldCheck    },
   { label: "Add-on",          href: "addons",        icon: Puzzle         },
 ] as const;
 

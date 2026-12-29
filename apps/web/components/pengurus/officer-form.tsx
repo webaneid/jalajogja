@@ -456,7 +456,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
                     </label>
                     {customRoles.length === 0 ? (
                       <p className="text-xs text-muted-foreground italic pt-2">
-                        Belum ada role kustom. Buat di Pengaturan → Role.
+                        Belum ada role kustom. Buat di Pengurus → Pengaturan → Role Kustom.
                       </p>
                     ) : (
                       <Popover open={customRoleOpen} onOpenChange={setCustomRoleOpen}>

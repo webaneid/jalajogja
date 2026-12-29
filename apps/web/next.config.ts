@@ -139,6 +139,7 @@ const nextConfig: NextConfig = {
       ["ekosistem/taksonomi",         "members/pengaturan/taksonomi"],
       ["ekosistem/sinergi",           "members/sinergi"],
       ["settings/keanggotaan",        "members/pengaturan"],
+      ["settings/roles",              "pengurus/pengaturan/role"],
       ["members/program",             "members/sinergi/program"],
       ["members/program/:path*",      "members/sinergi/program/:path*"],
     ];
