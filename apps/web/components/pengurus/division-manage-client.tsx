@@ -25,11 +25,13 @@ type Division = {
 type Props = {
   slug:               string;
   initialDivisions:   Division[];
+  termId:             string;
+  readOnly?:          boolean;
 };
 
 const EMPTY_FORM = { name: "", code: "", description: "", parentId: "", sortOrder: "0", isActive: true };
 
-export function DivisionManageClient({ slug, initialDivisions }: Props) {
+export function DivisionManageClient({ slug, initialDivisions, termId, readOnly = false }: Props) {
   const [divisions, setDivisions] = useState<Division[]>(initialDivisions);
   const [showForm,  setShowForm]  = useState(false);
   const [editId,    setEditId]    = useState<string | null>(null);
@@ -67,6 +69,7 @@ export function DivisionManageClient({ slug, initialDivisions }: Props) {
 
   function buildData(): DivisionData {
     return {
+      termId,
       name:        form.name.trim(),
       code:        form.code.trim()        || null,
       description: form.description.trim() || null,
@@ -130,7 +133,7 @@ export function DivisionManageClient({ slug, initialDivisions }: Props) {
 
   return (
     <div className="space-y-4">
-      {!showForm && (
+      {!showForm && !readOnly && (
         <button
           type="button"
           onClick={openNew}
@@ -261,7 +264,7 @@ export function DivisionManageClient({ slug, initialDivisions }: Props) {
 
                 <div className="flex items-center gap-3 shrink-0 ml-4">
                   <span className="text-xs text-muted-foreground">{div.officerCount} pengurus</span>
-                  <button
+                  {!readOnly && <><button
                     type="button"
                     onClick={() => openEdit(div)}
                     className="text-muted-foreground hover:text-foreground"
@@ -277,7 +280,7 @@ export function DivisionManageClient({ slug, initialDivisions }: Props) {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
-                  </Can>
+                  </Can></>}
                 </div>
               </div>
             ))}

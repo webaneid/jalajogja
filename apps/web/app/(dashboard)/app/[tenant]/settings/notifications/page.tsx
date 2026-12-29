@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { currentOfficer } from "@/lib/officer-term.server";
 import { getTenantAccess } from "@/lib/tenant";
 import { createTenantDb, getSettings } from "@jalajogja/db";
 import { NotificationsSettingsForm } from "@/components/settings/notifications-settings-form";
@@ -9,7 +10,7 @@ import { canManageUsers } from "@/lib/permissions";
 import { PJ_CONFIG_KEY, type OfficerNotificationConfig } from "@/lib/pj-config";
 import { PJ_DIGEST_TEMPLATE_SETTING_KEY, type PjDigestTemplateKey } from "@/lib/pj-digest-templates";
 import { db, members } from "@jalajogja/db";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import {
   CHANNEL_MODE_KEY, EMAIL_NOTIF_KEY, EMAIL_EVENT_GROUPS, parseChannelMode, type EmailEventKey,
 } from "@/lib/email-notify";
@@ -42,8 +43,9 @@ export default async function NotificationsSettingsPage({
   if (canEditPj) {
     const { db: tdb, schema } = tenantDb;
     const [officerRows, divisionRows] = await Promise.all([
-      tdb.select().from(schema.officers).where(eq(schema.officers.isActive, true)),
-      tdb.select().from(schema.divisions).where(eq(schema.divisions.isActive, true)),
+      tdb.select().from(schema.officers).where(currentOfficer(createTenantDb(slug))),
+      tdb.select().from(schema.divisions).where(and(eq(schema.divisions.isActive, true), inArray(schema.divisions.termId,
+        tdb.select({ id: schema.officerTerms.id }).from(schema.officerTerms).where(eq(schema.officerTerms.status, "active"))))),
     ]);
     const memberRows = officerRows.length === 0 ? [] : await db
       .select({ id: members.id, name: members.name })

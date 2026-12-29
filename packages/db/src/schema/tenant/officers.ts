@@ -8,6 +8,24 @@ import {
   boolean,
 } from "drizzle-orm/pg-core";
 
+// ─── Periode kepengurusan ─────────────────────────────────────────────────────
+// Divisi dan pengurus menempel ke periode; akses dashboard mengikuti periode aktif (ADR-0009).
+
+export const OFFICER_TERM_STATUSES = ["draft", "active", "closed"] as const;
+export type OfficerTermStatus = typeof OFFICER_TERM_STATUSES[number];
+
+export function createOfficerTermsTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("officer_terms", {
+    id:        uuid("id").primaryKey().defaultRandom(),
+    name:      text("name").notNull(),
+    startDate: date("start_date").notNull(),
+    endDate:   date("end_date"),                  // null = belum ditentukan
+    status:    text("status", { enum: OFFICER_TERM_STATUSES }).notNull().default("draft"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}
+
 // ─── Divisions ────────────────────────────────────────────────────────────────
 
 export function createDivisionsTable(s: ReturnType<typeof pgSchema>) {
@@ -17,6 +35,7 @@ export function createDivisionsTable(s: ReturnType<typeof pgSchema>) {
     code:        text("code"),                   // singkatan: SEKR, BEND, IT, dll
     description: text("description"),
     parentId:    uuid("parent_id"),              // self-referential, FK via DDL
+    termId:      uuid("term_id"),                // FK → officer_terms via DDL
     sortOrder:   integer("sort_order").notNull().default(0),
     isActive:    boolean("is_active").notNull().default(true),
     createdAt:   timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -40,6 +59,10 @@ export function createOfficersTable(s: ReturnType<typeof pgSchema>) {
     canSign:     boolean("can_sign").notNull().default(false),
     sortOrder:   integer("sort_order").notNull().default(0),
     userId:      uuid("user_id"),                // FK → tenant.users via DDL, nullable
+    termId:      uuid("term_id"),                // FK → officer_terms via DDL
+    // Peran dashboard untuk periode ini (riwayat tersimpan per periode); null = tanpa akses
+    accessRole:  text("access_role", { enum: ["ketua", "sekretaris", "bendahara", "custom"] }),
+    customRoleId: uuid("custom_role_id"),
     createdAt:   timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt:   timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   });
@@ -76,6 +99,7 @@ export function createLetterSignaturesTable(s: ReturnType<typeof pgSchema>) {
   });
 }
 
+export type OfficerTermsTable     = ReturnType<typeof createOfficerTermsTable>;
 export type DivisionsTable        = ReturnType<typeof createDivisionsTable>;
 export type OfficersTable         = ReturnType<typeof createOfficersTable>;
 export type LetterSignaturesTable = ReturnType<typeof createLetterSignaturesTable>;

@@ -1160,3 +1160,9 @@ padahal query sesudahnya mengenai baris yang sama. Bila ID tidak baku: tolak.
 **Pencegahan:** Nilai dari query string juga harus dicek `isUuid()` sebelum ke kolom uuid — bukan hanya segmen `[id]` (lihat [2026-09-18]).
 
 **Audit keamanan (security-auditor, 2026-12-29):** 0 Critical/High/Medium, 4 Low. Diperbaiki: judul kategori Dokumen hanya untuk kategori yang punya dokumen publik; uji penjaga daftar sosial menuntut 403. Dicek sebelum deploy: akun ganda / kredensial tak cocok (lokal 0). Terbuka (sudah ada sejak 1.6): endpoint bawaan `/api/auth/sign-in/social` menyambung akun terverifikasi tanpa syarat Gmail/Workspace — menutupnya mengubah alur, menunggu keputusan user; OTP login ditandai terpakai tidak atomik.
+
+## [2026-12-29] Satu jalur pemberian akses lupa memvalidasi peran (bisa membuat owner kedua)
+**Root cause:** `addExistingAccountAction` menyimpan `data.role` dari klien tanpa `isAssignableRole()`; tipe TypeScript
+tidak berlaku saat runtime dan CHECK database mengizinkan `owner`.
+**Fix:** Validasi ditambahkan.
+**Pencegahan:** Setiap Server Action yang menulis `users.role` / `tenant_invites.role` wajib `isAssignableRole()`.

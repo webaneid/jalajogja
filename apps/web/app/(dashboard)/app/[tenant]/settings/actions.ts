@@ -12,6 +12,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { Level, Module } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
+import { mirrorRoleToActiveTerm } from "@/lib/officer-term.server";
 import { createOfficerInvite, resendOfficerInvite, type OfficerInvite } from "@/lib/officer-invite.server";
 import { isValidEmailAddress } from "@/lib/mail";
 import { FORUM_MEMBERSHIP_NUMBER_FORMATS, type ForumMembershipNumberFormat } from "@/lib/forum-membership-number";
@@ -810,6 +811,7 @@ export async function createInviteAction(
     createdBy:      access.tenantUser.id,
     deliveryMethod: data.deliveryMethod,
   });
+  await mirrorRoleToActiveTerm(createTenantDb(slug), data.memberId, data.role as "ketua", data.customRoleId ?? null);
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true, ...invite };
@@ -834,9 +836,11 @@ export async function revokeInviteAction(
   if (!canManageMembership(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengundang pengurus." };
 
   const { db: tenantDb, schema } = createTenantDb(slug);
-  await tenantDb
+  const [revoked] = await tenantDb
     .delete(schema.tenantInvites)
-    .where(eq(schema.tenantInvites.id, inviteId));
+    .where(eq(schema.tenantInvites.id, inviteId))
+    .returning({ memberId: schema.tenantInvites.memberId });
+  if (revoked) await mirrorRoleToActiveTerm(createTenantDb(slug), revoked.memberId, null, null);
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true };
@@ -857,7 +861,7 @@ export async function removeUserAction(
   }
 
   const [targetUser] = await tenantDb
-    .select({ role: schema.users.role })
+    .select({ role: schema.users.role, memberId: schema.users.memberId })
     .from(schema.users)
     .where(eq(schema.users.id, userId))
     .limit(1);
@@ -868,6 +872,7 @@ export async function removeUserAction(
   await tenantDb
     .delete(schema.users)
     .where(eq(schema.users.id, userId));
+  await mirrorRoleToActiveTerm(createTenantDb(slug), targetUser.memberId, null, null);
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true };
@@ -886,7 +891,7 @@ export async function updateUserRoleAction(
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   const [target] = await tenantDb
-    .select({ role: schema.users.role })
+    .select({ role: schema.users.role, memberId: schema.users.memberId })
     .from(schema.users)
     .where(eq(schema.users.id, userId))
     .limit(1);
@@ -908,6 +913,7 @@ export async function updateUserRoleAction(
       updatedAt:    new Date(),
     })
     .where(eq(schema.users.id, userId));
+  await mirrorRoleToActiveTerm(createTenantDb(slug), target.memberId, role, customRoleId ?? null);
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true };
@@ -1042,6 +1048,8 @@ export async function addExistingAccountAction(
   if (!(await isOfficerEligible(access.tenant, data.memberId)))
     return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
 
+  if (!isAssignableRole(data.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
+
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   // Validasi member ada di tenant ini
@@ -1082,6 +1090,7 @@ export async function addExistingAccountAction(
     customRoleId:     data.role === "custom" ? (data.customRoleId ?? null) : null,
     memberId:         data.memberId,
   });
+  await mirrorRoleToActiveTerm(createTenantDb(slug), data.memberId, data.role as "ketua", data.customRoleId ?? null);
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true, name: memberData.name };

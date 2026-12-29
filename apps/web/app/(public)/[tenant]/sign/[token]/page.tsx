@@ -2,6 +2,7 @@
 // Alur: cek session → cek identitas + canSign → tampilkan form TTD
 // Jika belum login → tampilkan form login inline (redirect ke halaman ini setelah login)
 // Jika login tapi bukan pemilik slot → pesan akses ditolak
+import { currentOfficer } from "@/lib/officer-term.server";
 import { recipientData } from "@/lib/letter-recipient.server";
 import { auth }           from "@/lib/auth";
 import { headers }        from "next/headers";
@@ -91,6 +92,9 @@ export default async function SignPage({
     .from(schema.officers)
     .where(eq(schema.officers.id, sig.officerId))
     .limit(1);
+  // Pengurus periode lama tidak bisa menandatangani (riwayat tanda tangan tetap tampil)
+  const [current] = await tenantDb.select({ id: schema.officers.id }).from(schema.officers)
+    .where(and(eq(schema.officers.id, sig.officerId), currentOfficer(createTenantDb(slug)))).limit(1);
 
   if (!officer) {
     return (
@@ -215,7 +219,8 @@ export default async function SignPage({
 
   // ── Verifikasi identitas + canSign ────────────────────────────────────────
   const isCorrectUser = Boolean(officerBetterAuthId && officerBetterAuthId === session.user.id);
-  const hasCanSign    = officer.canSign === true && officer.isActive === true;
+  // Yang sudah ditandatangani tetap bisa dibuka meski periodenya sudah berganti
+  const hasCanSign    = !!sig.signedAt || (officer.canSign === true && !!current);
 
   if (!isCorrectUser || !hasCanSign) {
     return (

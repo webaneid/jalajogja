@@ -389,6 +389,20 @@ export async function createTenantSchemaInDb(
       )
     `));
 
+    // ── Periode kepengurusan (sebelum divisions & officers — keduanya FK ke sini) ──
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".officer_terms (
+        id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+        name       TEXT        NOT NULL,
+        start_date DATE        NOT NULL,
+        end_date   DATE,
+        status     TEXT        NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','active','closed')),
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `));
+    await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS officer_terms_one_active ON "${s}".officer_terms (status) WHERE status = 'active'`));
+
     // ── 11. Divisions ──────────────────────────────────────────────────────────
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".divisions (
@@ -397,6 +411,7 @@ export async function createTenantSchemaInDb(
         code        TEXT,
         description TEXT,
         parent_id   UUID        REFERENCES "${s}".divisions(id) ON DELETE SET NULL,
+        term_id     UUID        REFERENCES "${s}".officer_terms(id) ON DELETE RESTRICT,
         sort_order  INTEGER     NOT NULL DEFAULT 0,
         is_active   BOOLEAN     NOT NULL DEFAULT true,
         created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -417,6 +432,9 @@ export async function createTenantSchemaInDb(
         can_sign     BOOLEAN     NOT NULL DEFAULT false,
         sort_order   INTEGER     NOT NULL DEFAULT 0,
         user_id      UUID        REFERENCES "${s}".users(id) ON DELETE SET NULL,
+        term_id      UUID        REFERENCES "${s}".officer_terms(id) ON DELETE RESTRICT,
+        access_role  TEXT        CHECK (access_role IN ('ketua','sekretaris','bendahara','custom')),
+        custom_role_id UUID      REFERENCES "${s}".custom_roles(id) ON DELETE SET NULL,
         created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
@@ -1612,6 +1630,7 @@ export async function createTenantSchemaInDb(
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_officers_member_id         ON "${s}".officers(member_id)`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_officers_division_id       ON "${s}".officers(division_id)`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_officers_is_active         ON "${s}".officers(is_active)`));
+    await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_officers_term_id           ON "${s}".officers(term_id)`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_letter_sigs_letter_id      ON "${s}".letter_signatures(letter_id)`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_order_items_order_id        ON "${s}".order_items(order_id)`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_menu_items_menu_id          ON "${s}".menu_items(menu_id)`));

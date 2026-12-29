@@ -62,12 +62,15 @@ type Props = {
   divisions:    DivisionOption[];
   customRoles:  CustomRoleOption[];
   defaultValues?: Partial<OfficerData & { memberName?: string }>;
+  termId:       string;
+  replaceOfficerId?: string;
+  readOnly?:    boolean; // periode sudah selesai
 };
 
 const inputCls = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring";
 
 export function OfficerForm({ slug, officerId, members, divisions, customRoles, defaultValues,
-  canActivate = false,
+  canActivate = false, termId, replaceOfficerId, readOnly = false,
 }: Props) {
   const router  = useRouter();
   const isEdit  = !!officerId;
@@ -146,6 +149,8 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
       // Mode buat baru — pakai action combined
       const res = await createOfficerWithAccountAction(slug, {
         ...officerData,
+        termId,
+        replaceOfficerId,
         activate,
         activationRole:         activate ? (activationRole as "ketua" | "sekretaris" | "bendahara" | "custom") : undefined,
         activationCustomRoleId: activate && activationRole === "custom" ? customRoleId : undefined,
@@ -506,7 +511,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
         {error && <p className="text-sm text-destructive">{error}</p>}
 
         <div className="flex items-center gap-3">
-          <CanSave module="pengurus"><button
+          {!readOnly && <CanSave module="pengurus"><button
             type="submit"
             disabled={pending}
             className="rounded-md bg-primary px-6 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
@@ -516,7 +521,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
               : isEdit
                 ? "Simpan Perubahan"
                 : activate ? "Tambah Pengurus & Beri Akses" : "Tambah Pengurus"}
-          </button></CanSave>
+          </button></CanSave>}
 
           <button
             type="button"
@@ -526,7 +531,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
             Batal
           </button>
 
-          {isEdit && (
+          {isEdit && !readOnly && (
             <>
               <button
                 type="button"

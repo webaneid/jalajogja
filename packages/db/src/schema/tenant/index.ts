@@ -9,6 +9,7 @@ import { createLetterTypesTable, createLetterContactsTable, createLetterTemplate
 import {
   createDivisionsTable,
   createOfficersTable,
+  createOfficerTermsTable,
   createLetterSignaturesTable,
 } from "./officers";
 import { createAccountsTable, createTransactionsTable, createTransactionEntriesTable, createBudgetsTable, createBudgetItemsTable, createPaymentsTable, createDisbursementsTable, createFinancialSequencesTable } from "./finance";
@@ -83,6 +84,7 @@ function buildTenantSchema(slug: string) {
     letterEvents:          createLetterEventsTable(s),
     letterConsents:        createLetterConsentsTable(s),
     // Pengurus & Divisi organisasi
+    officerTerms:     createOfficerTermsTable(s),
     divisions:        createDivisionsTable(s),
     officers:         createOfficersTable(s),
     letterSignatures: createLetterSignaturesTable(s),

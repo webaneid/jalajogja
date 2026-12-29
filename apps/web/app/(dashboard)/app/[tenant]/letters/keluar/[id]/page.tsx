@@ -1,4 +1,5 @@
 import { canSeeLetter, visibleLetters } from "@/lib/letter-access.server";
+import { officerChoices } from "@/lib/officer-term.server";
 import { recipientData } from "@/lib/letter-recipient.server";
 import { OFFICER_MARK, RECIPIENT_MARK, replaceMark } from "@/lib/letter-consent";
 import { LetterExtras } from "@/components/letters/letter-extras";
@@ -111,7 +112,7 @@ export default async function SuratKeluarDetailPage({
       isActive:   schema.officers.isActive,
     })
     .from(schema.officers)
-    .where(eq(schema.officers.isActive, true));
+    .where(officerChoices(createTenantDb(slug), [letterId]));
 
   // Fetch nama anggota dari public.members
   const memberMap = new Map<string, string>();

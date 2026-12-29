@@ -4,19 +4,28 @@ import { redirect } from "next/navigation";
 import { hasReadAccess, canManageMembership, canManageUsers } from "@/lib/permissions";
 import { eq, sql } from "drizzle-orm";
 import { PengurusNav } from "@/components/pengurus/pengurus-nav";
+import { listTerms } from "@/lib/officer-term.server";
+import { TermPicker } from "@/components/pengurus/term-picker";
 import { DivisionManageClient } from "@/components/pengurus/division-manage-client";
 
 export default async function DivisiPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenant: string }>;
+  searchParams: Promise<{ term?: string }>;
 }) {
   const { tenant: slug } = await params;
+  const { term: termParam } = await searchParams;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
   if (!hasReadAccess(access.tenantUser, "pengurus")) redirect(`/app/${slug}/dashboard`);
 
-  const { db: tenantDb, schema } = createTenantDb(slug);
+  const tenantHandle = createTenantDb(slug);
+  const { db: tenantDb, schema } = tenantHandle;
+  const terms = await listTerms(tenantHandle);
+  const term = terms.find((t) => t.id === termParam) ?? terms.find((t) => t.status === "active") ?? terms[0];
+  if (!term) redirect(`/app/${slug}/pengurus/periode`);
 
   const divisions = await tenantDb
     .select({
@@ -31,6 +40,7 @@ export default async function DivisiPage({
     })
     .from(schema.divisions)
     .leftJoin(schema.officers, eq(schema.officers.divisionId, schema.divisions.id))
+    .where(eq(schema.divisions.termId, term.id))
     .groupBy(
       schema.divisions.id,
       schema.divisions.name,
@@ -53,8 +63,13 @@ export default async function DivisiPage({
           </p>
         </div>
 
+        <TermPicker slug={slug} path="divisi" terms={terms} value={term.id} />
+
         <DivisionManageClient
+          key={term.id}
           slug={slug}
+          termId={term.id}
+          readOnly={term.status === "closed"}
           initialDivisions={divisions.map((d) => ({
             ...d,
             code:        d.code        ?? null,

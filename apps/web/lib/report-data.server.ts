@@ -1,7 +1,7 @@
 import { loadLetterRecap } from "@/lib/letter-recap.server";
 import "server-only";
 // Data otomatis Laporan Tahunan. Semua angka hanya DEFAULT — isian pengurus (content.fields) selalu menang.
-import { and, asc, between, eq, inArray, isNotNull, sql } from "drizzle-orm";
+import { and, asc, between, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
   addresses, createTenantDb, db, getSettings, members, memberBusinesses, memberOwnedPesantren, refProvinces, tenantMemberships,
   type ReportContent,
@@ -9,6 +9,17 @@ import {
 import { PROGRAMS } from "@/lib/activities";
 import { FINANCE_ROWS } from "@/lib/report-fields";
 import { memberStats } from "@/lib/member-stats";
+
+/** Pengurus aktif dari periode yang menimpa masa laporan (yang sedang berjalan didahulukan). */
+async function loadReportOfficers(tdb: ReturnType<typeof createTenantDb>, from: string, to: string) {
+  const { db: client, schema } = tdb;
+  const terms = await client.select().from(schema.officerTerms).orderBy(desc(schema.officerTerms.startDate));
+  const overlap = terms.filter((t) => t.status !== "draft" && t.startDate <= to && (!t.endDate || t.endDate >= from));
+  const term = overlap.find((t) => t.status === "active") ?? overlap[0];
+  if (!term) return [];
+  return client.select().from(schema.officers)
+    .where(and(eq(schema.officers.isActive, true), eq(schema.officers.termId, term.id))).orderBy(asc(schema.officers.sortOrder));
+}
 
 export type ReportTenant = { id: string; name: string; tenantType: string };
 type Report = { year: number; periodStart: string; periodEnd: string; content: ReportContent };
@@ -40,7 +51,7 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
     tdb.db.select().from(schema.activities)
       .where(between(schema.activities.startDate, report.periodStart, report.periodEnd))
       .orderBy(asc(schema.activities.startDate)),
-    tdb.db.select().from(schema.officers).where(eq(schema.officers.isActive, true)).orderBy(asc(schema.officers.sortOrder)),
+    loadReportOfficers(tdb, report.periodStart, report.periodEnd),
     db.select({
       id: members.id, number: tenantMemberships.membershipNumber, joinedAt: tenantMemberships.joinedAt,
       createdAt: tenantMemberships.createdAt, gender: members.gender, graduationYear: members.graduationYear,

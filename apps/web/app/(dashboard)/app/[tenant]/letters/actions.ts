@@ -1,5 +1,6 @@
 "use server";
 
+import { currentOfficer } from "@/lib/officer-term.server";
 import type { TenantUserForPermission } from "@/lib/permissions";
 import { createTenantDb, getSettings, upsertSetting, db, members, contacts, refRegencies } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -1272,7 +1273,7 @@ export async function signByTokenAction(
     const [officer] = await tenantDb
       .select({ memberId: schema.officers.memberId, canSign: schema.officers.canSign, isActive: schema.officers.isActive })
       .from(schema.officers)
-      .where(eq(schema.officers.id, sig.officerId))
+      .where(and(eq(schema.officers.id, sig.officerId), currentOfficer(createTenantDb(slug))))
       .limit(1);
 
     if (!officer?.canSign || !officer.isActive) {

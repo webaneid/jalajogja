@@ -1,4 +1,5 @@
 import { canSeeLetter } from "@/lib/letter-access.server";
+import { officerChoices } from "@/lib/officer-term.server";
 import { createTenantDb, db, members, getSettings, refProvinces, refRegencies, refDistricts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit, getPermission } from "@/lib/permissions";
@@ -76,7 +77,7 @@ export default async function SuratKeluarEditPage({
       divisionId: schema.officers.divisionId,
     })
     .from(schema.officers)
-    .where(eq(schema.officers.isActive, true))
+    .where(officerChoices(createTenantDb(slug), [letterId]))
     .orderBy(schema.officers.sortOrder, schema.officers.position);
 
   // Fetch nama member dari public.members

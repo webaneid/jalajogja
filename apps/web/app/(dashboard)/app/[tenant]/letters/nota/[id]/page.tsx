@@ -1,4 +1,5 @@
 import { canSeeLetter } from "@/lib/letter-access.server";
+import { officerChoices } from "@/lib/officer-term.server";
 import { LetterExtras } from "@/components/letters/letter-extras";
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -99,7 +100,7 @@ export default async function NotaDinasDetailPage({
       isActive:   schema.officers.isActive,
     })
     .from(schema.officers)
-    .where(eq(schema.officers.isActive, true));
+    .where(officerChoices(createTenantDb(slug), [letterId]));
 
   const memberMap = new Map<string, string>();
   if (officers.length > 0) {

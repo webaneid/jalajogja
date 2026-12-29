@@ -2,7 +2,9 @@ import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb, db, members, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
-import { hasReadAccess } from "@/lib/permissions";
+import { canManageMembership, hasReadAccess } from "@/lib/permissions";
+import { listTerms } from "@/lib/officer-term.server";
+import { TermPicker } from "@/components/pengurus/term-picker";
 import { eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { Plus, UserCheck, UserX, PenLine } from "lucide-react";
@@ -14,15 +16,36 @@ function formatDate(d: string | null | undefined) {
 
 export default async function PengurusPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenant: string }>;
+  searchParams: Promise<{ term?: string }>;
 }) {
   const { tenant: slug } = await params;
+  const { term: termParam } = await searchParams;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
   if (!hasReadAccess(access.tenantUser, "pengurus")) redirect(`/app/${slug}/dashboard`);
 
-  const { db: tenantDb, schema } = createTenantDb(slug);
+  const tenantHandle = createTenantDb(slug);
+  const { db: tenantDb, schema } = tenantHandle;
+  const terms = await listTerms(tenantHandle);
+  const term = terms.find((t) => t.id === termParam) ?? terms.find((t) => t.status === "active") ?? terms[0];
+  if (!term) {
+    return (
+      <div className="p-6">
+        <div className="rounded-lg border border-dashed border-border py-16 text-center">
+          <p className="text-sm text-muted-foreground">Belum ada periode kepengurusan.</p>
+          {canManageMembership(access.tenantUser) && (
+            <Link href={`/app/${slug}/pengurus/periode/baru`} className="mt-2 inline-block text-sm text-primary hover:underline">
+              Buat periode pertama
+            </Link>
+          )}
+        </div>
+      </div>
+    );
+  }
+  const open = term.status !== "closed";
 
   // Fetch semua officer + division
   const officers = await tenantDb
@@ -38,6 +61,7 @@ export default async function PengurusPage({
       sortOrder:   schema.officers.sortOrder,
     })
     .from(schema.officers)
+    .where(eq(schema.officers.termId, term.id))
     .orderBy(schema.officers.sortOrder, schema.officers.position);
 
   // Fetch semua division
@@ -48,7 +72,7 @@ export default async function PengurusPage({
       code: schema.divisions.code,
     })
     .from(schema.divisions)
-    .where(eq(schema.divisions.isActive, true))
+    .where(eq(schema.divisions.termId, term.id))
     .orderBy(schema.divisions.sortOrder, schema.divisions.name);
 
   // Fetch data member dari public.members
@@ -106,26 +130,29 @@ export default async function PengurusPage({
             {totalActive} aktif · {totalInactive} non-aktif
           </p>
         </div>
-        <Can action="write" module="pengurus">
+        {open && <Can action="write" module="pengurus">
           <Link
-            href={`/app/${slug}/pengurus/new`}
+            href={`/app/${slug}/pengurus/new?term=${term.id}`}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
             <Plus className="h-4 w-4" />
             Tambah Pengurus
           </Link>
-        </Can>
+        </Can>}
       </div>
+
+      <TermPicker slug={slug} path="pengurus" terms={terms} value={term.id} />
+      {term.status === "draft" && <p className="text-sm text-amber-700">Periode ini masih Draf — belum berlaku sampai diaktifkan.</p>}
 
       {/* List per divisi */}
       {officers.length === 0 ? (
         <div className="rounded-lg border border-dashed border-border py-16 text-center">
           <p className="text-sm text-muted-foreground">Belum ada pengurus.</p>
-          <Can action="write" module="pengurus">
-            <Link href={`/app/${slug}/pengurus/new`} className="mt-2 inline-block text-sm text-primary hover:underline">
+          {open && <Can action="write" module="pengurus">
+            <Link href={`/app/${slug}/pengurus/new?term=${term.id}`} className="mt-2 inline-block text-sm text-primary hover:underline">
               Tambah pengurus pertama
             </Link>
-          </Can>
+          </Can>}
         </div>
       ) : (
         <div className="space-y-6">

@@ -19,6 +19,13 @@ Undangan dan syarat pengurus: rincian keputusan di `docs/arsitektur-anggota-upgr
 
 Tidak ada halaman publik struktur pengurus.
 
+## Periode kepengurusan (2026-12-29, migration 0123)
+
+`officer_terms` (Draf → Aktif → Selesai, maksimal satu Aktif). Divisi dan pengurus menempel ke periode; peran dashboard
+disimpan per penugasan (`officers.access_role`) dan di periode aktif disalin ke `users.role`. Logika:
+`lib/officer-term.server.ts`; halaman `/app/{slug}/pengurus/periode`. Pembaca "pengurus sekarang" **wajib** memakai
+`currentOfficer()`; riwayat surat memakai `officerChoices()`. Tahap dan keputusan: `docs/rencana-pengurus-periode.md`.
+
 ## 2. Data (schema tenant)
 
 - `divisions`: `name, code, description, parent_id, sort_order, is_active`.

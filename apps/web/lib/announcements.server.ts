@@ -3,6 +3,7 @@ import "server-only";
 // Pengumuman tenant (docs/rencana-pengumuman.md). SEMUA pembacaan untuk front-end lewat sini supaya
 // isi "khusus anggota" disaring di satu tempat. Pemanggil wajib sudah memastikan tenant aktif.
 
+import { currentOfficer } from "@/lib/officer-term.server";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { createTenantDb, db, members } from "@jalajogja/db";
 import type { AnnouncementAudience, AnnouncementUrgency } from "@jalajogja/db";
@@ -104,7 +105,7 @@ export async function getAnnouncement(tenantSlug: string, announcementSlug: stri
       .select({ name: schema.divisions.name })
       .from(schema.officers)
       .innerJoin(schema.divisions, eq(schema.divisions.id, schema.officers.divisionId))
-      .where(and(eq(schema.officers.userId, row.authorId), eq(schema.officers.isActive, true)))
+      .where(and(eq(schema.officers.userId, row.authorId), currentOfficer(createTenantDb(tenantSlug))))
       .limit(1);
     division = d?.name ?? null;
   }

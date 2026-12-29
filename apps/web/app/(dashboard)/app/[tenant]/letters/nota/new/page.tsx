@@ -1,4 +1,5 @@
 import { canWrite } from "@/lib/permissions";
+import { currentOfficer } from "@/lib/officer-term.server";
 import { createTenantDb, db, members, getSettings, refProvinces, refRegencies, refDistricts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -37,7 +38,7 @@ export default async function NotaDinasNewPage({
 
     tenantDb.select({ id: schema.officers.id, memberId: schema.officers.memberId, position: schema.officers.position, divisionId: schema.officers.divisionId })
       .from(schema.officers)
-      .where(eq(schema.officers.isActive, true))
+      .where(currentOfficer(createTenantDb(slug)))
       .orderBy(schema.officers.sortOrder, schema.officers.position),
 
     tenantDb.select({

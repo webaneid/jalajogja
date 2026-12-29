@@ -36,9 +36,9 @@ Baris periode lama menyimpan peran waktu itu sebagai riwayat. Owner tetap di `us
 
 | Tahap | Isi | Status |
 |---|---|---|
-| 1 | Pengurus → Pengaturan: lama masa kepengurusan | dikerjakan |
+| 1 | Pengurus → Pengaturan: lama masa kepengurusan | selesai (lokal) |
 | 2 | Role Kustom pindah ke Pengurus → Pengaturan | selesai (lokal) |
-| 3 | Periode: tabel `officer_terms`, `term_id` pada divisi & pengurus, peran per penugasan, salin divisi, Ganti pengurus, pembaca (Surat, PJ, Laporan, Pengumuman) | belum |
+| 3 | Periode: tabel `officer_terms`, `term_id` pada divisi & pengurus, peran per penugasan, salin divisi, Ganti pengurus, pembaca (Surat, PJ, Laporan, Pengumuman) | selesai (lokal; wajib migration 0123) |
 | 4 | Jenis "Staf" (bukan alumni) + jalur akunnya | belum; butuh ADR (mengubah "pengurus wajib anggota") |
 | 5 | Penegakan akses § 2 + daftar terdampak + peringatan 30 hari | belum |
 
@@ -49,8 +49,20 @@ Disimpan di `settings` (group `general`, key `officer_term_years`), tanpa migrat
 **Tahap 2 — rinci.** `/app/{slug}/pengurus/pengaturan/role` menggantikan `/settings/roles` (alamat lama dan bentuk
 `/admin/...` dialihkan). Izin tidak berubah: `canManageUsers` (owner, ketua). Data dan action tidak berubah.
 
-**Tahap 3.** Data yang ada masuk "Periode pertama" (Aktif); tidak ada yang dihapus. Tanggal selesai periode baru terisi
-dari pengaturan; maksimal satu periode Aktif; status Draf / Aktif / Selesai.
+**Tahap 3 — rinci.** Migration 0123 (semua schema tenant, hanya menambah, aman diulang; **wajib sebelum kode**):
+tabel `officer_terms` (nama, mulai, selesai boleh kosong, status `draft|active|closed`, maksimal satu `active`);
+`divisions.term_id`; `officers.term_id`, `access_role`, `custom_role_id`. Data lama → "Periode pertama" (Aktif).
+
+- Kelola periode (buat, salin divisi, ubah, aktifkan, tutup, hapus draf): `canManageMembership`.
+- Periode **Selesai** hanya bisa dibaca (riwayat tidak diubah). Draf boleh dihapus beserta isinya.
+- Peran diisi per penugasan; di periode aktif langsung disalin ke `users.role` (dipakai seluruh aplikasi). Saat periode
+  diaktifkan: akun yang ada diperbarui, yang punya akun diberi akses, yang belum diundang. Owner dan **diri sendiri**
+  tidak pernah diubah (mencegah menaikkan peran sendiri).
+- Menonaktifkan/menghapus pengurus yang punya akses dashboard: `canManageMembership`, bukan diri sendiri.
+- **Ganti pengurus:** penugasan lama ditutup per hari ini, yang baru mengisi jabatan yang sama.
+- Surat (pilihan & tanda tangan), Notifikasi PJ, label divisi Pengumuman hanya membaca **periode aktif**. Surat lama
+  tetap menampilkan penanda tangannya. Target PJ dipindahkan ke periode baru (orang/nama divisi yang sama).
+- Laporan Tahunan memakai periode yang menimpa tahun laporan.
 
 **Tahap 5.** Satu fungsi, dipakai `getTenantAccess()` dan semua tempat lain yang membaca `users` (surat, portal
 verifikasi PJ, undangan, akun, notifikasi). Berlaku setelah owner melihat daftar terdampak dan mengaktifkannya.
@@ -62,9 +74,25 @@ Owner, ketua, sekretaris. Owner tidak bisa diberhentikan; tidak ada yang bisa me
 ## 6. Masih terbuka
 
 1. Halaman Pengguna (`/settings/users`) ikut pindah ke Pengurus? (belum dijawab tegas; tidak dipindah dulu)
-2. PJ keuangan bertipe divisi (temuan audit 2026-12-29).
+2. PJ keuangan bertipe divisi (temuan audit 2026-12-29): izin pengurus level Edit bisa memasukkan diri ke divisi itu
+   dengan urutan teratas dan menerima tautan verifikasi. Butuh keputusan (batasi ke owner/ketua/sekretaris, atau
+   wajib orang tertentu).
+3. Server belum memvalidasi penanda tangan yang dipasang di surat (periode/aktif/boleh tanda tangan). Tanda tangannya
+   sendiri tetap ditolak bila tidak berhak. Sudah ada sebelumnya.
+4. Sekretaris kini bisa mengubah/mencabut peran ketua lewat halaman pengurus (mengikuti keputusan "tiga serangkai").
 
 ## 7. Audit Keamanan
 
 - Tahap 1–2 (2026-12-29): `security-auditor` 0 temuan. Cek: type-check, build, `smoke-officer-term-setting.ts` lolos;
   browser (owner): simpan lama masa, alamat lama `/settings/roles` dialihkan. Belum diuji: akun tanpa hak, custom domain.
+- Tahap 3 (2026-12-29): `security-auditor` 0 Critical, 1 High, 3 Medium, 6 Low.
+  Diperbaiki: **High** jalur "tambahkan akun yang sudah ada" menerima peran `owner`; pencabutan akses kini juga
+  menghapus rencana peran di Draf; syarat pengurus diperiksa ulang saat akses diberikan; pengurus nonaktif ditolak;
+  jabatan owner hanya diubah statusnya oleh owner; peran rencana tidak tertimpa; cabut undangan membersihkan peran; induk
+  divisi satu periode; aktivasi memastikan status Draf dalam transaksi; surat yang sudah ditandatangani tetap bisa dibuka.
+  Tidak diubah: § 6 nomor 2–3.
+  Cek: type-check, build, `smoke-officer-term.ts` 21 lolos; browser (owner, lokal): buat draf salin divisi, hapus draf,
+  panel peran di halaman edit. **Belum diuji:** aktivasi/tutup periode di browser, ganti pengurus di browser, akun tanpa
+  hak, tanda tangan lewat tautan publik.
+- Sebelum deploy: cek tenant ber-owner ganda (dampak temuan High). Sesudah deploy: pastikan tidak ada pengurus/divisi
+  dengan `term_id` kosong (dibuat di sela migration dan restart).

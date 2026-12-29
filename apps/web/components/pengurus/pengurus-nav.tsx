@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Users, Building2, SlidersHorizontal } from "lucide-react";
+import { Users, Building2, SlidersHorizontal, CalendarRange } from "lucide-react";
 
 const navItems = [
   { label: "Daftar Pengurus", icon: Users,     path: "pengurus" },
+  { label: "Periode",         icon: CalendarRange, path: "pengurus/periode" },
   { label: "Divisi / Bidang", icon: Building2, path: "divisi"   },
 ];
 
@@ -21,7 +22,7 @@ export function PengurusNav({ slug, showSettings }: { slug: string; showSettings
         const href = `/app/${slug}/${path}`;
         // "Daftar Pengurus" tidak ikut menyala di dalam Pengaturan
         const isActive = path === "pengurus"
-          ? pathname === href || (pathname.startsWith(`${href}/`) && !pathname.startsWith(`${href}/pengaturan`))
+          ? pathname === href || (pathname.startsWith(`${href}/`) && !/\/(pengaturan|periode)(\/|$)/.test(pathname))
           : pathname === href || pathname.startsWith(`${href}/`);
 
         return (

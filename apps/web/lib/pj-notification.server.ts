@@ -1,4 +1,5 @@
 import "server-only";
+import { currentOfficer } from "@/lib/officer-term.server";
 import { countPendingApplicationsSafe } from "@/lib/producer-application-review.server";
 import { createHash, randomBytes } from "crypto";
 import { and, asc, eq, gte, inArray, isNull, notInArray, sql } from "drizzle-orm";
@@ -72,10 +73,10 @@ export async function resolvePjRecipients(
 
     const officerRows = t.type === "officer"
       ? await tdb.select().from(schema.officers)
-          .where(and(eq(schema.officers.id, t.officerId), eq(schema.officers.isActive, true)))
+          .where(and(eq(schema.officers.id, t.officerId), currentOfficer(tenantDb)))
           .limit(1)
       : await tdb.select().from(schema.officers)
-          .where(and(eq(schema.officers.divisionId, t.divisionId), eq(schema.officers.isActive, true)))
+          .where(and(eq(schema.officers.divisionId, t.divisionId), currentOfficer(tenantDb)))
           .orderBy(asc(schema.officers.sortOrder), asc(schema.officers.createdAt))
           .limit(1);
     const officer = officerRows[0];
