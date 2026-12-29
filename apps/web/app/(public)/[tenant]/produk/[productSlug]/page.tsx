@@ -22,7 +22,6 @@ import { ChevronRight }           from "lucide-react";
 import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
-import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
 import { isActiveTenant } from "@/lib/tenant-active";
 
 export const revalidate = 60;
@@ -342,7 +341,6 @@ export default async function ProdukDetailPage({
     resolveBaseUrl(slug),
     getTenantSeoBase(slug),
   ]);
-  const navMenu = await getPublicNavMenu(tenantClient, slug, relativeBaseUrl);
   const pageUrl = `${seoBase.baseUrl}/produk/${productSlug}`;
 
   // Data terstruktur memakai harga PUBLIK — bukan harga anggota milik pengunjung yang sedang login
@@ -394,8 +392,6 @@ export default async function ProdukDetailPage({
           productImages={productImages}
           sessionType={sessionType}
           tenantSlug={slug}
-          backHref={`${relativeBaseUrl}/produk`}
-          navMenu={navMenu}
           siteName={tenant.name}
           pageUrl={pageUrl}
           forGabungRegistration={isForGabungRegistration}

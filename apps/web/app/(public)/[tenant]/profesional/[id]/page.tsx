@@ -24,7 +24,6 @@ import { demoteH1, renderBody }   from "@/lib/letter-render";
 import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
-import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
 import { isValidUuid } from "@/lib/is-uuid";
 import { SocialLinks } from "@/components/ui/social-links";
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
@@ -209,7 +208,6 @@ export default async function ProfesionalDetailPage({ params }: { params: Params
     resolveBaseUrl(slug),
     getTenantSeoBase(slug),
   ]);
-  const navMenu = await getPublicNavMenu(tenantClient, slug, relativeBaseUrl);
   const pageUrl = `${seoBase.baseUrl}/profesional/${id}`;
 
   // Cover + floating foto pemilik — dihitung sekali, dipakai ULANG identik di mobile
@@ -260,7 +258,7 @@ export default async function ProfesionalDetailPage({ params }: { params: Params
       ]} />
       {/* ── Mobile shell — full-bleed cover + overlay back/menu, header situs disembunyikan ── */}
       <div className="md:hidden">
-        <SingleFeatureImage backHref={`${relativeBaseUrl}/profesional`} navMenu={navMenu} siteName={tenant.name}>
+        <SingleFeatureImage>
           {(coverImg || personPhoto) && (
             <div className="relative w-full aspect-video bg-muted/30 overflow-hidden">{coverInner}</div>
           )}

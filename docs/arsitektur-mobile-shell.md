@@ -45,28 +45,14 @@ Header publik (`FlexHeader`/`ClassicHeader`/`PillHeader`, dipilih admin di
 `/app/{slug}/settings/display`) punya DUA skema berbeda tergantung jenis halaman, dikontrol oleh
 helper terpusat **`lib/mobile-route-checks.ts`**:
 
-### 2.1 `isSingleMobileRoute(pathname, baseUrl)` — sembunyikan SELURUH header
+### 2.1 Header tampil di semua halaman (diubah 2026-12-30, permintaan user)
 
-Untuk halaman **single-item detail** (post/agenda/campaign/produk/usaha/pesantren/profesional
-detail — 2 segmen path — dan halaman CMS generik 1 segmen di luar daftar statis) — header
-(topbar+logo+nav+search+cart+user) disembunyikan TOTAL di mobile (`hidden md:block` di
-`HeaderVisibility`), diganti overlay back+menu yang menempel di gambar fitur halaman
-(`SingleMobileTopBar`). Ini fondasi "Mobile Single-Page Shell" yang sudah ada sejak sebelum sesi
-2026-07-18 (Post/Event/Campaign/Produk detail dengan `MobileActionSheet`, lihat § 4).
+Sebelumnya header disembunyikan di HP pada halaman detail dan diganti tombol kembali+menu di atas gambar
+(`SingleMobileTopBar`). Aturannya juga ikut mengenai semua alamat satu segmen yang tidak terdaftar
+(mis. `susunan-pengurus`), sehingga banyak halaman tampil tanpa identitas organisasi. Sekarang header
+selalu tampil; `SingleMobileTopBar` sudah dihapus. Satu-satunya pengecualian: `/akun/*` (§ 2.3).
 
-**Diperluas 2026-07-31** ke `usaha/[id]`, `pesantren/[id]`, `profesional/[id]` (permintaan
-eksplisit user — "saya ingin seperti itu tampilan-nya untuk usaha, pesantren dan juga
-profesional"). Ketiganya TIDAK punya `MobileActionSheet` (tidak ada aksi beli/donasi/daftar di
-halaman ini) — jadi cuma butuh `SingleFeatureImage` (cover full-bleed) + `CategoryPill` + judul +
-`SocialShareCard` di shell mobile, TANPA spacer/bottom-bar tambahan sama sekali (dikonfirmasi
-`grep "fixed.*bottom-0"` nol hasil di ketiga file). Posisi floating badge (logo bisnis di Usaha,
-foto pemilik di Profesional) SENGAJA dipertahankan persis sama antara mobile dan desktop — kedua
-mode reuse SATU variable JSX (`coverInner`) yang dihitung sekali, cuma wrapper LUARnya yang beda
-(mobile: full-bleed tanpa border/rounded; desktop: kartu `rounded-2xl border`) — supaya "posisi
-logo maupun image pemilik tetap dalam posisinya" (persis permintaan user) terjamin secara
-struktural, bukan cuma kebetulan sama. Pesantren tidak punya floating badge (tidak ada konsep
-logo/foto pemilik terpisah untuk pesantren) — pakai `src`/`alt` biasa di `SingleFeatureImage`,
-bukan `children`.
+`isSingleMobileRoute` masih dipakai, **hanya** untuk tidak merender `BottomNav` di halaman tersebut.
 
 ### 2.2 `hasOwnMobileActionBar(pathname, baseUrl)` — sembunyikan BottomNav saja
 

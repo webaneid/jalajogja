@@ -24,7 +24,6 @@ import { displayPhone, toWaDigits } from "@/lib/phone";
 import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
-import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
 import { isValidUuid } from "@/lib/is-uuid";
 import { SocialLinks } from "@/components/ui/social-links";
 import { ImageWithFallback } from "@/components/ui/image-with-fallback";
@@ -220,7 +219,6 @@ export default async function PesantrenDetailPage({ params }: { params: Params }
     resolveBaseUrl(slug),
     getTenantSeoBase(slug),
   ]);
-  const navMenu = await getPublicNavMenu(tenantClient, slug, relativeBaseUrl);
   const pageUrl = `${seoBase.baseUrl}/pesantren/${id}`;
   const coverImg = getVariantUrl(row.coverUrl, "large");
 
@@ -243,9 +241,6 @@ export default async function PesantrenDetailPage({ params }: { params: Params }
         <SingleFeatureImage
           src={coverImg}
           alt={row.name}
-          backHref={`${relativeBaseUrl}/pesantren`}
-          navMenu={navMenu}
-          siteName={tenant.name}
         />
         <div className="px-4 pt-4 space-y-3">
           {row.kurikulum && <CategoryPill label={row.kurikulum} />}

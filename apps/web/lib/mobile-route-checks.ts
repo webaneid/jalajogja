@@ -18,10 +18,8 @@ function segmentsOf(pathname: string, baseUrl: string): string[] {
   return rest.split("/").filter(Boolean);
 }
 
-// Halaman single mobile (post/agenda/campaign/produk detail + halaman generik) menyembunyikan
-// header situs di layar mobile — diganti overlay back+menu yang melekat di gambar fitur
-// (lihat SingleMobileTopBar). Header tetap tampil normal di tablet/desktop (≥768px) dan di
-// semua halaman lain (arsip, homepage, dashboard akun, dll).
+// Halaman single (detail + halaman generik): BottomNav tidak dirender di sini karena bawah layar
+// dipakai bar aksi halaman. Header situs TETAP tampil seperti halaman lain.
 export function isSingleMobileRoute(pathname: string, baseUrl: string): boolean {
   const segments = segmentsOf(pathname, baseUrl);
 

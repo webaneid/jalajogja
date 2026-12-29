@@ -10,7 +10,6 @@ import { addToCartAction } from "@/app/(public)/[tenant]/cart/actions";
 import { priceDisplay, formatPrice, priceLabel } from "@/lib/product-card-templates";
 import type { ProductCardData, SessionType } from "@/lib/product-card-templates";
 import { isFreeShippingMatch } from "@/lib/free-shipping-match";
-import type { NavItem } from "@/lib/nav-menu";
 import { SingleFeatureImage } from "@/components/website/public/single/single-feature-image";
 import { SocialShareCard } from "@/components/website/public/single/social-share-card";
 import { MobileActionSheet } from "@/components/website/public/single/mobile-action-sheet";
@@ -90,8 +89,6 @@ type Props = {
   sessionType:   SessionType;
   tenantSlug:    string;
   // Shell mobile — lihat lesson CLAUDE.md "Mobile Single-Page Shell"
-  backHref:      string;
-  navMenu:       NavItem[];
   siteName:      string;
   pageUrl:       string;
   // Penanda "niat bayar untuk daftar forum" dari /gabung?forGabung=1 — lihat
@@ -107,8 +104,6 @@ export function ProductDetailClient({
   productImages,
   sessionType,
   tenantSlug,
-  backHref,
-  navMenu,
   siteName,
   pageUrl,
   forGabungRegistration = false,
@@ -422,7 +417,7 @@ export function ProductDetailClient({
     <>
       {/* ── Mobile shell — gallery full-bleed + overlay back/menu, bottom sheet beli ── */}
       <div className="md:hidden">
-        <SingleFeatureImage backHref={backHref} navMenu={navMenu} siteName={siteName}>
+        <SingleFeatureImage>
           <ProductImageViewer images={displayImages} productName={product.name} />
         </SingleFeatureImage>
         <div className="px-4 pt-4 space-y-3">

@@ -24,7 +24,6 @@ import { breadcrumbLd, donationLd } from "@/lib/structured-data";
 import { generateMetadata as buildMetadata, tiptapToPlainText } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
-import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
 import { SingleFeatureImage } from "@/components/website/public/single/single-feature-image";
 import { CategoryPill } from "@/components/website/public/single/category-pill";
 import { SocialShareCard } from "@/components/website/public/single/social-share-card";
@@ -290,7 +289,6 @@ export default async function CampaignDetailPage({
     resolveBaseUrl(slug),
     getTenantSeoBase(slug),
   ]);
-  const navMenu = await getPublicNavMenu(tenantClient, slug, relativeBaseUrl);
   const pageUrl = `${seoBase.baseUrl}/campaign/${campaignSlug}`;
 
   // Konten panel donasi — SAMA PERSIS dipakai di kolom kanan desktop (sticky) dan di dalam
@@ -340,9 +338,6 @@ export default async function CampaignDetailPage({
         <SingleFeatureImage
           src={coverUrl}
           alt={campaign.title}
-          backHref={`${relativeBaseUrl}/campaign`}
-          navMenu={navMenu}
-          siteName={tenant.name}
         />
         <div className="px-4 pt-4 space-y-3">
           <CategoryPill label={CAMPAIGN_TYPE_LABELS[campaign.campaignType]} />

@@ -1,6 +1,5 @@
 import { DesktopTitle } from "@/components/website/public/desktop-title";
 import { demoteH1, renderBody } from "@/lib/letter-render";
-import type { NavItem } from "@/lib/nav-menu";
 import { SingleFeatureImage } from "@/components/website/public/single/single-feature-image";
 import { SocialShareCard } from "@/components/website/public/single/social-share-card";
 
@@ -9,15 +8,8 @@ type Props = {
   content:   string | null;
   coverUrl:  string | null;
   updatedAt: Date;
-  // Shell mobile — HANYA diaktifkan kalau dipanggil dari [pageSlug]/page.tsx (halaman single
-  // generik sungguhan). Sengaja opsional — dibiarkan kosong saat dipanggil dari homepage root
-  // (app/(public)/[tenant]/page.tsx), karena header situs TIDAK disembunyikan di homepage
-  // (HeaderVisibility hanya cocok untuk pola URL single-page, homepage selalu punya header
-  // penuh) — kalau shell mobile tetap dipaksa aktif di sana, overlay back+menu akan tumpang
-  // tindih dengan header asli yang tetap tampil. Lihat docs/arsitektur-frontend-publik.md.
-  backHref?: string;
-  navMenu?:  NavItem[];
-  siteName?: string;
+  // Susunan HP sendiri (gambar penuh, tombol bagikan) — hanya untuk halaman generik, bukan beranda
+  mobileShell?: boolean;
   pageUrl?:  string;
   // Untuk strip prefix "/{slug}" dari link internal block "Baca Juga" di custom domain aktif
   // — lihat lib/letter-render.ts's RenderContext. Opsional demi backward-compat kalau ada
@@ -27,9 +19,8 @@ type Props = {
   baseUrl?:    string;
 };
 
-export function DefaultTemplate({ title, content, coverUrl, updatedAt, backHref, navMenu, siteName, pageUrl, tenantSlug, baseUrl }: Props) {
+export function DefaultTemplate({ title, content, coverUrl, updatedAt, mobileShell: showMobileShell = false, pageUrl, tenantSlug, baseUrl }: Props) {
   const html = demoteH1(renderBody(content, { tenantSlug, baseUrl }));
-  const showMobileShell = navMenu !== undefined;
 
   const updatedText = `Diperbarui ${new Intl.DateTimeFormat("id-ID", {
     year: "numeric", month: "long", day: "numeric",
@@ -76,14 +67,11 @@ export function DefaultTemplate({ title, content, coverUrl, updatedAt, backHref,
 
   return (
     <>
-      {/* ── Mobile shell — gambar full-bleed + overlay back/menu, urutan beda dari desktop ── */}
+      {/* ── Mobile shell — gambar full-bleed + urutan beda dari desktop ── */}
       <div className="md:hidden">
         <SingleFeatureImage
           src={coverUrl}
           alt={title}
-          backHref={backHref ?? "/"}
-          navMenu={navMenu ?? []}
-          siteName={siteName ?? ""}
         />
         <div className="px-4 pt-4 space-y-3">
           <h1 className="text-2xl font-bold leading-tight">{title}</h1>

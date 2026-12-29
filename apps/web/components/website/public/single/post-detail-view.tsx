@@ -25,7 +25,6 @@ import type { Metadata } from "next";
 import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
-import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
 import { SingleFeatureImage } from "@/components/website/public/single/single-feature-image";
 import { CategoryPill } from "@/components/website/public/single/category-pill";
 import { SocialShareCard } from "@/components/website/public/single/social-share-card";
@@ -382,7 +381,6 @@ export async function PostDetailView({ tenantSlug, postSlug }: { tenantSlug: str
   const fmtUpdated = (date: Date) =>
     new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric" }).format(date);
 
-  const navMenu  = await getPublicNavMenu(tenantClient, tenantSlug, relativeBaseUrl);
   const pageUrl  = `${seoBase.baseUrl}${result.href}`;
 
   // Body artikel — SAMA PERSIS dipakai di blok desktop maupun mobile, cuma urutan bagian
@@ -476,9 +474,6 @@ export async function PostDetailView({ tenantSlug, postSlug }: { tenantSlug: str
         <SingleFeatureImage
           src={coverUrl}
           alt={coverAlt ?? post.title}
-          backHref={`${relativeBaseUrl}/post`}
-          navMenu={navMenu}
-          siteName={tenantName}
         />
         <div className="px-4 pt-4 space-y-3">
           {post.categoryName && <CategoryPill label={post.categoryName} />}

@@ -25,7 +25,6 @@ import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { displayPhone } from "@/lib/phone";
 import { ownedRegistrationWhere } from "@/lib/event-ownership.server";
 import { generateMetadata as buildMetadata, tiptapToPlainText } from "@/lib/seo";
-import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
 import { SingleFeatureImage } from "@/components/website/public/single/single-feature-image";
 import { SocialShareCard } from "@/components/website/public/single/social-share-card";
 import { EventMobileTicketBar } from "@/components/event/event-mobile-ticket-bar";
@@ -675,10 +674,7 @@ export default async function PublicEventPage({
 
   // Shell mobile — lihat lesson CLAUDE.md "Mobile Single-Page Shell" / post/[slug]/page.tsx
   // sebagai pola referensi.
-  const [navMenu, seoBase] = await Promise.all([
-    getPublicNavMenu(tenantClient, tenantSlug, baseUrl),
-    getTenantSeoBase(tenantSlug),
-  ]);
+  const seoBase = await getTenantSeoBase(tenantSlug);
   const pageUrl = `${seoBase.baseUrl}/agenda/${eventSlug}`;
 
   // Baris meta (penyelenggara/waktu/lokasi/online/maps) — dipakai identik di mobile head
@@ -920,9 +916,6 @@ export default async function PublicEventPage({
         <SingleFeatureImage
           src={coverUrl}
           alt={event.title}
-          backHref={`${baseUrl}/agenda`}
-          navMenu={navMenu}
-          siteName={tenant.name}
         />
         <div className="px-4 pt-4 space-y-3">
           <h1 className="text-2xl font-bold leading-tight">{event.title}</h1>

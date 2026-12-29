@@ -258,9 +258,7 @@ async function renderPage(slug: string, pageSlug: string) {
       content={page.content}
       coverUrl={coverUrl}
       updatedAt={page.updatedAt}
-      backHref={baseUrl || "/"}
-      navMenu={navMenu}
-      siteName={tenantName}
+      mobileShell
       pageUrl={`${seoBase.baseUrl}/${pageSlug}`}
       tenantSlug={slug}
       baseUrl={baseUrl}
