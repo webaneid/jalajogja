@@ -1,0 +1,139 @@
+/**
+ * Program Kerja (ADR-0013): divisi lain tidak bisa melihat atau mengubah. DB LOKAL saja; membuat lalu menghapus
+ * tenant "smokeproker".
+ * bun run --preload ./scripts/stub-server-only.ts scripts/smoke-work-program.ts
+ */
+import { eq, sql } from "drizzle-orm";
+import { db, createTenantDb, createTenantSchemaInDb, members, tenants } from "@jalajogja/db";
+import { createTerm } from "@/lib/officer-term.server";
+import { hasProgramAccess, mayPlaceInDivision, programScope } from "@/lib/work-program-access.server";
+import { deleteProgram, formOptions, getProgram, listPrograms, saveProgram, visibleTerms } from "@/lib/work-program-data.server";
+import type { WorkProgramInput } from "@/lib/work-program";
+import { cleanRich } from "@/lib/rich-text";
+
+if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
+const SLUG = "smokeproker";
+let ok = 0, fail = 0;
+const check = (name: string, cond: boolean) => { cond ? ok++ : fail++; console.log(`${cond ? "  ok " : "GAGAL"} ${name}`); };
+
+const memberIds: string[] = [];
+try {
+  await db.insert(tenants).values({ slug: SLUG, name: "Smoke Proker" });
+  await createTenantSchemaInDb(db, SLUG);
+  const tc = createTenantDb(SLUG);
+  const { db: tdb, schema } = tc;
+  for (const name of ["Humas", "Dana", "Harian"]) {
+    const [m] = await db.insert(members).values({ name: `Smoke ${name}` }).returning({ id: members.id });
+    memberIds.push(m!.id);
+  }
+  const [humasMember, danaMember, harianMember] = memberIds as [string, string, string];
+
+  const termId = await createTerm(tc, { name: "A", startDate: "2026-01-01", endDate: "2029-12-31" });
+  await tdb.update(schema.officerTerms).set({ status: "active" }).where(eq(schema.officerTerms.id, termId));
+  const division = async (name: string) =>
+    (await tdb.insert(schema.divisions).values({ termId, name }).returning({ id: schema.divisions.id }))[0]!.id;
+  const humas = await division("Humas");
+  const dana = await division("Dana");
+  const officer = async (memberId: string, divisionId: string | null) =>
+    (await tdb.insert(schema.officers).values({ termId, memberId, divisionId, position: "Staf", periodStart: "2026-01-01" })
+      .returning({ id: schema.officers.id }))[0]!.id;
+  const humasOfficer = await officer(humasMember, humas);
+  const danaOfficer = await officer(danaMember, dana);
+  await officer(harianMember, null);
+
+  const who = (role: string, memberId: string | null) => programScope(tc, { role, memberId });
+  const [u] = await tdb.insert(schema.users).values({ betterAuthUserId: await authUser(), role: "owner" }).returning({ id: schema.users.id });
+  const userId = u!.id;
+
+  const humasScope = await who("divisi", humasMember);
+  const danaScope = await who("custom", danaMember);
+  const harianScope = await who("divisi", harianMember);
+  const ketua = await who("ketua", null);
+  const sekretaris = await who("sekretaris", null);
+  const bendahara = await who("bendahara", null);
+  const outsider = await who("custom", null);
+
+  const input = (divisionId: string, pic: string, title: string): WorkProgramInput => ({
+    termId, divisionId, program: 1, year: 2027, title, priority: "sedang", background: "", objective: "Tujuan",
+    audience: "Anggota", target: "50 hadir", steps: "", startMonth: "2027-02", endMonth: "2027-03", timeNote: "",
+    frequency: "2", location: "", picOfficerId: pic, picText: "", budget: { kas: "1.500.000" }, risks: "", notes: "",
+  });
+
+  const mine = await saveProgram(tc, humasScope, userId, null, input(humas, humasOfficer, "Silaturahim"));
+  check("divisi menyimpan programnya", mine.success);
+  const id = mine.success ? mine.id : "";
+  const theirs = await saveProgram(tc, danaScope, userId, null, input(dana, danaOfficer, "Galang dana"));
+  check("divisi lain menyimpan programnya", theirs.success);
+  const theirsId = theirs.success ? theirs.id : "";
+
+  check("divisi hanya melihat miliknya", (await listPrograms(tc, humasScope, termId)).map((r) => r.title).join() === "Silaturahim");
+  check("detail divisi lain: tidak ditemukan", (await getProgram(tc, humasScope, theirsId)) === null);
+  check("ubah program divisi lain ditolak", !(await saveProgram(tc, humasScope, userId, theirsId, input(humas, humasOfficer, "X"))).success);
+  check("hapus program divisi lain ditolak", !(await deleteProgram(tc, humasScope, theirsId)).success);
+  check("tambah atas nama divisi lain ditolak", !(await saveProgram(tc, humasScope, userId, null, input(dana, danaOfficer, "X"))).success);
+  check("memindahkan programnya ke divisi lain ditolak", !(await saveProgram(tc, humasScope, userId, id, input(dana, danaOfficer, "X"))).success);
+  check("penanggung jawab dari divisi lain ditolak", !(await saveProgram(tc, humasScope, userId, id, input(humas, danaOfficer, "X"))).success);
+  check("pilihan formulir hanya divisinya", (await formOptions(tc, humasScope, termId)).map((d) => d.name).join() === "Humas");
+  check("Pengurus Harian hanya melihat miliknya", (await listPrograms(tc, harianScope, termId)).length === 0
+    && (await getProgram(tc, harianScope, id)) === null);
+
+  for (const [name, s] of [["ketua", ketua], ["sekretaris", sekretaris], ["bendahara", bendahara]] as const) {
+    check(`${name} melihat semua`, (await listPrograms(tc, s, termId)).length === 2);
+  }
+  check("bendahara tidak bisa mengubah program divisi", !(await saveProgram(tc, bendahara, userId, id, input(humas, humasOfficer, "X"))).success
+    && !(await deleteProgram(tc, bendahara, id)).success);
+  check("sekretaris bisa mengubah", (await saveProgram(tc, sekretaris, userId, id, input(humas, humasOfficer, "Silaturahim"))).success);
+  check("tanpa jabatan dan bukan pimpinan: tidak punya akses", !hasProgramAccess(outsider)
+    && (await listPrograms(tc, outsider, termId)).length === 0 && (await getProgram(tc, outsider, id)) === null
+    && !(await saveProgram(tc, outsider, userId, null, input(humas, "", "X"))).success);
+
+  const saved = await getProgram(tc, humasScope, id);
+  check("anggaran tersimpan sebagai angka", saved?.budget.kas === 1500000);
+  check("tahun di luar periode ditolak", !(await saveProgram(tc, humasScope, userId, id, { ...input(humas, humasOfficer, "X"), year: 2035 })).success);
+  check("bulan di luar tahun ditolak", !(await saveProgram(tc, humasScope, userId, id, { ...input(humas, humasOfficer, "X"), startMonth: "2028-01", endMonth: "2028-02" })).success);
+  check("tanpa Program Pokok ditolak", !(await saveProgram(tc, humasScope, userId, id, { ...input(humas, humasOfficer, "X"), program: null })).success);
+
+  const staff = { role: "custom", memberId: humasMember };
+  check("pengelola susunan non-pimpinan tidak bisa menempatkan diri sendiri", !mayPlaceInDivision(staff, humasMember, false));
+  check("... atau pemilik akun dashboard", !mayPlaceInDivision(staff, danaMember, true));
+  check("... tetapi bisa orang tanpa akun; sekretaris bisa siapa saja", mayPlaceInDivision(staff, danaMember, false)
+    && mayPlaceInDivision({ role: "sekretaris", memberId: null }, danaMember, true));
+  const dirty = JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [
+    { type: "text", text: "a", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] },
+    { type: "text", text: "b", marks: [{ type: "link", attrs: { href: "https://contoh.id", class: "fixed inset-0" } },
+      { type: "textStyle", attrs: { color: "red;position:fixed" } }] },
+  ] }] });
+  const clean = cleanRich(dirty)!;
+  check("isian editor: tautan skrip, class, dan CSS selipan dibuang", !/javascript|fixed/.test(clean) && clean.includes("https://contoh.id"));
+  await tdb.update(schema.officers).set({ isActive: false }).where(eq(schema.officers.id, danaOfficer));
+  check("penanggung jawab nonaktif ditolak", !(await saveProgram(tc, ketua, userId, null, input(dana, danaOfficer, "Y"))).success);
+  await tdb.update(schema.officers).set({ isActive: true }).where(eq(schema.officers.id, danaOfficer));
+
+  await tdb.update(schema.workPrograms).set({ status: "submitted" }).where(eq(schema.workPrograms.id, id));
+  check("yang sudah diajukan tidak bisa diubah/dihapus", !(await saveProgram(tc, ketua, userId, id, input(humas, humasOfficer, "X"))).success
+    && !(await deleteProgram(tc, ketua, id)).success);
+
+  await tdb.update(schema.divisions).set({ isActive: false }).where(eq(schema.divisions.id, dana));
+  check("divisi dinonaktifkan: akses hilang", !hasProgramAccess(await who("divisi", danaMember)));
+  await tdb.update(schema.officerTerms).set({ status: "closed" }).where(eq(schema.officerTerms.id, termId));
+  const after = await who("divisi", humasMember);
+  check("periode selesai: divisi tidak bisa membuka", !hasProgramAccess(after) && (await getProgram(tc, after, id)) === null
+    && (await visibleTerms(tc, after)).length === 0);
+  check("periode selesai: ketua hanya membaca", (await getProgram(tc, ketua, theirsId))?.editable === false
+    && !(await deleteProgram(tc, ketua, theirsId)).success);
+} finally {
+  await db.execute(sql.raw(`DROP SCHEMA IF EXISTS "tenant_${SLUG}" CASCADE`));
+  await db.delete(tenants).where(eq(tenants.slug, SLUG));
+  for (const id of memberIds) await db.delete(members).where(eq(members.id, id));
+  await db.execute(sql`DELETE FROM public."user" WHERE id LIKE 'smokeproker-%'`);
+}
+
+async function authUser() {
+  const id = `smokeproker-${crypto.randomUUID()}`;
+  await db.execute(sql`INSERT INTO public."user" (id, name, email, email_verified, created_at, updated_at)
+    VALUES (${id}, 'Smoke', ${`${id}@example.test`}, false, now(), now())`);
+  return id;
+}
+
+console.log(`\n${ok} ok, ${fail} gagal`);
+process.exit(fail ? 1 : 0);

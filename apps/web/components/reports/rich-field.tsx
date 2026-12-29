@@ -31,8 +31,10 @@ function parse(content: string) {
 }
 
 /** Nilai awal hanya dibaca sekali; untuk mengganti isi dari luar, ubah `key`. */
-export function RichField({ value, onChange, page, editable = true, label }: {
+export function RichField({ value, onChange, page, editable = true, label, plain = false }: {
   value: string; onChange: (v: string) => void; page: PageSettings; editable?: boolean; label: string;
+  /** Tampilan baca: tanpa kotak isian */
+  plain?: boolean;
 }) {
   const editor = useEditor({
     immediatelyRender: false,
@@ -54,14 +56,14 @@ export function RichField({ value, onChange, page, editable = true, label }: {
   const width = PAPERS[page.paper].w - page.margins.left - page.margins.right;
 
   return (
-    <div className="group rounded-md border border-border bg-white text-black focus-within:ring-1 focus-within:ring-ring">
+    <div className={plain ? "" : "group rounded-md border border-border bg-white text-black focus-within:ring-1 focus-within:ring-ring"}>
       <style>{documentBodyCss(".doc-body", page.font) + EDITOR_ONLY_CSS}</style>
       {editable && editor && (
         <div className="hidden group-focus-within:block">
           <DocumentToolbar editor={editor} compact />
         </div>
       )}
-      <div className="overflow-x-auto p-3">
+      <div className={plain ? "overflow-x-auto [&_.doc-body]:min-h-0" : "overflow-x-auto p-3"}>
         <EditorContent editor={editor} style={{ width: `${width}mm`, maxWidth: "100%" }} />
       </div>
     </div>

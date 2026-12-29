@@ -462,6 +462,40 @@ export async function createTenantSchemaInDb(
       )
     `));
 
+    // ── Program Kerja (migration 0128) ─────────────────────────────────────
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".work_programs (
+      id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      term_id        uuid NOT NULL REFERENCES "${s}".officer_terms(id) ON DELETE RESTRICT,
+      division_id    uuid REFERENCES "${s}".divisions(id) ON DELETE RESTRICT,
+      program        smallint NOT NULL CHECK (program BETWEEN 1 AND 5),
+      year           integer,
+      title          text NOT NULL,
+      priority       text NOT NULL DEFAULT 'sedang' CHECK (priority IN ('tinggi','sedang','rendah')),
+      background     text,
+      objective      text NOT NULL,
+      audience       text NOT NULL,
+      target         text NOT NULL,
+      steps          text,
+      start_month    text NOT NULL CHECK (start_month ~ '^\\d{4}-(0[1-9]|1[0-2])$'),
+      end_month      text NOT NULL CHECK (end_month ~ '^\\d{4}-(0[1-9]|1[0-2])$'),
+      time_note      text,
+      frequency      integer NOT NULL DEFAULT 1 CHECK (frequency BETWEEN 1 AND 500),
+      location       text,
+      pic_officer_id uuid REFERENCES "${s}".officers(id) ON DELETE SET NULL,
+      pic_text       text,
+      budget         jsonb NOT NULL DEFAULT '{}'::jsonb,
+      risks          text,
+      notes          text,
+      status         text NOT NULL DEFAULT 'draft' CHECK (status IN ('draft','submitted','approved')),
+      created_by     uuid REFERENCES "${s}".users(id) ON DELETE SET NULL,
+      created_at     timestamptz NOT NULL DEFAULT now(),
+      updated_at     timestamptz NOT NULL DEFAULT now(),
+      CHECK (end_month >= start_month)
+    )
+    `));
+    await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS work_programs_term_idx ON "${s}".work_programs (term_id, division_id)`));
+
     // ── 9. Letters ─────────────────────────────────────────────────────────
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".letters (

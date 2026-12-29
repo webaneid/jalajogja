@@ -17,7 +17,7 @@ import {
   ShoppingBag,
   Settings,
   Network,
-  Megaphone, BookOpenCheck
+  Megaphone, BookOpenCheck, ClipboardList
 } from "lucide-react";
 import { canAccess, type Module, type TenantUserForPermission } from "@/lib/permissions";
 
@@ -30,6 +30,8 @@ type NavItem = {
   pusatOnly?: boolean;
   /** true = hanya organisasi resmi (cabang/forum) */
   reportOnly?: boolean;
+  /** true = tampil bila punya akses Program Kerja (ADR-0013), bukan lewat matriks modul */
+  programOnly?: boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
@@ -45,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Keuangan",   icon: Wallet,          path: "finance",    module: "keuangan" },
   { label: "Donasi",     icon: HeartHandshake,  path: "donasi",     module: "donasi"   },
   { label: "Event",      icon: CalendarDays,    path: "event",      module: "event"    },
+  { label: "Program Kerja", icon: ClipboardList, path: "program-kerja",   module: null, programOnly: true },
   { label: "Laporan Tahunan", icon: BookOpenCheck, path: "laporan",       module: "laporan", reportOnly: true },
   { label: "Dokumen",    icon: FolderOpen,      path: "dokumen",    module: "dokumen"  },
   { label: "Toko",       icon: ShoppingBag,     path: "toko",       module: "toko"     },
@@ -56,11 +59,13 @@ export function SidebarNav({
   tenantUser,
   isPusatTenant,
   hasReport,
+  hasPrograms,
 }: {
   slug:          string;
   tenantUser:    TenantUserForPermission;
   isPusatTenant: boolean;
   hasReport:     boolean;
+  hasPrograms:   boolean;
 }) {
   const pathname = usePathname();
 
@@ -68,6 +73,7 @@ export function SidebarNav({
     // Menu khusus IKPM Pusat — dicek DULUAN, independen dari module permission apa pun.
     if (item.pusatOnly) return isPusatTenant;
     if (item.reportOnly && !hasReport) return false;
+    if (item.programOnly) return hasPrograms;
     if (!item.module) return true;
     // Surat: level minimum "own" (bisa akses module dengan akses sendiri)
     if (item.module === "surat" || item.module === "pengumuman") return canAccess(tenantUser, item.module, "own");

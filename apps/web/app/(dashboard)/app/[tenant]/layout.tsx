@@ -10,6 +10,7 @@ import { isOwnHost } from "@/lib/is-own-host";
 import { createTenantDb, getSettings } from "@jalajogja/db";
 import { foregroundFor } from "@/lib/theme-palette";
 import { hasReportModule } from "@/lib/activities";
+import { hasProgramAccess, programScope } from "@/lib/work-program-access.server";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { MobileSidebar } from "@/components/dashboard/mobile-sidebar";
@@ -42,6 +43,7 @@ export default async function TenantLayout({
   const termWarning = canManageMembership(tenantUser) ? await termEndingWarning(createTenantDb(slug)) : null;
   const isPusatTenant = tenant.tenantType === "pusat";
   const hasReport = hasReportModule(tenant.tenantType);
+  const hasPrograms = hasProgramAccess(await programScope(createTenantDb(slug), tenantUser));
 
   // Admin-on-Custom-Domain: diakses lewat /admin/* di custom domain tenant sendiri (bukan
   // jalakarta.com) → dashboard WAJIB tenant-branded (Prinsip #2, docs/arsitektur-domain.md § 1).
@@ -80,6 +82,7 @@ export default async function TenantLayout({
           showPlatformFooter={!isCustomDomainAdmin}
           isPusatTenant={isPusatTenant}
           hasReport={hasReport}
+          hasPrograms={hasPrograms}
         />
       </div>
 
@@ -97,6 +100,7 @@ export default async function TenantLayout({
             showPlatformFooter={!isCustomDomainAdmin}
             isPusatTenant={isPusatTenant}
           hasReport={hasReport}
+            hasPrograms={hasPrograms}
           />
 
           {/* Nama org — hanya muncul di mobile */}

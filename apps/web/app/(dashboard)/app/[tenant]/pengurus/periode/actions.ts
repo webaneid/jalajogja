@@ -75,6 +75,9 @@ export async function deleteDraftTermAction(slug: string, termId: string): Promi
   const { db: tdb, schema } = tenantDb;
   const term = await getTerm(tenantDb, termId);
   if (!term || term.status !== "draft") return { success: false, error: "Hanya periode Draf yang bisa dihapus." };
+  const [program] = await tdb.select({ id: schema.workPrograms.id }).from(schema.workPrograms)
+    .where(eq(schema.workPrograms.termId, term.id)).limit(1);
+  if (program) return { success: false, error: "Periode ini sudah punya program kerja — hapus programnya dulu." };
   try {
     await tdb.transaction(async (tx) => {
       await tx.delete(schema.officers).where(eq(schema.officers.termId, term.id));

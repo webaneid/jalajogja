@@ -97,3 +97,9 @@ Dari anggota atau orang luar; satu orang satu akun. `lib/officer-staff.server.ts
 Cabut akses = peran `nonaktif`, baris tidak dihapus (ADR-0012). Query yang berarti "punya akses" memakai
 `activeUser()`; memberi akses memakai `grantUser()` (`lib/tenant-user.ts`). Migration 0127.
 SEO susunan pengurus: satu entri per periode terbit (`susunan-pengurus:{id}`) di Pengaturan → SEO.
+
+## Divisi juga menentukan akses Program Kerja (ADR-0013)
+
+`officers.division_id` di periode aktif = hak melihat/mengisi program kerja divisi itu. Semua jalur yang menempatkan
+orang ke divisi wajib lewat `mayPlaceInDivision` (`lib/work-program-access.server.ts`). Divisi atau periode Draf yang
+sudah punya program kerja tidak bisa dihapus. Rencana: `docs/rencana-program-kerja.md`.

@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { createTenantDb, db, tenantMemberships, upsertSetting } from "@jalajogja/db";
 import { ACCESS_ENFORCEMENT_KEY } from "@/lib/dashboard-access.server";
 import { currentOfficer, getTerm, grantAccess, type AccessRole, type Actor } from "@/lib/officer-term.server";
+import { mayPlaceInDivision } from "@/lib/work-program-access.server";
 import { canonicalUuid } from "@/lib/officer-term";
 import { pjDivisionGuard } from "@/lib/pj-guard.server";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
@@ -52,6 +53,7 @@ const CLOSED_ERROR = "Periode ini sudah selesai — riwayatnya tidak bisa diubah
 const DIVISION_ERROR = "Akses orang ini mengikuti divisinya: hanya owner, ketua, atau sekretaris yang bisa mengubah divisinya, dan bukan untuk diri sendiri.";
 const mayMoveDivision = (memberId: string, actor: Actor) =>
   actor.role === "owner" || (canManageMembership(actor) && memberId !== actor.memberId);
+const PLACE_ERROR = "Divisi menentukan akses program kerja: untuk diri sendiri atau orang yang punya akun dashboard, hanya owner, ketua, atau sekretaris yang bisa menempatkannya.";
 const ACCESS_ERROR = "Pengurus ini punya akses dashboard: hanya owner, ketua, atau sekretaris yang bisa mengubah statusnya, dan bukan untuk diri sendiri.";
 type Invite = { url: string; phone: string | null; emailedTo?: string };
 
@@ -77,6 +79,13 @@ async function mayRevoke(slug: string, memberId: string, actor: Actor): Promise<
   if (!account) return true;
   if (account.role === "owner" && actor.role !== "owner") return false;
   return memberId !== actor.memberId && canManageMembership(actor);
+}
+
+async function hasAccount(slug: string, memberId: string) {
+  const { db: tdb, schema } = createTenantDb(slug);
+  const [row] = await tdb.select({ id: schema.users.id }).from(schema.users)
+    .where(and(eq(schema.users.memberId, memberId), activeUser(schema))).limit(1);
+  return !!row;
 }
 
 /** Divisi harus milik periode yang sama. */
@@ -141,6 +150,9 @@ export async function updateOfficerAction(
   if (found.officer.accessRole === "divisi" && (data.divisionId || null) !== found.officer.divisionId
     && !mayMoveDivision(found.officer.memberId, access.tenantUser))
     return { success: false, error: DIVISION_ERROR };
+  if (((data.divisionId || null) !== found.officer.divisionId || (data.isActive && !found.officer.isActive))
+    && !mayPlaceInDivision(access.tenantUser, found.officer.memberId, await hasAccount(slug, found.officer.memberId)))
+    return { success: false, error: PLACE_ERROR };
   if (data.isActive && ((data.divisionId || null) !== found.officer.divisionId || !found.officer.isActive)
     && !canManageMembership(access.tenantUser) && await divisionGrantsAccess(slug, data.divisionId || null))
     return { success: false, error: GRANTING_ERROR };
@@ -357,6 +369,7 @@ export async function createOfficerWithAccountAction(
       .where(and(eq(schema.officers.memberId, data.memberId), eq(schema.officers.termId, term.id), eq(schema.officers.isActive, true))).limit(1);
     if (!held) return { success: false, error: "Orang ini punya akun dashboard: hanya owner, ketua, atau sekretaris yang bisa menambahkannya." };
   }
+  if (!mayPlaceInDivision(actor, data.memberId, !!linked)) return { success: false, error: PLACE_ERROR };
   // Peran yang sudah ada di periode ini berlaku juga untuk jabatan tambahan
   const [sibling] = await tenantDb.select({ accessRole: schema.officers.accessRole, customRoleId: schema.officers.customRoleId })
     .from(schema.officers)
@@ -572,6 +585,10 @@ export async function deleteDivisionAction(
   }
 
   if (await pjBlocked(slug, access.tenantUser, divisionId)) return { success: false, error: PJ_ERROR };
+
+  const [program] = await db.select({ id: schema.workPrograms.id }).from(schema.workPrograms)
+    .where(eq(schema.workPrograms.divisionId, divisionId)).limit(1);
+  if (program) return { success: false, error: "Divisi sudah punya program kerja — nonaktifkan saja, atau hapus programnya dulu." };
 
   await db.delete(schema.divisions).where(eq(schema.divisions.id, divisionId));
 

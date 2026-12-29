@@ -1182,3 +1182,11 @@ gagal untuk pengguna yang sudah membuat data — belum diperbaiki.
 `tenant.users` dirujuk sebagai pembuat/penyetuju di banyak tabel: DELETE gagal (FK tanpa aksi) atau mengosongkan nama
 (SET NULL). Cabut akses = ubah status, jangan hapus baris (ADR-0012). Sebelum menghapus baris yang jadi rujukan,
 cek `pg_constraint` tabel itu (`confrelid`).
+
+## [2026-12-29] Kolom yang baru dipakai sebagai penentu akses membuka jalur tulis lama
+
+**Gejala (ditemukan audit):** Program Kerja memakai `officers.division_id` sebagai hak akses, padahal mengubah divisi
+pengurus boleh dilakukan siapa pun yang punya izin modul Pengurus — termasuk memindahkan diri sendiri.
+
+**Aturan:** setiap kali sebuah kolom yang sudah ada dijadikan dasar akses, telusuri SEMUA aksi yang menulis kolom itu
+dan beri penjaga setara pemberian akses.
