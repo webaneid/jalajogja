@@ -1,7 +1,7 @@
 "use server";
 
 // Laporan Tahunan: laporan per tahun, kegiatan, rapat. Izin: modul "laporan" (edit = isi/ubah, full = hapus).
-import { eq, inArray, like, and } from "drizzle-orm";
+import { eq, inArray, like, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, type ReportCover, type ReportPlanRow } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -38,8 +38,10 @@ export async function saveActivityAction(slug: string, id: string | null, input:
   try {
     let savedId = id;
     if (id) {
-      const rows = await db.update(t).set({ ...values, updatedAt: new Date() }).where(eq(t.id, id)).returning({ id: t.id });
-      if (!rows.length) return { success: false as const, error: "Data tidak ditemukan." };
+      // Pelaksanaan program kerja milik divisinya: hanya diubah lewat Program Kerja
+      const rows = await db.update(t).set({ ...values, updatedAt: new Date() })
+        .where(and(eq(t.id, id), isNull(t.workProgramId))).returning({ id: t.id });
+      if (!rows.length) return { success: false as const, error: "Data tidak ditemukan, atau harus diubah lewat Program Kerja." };
     } else {
       const [row] = await db.insert(t).values({ ...values, createdBy: access.tenantUser.id }).returning({ id: t.id });
       savedId = row!.id;
@@ -56,7 +58,9 @@ export async function deleteActivityAction(slug: string, id: string) {
   const access = await gate(slug, canDelete);
   if (!access || !isUuid(id)) return DENIED;
   const { db, schema } = createTenantDb(slug);
-  await db.delete(schema.activities).where(eq(schema.activities.id, id));
+  const removed = await db.delete(schema.activities)
+    .where(and(eq(schema.activities.id, id), isNull(schema.activities.workProgramId))).returning({ id: schema.activities.id });
+  if (!removed.length) return { success: false as const, error: "Laporan program kerja dihapus lewat Program Kerja." };
   revalidatePath(`/app/${slug}/laporan`, "layout");
   return { success: true as const };
 }

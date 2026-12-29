@@ -496,6 +496,20 @@ export async function createTenantSchemaInDb(
     `));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS work_programs_term_idx ON "${s}".work_programs (term_id, division_id)`));
 
+    // Pelaksanaan program (migration 0130) — activities dibuat lebih awal, kolomnya menyusul di sini
+    await tx.execute(sql.raw(`
+      ALTER TABLE "${s}".activities
+        ADD COLUMN IF NOT EXISTS work_program_id uuid REFERENCES "${s}".work_programs(id) ON DELETE RESTRICT,
+        ADD COLUMN IF NOT EXISTS outcome        text CHECK (outcome IN ('tercapai','sebagian','tidak')),
+        ADD COLUMN IF NOT EXISTS obstacles      text,
+        ADD COLUMN IF NOT EXISTS budget_actual  jsonb NOT NULL DEFAULT '{}'::jsonb,
+        ADD COLUMN IF NOT EXISTS post_ids       jsonb NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS attachments    jsonb NOT NULL DEFAULT '[]'::jsonb,
+        ADD COLUMN IF NOT EXISTS verified_at    timestamptz,
+        ADD COLUMN IF NOT EXISTS verified_name  text
+    `));
+    await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS activities_work_program_idx ON "${s}".activities (work_program_id)`));
+
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".work_program_logs (
         id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),

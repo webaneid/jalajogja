@@ -10,6 +10,9 @@ import { hasProgramAccess, mayPlaceInDivision, programScope } from "@/lib/work-p
 import { deleteProgram, formOptions, getProgram, listPrograms, saveProgram, visibleTerms } from "@/lib/work-program-data.server";
 import type { WorkProgramInput } from "@/lib/work-program";
 import { moveProgram, programBadge } from "@/lib/work-program-flow.server";
+import {
+  changeAttachments, deleteRealization, getRealization, listRealizations, saveRealization, verifyRealization,
+} from "@/lib/work-realization.server";
 import { cleanRich } from "@/lib/rich-text";
 
 if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
@@ -136,6 +139,44 @@ try {
   check("angka menu divisi: dibuka revisi ikut dihitung", (await programBadge(tc, humasScope)) === 1);
   const history = (await getProgram(tc, humasScope, id))?.logs ?? [];
   check("riwayat lengkap", history.map((l) => l.action).join() === "reopen,approve,submit,return,submit");
+  // ── Pelaksanaan ──
+  const report = {
+    title: "Temu 1", startDate: "", endDate: "", location: "", audience: "", participants: "25", result: "Berjalan",
+    story: "", detail: {}, photoIds: [], outcome: "tercapai", obstacles: "", budgetActual: { kas: "500.000" }, postIds: [],
+  };
+  const termStart = (await getProgram(tc, ketua, id))!.term.startDate;
+  report.startDate = termStart;
+  const save = (s: typeof ketua, aid: string | null, over: Partial<typeof report> = {}, pid = id) =>
+    saveRealization(tc, s, userId, pid, aid, { ...report, ...over });
+  check("draf belum bisa dilaporkan", !(await save(humasScope, null)).success);
+  await move(humasScope, [id], "submit");
+  await move(ketua, [id], "approve");
+  check("divisi lain tidak bisa melapor", !(await save(danaScope, null)).success);
+  check("jumlah hadir wajib", !(await save(humasScope, null, { participants: "" })).success);
+  check("kesesuaian target wajib", !(await save(humasScope, null, { outcome: "x" })).success);
+  check("tanggal di luar periode ditolak", !(await save(humasScope, null, { startDate: "1990-01-02", endDate: "" })).success);
+  const reported = await save(humasScope, null, { photoIds: [crypto.randomUUID()] as never[], postIds: [crypto.randomUUID()] as never[] });
+  check("divisi melaporkan program yang disahkan", reported.success);
+  const aid = reported.success ? reported.id : "";
+  const row = (await listRealizations(tc, id))[0];
+  check("foto dan berita asing dibuang, anggaran tersimpan",
+    row?.photoIds.length === 0 && row?.postIds.length === 0 && row?.budgetActual.kas === 500000);
+  check("divisi lain tidak bisa melihat", (await getRealization(tc, danaScope, id, aid)) === null);
+  check("kegiatan tidak bisa dibuka lewat program lain", (await getRealization(tc, ketua, theirsId, aid)) === null);
+  check("divisi tidak bisa memverifikasi sendiri", !(await verifyRealization(tc, humasScope, "x", id, aid, true)).success);
+  check("sekretaris memverifikasi", (await verifyRealization(tc, sekretaris, "Sek", id, aid, true)).success);
+  check("diubah → verifikasi gugur", (await save(humasScope, aid, { title: "Temu 1 rev" })).success
+    && !(await getRealization(tc, humasScope, id, aid))?.activity.verifiedAt);
+  const file = { id: crypto.randomUUID(), key: "uji", name: "a.pdf", size: 1, mime: "application/pdf" };
+  check("divisi lain tidak bisa menempel berkas", !(await changeAttachments(tc, danaScope, id, aid, { add: file })).success);
+  check("berkas ditambah lalu dilepas", (await changeAttachments(tc, humasScope, id, aid, { add: file })).success
+    && (await changeAttachments(tc, humasScope, id, aid, { remove: file.id })).success);
+  const extraReport = await save(humasScope, null, { title: "Temu 2" });
+  check("divisi menghapus laporannya sendiri", extraReport.success && (await deleteRealization(tc, humasScope, id, extraReport.id)).success);
+  await move(ketua, [id], "reopen", "Ubah");
+  check("pernah disahkan: tidak bisa dihapus", !(await deleteProgram(tc, humasScope, id)).success
+    && !(await deleteProgram(tc, ketua, id)).success);
+  check("divisi lain tidak bisa menghapus laporan", !(await deleteRealization(tc, danaScope, id, aid)).success);
   await move(humasScope, [id], "submit");
 
   check("yang sudah diajukan tidak bisa diubah/dihapus", !(await saveProgram(tc, ketua, userId, id, input(humas, humasOfficer, "X"))).success

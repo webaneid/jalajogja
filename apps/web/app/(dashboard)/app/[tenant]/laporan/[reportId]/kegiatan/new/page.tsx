@@ -12,5 +12,5 @@ export default async function KegiatanBaruPage({ params }: { params: Promise<{ t
 
   const page = pageSettings(await getSettings(tenantDb(slug), "general"));
 
-  return <ActivityForm page={page} slug={slug} report={{ id: report.id, year: report.year, periodStart: report.periodStart, periodEnd: report.periodEnd }} id={null} editable deletable={false} initialPhotos={[]} />;
+  return <ActivityForm programId={null} page={page} slug={slug} report={{ id: report.id, year: report.year, periodStart: report.periodStart, periodEnd: report.periodEnd }} id={null} editable deletable={false} initialPhotos={[]} />;
 }

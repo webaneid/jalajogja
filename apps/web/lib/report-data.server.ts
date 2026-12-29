@@ -7,6 +7,7 @@ import {
   type ReportContent,
 } from "@jalajogja/db";
 import { PROGRAMS } from "@/lib/activities";
+import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { FINANCE_ROWS } from "@/lib/report-fields";
 import { memberStats } from "@/lib/member-stats";
 
@@ -44,7 +45,7 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
   );
   const memberIds = db.select({ id: tenantMemberships.memberId }).from(tenantMemberships).where(active);
 
-  const [general, contact, display, activities, officerRows, memberRows, businessRows, pesantren, letters, documents] = await Promise.all([
+  const [general, contact, display, activityRows, officerRows, memberRows, businessRows, pesantren, letters, documents] = await Promise.all([
     getSettings(tdb, "general"),
     getSettings(tdb, "contact"),
     getSettings(tdb, "display"),
@@ -69,6 +70,18 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
     loadLetterRecap(tdb, report.periodStart, report.periodEnd),
     tdb.db.select({ n: sql<number>`count(*)::int` }).from(schema.documents),
   ]);
+
+  // Kegiatan tanpa tautan dokumentasi tetapi punya berita di website: tautan berita itu yang dicetak
+  const postIds = [...new Set(activityRows.flatMap((a) => a.postIds))];
+  const posts = postIds.length
+    ? await tdb.db.select({ id: schema.posts.id, slug: schema.posts.slug }).from(schema.posts)
+        .where(and(inArray(schema.posts.id, postIds), eq(schema.posts.status, "published")))
+    : [];
+  const baseUrl = posts.length ? (await getTenantSeoBase(slug)).baseUrl : "";
+  const activities = activityRows.map((a) => {
+    const post = posts.find((p) => a.postIds.includes(p.id));
+    return !a.docUrl && post ? { ...a, docUrl: `${baseUrl}/post/${post.slug}` } : a;
+  });
 
   const stats = memberStats(memberRows, businessRows, report.year);
   const officerNames = officerRows.length

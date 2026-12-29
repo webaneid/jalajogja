@@ -4,6 +4,9 @@ import { uuid, text, integer, smallint, date, jsonb, timestamp, pgSchema } from 
 export const ACTIVITY_KINDS = ["kegiatan", "rapat"] as const;
 export type ActivityKind = typeof ACTIVITY_KINDS[number];
 
+/** Berkas laporan lengkap — di bucket privat. */
+export type ActivityAttachment = { id: string; key: string; name: string; size: number; mime: string };
+
 export function createActivitiesTable(s: ReturnType<typeof pgSchema>) {
   return s.table("activities", {
     id:           uuid("id").primaryKey().defaultRandom(),
@@ -20,6 +23,15 @@ export function createActivitiesTable(s: ReturnType<typeof pgSchema>) {
     detail:       jsonb("detail").$type<Record<string, string>>().notNull().default({}),
     photoIds:     jsonb("photo_ids").$type<string[]>().notNull().default([]),
     docUrl:       text("doc_url"),
+    // Pelaksanaan program kerja (migration 0130); kosong = kegiatan biasa
+    workProgramId: uuid("work_program_id"),
+    outcome:       text("outcome", { enum: ["tercapai", "sebagian", "tidak"] }),
+    obstacles:     text("obstacles"),
+    budgetActual:  jsonb("budget_actual").$type<Record<string, number>>().notNull().default({}),
+    postIds:       jsonb("post_ids").$type<string[]>().notNull().default([]),
+    attachments:   jsonb("attachments").$type<ActivityAttachment[]>().notNull().default([]),
+    verifiedAt:    timestamp("verified_at", { withTimezone: true }),
+    verifiedName:  text("verified_name"),
     createdBy:    uuid("created_by"),
     createdAt:    timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt:    timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

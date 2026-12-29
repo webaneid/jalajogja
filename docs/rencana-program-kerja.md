@@ -1,6 +1,6 @@
 # Rencana Modul Program Kerja
 
-Status: **DISETUJUI** user 2026-12-29 (§ 12). **Tahap 1–2 selesai kode** (belum deploy); tahap 3–4 belum.
+Status: **DISETUJUI** user 2026-12-29 (§ 12). **Tahap 1–3 selesai kode** (belum deploy); tahap 4 belum.
 
 ## 1. Tujuan
 
@@ -161,7 +161,7 @@ menyusul di tahap 3.
 - `work_programs`: term_id, division_id (kosong = Pengurus Harian), program (1–5), year (kosong = satu periode), kolom
   § 4, budget JSON, status, state_override, pembuat, pengaju, pengesah + waktunya.
 - `work_program_logs` (migration 0129): perpindahan status.
-- `activities` + `work_program_id` (ON DELETE SET NULL), `outcome`, `obstacles`, `budget_actual`, `post_ids`,
+- `activities` + `work_program_id` (ON DELETE RESTRICT), `outcome`, `obstacles`, `budget_actual`, `post_ids`,
   `attachments`.
 - Program yang sudah punya pelaksanaan tidak bisa dihapus (dibatalkan saja). Divisi yang punya program tidak bisa
   dihapus.
@@ -192,6 +192,17 @@ Tindak Lanjut BAB V dari program tahun depan, pemberitahuan WA/email.
 
 ## Audit Keamanan
 
+### Tahap 3 (2026-12-29, `security-auditor`): 0 Critical, 1 High, 2 Medium, 3 Low
+- **High, diperbaiki:** pemegang izin Laporan bisa mengubah/menghapus pelaksanaan divisi mana pun. Kini di Laporan
+  Tahunan hanya dibaca (aksi simpan/hapus menolak baris bertaut program).
+- **Medium, diperbaiki:** ekstensi berkas unduhan dipaksa `.pdf`/`.docx`.
+- **Medium, diluruskan ke rencana:** aturan "terverifikasi tidak bisa dihapus divisi" tidak ada di rencana dan bisa
+  dilewati; dibuang. Verifikasi = tanda saja. Penguncian bisa ditambah bila diminta.
+- **Low, diperbaiki:** balapan verifikasi/hapus; batas berkas 9 MB (middleware memotong badan di 10 MB).
+- **Low, dibiarkan:** foto yang dibuang tetap ada di Media Library.
+- Browser (lokal): simpan laporan, unggah + unduh PDF, tolak PDF/foto palsu, tabel pelaksanaan. Belum: login anggota
+  divisi, form di HP.
+
 ### Tahap 1 (2026-12-29, `security-auditor`): 0 Critical, 0 High, 1 Medium, 3 Low — semua diperbaiki
 - Medium: pengelola susunan non-pimpinan bisa memindahkan diri ke divisi lain → `mayPlaceInDivision`.
 - Low: isian editor bisa menyisipkan class/CSS lewat tautan dan warna → disaring di `cleanRich` (juga Laporan Tahunan).
@@ -209,4 +220,4 @@ Uji: `scripts/smoke-work-program.ts`. Browser (lokal, forcreator): tambah, detai
 browser: ubah-simpan, hapus, login sebagai anggota divisi.
 
 ## Belum dikerjakan
-Tahap 3 (pelaksanaan → Laporan Tahunan), 4 (evaluasi + PDF).
+Tahap 4 (evaluasi rapat, PDF matriks).

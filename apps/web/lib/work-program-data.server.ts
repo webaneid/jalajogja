@@ -53,8 +53,11 @@ export async function listPrograms(tc: TenantClient, scope: ProgramScope, termId
   const officers = await officerNames(tc, termId);
   const divisions = await tdb.select({ id: schema.divisions.id, name: schema.divisions.name }).from(schema.divisions)
     .where(eq(schema.divisions.termId, termId));
+  const done = await tdb.select({ id: schema.activities.workProgramId }).from(schema.activities)
+    .where(inArray(schema.activities.workProgramId, rows.map((r) => r.id)));
   return rows.map((r) => ({
     ...r,
+    done: done.filter((d) => d.id === r.id).length,
     divisionName: divisions.find((d) => d.id === r.divisionId)?.name ?? "Pengurus Harian",
     picName: officers.find((o) => o.id === r.picOfficerId)?.name ?? null,
   }));
@@ -81,6 +84,8 @@ export async function getProgram(tc: TenantClient, scope: ProgramScope, id: stri
     divisionName: division?.name ?? "Pengurus Harian",
     picName: officer ? `${officer.name} (${officer.position})` : null,
     editable: row.status === "draft" && term.status !== "closed" && canManageProgram(scope, row.termId, row.divisionId),
+    // Pernah disahkan = tidak bisa dihapus (riwayatnya dipertahankan)
+    everApproved: logs.some((l) => l.action === "approve"),
   };
 }
 
@@ -136,6 +141,7 @@ export async function deleteProgram(tc: TenantClient, scope: ProgramScope, id: s
   const current = await getProgram(tc, scope, id);
   if (!current) return fail(NOT_FOUND);
   if (!current.editable) return fail("Program ini tidak bisa dihapus.");
+  if (current.everApproved) return fail("Program yang pernah disahkan tidak bisa dihapus.");
   const t = tc.schema.workPrograms;
   const rows = await tc.db.delete(t).where(stillSameDraft(t, current)).returning({ id: t.id });
   return rows.length ? { success: true, id: current.id } : fail("Program ini tidak bisa dihapus.");

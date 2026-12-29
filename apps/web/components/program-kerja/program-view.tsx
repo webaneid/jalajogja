@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { RichField } from "@/components/reports/rich-field";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { OUTCOME_LABEL } from "@/lib/work-realization";
 import { StatusBadge } from "@/components/program-kerja/status-badge";
 import type { PageSettings } from "@/lib/page-settings";
 import { PROGRAMS } from "@/lib/activities";
@@ -22,6 +24,8 @@ export type ProgramDetail = {
   frequency: number; location: string | null; picName: string | null; picText: string | null;
   budget: Record<string, number>; risks: string | null; notes: string | null; editable: boolean;
   canDecide: boolean; canReopen: boolean;
+  deletable: boolean; canAddReport: boolean;
+  realizations: { id: string; title: string; date: string; participants: number | null; outcome: keyof typeof OUTCOME_LABEL | null; spent: number; verified: boolean }[];
   logs: { id: string; action: keyof typeof ACTION_LABEL; note: string | null; actorName: string; at: string }[];
 };
 
@@ -94,7 +98,7 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
             <div className="flex flex-wrap gap-2">
               <Button disabled={pending} onClick={() => move("submit")}>Ajukan</Button>
               <Button variant="outline" asChild><Link href={`/app/${slug}/program-kerja/${p.id}/ubah`}>Ubah</Link></Button>
-              {asking ? (
+              {!p.deletable ? null : asking ? (
                 <>
                   <Button variant="destructive" disabled={pending} onClick={remove}>Ya, hapus</Button>
                   <Button variant="outline" onClick={() => setAsking(false)}>Batal</Button>
@@ -139,7 +143,7 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
         ]} />
       </Card>
 
-      <Card title="Pelaksanaan">
+      <Card title="Rencana Pelaksanaan">
         <Items items={[
           ["Bentuk kegiatan / tahapan", p.steps ? rich(p.steps, "Bentuk kegiatan dan tahapan") : "-"],
           ["Waktu", `${scheduleLabel(p.startMonth, p.endMonth)}${p.timeNote ? `\n${p.timeNote}` : ""}`],
@@ -159,6 +163,25 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
       <Card title="Catatan">
         <Items items={[["Kebutuhan dan risiko", p.risks], ["Keterangan", p.notes]]} />
       </Card>
+
+      {(p.canAddReport || p.realizations.length > 0) && (
+        <Card title={`Laporan Pelaksanaan (${p.realizations.length} dari ${p.frequency})`}>
+          {p.canAddReport && (
+            <Button className="mb-3" asChild><Link href={`${list}/${p.id}/pelaksanaan/baru`}>Tambah laporan</Link></Button>
+          )}
+          <ResponsiveTable
+            rows={p.realizations} rowKey={(r) => r.id} href={(r) => `${list}/${p.id}/pelaksanaan/${r.id}`} empty="Belum ada laporan."
+            columns={[
+              { key: "title", header: "Kegiatan", card: "title", cell: (r) => <span className="font-medium">{r.title}</span> },
+              { key: "date", header: "Tanggal", cell: (r) => r.date },
+              { key: "participants", header: "Hadir", cell: (r) => r.participants ?? "-" },
+              { key: "outcome", header: "Target", cell: (r) => (r.outcome ? OUTCOME_LABEL[r.outcome] : "-") },
+              { key: "spent", header: "Anggaran", cell: (r) => rupiah(r.spent) },
+              { key: "verified", header: "Verifikasi", cell: (r) => (r.verified ? "Sudah" : "Belum") },
+            ]}
+          />
+        </Card>
+      )}
 
       <Card title="Riwayat Pengesahan">
         {p.logs.length === 0 ? <p className="text-sm text-muted-foreground">Belum pernah diajukan.</p> : (

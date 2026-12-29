@@ -49,6 +49,15 @@ export const rupiah = (n: number) => `Rp ${n.toLocaleString("id-ID")}`;
 
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
+export function parseBudget(input: Record<string, string> | undefined) {
+  const budget: Record<string, number> = {};
+  for (const s of BUDGET_SOURCES) {
+    const n = Number(String(input?.[s.key] ?? "").replace(/\D/g, "").slice(0, 13));
+    if (n > 0) budget[s.key] = n;
+  }
+  return budget;
+}
+
 /** Periksa isian dari client terhadap rentang periode; hasilnya siap disimpan. */
 export function parseWorkProgram(input: WorkProgramInput, term: TermRange) {
   const fail = (error: string) => ({ ok: false as const, error });
@@ -75,11 +84,7 @@ export function parseWorkProgram(input: WorkProgramInput, term: TermRange) {
   const background = cleanRich(input.background), steps = cleanRich(input.steps);
   if (background === null || steps === null) return fail("Isian terlalu panjang.");
 
-  const budget: Record<string, number> = {};
-  for (const s of BUDGET_SOURCES) {
-    const n = Number(String(input.budget?.[s.key] ?? "").replace(/\D/g, "").slice(0, 13));
-    if (n > 0) budget[s.key] = n;
-  }
+  const budget = parseBudget(input.budget);
 
   return {
     ok: true as const,

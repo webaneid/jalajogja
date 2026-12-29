@@ -31,9 +31,11 @@ function Field({ label, required, hint, children }: { label: string; required?: 
   );
 }
 
-export function ActivityForm({ slug, page, report, id, editable, deletable, initial, initialPhotos }: {
+export function ActivityForm({ slug, page, report, id, editable, deletable, programId, initial, initialPhotos }: {
   report: { id: string; year: number; periodStart: string; periodEnd: string };
   slug: string;
+  /** Terisi = pelaksanaan program kerja, hanya dibaca di sini */
+  programId: string | null;
   page: PageSettings; id: string | null; editable: boolean; deletable: boolean;
   initial?: ActivityInput; initialPhotos: Photo[];
 }) {
@@ -80,6 +82,13 @@ export function ActivityForm({ slug, page, report, id, editable, deletable, init
         <Link href={list} className="text-sm text-muted-foreground hover:underline">← Laporan {report.year}</Link>
         <h1 className="mt-1 text-2xl font-bold">{id ? (editable ? "Ubah" : "Detail") : "Tambah"} {meeting ? "Rapat" : "Kegiatan"}</h1>
       </div>
+
+      {programId && (
+        <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+          Kegiatan ini laporan program kerja. Diubah lewat{" "}
+          <Link href={`/app/${slug}/program-kerja/${programId}`} className="underline">Program Kerja</Link> oleh divisinya atau pimpinan.
+        </p>
+      )}
 
       <fieldset disabled={!editable || pending} className="space-y-5">
         <div className="flex gap-2">

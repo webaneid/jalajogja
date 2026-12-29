@@ -16,7 +16,7 @@ import { budgetTotal, BUDGET_SOURCES, PH_LABEL, rupiah, scheduleLabel, STATUS_LA
 export type ProgramRow = {
   id: string; title: string; program: number; divisionName: string; year: number | null; objective: string; target: string;
   audience: string; startMonth: string; endMonth: string; timeNote: string | null; frequency: number; location: string | null;
-  picName: string | null; picText: string | null; budget: Record<string, number>; status: keyof typeof STATUS_LABEL; canSubmit: boolean; canDecide: boolean;
+  picName: string | null; picText: string | null; budget: Record<string, number>; status: keyof typeof STATUS_LABEL; done: number; canSubmit: boolean; canDecide: boolean;
 };
 
 const clamp = (v: string) => <span className="line-clamp-3 whitespace-pre-line">{v}</span>;
@@ -89,6 +89,7 @@ export function ProgramList({ slug, terms, termId, rows, canAdd }: {
         ))}
       </>
     ) : "-" },
+    { key: "done", header: "Terlaksana", cell: (r) => (r.done || r.status === "approved" ? `${r.done} dari ${r.frequency}` : "-") },
   ];
 
   return (

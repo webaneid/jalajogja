@@ -2,12 +2,15 @@
 
 // Program Kerja. Izin: programScope (ADR-0013), diperiksa ulang di setiap aksi.
 import { revalidatePath } from "next/cache";
-import { createTenantDb } from "@jalajogja/db";
+import { createTenantDb, type ActivityAttachment } from "@jalajogja/db";
 import { getCurrentSession, getTenantAccess } from "@/lib/tenant";
 import { hasProgramAccess, programScope } from "@/lib/work-program-access.server";
 import { deleteProgram, saveProgram } from "@/lib/work-program-data.server";
 import type { WorkProgramInput } from "@/lib/work-program";
 import { moveProgram } from "@/lib/work-program-flow.server";
+import { changeAttachments, deleteRealization, saveRealization, verifyRealization } from "@/lib/work-realization.server";
+import type { RealizationInput } from "@/lib/work-realization";
+import { deletePrivate } from "@/lib/minio";
 import type { WorkProgramAction } from "@jalajogja/db";
 
 const DENIED = { success: false as const, error: "Akses ditolak." };
@@ -54,4 +57,51 @@ export async function moveWorkProgramsAction(slug: string, ids: string[], action
     console.error("[moveWorkProgramsAction]", err);
     return { success: false as const, error: "Gagal menyimpan." };
   }
+}
+
+// ── Pelaksanaan ──────────────────────────────────────────────────────────────
+
+type Gate = NonNullable<Awaited<ReturnType<typeof gate>>>;
+
+async function withGate<T extends { success: boolean }>(slug: string, run: (g: Gate) => Promise<T>) {
+  const g = await gate(slug);
+  if (!g) return DENIED;
+  try {
+    const res = await run(g);
+    // Kegiatan ini juga tampil di Laporan Tahunan
+    if (res.success) revalidatePath(`/app/${slug}`, "layout");
+    return res;
+  } catch (err) {
+    console.error("[program-kerja/pelaksanaan]", err);
+    return { success: false as const, error: "Gagal menyimpan." };
+  }
+}
+
+async function dropFiles(slug: string, files: ActivityAttachment[] | undefined) {
+  for (const f of files ?? []) await deletePrivate(slug, f.key).catch((e) => console.error("[hapus berkas laporan]", e));
+}
+
+export async function saveRealizationAction(slug: string, programId: string, activityId: string | null, input: RealizationInput) {
+  return withGate(slug, (g) => saveRealization(g.tc, g.scope, g.access.tenantUser.id, programId, activityId, input));
+}
+
+export async function deleteRealizationAction(slug: string, programId: string, activityId: string) {
+  return withGate(slug, async (g) => {
+    const res = await deleteRealization(g.tc, g.scope, programId, activityId);
+    if (res.success) await dropFiles(slug, res.removed);
+    return res;
+  });
+}
+
+export async function verifyRealizationAction(slug: string, programId: string, activityId: string, verified: boolean) {
+  return withGate(slug, async (g) =>
+    verifyRealization(g.tc, g.scope, (await getCurrentSession())?.user.name || "-", programId, activityId, verified === true));
+}
+
+export async function removeAttachmentAction(slug: string, programId: string, activityId: string, fileId: string) {
+  return withGate(slug, async (g) => {
+    const res = await changeAttachments(g.tc, g.scope, programId, activityId, { remove: String(fileId) });
+    if (res.success) await dropFiles(slug, res.removed);
+    return res;
+  });
 }
