@@ -12,6 +12,7 @@ import {
 } from "@/app/(dashboard)/app/[tenant]/pengurus/actions";
 import { CanSave } from "@/components/dashboard/permission-context";
 import { Combobox } from "@/components/ui/combobox";
+import { descendantsOf, treeOrder } from "@/lib/division-tree";
 import { MODULE_OPTIONS, LEVEL_OPTIONS, cleanPermissions, type Level, type Module } from "@/lib/permissions";
 
 type Division = {
@@ -32,11 +33,12 @@ type Props = {
   termId:             string;
   readOnly?:          boolean;
   canSetPermissions: boolean;
+  canSetParent:      boolean;
 };
 
 const EMPTY_FORM = { name: "", code: "", description: "", parentId: "", sortOrder: "0", isActive: true };
 
-export function DivisionManageClient({ slug, initialDivisions, termId, readOnly = false, canSetPermissions }: Props) {
+export function DivisionManageClient({ slug, initialDivisions, termId, readOnly = false, canSetPermissions, canSetParent }: Props) {
   const [accessId, setAccessId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [divisions, setDivisions] = useState<Division[]>(initialDivisions);
@@ -45,6 +47,12 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
   const [form,      setForm]      = useState(EMPTY_FORM);
   const [error,     setError]     = useState("");
   const [pending, startTransition] = useTransition();
+
+  const sorted = [...divisions].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+  // Yang boleh jadi induk: bukan dirinya dan bukan bawahannya
+  const excluded = editId ? [editId, ...descendantsOf(divisions, [editId])] : [];
+  const parentOptions = treeOrder(sorted).filter((d) => !excluded.includes(d.id))
+    .map((d) => ({ value: d.id, label: `${"— ".repeat(d.depth)}${d.name}` }));
 
   function openNew() {
     setEditId(null);
@@ -223,6 +231,15 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
             </div>
           </div>
 
+          {canSetParent && (
+            <div>
+              <span className="text-xs text-muted-foreground">Induk divisi (atasan)</span>
+              <Combobox clearable className="mt-0.5" options={parentOptions} value={form.parentId}
+                onValueChange={(v) => setForm((f) => ({ ...f, parentId: v }))} placeholder="Tanpa induk (pucuk)" />
+              <p className="mt-1 text-xs text-muted-foreground">Program kerja divisi ini disahkan oleh pengurus divisi induknya.</p>
+            </div>
+          )}
+
           {error && <p className="text-xs text-destructive">{error}</p>}
 
           <div className="flex gap-2">
@@ -254,12 +271,10 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
         </div>
       ) : (
         <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
-          {divisions
-            .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
-            .map((div) => (
+          {treeOrder(sorted).map((div) => (
               <div key={div.id}>
-              <div className="flex items-center justify-between px-4 py-3 hover:bg-muted/20">
-                <div className="flex items-center gap-3 min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-muted/20">
+                <div className="flex items-center gap-3 min-w-0" style={{ paddingLeft: Math.min(div.depth, 4) * 20 }}>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium truncate">{div.name}</p>
@@ -285,7 +300,7 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0 ml-4">
+                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
                   <span className="text-xs text-muted-foreground">{div.officerCount} pengurus</span>
                   {!readOnly && canSetPermissions && (
                     <button

@@ -2,7 +2,7 @@ import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { hasReadAccess, canManageUsers, cleanPermissions } from "@/lib/permissions";
+import { hasReadAccess, canManageUsers, canManageMembership, cleanPermissions } from "@/lib/permissions";
 import { eq, sql } from "drizzle-orm";
 import { getTerm } from "@/lib/officer-term.server";
 import { DivisionManageClient } from "@/components/pengurus/division-manage-client";
@@ -65,6 +65,7 @@ export default async function PeriodeDivisiPage({
         termId={term.id}
         readOnly={term.status === "closed"}
         canSetPermissions={canManageUsers(access.tenantUser)}
+        canSetParent={canManageMembership(access.tenantUser)}
         initialDivisions={divisions.map((d) => ({
           ...d,
           code:        d.code        ?? null,

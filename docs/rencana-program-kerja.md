@@ -240,3 +240,41 @@ Migration **0128 → 0129 → 0130 → 0131** dijalankan berurutan SEBELUM build
 
 ## Belum dikerjakan
 Hubungan ke jurnal keuangan, salin program dari periode lalu, isi otomatis BAB V, pemberitahuan WA/email.
+
+## Tahap 5 — Hierarki divisi dan ACC oleh atasan (disetujui, selesai kode 2026-12-30)
+
+Permintaan: ada Ketua Umum, Ketua 1, Ketua 2; divisi berada di bawah Ketua 1/2, dan program kerjanya disahkan
+oleh Ketua atasannya. Cukup dengan "induk divisi".
+
+Contoh susunan: Ketua Umum → Ketua 1 → Informasi dan Publikasi.
+
+### Aturan ACC (usulan)
+| Program milik | Yang boleh mengesahkan |
+|---|---|
+| Informasi dan Publikasi | pengurus divisi Ketua 1 (atasan), Ketua Umum, Owner |
+| Ketua 1 | Ketua Umum, Owner |
+| Divisi tanpa induk, atau Pengurus Harian | Ketua Umum, Owner |
+
+- "Ketua Umum" = peran Ketua yang divisinya tidak punya induk. Selama belum ada induk, perilaku sama dengan sekarang.
+- Ketua 2 tidak bisa mengesahkan divisi di bawah Ketua 1.
+- Kembalikan, buka revisi, tunda, batalkan mengikuti aturan yang sama.
+- Hak melihat tidak berubah (semua Ketua tetap melihat semua). Atasan divisi juga melihat divisi di bawahnya.
+
+### Perubahan
+- Form divisi: pilihan "Induk divisi" (dropdown berpencarian); daftar divisi tampil berjenjang.
+- Server: tolak induk melingkar; mengubah induk hanya Owner/Ketua/Sekretaris (karena memberi hak ACC).
+- `programScope` + pengesahan/badge/tombol memakai izin per divisi, bukan satu izin untuk semua.
+- Tanpa migration (`divisions.parent_id` sudah ada dan sudah ikut tersalin ke periode baru).
+- Uji: smoke (atasan boleh, ketua lain ditolak, induk melingkar ditolak), ujung-ke-ujung, audit keamanan.
+
+### Audit keamanan tahap 5 (`security-auditor`, 2026-12-30): 0 Critical, 1 High, 3 Medium, 4 Low
+- **High, diperbaiki:** Ketua tanpa jabatan aktif (dicopot, staf) dianggap Ketua Umum. Kini, begitu ada induk, harus
+  menjabat di Pengurus Harian atau divisi tanpa induk.
+- **Medium, diperbaiki:** aktif/nonaktif divisi dalam hierarki hanya Owner/Ketua/Sekretaris.
+- **Medium, terbuka (keputusan user):** Ketua/Sekretaris bisa menempatkan diri di pucuk atau mengubah induk, sehingga
+  menaikkan hak pengesahannya sendiri; perubahan induk belum tercatat di riwayat.
+- **Medium, saat deploy:** nilai `parent_id` lama di VPS langsung berlaku — periksa dulu (harus kosong).
+- **Low, diperbaiki:** jabatan di induk+anak; program bawahan di halaman periode; syarat status saat tunda.
+- **Low, dibiarkan:** cek induk melingkar tidak atomik (hanya pimpinan, penelusuran tetap aman).
+
+Ketua 1/2 harus dicatat di divisinya sendiri. Yang juga tercatat di Pengurus Harian dihitung Ketua Umum.

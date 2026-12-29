@@ -3,7 +3,7 @@ import "server-only";
 // Evaluasi program kerja: rekap, catatan rapat, tunda/batalkan, dan menautkan kegiatan yang sudah ada.
 import { and, asc, desc, eq, inArray, isNull, gte, lte, sql } from "drizzle-orm";
 import type { createTenantDb } from "@jalajogja/db";
-import { canManageProgram, type ProgramScope } from "@/lib/work-program-access.server";
+import { canApproveProgram, canManageProgram, type ProgramScope } from "@/lib/work-program-access.server";
 import { getProgram, listPrograms } from "@/lib/work-program-data.server";
 import { budgetTotal, currentMonth, programState } from "@/lib/work-program";
 import { isUuid } from "@/lib/activities";
@@ -83,13 +83,13 @@ export async function deleteEvaluation(
   return gone.length ? { success: true } : fail("Hanya penulisnya atau pimpinan yang bisa menghapus.");
 }
 
-/** Tunda, batalkan, atau lanjutkan: keputusan Ketua/Owner, beralasan, tercatat. */
+/** Tunda, batalkan, atau lanjutkan: keputusan atasan, beralasan, tercatat. */
 export async function setProgramState(
   tc: TenantClient, scope: ProgramScope, actor: Actor, programId: string, action: "postpone" | "cancel" | "resume", reason: string,
 ): Promise<Result> {
   const p = await getProgram(tc, scope, programId);
   if (!p) return fail(NOT_FOUND);
-  if (!scope.canApprove) return fail("Hanya Ketua atau Owner.");
+  if (!canApproveProgram(scope, p.termId, p.divisionId)) return fail("Hanya atasan divisi, Ketua Umum, atau Owner.");
   if (p.term.status === "closed") return fail("Periode ini sudah selesai.");
   if (p.status !== "approved") return fail("Hanya untuk program yang sudah disahkan.");
   if (!["postpone", "cancel", "resume"].includes(action)) return fail("Tindakan tidak dikenal.");
@@ -97,14 +97,18 @@ export async function setProgramState(
   if (action !== "resume" && !text) return fail("Tulis alasannya.");
   if (action === "resume" && !p.stateOverride) return fail("Program ini tidak sedang ditunda atau dibatalkan.");
   const next = action === "postpone" ? "ditunda" as const : action === "cancel" ? "dibatalkan" as const : null;
-  await tc.db.transaction(async (tx) => {
-    await tx.update(tc.schema.workPrograms).set({ stateOverride: next, updatedAt: new Date() })
-      .where(eq(tc.schema.workPrograms.id, p.id));
+  const done = await tc.db.transaction(async (tx) => {
+    // Syarat status diulang: revisi yang baru dibuka tidak boleh ikut tertunda
+    const rows = await tx.update(tc.schema.workPrograms).set({ stateOverride: next, updatedAt: new Date() })
+      .where(and(eq(tc.schema.workPrograms.id, p.id), eq(tc.schema.workPrograms.status, "approved")))
+      .returning({ id: tc.schema.workPrograms.id });
+    if (!rows.length) return false;
     await tx.insert(tc.schema.workProgramLogs).values({
       programId: p.id, action, note: text || null, actorId: actor.id, actorName: actor.name.slice(0, 200),
     });
+    return true;
   });
-  return { success: true };
+  return done ? { success: true } : fail("Status program sudah berubah, muat ulang halaman.");
 }
 
 // ── Kegiatan yang sudah ada (diisi lewat Laporan Tahunan) ────────────────────

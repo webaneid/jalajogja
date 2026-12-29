@@ -1,5 +1,6 @@
 "use server";
 
+import { descendantsOf } from "@/lib/division-tree";
 import { activeUser } from "@/lib/tenant-user";
 import { isOfficerRole, INVALID_ROLE_MESSAGE, canManageMembership, canManageUsers, canEdit, canDelete, cleanPermissions } from "@/lib/permissions";
 import { eq, and, isNull } from "drizzle-orm";
@@ -454,6 +455,8 @@ async function sameTerm(slug: string, divisionId: string, parentId: string) {
   return divisionInTerm(slug, parentId, row?.termId ?? null);
 }
 
+const PARENT_ERROR = "Induk divisi hanya bisa diatur oleh owner, ketua, atau sekretaris.";
+
 export async function createDivisionAction(
   slug: string,
   data: DivisionData
@@ -468,7 +471,9 @@ export async function createDivisionAction(
   const term = await getTerm(tenantDb, data.termId);
   if (!term) return { success: false, error: "Buat periode kepengurusan dulu." };
   if (term.status === "closed") return { success: false, error: CLOSED_ERROR };
-  if (!(await divisionInTerm(slug, data.parentId, term.id))) return { success: false, error: "Induk divisi bukan milik periode ini." };
+  const parentId = canonicalUuid(data.parentId);
+  if (parentId === undefined || !(await divisionInTerm(slug, parentId, term.id))) return { success: false, error: "Induk divisi bukan milik periode ini." };
+  if (parentId && !canManageMembership(access.tenantUser)) return { success: false, error: PARENT_ERROR };
   const { db, schema } = tenantDb;
   if (!canManageMembership(access.tenantUser) && (await pjDivisionGuard(tenantDb)).byName(data.name))
     return { success: false, error: PJ_ERROR };
@@ -481,7 +486,7 @@ export async function createDivisionAction(
         name:        data.name.trim(),
         code:        data.code?.trim()        || null,
         description: data.description?.trim() || null,
-        parentId:    data.parentId            || null,
+        parentId,
         sortOrder:   data.sortOrder,
         isActive:    data.isActive,
       })
@@ -510,11 +515,30 @@ export async function updateDivisionAction(
   if (!data.name?.trim()) return { success: false, error: "Nama divisi wajib diisi." };
 
   if (await divisionClosed(slug, divisionId)) return { success: false, error: CLOSED_ERROR };
-  if (data.parentId && !(await sameTerm(slug, divisionId, data.parentId)))
+  const parentId = canonicalUuid(data.parentId);
+  if (parentId === undefined || (parentId && !(await sameTerm(slug, divisionId, parentId))))
     return { success: false, error: "Induk divisi bukan milik periode ini." };
   const { db, schema } = createTenantDb(slug);
-  const [current] = await db.select({ name: schema.divisions.name, isActive: schema.divisions.isActive, permissions: schema.divisions.permissions })
+  const [current] = await db.select({ name: schema.divisions.name, isActive: schema.divisions.isActive, permissions: schema.divisions.permissions,
+    parentId: schema.divisions.parentId, termId: schema.divisions.termId })
     .from(schema.divisions).where(eq(schema.divisions.id, divisionId)).limit(1);
+  // Mematikan divisi yang ada dalam hierarki ikut mencabut atau memulihkan hak mengesahkan
+  if (current && current.isActive !== data.isActive && !canManageMembership(access.tenantUser)) {
+    const [child] = await db.select({ id: schema.divisions.id }).from(schema.divisions)
+      .where(eq(schema.divisions.parentId, divisionId)).limit(1);
+    if (current.parentId || child)
+      return { success: false, error: "Divisi ini ada dalam hierarki: hanya owner, ketua, atau sekretaris yang bisa mengaktifkan/menonaktifkannya." };
+  }
+  if (current && current.parentId !== parentId) {
+    // Induk menentukan siapa yang mengesahkan program kerja (ADR-0014)
+    if (!canManageMembership(access.tenantUser)) return { success: false, error: PARENT_ERROR };
+    if (parentId) {
+      const all = await db.select({ id: schema.divisions.id, parentId: schema.divisions.parentId })
+        .from(schema.divisions).where(current.termId ? eq(schema.divisions.termId, current.termId) : undefined);
+      if (parentId === divisionId || descendantsOf(all, [divisionId]).includes(parentId))
+        return { success: false, error: "Induk tidak boleh divisi itu sendiri atau divisi di bawahnya." };
+    }
+  }
   if (current && current.isActive !== data.isActive && Object.keys(cleanPermissions(current.permissions)).length
     && !canManageUsers(access.tenantUser))
     return { success: false, error: "Divisi ini punya hak akses: hanya owner atau ketua yang bisa mengaktifkan/menonaktifkannya." };
@@ -531,7 +555,7 @@ export async function updateDivisionAction(
       name:        data.name.trim(),
       code:        data.code?.trim()        || null,
       description: data.description?.trim() || null,
-      parentId:    data.parentId            || null,
+      parentId,
       sortOrder:   data.sortOrder,
       isActive:    data.isActive,
       updatedAt:   new Date(),
@@ -589,6 +613,11 @@ export async function deleteDivisionAction(
   const [program] = await db.select({ id: schema.workPrograms.id }).from(schema.workPrograms)
     .where(eq(schema.workPrograms.divisionId, divisionId)).limit(1);
   if (program) return { success: false, error: "Divisi sudah punya program kerja — nonaktifkan saja, atau hapus programnya dulu." };
+
+  // FK induk ON DELETE SET NULL: menghapus induk diam-diam mengubah siapa yang mengesahkan
+  const [child] = await db.select({ id: schema.divisions.id }).from(schema.divisions)
+    .where(eq(schema.divisions.parentId, divisionId)).limit(1);
+  if (child) return { success: false, error: "Masih ada divisi di bawahnya — pindahkan induknya dulu." };
 
   await db.delete(schema.divisions).where(eq(schema.divisions.id, divisionId));
 

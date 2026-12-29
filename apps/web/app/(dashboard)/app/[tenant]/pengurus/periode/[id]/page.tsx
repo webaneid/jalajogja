@@ -97,7 +97,7 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
             <p className="mt-1 text-sm text-muted-foreground">
               {g.officers.length ? g.officers.map((o) => `${o.name} (${o.position})`).join(", ") : "Belum ada pengurus."}
             </p>
-            {(scope.seeAll || (scope.activeTermId === term.id && scope.own.includes(g.id))) && (
+            {(scope.seeAll || (scope.activeTermId === term.id && (scope.own.includes(g.id) || (!!g.id && scope.below.includes(g.id))))) && (
               <ul className="mt-3 divide-y divide-border border-t border-border">
                 {g.programs.length === 0 && <li className="pt-3 text-sm text-muted-foreground">Belum ada program kerja.</li>}
                 {g.programs.map((p) => (

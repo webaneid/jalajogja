@@ -25,7 +25,7 @@ export type ProgramDetail = {
   audience: string; target: string; steps: string | null; startMonth: string; endMonth: string; timeNote: string | null;
   frequency: number; location: string | null; picName: string | null; picText: string | null;
   budget: Record<string, number>; risks: string | null; notes: string | null; editable: boolean;
-  canDecide: boolean; canReopen: boolean;
+  canDecide: boolean; canReopen: boolean; superiorName: string | null;
   deletable: boolean; canAddReport: boolean;
   realizations: { id: string; title: string; date: string; participants: number | null; outcome: keyof typeof OUTCOME_LABEL | null; spent: number; verified: boolean }[];
   state: ProgramState | null;
@@ -124,7 +124,7 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
       )}
 
       {(p.canDecide || p.canReopen) && (
-        <Card title={p.canDecide ? "Menunggu pengesahan" : "Program sudah disahkan"}>
+        <Card title={p.canDecide ? `Menunggu pengesahan${p.superiorName ? ` ${p.superiorName}` : ""}` : "Program sudah disahkan"}>
           <Textarea
             rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} aria-label="Catatan"
             placeholder={p.canDecide ? "Catatan (wajib bila dikembalikan)" : "Alasan membuka revisi (wajib)"}

@@ -3,7 +3,7 @@ import "server-only";
 // Baca/tulis Program Kerja. Semua fungsi menerima ProgramScope: yang tidak berhak = tidak ditemukan.
 import { and, asc, desc, eq, inArray, isNull } from "drizzle-orm";
 import { db, members, type createTenantDb } from "@jalajogja/db";
-import { canManageProgram, canSeeProgram, type ProgramScope } from "@/lib/work-program-access.server";
+import { canApproveProgram, canManageProgram, canSeeProgram, type ProgramScope } from "@/lib/work-program-access.server";
 import { parseWorkProgram, type WorkProgramInput } from "@/lib/work-program";
 import { canonicalUuid } from "@/lib/officer-term";
 import { isUuid } from "@/lib/activities";
@@ -75,12 +75,19 @@ export async function getProgram(tc: TenantClient, scope: ProgramScope, id: stri
   const open = term.status !== "closed";
   const officer = (await officerNames(tc, row.termId)).find((o) => o.id === row.picOfficerId);
   const [division] = row.divisionId
-    ? await tdb.select({ name: schema.divisions.name }).from(schema.divisions).where(eq(schema.divisions.id, row.divisionId)).limit(1)
+    ? await tdb.select({ name: schema.divisions.name, parentId: schema.divisions.parentId })
+      .from(schema.divisions).where(eq(schema.divisions.id, row.divisionId)).limit(1)
     : [];
+  const [superior] = division?.parentId
+    ? await tdb.select({ name: schema.divisions.name }).from(schema.divisions).where(eq(schema.divisions.id, division.parentId)).limit(1)
+    : [];
+  const decides = open && canApproveProgram(scope, row.termId, row.divisionId);
   return {
     ...row, term, logs,
-    canDecide: open && scope.canApprove && row.status === "submitted",
-    canReopen: open && scope.canApprove && row.status === "approved",
+    canDecide: decides && row.status === "submitted",
+    canReopen: decides && row.status === "approved",
+    canDecideState: decides && row.status === "approved",
+    superiorName: superior?.name ?? null,
     divisionName: division?.name ?? "Pengurus Harian",
     picName: officer ? `${officer.name} (${officer.position})` : null,
     editable: row.status === "draft" && term.status !== "closed" && canManageProgram(scope, row.termId, row.divisionId),

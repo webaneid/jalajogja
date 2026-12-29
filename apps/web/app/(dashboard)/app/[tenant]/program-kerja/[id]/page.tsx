@@ -30,10 +30,10 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
         objective: p.objective, audience: p.audience, target: p.target, steps: p.steps, startMonth: p.startMonth,
         endMonth: p.endMonth, timeNote: p.timeNote, frequency: p.frequency, location: p.location, picName: p.picName,
         picText: p.picText, budget: p.budget, risks: p.risks, notes: p.notes, editable: p.editable,
-        canDecide: p.canDecide, canReopen: p.canReopen,
+        canDecide: p.canDecide, canReopen: p.canReopen, superiorName: p.superiorName,
         deletable: !p.everApproved, canAddReport: approved && p.stateOverride !== "dibatalkan" && canReport(scope, p),
         state: programState({ ...p, done: done.length }, currentMonth()),
-        canEvaluate: approved && canManage, canDecideState: approved && open && scope.canApprove,
+        canEvaluate: approved && canManage, canDecideState: p.canDecideState,
         canLink: scope.manageAll && open && (candidates.length > 0 || done.length > 0),
         candidates: candidates.map((c) => ({ value: c.id, label: `${c.title} (${day(c.startDate)})` })),
         evaluations: notes.map((n) => ({

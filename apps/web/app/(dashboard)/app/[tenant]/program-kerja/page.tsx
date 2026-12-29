@@ -1,7 +1,7 @@
 import { ProgramList } from "@/components/program-kerja/program-list";
 import { TERM_STATUS_LABEL } from "@/lib/officer-term";
 import { listPrograms, visibleTerms } from "@/lib/work-program-data.server";
-import { canManageProgram } from "@/lib/work-program-access.server";
+import { canManageProgram, isMyTurn } from "@/lib/work-program-access.server";
 import { programPageAccess } from "./access";
 
 export default async function ProgramKerjaPage({ params, searchParams }: {
@@ -31,7 +31,7 @@ export default async function ProgramKerjaPage({ params, searchParams }: {
         id: r.id, title: r.title, program: r.program, divisionName: r.divisionName, year: r.year, objective: r.objective,
         target: r.target, audience: r.audience, startMonth: r.startMonth, endMonth: r.endMonth, timeNote: r.timeNote,
         canSubmit: r.status === "draft" && term.status !== "closed" && canManageProgram(scope, r.termId, r.divisionId),
-        canDecide: r.status === "submitted" && term.status !== "closed" && scope.canApprove,
+        canDecide: r.status === "submitted" && term.status !== "closed" && isMyTurn(scope, r.termId, r.divisionId),
         done: r.done,
         frequency: r.frequency, location: r.location, picName: r.picName, picText: r.picText, budget: r.budget, status: r.status,
       }))}

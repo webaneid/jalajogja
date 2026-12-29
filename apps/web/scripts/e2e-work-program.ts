@@ -13,6 +13,7 @@ import { eq, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { db, createTenantDb, createTenantSchemaInDb, members, tenants } from "@jalajogja/db";
 import { privateBucket, s3, tenantBucket } from "@/lib/minio";
+import { moveProgram } from "@/lib/work-program-flow.server";
 import { createTerm } from "@/lib/officer-term.server";
 import { programScope } from "@/lib/work-program-access.server";
 import { saveProgram } from "@/lib/work-program-data.server";
@@ -245,6 +246,50 @@ try {
     return r.status === 200 && r.body.subarray(0, 4).toString() === "%PDF" && (await body(k)).includes("Silaturahim Lama");
   });
 
+  // ── Hierarki (ADR-0014): Ketua Umum → Ketua 1 → Humas; akun Dana dipakai sebagai Ketua 2 lalu Ketua 1 ──
+  const top = await division("Ketua Umum"), k1 = await division("Ketua 1"), k2 = await division("Ketua 2");
+  const nextId = await create(humasU, humas, "Temu Atasan");
+  const moved = await moveProgram(tc, await programScope(tc, { role: "divisi", memberId: humasU.memberId }), { id: humasU.userId, name: "Humas" }, [nextId], "submit", "");
+  if (!moved.success) throw new Error(moved.error);
+
+  const editDivision = async (name: string) => {
+    await go(k, `/pengurus/periode/${termId}/divisi`);
+    await k.locator("div.divide-y > div").filter({ has: k.locator("p", { hasText: new RegExp(`^${name}$`) }) }).locator("button:has(svg.lucide-pencil)").click();
+    await k.getByRole("combobox").first().click();
+  };
+  for (const [child, parent, id, parentId] of [["Ketua 1", "Ketua Umum", k1, top], ["Ketua 2", "Ketua Umum", k2, top], ["Humas", "Ketua 1", humas, k1]] as const) {
+    await step(`induk: ${child} di bawah ${parent}`, async () => {
+      await editDivision(child);
+      await k.getByRole("option", { name: parent }).click();
+      await k.getByRole("button", { name: "Simpan" }).click();
+      await k.getByRole("button", { name: "Tambah Divisi" }).waitFor();
+      const [row] = await tdb.select({ parentId: schema.divisions.parentId }).from(schema.divisions).where(eq(schema.divisions.id, id));
+      return row?.parentId === parentId;
+    });
+  }
+  await step("induk: bawahan tidak ditawarkan sebagai induk", async () => {
+    await editDivision("Ketua 1");
+    const options = (await k.getByRole("option").allInnerTexts()).join("|");
+    return options.includes("Ketua Umum") && !options.includes("Humas") && !options.includes("Ketua 1");
+  });
+
+  const danaAs = async (divisionId: string) => {
+    await tdb.update(schema.users).set({ role: "ketua" }).where(eq(schema.users.id, danaU.userId));
+    await tdb.update(schema.officers).set({ divisionId }).where(eq(schema.officers.id, danaU.officerId));
+  };
+  await step("Ketua 2: melihat, tanpa tombol sahkan", async () => {
+    await danaAs(k2);
+    await go(d, `/program-kerja/${nextId}`);
+    return (await body(d)).includes("Temu Atasan") && (await d.getByRole("button", { name: "Sahkan" }).count()) === 0;
+  });
+  await step("Ketua 1: mengesahkan bawahannya", async () => {
+    await danaAs(k1);
+    await go(d, `/program-kerja/${nextId}`);
+    await d.getByText("Menunggu pengesahan Ketua 1").waitFor();
+    await d.getByRole("button", { name: "Sahkan" }).click();
+    await d.getByRole("button", { name: "Buka revisi" }).waitFor();
+  });
+
   // ── HP 390px ──
   // Sesi Ketua dipakai ulang: login dibatasi per IP
   const reuse = async (mobile: boolean) => {
@@ -252,7 +297,7 @@ try {
     const page = await context.newPage(); page.setDefaultTimeout(60_000); return page;
   };
   const m = await reuse(true);
-  for (const [name, path] of [["daftar", "/program-kerja"], ["detail", `/program-kerja/${humasId}`], ["form", `/program-kerja/${danaId}/ubah`], ["laporan", reportUrl], ["evaluasi", "/program-kerja/evaluasi"], ["laporan-baru", `/program-kerja/${humasId}/pelaksanaan/baru`], ["kegiatan-tahunan", "KEGIATAN"]] as const) {
+  for (const [name, path] of [["daftar", "/program-kerja"], ["detail", `/program-kerja/${humasId}`], ["form", `/program-kerja/${danaId}/ubah`], ["laporan", reportUrl], ["evaluasi", "/program-kerja/evaluasi"], ["laporan-baru", `/program-kerja/${humasId}/pelaksanaan/baru`], ["kegiatan-tahunan", "KEGIATAN"], ["divisi", `/pengurus/periode/${termId}/divisi`]] as const) {
     await step(`HP: ${name} tanpa geser menyamping`, async () => {
       if (path === "KEGIATAN") {
         const [r] = await tdb.select({ id: schema.annualReports.id }).from(schema.annualReports).limit(1);

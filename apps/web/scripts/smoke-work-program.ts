@@ -1,12 +1,12 @@
 /**
- * Program Kerja (ADR-0013): divisi lain tidak bisa melihat atau mengubah. DB LOKAL saja; membuat lalu menghapus
+ * Program Kerja (ADR-0013, ADR-0014): divisi lain tidak bisa melihat atau mengubah. DB LOKAL saja; membuat lalu menghapus
  * tenant "smokeproker".
  * bun run --preload ./scripts/stub-server-only.ts scripts/smoke-work-program.ts
  */
 import { eq, sql } from "drizzle-orm";
 import { db, createTenantDb, createTenantSchemaInDb, members, tenants } from "@jalajogja/db";
 import { createTerm } from "@/lib/officer-term.server";
-import { hasProgramAccess, mayPlaceInDivision, programScope } from "@/lib/work-program-access.server";
+import { canApproveProgram, hasProgramAccess, isMyTurn, mayPlaceInDivision, programScope } from "@/lib/work-program-access.server";
 import { deleteProgram, formOptions, getProgram, listPrograms, saveProgram, visibleTerms } from "@/lib/work-program-data.server";
 import type { WorkProgramInput } from "@/lib/work-program";
 import { moveProgram, programBadge } from "@/lib/work-program-flow.server";
@@ -20,6 +20,7 @@ import { programState } from "@/lib/work-program";
 import { matchProgram } from "@/lib/work-program-filter";
 import { buildWorkProgramHtml } from "@/lib/work-program-html";
 import { cleanRich } from "@/lib/rich-text";
+import { descendantsOf, treeOrder } from "@/lib/division-tree";
 
 if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
 const SLUG = "smokeproker";
@@ -243,6 +244,60 @@ try {
 
   check("yang sudah diajukan tidak bisa diubah/dihapus", !(await saveProgram(tc, ketua, userId, id, input(humas, humasOfficer, "X"))).success
     && !(await deleteProgram(tc, ketua, id)).success);
+
+  // ── Hierarki (ADR-0014): Ketua Umum → Ketua 1 → Humas, Ketua Umum → Ketua 2 → Dana ──
+  {
+    const top = await division("Ketua Umum"), k1 = await division("Ketua 1"), k2 = await division("Ketua 2");
+    const parent = (child: string, of: string | null) => tdb.update(schema.divisions).set({ parentId: of }).where(eq(schema.divisions.id, child));
+    const person = async (name: string, divisionId: string) => {
+      const [m] = await db.insert(members).values({ name: `Smoke ${name}` }).returning({ id: members.id });
+      memberIds.push(m!.id);
+      return { member: m!.id, officer: await officer(m!.id, divisionId) };
+    };
+    const ku = await person("KU", top), one = await person("K1", k1), two = await person("K2", k2);
+    for (const [c, p] of [[k1, top], [k2, top], [humas, k1], [dana, k2]] as const) await parent(c, p);
+
+    const umum = await who("ketua", ku.member), satu = await who("ketua", one.member), dua = await who("ketua", two.member);
+    check("Ketua Umum memutuskan semua; Ketua 1/2 tidak", umum.approveAll && !satu.approveAll && !dua.approveAll);
+    check("Ketua 2 tetap melihat, tidak bisa mengesahkan bawahan Ketua 1",
+      !!(await getProgram(tc, dua, id)) && (await getProgram(tc, dua, id))!.canDecide === false
+      && !(await move(dua, [id], "approve")).success && !(await move(dua, [id], "return", "x")).success);
+    check("Ketua 1 melihat tombol untuk bawahannya saja",
+      (await getProgram(tc, satu, id))!.canDecide && !(await getProgram(tc, satu, theirsId))!.canDecide);
+    check("nama atasan tampil", (await getProgram(tc, satu, id))!.superiorName === "Ketua 1");
+    check("aksi masal campuran ditolak seluruhnya", !(await move(satu, [id, theirsId], "approve")).success
+      && (await getProgram(tc, umum, id))!.status === "submitted");
+    check("angka menu: Ketua 1 satu, Ketua 2 nol, Ketua Umum nol (hanya cadangan)",
+      (await programBadge(tc, satu)) === 1 && (await programBadge(tc, dua)) === 0 && (await programBadge(tc, umum)) === 0);
+    const owner = await who("owner", null);
+    check("Owner mewakili semua", (await programBadge(tc, owner)) === 1 && isMyTurn(owner, termId, humas) && !isMyTurn(umum, termId, humas)
+      && canApproveProgram(umum, termId, humas));
+    const bawahan = await who("divisi", one.member);
+    check("atasan berperan 'Ikut Divisi' juga bisa melihat dan mengesahkan",
+      (await listPrograms(tc, bawahan, termId)).map((r) => r.title).join() === "Silaturahim");
+    check("Ketua 2 tidak bisa menunda bawahan Ketua 1", !(await setProgramState(tc, dua, actor, id, "postpone", "x")).success);
+    check("Ketua 1 mengesahkan bawahannya", (await move(satu, [id], "approve")).success);
+    check("... lalu bisa menunda dan melanjutkan", (await setProgramState(tc, satu, actor, id, "postpone", "x")).success
+      && (await setProgramState(tc, satu, actor, id, "resume", "")).success);
+    check("... membuka revisi", (await move(satu, [id], "reopen", "ubah")).success);
+    await move(humasScope, [id], "submit");
+    await tdb.update(schema.divisions).set({ isActive: false }).where(eq(schema.divisions.id, k1));
+    check("divisi Ketua 1 dinonaktifkan: tidak berubah jadi Ketua Umum", !(await who("ketua", one.member)).approveAll);
+    await tdb.update(schema.divisions).set({ isActive: true }).where(eq(schema.divisions.id, k1));
+    check("Ketua yang jabatannya dicopot atau staf tanpa jabatan: bukan Ketua Umum", !(await who("ketua", null)).approveAll);
+    await tdb.update(schema.officers).set({ isActive: false }).where(eq(schema.officers.id, two.officer));
+    const copot = await who("ketua", two.member);
+    check("Ketua 2 dinonaktifkan: tidak bisa memutuskan apa pun", !copot.approveAll && !copot.below.length
+      && !(await move(copot, [id], "approve")).success);
+    await officer(two.member, null);
+    check("Ketua di Pengurus Harian: Ketua Umum", (await who("ketua", two.member)).approveAll);
+    await officer(one.member, humas);
+    check("menjabat di induk dan anaknya: hak atas anak tetap ada", (await who("divisi", one.member)).below.includes(humas));
+    const loop = [{ id: "a", parentId: "b" }, { id: "b", parentId: "a" }];
+    check("data melingkar tidak menggantung", descendantsOf(loop, ["a"]).join() === "b" && treeOrder(loop).length === 2);
+    for (const d of [k1, k2, humas, dana]) await parent(d, null);
+    check("tanpa induk: perilaku lama (semua Ketua memutuskan)", (await who("ketua", one.member)).approveAll);
+  }
 
   await tdb.update(schema.divisions).set({ isActive: false }).where(eq(schema.divisions.id, dana));
   check("divisi dinonaktifkan: akses hilang", !hasProgramAccess(await who("divisi", danaMember)));
