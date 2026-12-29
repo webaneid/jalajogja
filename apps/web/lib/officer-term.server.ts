@@ -7,6 +7,8 @@ import { and, asc, desc, eq, inArray, ne, or, type SQL } from "drizzle-orm";
 import { createTenantDb, db, members, tenants, getSetting, upsertSetting } from "@jalajogja/db";
 import { activateStaff } from "@/lib/officer-staff.server";
 import { isOfficerEligible } from "@/lib/officer-eligibility.server";
+import { officerInDates, termInDates } from "@/lib/officer-dates";
+import { termStatuses, todayWib } from "@/lib/term-dates";
 import { PJ_CONFIG_KEY, PJ_MODULES, type OfficerNotificationConfig, type PjTarget } from "@/lib/pj-config";
 
 type Tdb = ReturnType<typeof createTenantDb>;
@@ -23,12 +25,13 @@ export async function getTerm({ db: tdb, schema }: Tdb, id: string) {
   return term ?? null;
 }
 
-/** Pengurus yang berlaku sekarang: aktif DAN berada di periode aktif. */
+/** Pengurus yang berlaku sekarang: aktif, di periode aktif, DAN hari ini dalam masa jabatannya. */
 export function currentOfficer({ db: tdb, schema }: Tdb): SQL {
   return and(
     eq(schema.officers.isActive, true),
+    officerInDates(schema),
     inArray(schema.officers.termId, tdb.select({ id: schema.officerTerms.id }).from(schema.officerTerms)
-      .where(eq(schema.officerTerms.status, "active"))),
+      .where(and(eq(schema.officerTerms.status, "active"), termInDates(schema)))),
   )!;
 }
 
@@ -48,7 +51,7 @@ export function officerChoices(tenantDb: Tdb, letterIds: (string | null | undefi
   )!;
 }
 
-/** Periode baru selalu Draf; divisinya boleh disalin dari periode lain. */
+/** Statusnya ditentukan syncTerms dari tanggal; divisinya boleh disalin dari periode lain. */
 export async function createTerm(tenantDb: Tdb, input: {
   name: string; startDate: string; endDate: string | null; copyFromId?: string | null;
 }): Promise<string> {
@@ -176,48 +179,64 @@ async function remapPjTargets(tenantDb: Tdb, termId: string) {
   await upsertSetting(tenantDb, PJ_CONFIG_KEY, "notif", config);
 }
 
-/** Aktifkan periode (periode aktif sebelumnya menjadi Selesai), lalu terapkan peran penugasannya. */
-export async function activateTerm(slug: string, termId: string, actor: Actor): Promise<Record<GrantResult, number>> {
+/** Terapkan peran penugasan periode yang baru berlaku: akses, undangan, staf, dan penerima notifikasi PJ. */
+async function applyTerm(slug: string, termId: string): Promise<void> {
   const tenantDb = createTenantDb(slug);
   const { db: tdb, schema } = tenantDb;
-  await tdb.transaction(async (tx) => {
-    await tx.update(schema.officerTerms).set({ status: "closed", updatedAt: new Date() })
-      .where(and(eq(schema.officerTerms.status, "active"), ne(schema.officerTerms.id, termId)));
-    const activated = await tx.update(schema.officerTerms).set({ status: "active", updatedAt: new Date() })
-      .where(and(eq(schema.officerTerms.id, termId), eq(schema.officerTerms.status, "draft")))
-      .returning({ id: schema.officerTerms.id });
-    if (!activated.length) throw new Error("Periode bukan Draf."); // batalkan penutupan periode aktif
-  });
+  // Dijalankan sistem; undangan dicatat atas nama owner. Owner sendiri tidak pernah diubah.
+  const [owner] = await tdb.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.role, "owner")).limit(1);
+  const actor: Actor = { id: owner?.id ?? "", role: "system", memberId: null, customRoleId: null };
 
   const rows = await tdb.select().from(schema.officers)
-    .where(and(eq(schema.officers.termId, termId), eq(schema.officers.isActive, true)));
-  const counts: Record<GrantResult, number> = { updated: 0, granted: 0, invited: 0, removed: 0, skipped: 0 };
+    .where(and(eq(schema.officers.termId, termId), eq(schema.officers.isActive, true), officerInDates(schema)));
   const done = new Set<string>();
   for (const o of rows) {
     if (!o.accessRole || done.has(o.memberId)) continue;
     done.add(o.memberId);
     try {
-      const { result } = await grantAccess(slug, { memberId: o.memberId, role: o.accessRole, customRoleId: o.customRoleId, actor });
-      counts[result]++;
+      await grantAccess(slug, { memberId: o.memberId, role: o.accessRole, customRoleId: o.customRoleId, actor });
     } catch (e) {
-      console.error("[activateTerm] akses gagal diterapkan:", e instanceof Error ? e.message : "unknown");
-      counts.skipped++;
+      console.error("[applyTerm] akses gagal diterapkan:", e instanceof Error ? e.message : "unknown");
     }
   }
   await remapPjTargets(tenantDb, termId);
-  await activateStaff(slug, termId, actor.id);
-  return counts;
+  if (owner) await activateStaff(slug, termId, owner.id);
 }
 
-/** Peringatan bila periode aktif habis dalam 30 hari atau sudah lewat. */
+/**
+ * Selaraskan status periode dengan tanggal (ADR-0015). Mengembalikan id periode yang BARU berlaku.
+ * Hanya permintaan yang benar-benar mengubah status yang menjalankan penerapan.
+ */
+export async function syncTerms(slug: string, day = todayWib()): Promise<string | null> {
+  const { db: tdb, schema } = createTenantDb(slug);
+  const t = schema.officerTerms;
+  const changes = (rows: (typeof t.$inferSelect)[]) => {
+    const target = termStatuses(rows, day);
+    return rows.filter((r) => r.status !== target.get(r.id)).map((r) => ({ id: r.id, status: target.get(r.id)! }));
+  };
+  if (!changes(await tdb.select().from(t)).length) return null;
+
+  const activated = await tdb.transaction(async (tx) => {
+    // Yang berhenti berlaku lebih dulu, supaya batas "satu periode aktif" tidak bentrok
+    const list = changes(await tx.select().from(t).for("update")).sort((a, b) => Number(a.status === "active") - Number(b.status === "active"));
+    for (const c of list) await tx.update(t).set({ status: c.status, updatedAt: new Date() }).where(eq(t.id, c.id));
+    return list.find((c) => c.status === "active")?.id ?? null;
+  });
+  if (activated) {
+    try { await applyTerm(slug, activated); }
+    catch (e) { console.error("[syncTerms] penerapan gagal:", e instanceof Error ? e.message : "unknown"); }
+  }
+  return activated;
+}
+
+/** Peringatan bila tidak ada periode yang berlaku, atau habis dalam 30 hari. */
 export async function termEndingWarning({ db: tdb, schema }: Tdb): Promise<string | null> {
-  const [term] = await tdb.select({ name: schema.officerTerms.name, end: schema.officerTerms.endDate })
-    .from(schema.officerTerms).where(eq(schema.officerTerms.status, "active")).limit(1);
-  if (!term?.end) return null;
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
-  const days = Math.round((Date.parse(term.end) - Date.parse(today)) / 86_400_000);
+  const terms = await tdb.select({ name: schema.officerTerms.name, end: schema.officerTerms.endDate, status: schema.officerTerms.status })
+    .from(schema.officerTerms);
+  const term = terms.find((t) => t.status === "active");
+  if (!term) return terms.length ? "Tidak ada periode kepengurusan yang berlaku hari ini. Periksa tanggalnya di Pengurus → Periode." : null;
+  if (!term.end) return null;
+  const days = Math.round((Date.parse(term.end) - Date.parse(todayWib())) / 86_400_000);
   if (days > 30) return null;
-  return days < 0
-    ? `Masa "${term.name}" sudah berakhir. Siapkan dan aktifkan periode berikutnya.`
-    : `Masa "${term.name}" berakhir ${days === 0 ? "hari ini" : `dalam ${days} hari`}. Siapkan periode berikutnya.`;
+  return `Masa "${term.name}" berakhir ${days <= 0 ? "hari ini" : `dalam ${days} hari`}. Siapkan periode berikutnya.`;
 }

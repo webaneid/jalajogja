@@ -45,7 +45,7 @@ export default async function PengurusPage({
       </div>
     );
   }
-  const open = term.status !== "closed";
+  const open = term.status !== "closed" || canManageMembership(access.tenantUser);
 
   // Fetch semua officer + division
   const officers = await tenantDb
@@ -142,7 +142,8 @@ export default async function PengurusPage({
       </div>
 
       <TermPicker slug={slug} path="pengurus" terms={terms} value={term.id} />
-      {term.status === "draft" && <p className="text-sm text-amber-700">Periode ini masih Draf — belum berlaku sampai diaktifkan.</p>}
+      {term.status === "draft" && <p className="text-sm text-amber-700">Periode ini belum mulai — berlaku otomatis pada tanggal mulainya.</p>}
+      {term.status === "closed" && <p className="text-sm text-muted-foreground">Arsip: untuk dokumentasi, tidak memberi akses.</p>}
 
       {/* List per divisi */}
       {officers.length === 0 ? (

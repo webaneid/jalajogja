@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { hasDashboardAccess } from "@/lib/dashboard-access.server";
 import { divisionPermissions } from "@/lib/division-access.server";
+import { ensureTerms } from "@/lib/term-sync.server";
 import { headers } from "next/headers";
 import { auth } from "./auth";
 import { db, createTenantDb, tenants } from "@jalajogja/db";
@@ -39,6 +40,8 @@ export async function getTenantAccess(
     .limit(1);
 
   if (!tenant || !tenant.isActive) return null;
+
+  await ensureTerms(slug);
 
   // Cek user punya akses ke tenant ini
   const { db: tenantDb, schema } = createTenantDb(slug);
@@ -101,6 +104,8 @@ export async function getFirstTenantForUser(): Promise<string | null> {
       .where(eq(schema.users.betterAuthUserId, session.user.id))
       .limit(1);
 
+    // Hanya tenant milik orang ini yang diselaraskan saat ia masuk
+    if (found) await ensureTerms(slug);
     if (found && await hasDashboardAccess({ db: tenantDb, schema }, { ...found, betterAuthUserId: session.user.id })) return slug;
   }
 

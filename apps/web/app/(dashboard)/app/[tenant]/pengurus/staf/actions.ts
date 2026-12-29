@@ -95,7 +95,7 @@ export async function addStaffAction(slug: string, data: {
     authUserId: known?.authUserId ?? null,
   }).returning();
 
-  let notice = "Tersimpan. Undangan dikirim saat periode diaktifkan.";
+  let notice = "Tersimpan. Undangan dikirim saat periode mulai berlaku.";
   if (term.status === "active") {
     if (staff!.authUserId) {
       await syncStaffAccess(slug, staff!.authUserId, staff!.accessRole, staff!.customRoleId, staff!.memberId);

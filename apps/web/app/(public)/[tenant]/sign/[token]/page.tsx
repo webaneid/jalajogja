@@ -3,6 +3,7 @@
 // Jika belum login → tampilkan form login inline (redirect ke halaman ini setelah login)
 // Jika login tapi bukan pemilik slot → pesan akses ditolak
 import { currentOfficer } from "@/lib/officer-term.server";
+import { ensureTerms } from "@/lib/term-sync.server";
 import { recipientData } from "@/lib/letter-recipient.server";
 import { auth }           from "@/lib/auth";
 import { headers }        from "next/headers";
@@ -92,6 +93,7 @@ export default async function SignPage({
     .from(schema.officers)
     .where(eq(schema.officers.id, sig.officerId))
     .limit(1);
+  await ensureTerms(slug);
   // Pengurus periode lama tidak bisa menandatangani (riwayat tanda tangan tetap tampil)
   const [current] = await tenantDb.select({ id: schema.officers.id }).from(schema.officers)
     .where(and(eq(schema.officers.id, sig.officerId), currentOfficer(createTenantDb(slug)))).limit(1);

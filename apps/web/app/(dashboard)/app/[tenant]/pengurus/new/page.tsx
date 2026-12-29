@@ -28,7 +28,7 @@ export default async function PengurusNewPage({
 
   const terms = await listTerms(tenantHandle);
   const term = terms.find((t) => t.id === termParam) ?? terms.find((t) => t.status === "active");
-  if (!term || term.status === "closed") redirect(`/app/${slug}/pengurus/periode`);
+  if (!term || (term.status === "closed" && !canManageMembership(access.tenantUser))) redirect(`/app/${slug}/pengurus/periode`);
 
   // "Ganti pengurus": jabatan diwarisi dari yang diganti
   const replaced = ganti && /^[0-9a-f-]{36}$/i.test(ganti)

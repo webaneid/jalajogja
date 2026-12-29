@@ -1197,6 +1197,7 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   migration 0128 → 0129 → 0130 → 0131 wajib sebelum kode).** Akses dari jabatan di divisi (ADR-0013). Pelaksanaan =
   kegiatan Laporan Tahunan (diubah hanya lewat Program Kerja). `docs/rencana-program-kerja.md`.
   Tahap 5 (2026-12-30): hierarki "induk divisi", ACC oleh atasan (ADR-0014), tanpa migration.
+  Status periode kini otomatis dari tanggal (ADR-0015, `rencana-pengurus-periode.md` § 12); cek tanggal periode sebelum deploy.
 - **2026-12-29 — Modul Pengurus di-upgrade (tahap 1–5 SELESAI KODE, commit lokal, BELUM push/deploy):** pengaturan masa,
   Role Kustom dipindah, periode kepengurusan, staf non-anggota, penegakan akses (mati sampai owner menyalakan).
   **Migration 0123 → 0124 → 0125 → 0126 wajib sebelum kode** (0123–0126 sudah jalan di VPS).

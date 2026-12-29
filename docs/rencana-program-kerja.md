@@ -278,3 +278,6 @@ Contoh susunan: Ketua Umum → Ketua 1 → Informasi dan Publikasi.
 - **Low, dibiarkan:** cek induk melingkar tidak atomik (hanya pimpinan, penelusuran tetap aman).
 
 Ketua 1/2 harus dicatat di divisinya sendiri. Yang juga tercatat di Pengurus Harian dihitung Ketua Umum.
+
+## Lanjutan: periode otomatis dari tanggal
+Rancangan dan status: `docs/rencana-pengurus-periode.md` § 12.

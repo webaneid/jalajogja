@@ -3,10 +3,11 @@
 import { activeUser } from "@/lib/tenant-user";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { contacts, db, tenants, members, tenantMemberships, user, createTenantDb, createTenantSchemaInDb, getSetting, upsertSetting } from "@jalajogja/db";
-import { activateTerm, createTerm, currentOfficer, grantAccess, listTerms, mirrorRoleToActiveTerm, officerChoices, termEndingWarning, type Actor } from "../lib/officer-term.server";
+import { createTerm, syncTerms, currentOfficer, grantAccess, listTerms, mirrorRoleToActiveTerm, officerChoices, termEndingWarning, type Actor } from "../lib/officer-term.server";
 import { acceptStaffInvite, findStaffInvite, isMemberEmail, mirrorStaffRole, sendStaffInvite, staffFromMember, syncStaffAccess } from "../lib/officer-staff.server";
 import { ACCESS_ENFORCEMENT_KEY, hasDashboardAccess, isPjRecipientAllowed } from "../lib/dashboard-access.server";
 import { termEndDate } from "../lib/officer-term";
+import { overlaps, termStatuses } from "../lib/term-dates";
 import { PJ_CONFIG_KEY } from "../lib/pj-config";
 
 if (!/@(localhost|127\.0\.0\.1)[:/]/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk database lokal.");
@@ -48,32 +49,37 @@ try {
   const roleOf = async (memberId: string) =>
     (await td.db.select({ role: schema.users.role }).from(schema.users).where(and(eq(schema.users.memberId, memberId), activeUser(schema))))[0]?.role ?? null;
   const assign = (termId: string, memberId: string, position: string, accessRole: "ketua" | "custom" | "bendahara" | null, divisionId: string | null = null) =>
-    td.db.insert(schema.officers).values({ termId, memberId, position, divisionId, periodStart: "2027-01-01", canSign: true, accessRole })
+    td.db.insert(schema.officers).values({ termId, memberId, position, divisionId, periodStart: "2020-01-01", canSign: true, accessRole })
       .returning({ id: schema.officers.id }).then((r) => r[0]!.id);
   const current = async () => (await td.db.select({ id: schema.officers.id }).from(schema.officers).where(currentOfficer(td))).map((r) => r.id);
 
   check(termEndDate("2027-01-01", 2) === "2028-12-31", "tanggal selesai = mulai + masa − 1 hari");
 
-  const t1 = await createTerm(td, { name: "Periode 1", startDate: "2027-01-01", endDate: null });
+  const t1 = await createTerm(td, { name: "Periode 1", startDate: "2025-01-01", endDate: null });
   const [div] = await td.db.insert(schema.divisions).values({ termId: t1, name: "Media", code: "MD" }).returning();
   const sitiT1 = await assign(t1, siti.memberId, "Admin Website", "bendahara", div!.id);
   await assign(t1, budi.memberId, "Staf Media", "bendahara");
   await assign(t1, boss.memberId, "Sekretaris", "ketua");
-  check((await current()).length === 0, "draf belum berlaku");
-  check((await roleOf(siti.memberId)) === null, "draf belum memberi akses");
+  const owner = await person("owner");
+  await td.db.insert(schema.users).values({ betterAuthUserId: owner.authId!, memberId: owner.memberId, role: "owner" });
+  check((await current()).length === 0, "sebelum diselaraskan belum berlaku");
+  check((await roleOf(siti.memberId)) === null, "periode yang belum berlaku tidak memberi akses");
 
-  const c1 = await activateTerm(SLUG, t1, actor);
+  check((await syncTerms(SLUG)) === t1, "tanggal memuat hari ini: periode berlaku otomatis");
+  check((await syncTerms(SLUG)) === null, "diselaraskan lagi: tidak menerapkan dua kali");
   check((await current()).includes(sitiT1), "periode aktif: pengurus berlaku");
-  check((await roleOf(siti.memberId)) === "bendahara", "aktivasi memberi akses ke yang punya akun");
-  check(c1.invited === 1 && (await roleOf(budi.memberId)) === null, "yang belum punya akun diundang, bukan diberi akses");
-  check((await roleOf(boss.memberId)) === "sekretaris", "tidak bisa menaikkan peran sendiri lewat aktivasi");
+  check((await roleOf(siti.memberId)) === "bendahara", "periode mulai berlaku: yang punya akun diberi akses");
+  const invites = await td.db.select().from(schema.tenantInvites);
+  check(invites.length === 1 && (await roleOf(budi.memberId)) === null, "yang belum punya akun diundang, bukan diberi akses");
+  check((await roleOf(boss.memberId)) === "ketua", "peran yang tercatat di periode diterapkan sistem");
+  await td.db.update(schema.users).set({ role: "sekretaris" }).where(eq(schema.users.id, bossUser!.id));
 
   await upsertSetting(td, PJ_CONFIG_KEY, "notif", { keuangan: { enabled: true, targets: [{ type: "officer", officerId: sitiT1 }, { type: "division", divisionId: div!.id }] } });
-  const t2 = await createTerm(td, { name: "Periode 2", startDate: "2029-01-01", endDate: "2030-12-31", copyFromId: t1 });
+  const t2 = await createTerm(td, { name: "Periode 2", startDate: "2026-06-01", endDate: "2030-12-31", copyFromId: t1 });
   const copies = await td.db.select().from(schema.divisions).where(eq(schema.divisions.termId, t2));
   check(copies.length === 1 && copies[0]!.name === "Media" && copies[0]!.id !== div!.id, "divisi disalin, bukan dipakai bersama");
   const sitiT2 = await assign(t2, siti.memberId, "Ketua", "ketua", copies[0]!.id);
-  await activateTerm(SLUG, t2, actor);
+  await syncTerms(SLUG);
   check((await roleOf(siti.memberId)) === "ketua", "periode berikutnya: peran naik jadi ketua");
   const terms = await listTerms(td);
   check(terms.filter((x) => x.status === "active").length === 1 && terms.find((x) => x.id === t1)!.status === "closed", "hanya satu periode aktif");
@@ -101,7 +107,7 @@ try {
   check((await roleOf(boss.memberId)) === "owner", "owner tidak bisa dicabut");
 
   // Pencabutan membersihkan rencana di Draf; anggota yang sudah keluar tidak diberi akses
-  const t3 = await createTerm(td, { name: "Periode 3", startDate: "2031-01-01", endDate: null });
+  const t3 = await createTerm(td, { name: "Periode 3", startDate: "2031-01-01", endDate: "2032-12-31" });
   const sitiT3 = await assign(t3, siti.memberId, "Ketua", "ketua");
   await mirrorRoleToActiveTerm(td, siti.memberId, null, null);
   const [planned] = await td.db.select().from(schema.officers).where(eq(schema.officers.id, sitiT3));
@@ -110,9 +116,27 @@ try {
   await db.delete(tenantMemberships).where(eq(tenantMemberships.memberId, keluar.memberId));
   const gone = await grantAccess(SLUG, { memberId: keluar.memberId, role: "ketua", customRoleId: null, actor: other });
   check(gone.result === "skipped" && (await roleOf(keluar.memberId)) === null, "bukan anggota cabang: tidak diberi akses");
-  let reactivated = false;
-  try { await activateTerm(SLUG, t1, actor); reactivated = true; } catch { /* diharapkan */ }
-  check(!reactivated && (await listTerms(td)).find((x) => x.id === t2)!.status === "active", "periode Selesai tidak bisa diaktifkan, periode aktif tetap");
+  // ── Status dari tanggal (ADR-0015) ──
+  const statusOf = async (id: string) => (await listTerms(td)).find((x) => x.id === id)!.status;
+  const past = await createTerm(td, { name: "Periode 2019–2024", startDate: "2019-01-01", endDate: "2024-12-31" });
+  check((await syncTerms(SLUG)) === null && (await statusOf(past)) === "closed" && (await statusOf(t2)) === "active",
+    "periode lama langsung jadi arsip, periode berjalan tidak tertimpa");
+  check((await statusOf(t3)) === "draft", "periode yang belum mulai: akan datang");
+  check((await syncTerms(SLUG, "2031-01-01")) === t3 && (await statusOf(t2)) === "closed", "pada tanggal mulainya periode baru mengambil alih");
+  check((await syncTerms(SLUG)) === t2, "tanggal kembali: periode yang memuat hari ini berlaku lagi");
+  await syncTerms(SLUG, "2001-01-01");
+  check((await current()).length === 0 && (await listTerms(td)).every((x) => x.status !== "active"), "tidak ada periode yang memuat hari itu: tidak ada yang berlaku");
+  await syncTerms(SLUG);
+  await td.db.update(schema.officers).set({ periodEnd: "2025-01-01" }).where(eq(schema.officers.id, sitiT2));
+  check(!(await current()).includes(sitiT2), "masa jabatan lewat: pengurus tidak berlaku");
+  await td.db.update(schema.officers).set({ periodEnd: null, periodStart: "2099-01-01" }).where(eq(schema.officers.id, sitiT2));
+  check(!(await current()).includes(sitiT2), "masa jabatan belum mulai: belum berlaku");
+  await td.db.update(schema.officers).set({ periodStart: "2020-01-01" }).where(eq(schema.officers.id, sitiT2));
+  check((await current()).includes(sitiT2), "dalam masa jabatan: berlaku");
+  check(overlaps({ startDate: "2019-01-01", endDate: "2024-12-31" }, { startDate: "2024-12-31", endDate: "2029-12-31" })
+    && !overlaps({ startDate: "2019-01-01", endDate: "2024-12-31" }, { startDate: "2025-01-01", endDate: "2029-12-31" }), "cek tumpang tindih");
+  const legacy = termStatuses([{ id: "lama", startDate: "2020-01-01", endDate: null }, { id: "baru", startDate: "2024-01-01", endDate: null }], "2026-01-01");
+  check(legacy.get("baru") === "active" && legacy.get("lama") === "closed", "data lama bertumpuk: yang mulainya paling akhir berlaku");
 
   // ── Staf non-anggota ──
   await td.db.update(schema.officerTerms).set({ startDate: "2020-01-01", endDate: null }).where(eq(schema.officerTerms.id, t2)); // periode sedang berjalan
@@ -247,12 +271,13 @@ try {
   check(await may(), "menyala: menjabat aktif di periode berjalan bisa masuk");
   await td.db.update(schema.officerTerms).set({ endDate: "2020-12-31" }).where(eq(schema.officerTerms.id, t2));
   check(!(await may()), "menyala: tanggal periode lewat");
-  check((await termEndingWarning(td))!.includes("sudah berakhir"), "peringatan periode berakhir");
+  check((await termEndingWarning(td))!.includes("berakhir"), "peringatan periode berakhir");
   await td.db.update(schema.officerTerms).set({ endDate: null, status: "closed" }).where(eq(schema.officerTerms.id, t2));
-  check(!(await may()), "menyala: periode ditutup");
+  check(!(await may()), "menyala: periode jadi arsip");
+  check((await termEndingWarning(td))!.includes("Tidak ada periode"), "peringatan: tidak ada periode berlaku");
   check(await hasDashboardAccess(td, { ...who, role: "owner" }), "menyala: owner tetap bisa masuk");
   await td.db.update(schema.officerTerms).set({ status: "active" }).where(eq(schema.officerTerms.id, t2));
-  check(await may(), "menyala: diaktifkan lagi, akses pulih");
+  check(await may(), "menyala: berlaku lagi, akses pulih");
   check(await isPjRecipientAllowed(td, sitiUser!.id), "tautan PJ: penerima yang menjabat diterima");
   await upsertSetting(td, ACCESS_ENFORCEMENT_KEY, "general", false);
   await td.db.update(schema.officers).set({ isActive: false }).where(eq(schema.officers.memberId, siti.memberId));

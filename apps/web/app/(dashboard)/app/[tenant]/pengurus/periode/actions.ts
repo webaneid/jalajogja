@@ -1,11 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageMembership } from "@/lib/permissions";
-import { activateTerm, createTerm, getTerm } from "@/lib/officer-term.server";
+import { createTerm, getTerm, listTerms, syncTerms } from "@/lib/officer-term.server";
+import { covers, overlaps, todayWib } from "@/lib/term-dates";
 
 type Result<T = object> = ({ success: true } & T) | { success: false; error: string };
 const DENIED = { success: false as const, error: "Akses ditolak." };
@@ -20,61 +21,60 @@ const refresh = (slug: string) => revalidatePath(`/app/${slug}/pengurus`, "layou
 export async function saveTermAction(slug: string, data: {
   id?: string; name: string; startDate: string; endDate: string | null; copyFromId?: string | null;
 }): Promise<Result<{ id: string }>> {
-  if (!(await manager(slug))) return DENIED;
+  const access = await manager(slug);
+  if (!access) return DENIED;
   const name = data.name?.trim().slice(0, 100);
   const endDate = data.endDate || null;
   if (!name) return { success: false, error: "Nama periode wajib diisi." };
-  if (!ISO_DATE.test(data.startDate) || (endDate && !ISO_DATE.test(endDate))) return { success: false, error: "Tanggal tidak valid." };
-  if (endDate && endDate < data.startDate) return { success: false, error: "Tanggal selesai tidak boleh lebih awal dari tanggal mulai." };
+  if (!endDate) return { success: false, error: "Tanggal selesai wajib diisi: periode berlaku menurut tanggalnya." };
+  if (!ISO_DATE.test(data.startDate) || !ISO_DATE.test(endDate)) return { success: false, error: "Tanggal tidak valid." };
+  if (endDate < data.startDate) return { success: false, error: "Tanggal selesai tidak boleh lebih awal dari tanggal mulai." };
 
   const tenantDb = createTenantDb(slug);
-  if (data.id) {
-    const term = await getTerm(tenantDb, data.id);
-    if (!term || term.status === "closed") return { success: false, error: "Periode tidak bisa diubah." };
-    await tenantDb.db.update(tenantDb.schema.officerTerms)
-      .set({ name, startDate: data.startDate, endDate, updatedAt: new Date() })
-      .where(eq(tenantDb.schema.officerTerms.id, term.id));
-    refresh(slug);
-    return { success: true, id: term.id };
+  const { db: tdb, schema } = tenantDb;
+  const current = data.id ? await getTerm(tenantDb, data.id) : null;
+  if (data.id && !current) return { success: false, error: "Periode tidak ditemukan." };
+  if (current && current.status !== "draft" && data.startDate > todayWib())
+    return { success: false, error: "Periode yang sudah berjalan tidak bisa dipindah ke masa depan." };
+  // Arsip menyimpan peran lama: memberlakukannya lagi menghidupkan akses, jadi hanya owner
+  if (current?.status === "closed" && covers({ startDate: data.startDate, endDate }, todayWib()) && access.tenantUser.role !== "owner")
+    return { success: false, error: "Hanya owner yang bisa memberlakukan kembali periode arsip." };
+  const clash = (await listTerms(tenantDb)).find((t) => t.id !== current?.id && overlaps({ startDate: data.startDate, endDate }, t));
+  if (clash) return { success: false, error: `Tanggalnya bertumpuk dengan "${clash.name}" (${clash.startDate} s.d. ${clash.endDate ?? "belum diisi"}). Perbaiki tanggal salah satunya.` };
+
+  let id = current?.id ?? "";
+  if (current) {
+    await tdb.transaction(async (tx) => {
+      await tx.update(schema.officerTerms).set({ name, startDate: data.startDate, endDate, updatedAt: new Date() })
+        .where(eq(schema.officerTerms.id, current.id));
+      // Masa jabatan yang mengikuti tanggal periode ikut bergeser
+      const o = schema.officers;
+      await tx.update(o).set({ periodStart: data.startDate })
+        .where(and(eq(o.termId, current.id), eq(o.periodStart, current.startDate), eq(o.isActive, true)));
+      await tx.update(o).set({ periodEnd: endDate })
+        .where(and(eq(o.termId, current.id), current.endDate ? eq(o.periodEnd, current.endDate) : isNull(o.periodEnd), eq(o.isActive, true)));
+    });
+  } else {
+    if (data.copyFromId && !(await getTerm(tenantDb, data.copyFromId))) return { success: false, error: "Periode sumber tidak ditemukan." };
+    id = await createTerm(tenantDb, { name, startDate: data.startDate, endDate, copyFromId: data.copyFromId });
   }
-  if (data.copyFromId && !(await getTerm(tenantDb, data.copyFromId))) return { success: false, error: "Periode sumber tidak ditemukan." };
-  const id = await createTerm(tenantDb, { name, startDate: data.startDate, endDate, copyFromId: data.copyFromId });
+  await syncTerms(slug);
   refresh(slug);
   return { success: true, id };
 }
 
-export async function activateTermAction(slug: string, termId: string): Promise<Result<{ summary: string }>> {
-  const access = await manager(slug);
-  if (!access) return DENIED;
-  const term = await getTerm(createTenantDb(slug), termId);
-  if (!term || term.status !== "draft") return { success: false, error: "Hanya periode Draf yang bisa diaktifkan." };
-
-  const c = await activateTerm(slug, term.id, access.tenantUser);
-  refresh(slug);
-  return {
-    success: true,
-    summary: `Periode aktif. Akses: ${c.updated} diperbarui, ${c.granted} diberikan, ${c.invited} diundang.`,
-  };
-}
-
-export async function closeTermAction(slug: string, termId: string): Promise<Result> {
-  if (!(await manager(slug))) return DENIED;
-  const tenantDb = createTenantDb(slug);
-  const term = await getTerm(tenantDb, termId);
-  if (!term || term.status !== "active") return { success: false, error: "Hanya periode aktif yang bisa ditutup." };
-  await tenantDb.db.update(tenantDb.schema.officerTerms).set({ status: "closed", updatedAt: new Date() })
-    .where(eq(tenantDb.schema.officerTerms.id, term.id));
-  refresh(slug);
-  return { success: true };
-}
-
-/** Hanya Draf (belum pernah dipakai) — beserta divisi dan pengurusnya. */
+/** Akan Datang: beserta divisi dan pengurusnya. Arsip: hanya yang masih kosong (riwayat tidak dihapus). */
 export async function deleteDraftTermAction(slug: string, termId: string): Promise<Result> {
   if (!(await manager(slug))) return DENIED;
   const tenantDb = createTenantDb(slug);
   const { db: tdb, schema } = tenantDb;
   const term = await getTerm(tenantDb, termId);
-  if (!term || term.status !== "draft") return { success: false, error: "Hanya periode Draf yang bisa dihapus." };
+  if (!term || term.status === "active") return { success: false, error: "Periode yang sedang berlaku tidak bisa dihapus." };
+  if (term.status === "closed") {
+    const [officer] = await tdb.select({ id: schema.officers.id }).from(schema.officers).where(eq(schema.officers.termId, term.id)).limit(1);
+    const [staff] = await tdb.select({ id: schema.officerStaff.id }).from(schema.officerStaff).where(eq(schema.officerStaff.termId, term.id)).limit(1);
+    if (officer || staff) return { success: false, error: "Arsip yang sudah berisi pengurus atau staf tidak bisa dihapus." };
+  }
   const [program] = await tdb.select({ id: schema.workPrograms.id }).from(schema.workPrograms)
     .where(eq(schema.workPrograms.termId, term.id)).limit(1);
   if (program) return { success: false, error: "Periode ini sudah punya program kerja — hapus programnya dulu." };

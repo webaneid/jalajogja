@@ -1,5 +1,6 @@
 import "server-only";
 import { REVOKED_ROLE } from "@/lib/tenant-user";
+import { ensureTerms } from "@/lib/term-sync.server";
 import { currentOfficer } from "@/lib/officer-term.server";
 import { countPendingApplicationsSafe } from "@/lib/producer-application-review.server";
 import { createHash, randomBytes } from "crypto";
@@ -206,6 +207,8 @@ export async function runPjDigests(now = new Date()): Promise<Record<PjModule, n
 
   for (const t of activeTenants) {
     try {
+      // Cron berjalan tiap jam: periode juga berganti walau tidak ada yang membuka dashboard
+      await ensureTerms(t.slug);
       const tenantDb = createTenantDb(t.slug);
       const config = await getSetting<OfficerNotificationConfig>(tenantDb, PJ_CONFIG_KEY, "notif");
       if (!config) continue;

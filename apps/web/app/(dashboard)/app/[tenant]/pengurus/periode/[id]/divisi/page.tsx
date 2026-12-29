@@ -63,7 +63,7 @@ export default async function PeriodeDivisiPage({
         key={term.id}
         slug={slug}
         termId={term.id}
-        readOnly={term.status === "closed"}
+        readOnly={term.status === "closed" && !canManageMembership(access.tenantUser)}
         canSetPermissions={canManageUsers(access.tenantUser)}
         canSetParent={canManageMembership(access.tenantUser)}
         initialDivisions={divisions.map((d) => ({

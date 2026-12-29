@@ -84,7 +84,7 @@ export default async function PengurusEditPage({
       )}
 
       <OfficerForm
-        readOnly={closed}
+        readOnly={closed && !canManageMembership(access.tenantUser)}
         termId={officer.termId ?? ""}
         slug={slug}
         officerId={officerId}

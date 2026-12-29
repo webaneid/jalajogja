@@ -199,3 +199,26 @@ Permintaan user (5 poin). Hasil cek:
 Audit (2026-12-29): 0 Critical, 0 High, 2 Medium, 5 Low — semua diperbaiki: undang ulang tertolak; PJ yang dicabut masih
 menerima digest (kini dilewati, cadangan yang menerima); undangan/baris staf ikut dimatikan saat akses dicabut; owner
 pertama gagal diam-diam; undangan staf mantan pengurus tertolak; daftar terdampak & label penanda tangan.
+
+## 12. Periode otomatis dari tanggal (ADR-0015, disetujui 2026-12-30)
+
+1. `lib/term-dates.ts` (murni): status dari tanggal, cek tumpang tindih. `syncTerms(slug)`: menyelaraskan kolom status
+   dengan tanggal; dipanggil di akses dashboard, halaman publik susunan pengurus, tanda tangan, verifikasi PJ, cron PJ.
+2. Simpan periode: tanggal selesai wajib, tidak boleh bertumpuk; konfirmasi bila mengubah periode yang berlaku hari ini;
+   pengurus yang tanggalnya sama dengan tanggal periode ikut bergeser.
+3. Pengurus berlaku = aktif DAN hari ini dalam masa jabatannya (akses dashboard, Program Kerja, surat, PJ).
+4. Arsip bisa diubah oleh Owner/Ketua/Sekretaris; periode kosong yang tidak aktif bisa dihapus.
+5. Tombol "Penegakan akses" tidak diubah (keputusan user berikutnya).
+6. Tanpa migration. **Sebelum deploy** periksa tanggal periode tiap tenant dan jabatan yang `period_end`-nya sudah lewat.
+7. Uji: smoke periode, ujung-ke-ujung, audit keamanan.
+
+### Audit § 12 (`security-auditor`, 2026-12-30): 0 Critical, 3 High, 5 Medium, 5 Low
+- **High, diperbaiki:** menggeser tanggal arsip menghidupkan akses lama (kini hanya owner); periode berjalan
+  dipindah ke masa depan menghidupkan akses staf (ditolak); tanggal jabatan diubah level Edit (kini dijaga).
+- **Medium/Low, diperbaiki:** tanggal periode ikut diperiksa saat membaca jabatan; riwayat jabatan nonaktif tidak
+  ikut bergeser; "Ganti pengurus" di arsip; penerima PJ; login hanya menyelaraskan tenant miliknya.
+- **Terbuka:** penerapan peran/undangan tidak diulang bila terputus di tengah, dan berjalan di dalam permintaan
+  pertama (bisa halaman publik); undangan lama masih bisa diterima setelah jabatan berakhir (sudah ada sebelumnya);
+  cek tumpang tindih tanpa constraint database; tenant tanpa owner tidak bisa mengundang otomatis.
+- **Sebelum deploy (wajib):** `SELECT name,status,start_date,end_date FROM "tenant_<slug>".officer_terms` tiap tenant —
+  yang tanggalnya tidak cocok dengan statusnya akan berganti status saat pertama diakses.

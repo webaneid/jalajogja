@@ -31,7 +31,7 @@ export function AccessRolePanel({ slug, officerId, role, customRoleId, customRol
       const res = await setAccessRoleAction(slug, officerId, value as "none" | "ketua", custom || undefined);
       if (!res.success) return setMessage({ text: res.error, error: true });
       setInvite(res.data.invite ?? null);
-      setMessage({ text: draft ? "Tersimpan. Berlaku saat periode diaktifkan." : "Tersimpan." });
+      setMessage({ text: draft ? "Tersimpan. Berlaku saat periode mulai." : "Tersimpan." });
     });
   }
 

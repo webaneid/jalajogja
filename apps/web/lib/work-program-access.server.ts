@@ -4,6 +4,7 @@ import "server-only";
 import { and, eq, isNotNull } from "drizzle-orm";
 import type { createTenantDb } from "@jalajogja/db";
 import { canManageMembership } from "@/lib/permissions";
+import { officerInDates, termInDates } from "@/lib/officer-dates";
 import { descendantsOf, treeOrder } from "@/lib/division-tree";
 
 type TenantClient = ReturnType<typeof createTenantDb>;
@@ -38,7 +39,7 @@ export async function programScope({ db: tdb, schema }: TenantClient, who: Who):
   }).from(schema.officers)
     .innerJoin(schema.officerTerms, eq(schema.officerTerms.id, schema.officers.termId))
     .leftJoin(schema.divisions, eq(schema.divisions.id, schema.officers.divisionId))
-    .where(and(eq(schema.officers.memberId, who.memberId), eq(schema.officers.isActive, true), eq(schema.officerTerms.status, "active")));
+    .where(and(eq(schema.officers.memberId, who.memberId), eq(schema.officers.isActive, true), officerInDates(schema), termInDates(schema), eq(schema.officerTerms.status, "active")));
   for (const r of rows) {
     // Divisi nonaktif atau milik periode lain tidak memberi apa pun
     if (r.divisionId && (!r.divisionActive || r.divisionTerm !== r.termId)) continue;

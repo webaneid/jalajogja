@@ -7,7 +7,7 @@ export function parseTermYears(value: unknown): number | null {
   return typeof value === "number" && TERM_YEARS_OPTIONS.includes(value) ? value : null;
 }
 
-export const TERM_STATUS_LABEL = { draft: "Draf", active: "Aktif", closed: "Selesai" } as const;
+export const TERM_STATUS_LABEL = { draft: "Akan Datang", active: "Aktif", closed: "Arsip" } as const;
 
 /** Tanggal selesai = mulai + N tahun − 1 hari (mis. 1 Jan 2027 + 2 th → 31 Des 2028). */
 export function termEndDate(start: string, years: number): string {

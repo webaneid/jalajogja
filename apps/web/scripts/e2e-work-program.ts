@@ -290,6 +290,64 @@ try {
     await d.getByRole("button", { name: "Buka revisi" }).waitFor();
   });
 
+  // ── Periode dari tanggal (ADR-0015): periode lama tidak menimpa yang berjalan ──
+  const termStatus = async () => Object.fromEntries((await tdb.select().from(schema.officerTerms)).map((t) => [t.name, t.status]));
+  const fillTerm = async (name: string, from: string, to: string) => {
+    await go(k, "/pengurus/periode/baru");
+    await k.getByPlaceholder("mis. Periode 2027–2029").fill(name);
+    await k.locator('input[type="date"]').nth(0).fill(from);
+    await k.locator('input[type="date"]').nth(1).fill(to);
+    await k.getByRole("button", { name: "Buat periode" }).click();
+  };
+  await step("periode: tanggal bertumpuk ditolak", async () => {
+    await fillTerm("Bertumpuk", "2025-06-01", "2027-06-01");
+    await k.getByRole("button", { name: "Ya, simpan" }).click();
+    await toast(k, "bertumpuk dengan");
+    return !("Bertumpuk" in (await termStatus()));
+  });
+  await step("periode: yang lama jadi arsip, yang berjalan tetap aktif", async () => {
+    await fillTerm("Masa Lama", "2019-01-01", "2024-12-31");
+    await k.waitForURL("**/pengurus?term=*");
+    const now = await termStatus();
+    return now["Masa Lama"] === "closed" && now["Masa E2E"] === "active";
+  });
+  const oldId = (await tdb.select().from(schema.officerTerms).where(eq(schema.officerTerms.name, "Masa Lama")))[0]!.id;
+  await step("periode: arsip tanpa tombol aktifkan, bisa ditambah divisi", async () => {
+    await go(k, `/pengurus/periode/${oldId}/atur`);
+    await k.getByRole("button", { name: "Simpan" }).waitFor();
+    const noActivate = (await k.getByRole("button", { name: /Aktifkan|Tutup periode/ }).count()) === 0;
+    await go(k, `/pengurus/periode/${oldId}/divisi`);
+    await k.getByRole("button", { name: "Tambah Divisi" }).click();
+    await k.getByPlaceholder("mis. Bidang Kaderisasi").fill("Bidang Lama");
+    await k.getByRole("button", { name: "Simpan" }).click();
+    await k.getByRole("button", { name: "Tambah Divisi" }).waitFor();
+    const rows = await tdb.select().from(schema.divisions).where(eq(schema.divisions.termId, oldId));
+    return noActivate && rows.length === 1;
+  });
+  await step("periode: form tambah pengurus arsip terbuka", async () => {
+    await go(k, `/pengurus/new?term=${oldId}`);
+    return k.url().includes("/pengurus/new") && (await body(k)).includes("Jabatan");
+  });
+
+  const editDates = async (id: string, from: string, to: string) => {
+    await go(d, `/pengurus/periode/${id}/atur`);
+    await d.locator('input[type="date"]').nth(0).fill(from);
+    await d.locator('input[type="date"]').nth(1).fill(to);
+    await d.getByRole("button", { name: "Simpan" }).click();
+    const sure = d.getByRole("button", { name: "Ya, simpan" });
+    if (await sure.count()) await sure.click();
+  };
+  await step("periode: bukan owner tidak bisa memberlakukan arsip", async () => {
+    await editDates(oldId, "2019-01-01", "2027-12-31");
+    await toast(d, "Hanya owner yang bisa memberlakukan");
+    return (await termStatus())["Masa Lama"] === "closed";
+  });
+  await step("periode: yang berjalan tidak bisa dipindah ke masa depan", async () => {
+    await editDates(termId, "2099-01-01", "2103-12-31");
+    await toast(d, "tidak bisa dipindah ke masa depan");
+    return (await termStatus())["Masa E2E"] === "active";
+  });
+
   // ── HP 390px ──
   // Sesi Ketua dipakai ulang: login dibatasi per IP
   const reuse = async (mobile: boolean) => {

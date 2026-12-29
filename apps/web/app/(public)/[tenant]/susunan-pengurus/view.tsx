@@ -7,13 +7,16 @@ import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { isActiveTenant } from "@/lib/tenant-active";
 import { listTerms } from "@/lib/officer-term.server";
+import { ensureTerms } from "@/lib/term-sync.server";
+import { officerInDates } from "@/lib/officer-dates";
 import { termPathSlugs } from "@/lib/officer-term";
 import { getPageSeoOverride } from "@/lib/get-page-seo-override";
 import { officerSeoKey } from "@/lib/seo-page-keys";
 import { TermSelect } from "./term-select";
 
-/** Periode yang boleh terlihat publik (Draf tidak). Tanpa `periode` = yang sedang aktif, lalu yang terbaru. */
+/** Periode yang boleh terlihat publik (yang akan datang tidak). Tanpa `periode` = yang sedang aktif, lalu yang terbaru. */
 async function pickTerm(slug: string, periode?: string) {
+  await ensureTerms(slug);
   const terms = termPathSlugs((await listTerms(createTenantDb(slug))).filter((t) => t.status !== "draft"));
   const term = periode
     ? terms.find((t) => t.path === periode)
@@ -57,7 +60,8 @@ export async function SusunanView({ slug, periode }: { slug: string; periode?: s
         id: schema.officers.id, memberId: schema.officers.memberId,
         position: schema.officers.position, sortOrder: schema.officers.sortOrder,
       }).from(schema.officers)
-        .where(and(eq(schema.officers.termId, term.id), eq(schema.officers.isActive, true), ne(schema.officers.position, "")))
+        .where(and(eq(schema.officers.termId, term.id), eq(schema.officers.isActive, true), ne(schema.officers.position, ""),
+          term.status === "active" ? officerInDates(schema) : undefined))
         .orderBy(asc(schema.officers.sortOrder), asc(schema.officers.createdAt))
     : [];
   const people = officers.length
