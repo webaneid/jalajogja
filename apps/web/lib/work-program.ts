@@ -4,7 +4,9 @@ import { cleanRich } from "@/lib/rich-text";
 
 export const PRIORITY_LABEL = { tinggi: "Tinggi", sedang: "Sedang", rendah: "Rendah" } as const;
 export const STATUS_LABEL = { draft: "Draf", submitted: "Diajukan", approved: "Disahkan" } as const;
-export const ACTION_LABEL = { submit: "Diajukan", approve: "Disahkan", return: "Dikembalikan", reopen: "Dibuka untuk revisi" } as const;
+export const ACTION_LABEL = { submit: "Diajukan", approve: "Disahkan", return: "Dikembalikan", reopen: "Dibuka untuk revisi",
+  postpone: "Ditunda", cancel: "Dibatalkan", resume: "Dilanjutkan" } as const;
+export const FLOW_ACTIONS: string[] = ["submit", "approve", "return", "reopen"];
 export const BUDGET_SOURCES = [
   { key: "kas",     label: "Kas Organisasi" },
   { key: "iuran",   label: "Iuran" },
@@ -98,3 +100,25 @@ export function parseWorkProgram(input: WorkProgramInput, term: TermRange) {
     },
   };
 }
+
+// ── Keadaan pelaksanaan (hanya program yang disahkan) ────────────────────────
+
+export const STATE_LABEL = {
+  terjadwal: "Terjadwal", bulan_ini: "Bulan Ini", berjalan: "Berjalan", lewat: "Lewat Jadwal",
+  selesai: "Selesai", ditunda: "Ditunda", dibatalkan: "Dibatalkan",
+} as const;
+export type ProgramState = keyof typeof STATE_LABEL;
+
+export function programState(p: {
+  status: string; stateOverride: "ditunda" | "dibatalkan" | null; startMonth: string; endMonth: string; frequency: number; done: number;
+}, month: string): ProgramState | null {
+  if (p.status !== "approved") return null;
+  if (p.stateOverride) return p.stateOverride;
+  if (p.done >= p.frequency) return "selesai";
+  if (month > p.endMonth) return "lewat";
+  if (p.done > 0) return "berjalan";
+  return month < p.startMonth ? "terjadwal" : "bulan_ini";
+}
+
+/** Bulan berjalan di Indonesia (WIB), YYYY-MM. */
+export const currentMonth = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 7);

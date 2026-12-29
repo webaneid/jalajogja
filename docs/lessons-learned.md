@@ -1190,3 +1190,13 @@ pengurus boleh dilakukan siapa pun yang punya izin modul Pengurus — termasuk m
 
 **Aturan:** setiap kali sebuah kolom yang sudah ada dijadikan dasar akses, telusuri SEMUA aksi yang menulis kolom itu
 dan beri penjaga setara pemberian akses.
+
+## [2026-12-29] Tiga jebakan yang hanya terlihat lewat uji ujung-ke-ujung
+
+1. **Elemen yang muncul saat fokus dan hilang saat blur menelan klik pertama.** Baris alat `RichField`
+   (`hidden group-focus-within:block`) lenyap saat tombol di bawahnya ditekan; isi melompat, lepasan klik jatuh di
+   luar tombol. Pencegahan: tutup dengan penundaan (`delay-500`), jangan `hidden` seketika.
+2. **`fieldset` tidak menyusut di bawah lebar isinya** (`min-width: min-content`). Editor selebar kertas membuat
+   formulir bisa digeser menyamping di HP. Pencegahan: `fieldset` pembungkus selalu `min-w-0`.
+3. **Mode dev menyertakan hasil query mentah di payload halaman** (data debug React), termasuk baris yang kemudian
+   ditolak izinnya. Di build produksi tidak ada. Pencegahan: uji kebocoran data hanya sahih di build produksi.

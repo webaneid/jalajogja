@@ -13,6 +13,12 @@ import { moveProgram, programBadge } from "@/lib/work-program-flow.server";
 import {
   changeAttachments, deleteRealization, getRealization, listRealizations, saveRealization, verifyRealization,
 } from "@/lib/work-realization.server";
+import {
+  addEvaluation, deleteEvaluation, evaluationRows, linkableActivities, linkActivity, listEvaluations, setProgramState, unlinkActivity,
+} from "@/lib/work-evaluation.server";
+import { programState } from "@/lib/work-program";
+import { matchProgram } from "@/lib/work-program-filter";
+import { buildWorkProgramHtml } from "@/lib/work-program-html";
 import { cleanRich } from "@/lib/rich-text";
 
 if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
@@ -173,6 +179,62 @@ try {
     && (await changeAttachments(tc, humasScope, id, aid, { remove: file.id })).success);
   const extraReport = await save(humasScope, null, { title: "Temu 2" });
   check("divisi menghapus laporannya sendiri", extraReport.success && (await deleteRealization(tc, humasScope, id, extraReport.id)).success);
+  // ── Evaluasi, tunda/batalkan, tautan kegiatan (program masih Disahkan) ──
+  const note = { meetingDate: termStart, note: "Perlu tambah publikasi", followUp: "Buat poster" };
+  check("divisi lain tidak bisa mencatat evaluasi", !(await addEvaluation(tc, danaScope, actor, id, note)).success);
+  check("catatan kosong ditolak", !(await addEvaluation(tc, humasScope, actor, id, { ...note, note: " " })).success);
+  check("tanggal rapat salah ditolak", !(await addEvaluation(tc, humasScope, actor, id, { ...note, meetingDate: "2026-02-31" })).success);
+  check("divisi mencatat evaluasi", (await addEvaluation(tc, humasScope, actor, id, note)).success);
+  const noteId = (await listEvaluations(tc, id))[0]!.id;
+  check("divisi lain tidak bisa menghapus catatan", !(await deleteEvaluation(tc, danaScope, userId, id, noteId)).success);
+  check("bukan penulis (bukan pimpinan) tidak bisa menghapus", !(await deleteEvaluation(tc, humasScope, crypto.randomUUID(), id, noteId)).success);
+  check("catatan tidak bisa dihapus lewat program lain", !(await deleteEvaluation(tc, ketua, userId, theirsId, noteId)).success);
+
+  for (const [name, s] of [["divisi", humasScope], ["sekretaris", sekretaris], ["bendahara", bendahara]] as const) {
+    check(`${name} tidak bisa menunda`, !(await setProgramState(tc, s, actor, id, "postpone", "x")).success);
+  }
+  check("batalkan tanpa alasan ditolak", !(await setProgramState(tc, ketua, actor, id, "cancel", "")).success);
+  check("ketua membatalkan", (await setProgramState(tc, ketua, actor, id, "cancel", "Dana kurang")).success);
+  check("dibatalkan: tidak bisa lapor baru", !(await save(humasScope, null, { title: "Temu 3" })).success);
+  const [late] = await tdb.insert(schema.activities).values({
+    kind: "kegiatan", program: (await getProgram(tc, ketua, id))!.program, title: "Kegiatan susulan", startDate: termStart,
+  }).returning({ id: schema.activities.id });
+  check("dibatalkan: tidak bisa menautkan", !(await linkActivity(tc, sekretaris, id, late!.id)).success);
+  check("ketua melanjutkan", (await setProgramState(tc, owner, actor, id, "resume", "")).success);
+  check("alur pengesahan tidak menerima tindakan tunda", !(await move(ketua, [id], "postpone" as never, "x")).success);
+
+  const [loose] = await tdb.insert(schema.activities).values({
+    kind: "kegiatan", program: (await getProgram(tc, ketua, id))!.program, title: "Kegiatan lama", startDate: termStart,
+  }).returning({ id: schema.activities.id });
+  check("divisi tidak bisa menautkan", (await linkableActivities(tc, humasScope, id)).length === 0
+    && !(await linkActivity(tc, humasScope, id, loose!.id)).success);
+  check("sekretaris menautkan kegiatan lama", (await linkActivity(tc, sekretaris, id, loose!.id)).success);
+  check("kegiatan tertaut tidak bisa ditautkan lagi", !(await linkActivity(tc, sekretaris, theirsId, loose!.id)).success);
+  check("divisi tidak bisa melepas tautan", !(await unlinkActivity(tc, humasScope, id, loose!.id)).success);
+  await changeAttachments(tc, humasScope, id, loose!.id, { add: file });
+  check("ada berkas: tautan tidak bisa dilepas", !(await unlinkActivity(tc, sekretaris, id, loose!.id)).success);
+  await changeAttachments(tc, humasScope, id, loose!.id, { remove: file.id });
+  check("tautan dilepas", (await unlinkActivity(tc, sekretaris, id, loose!.id)).success
+    && !(await getRealization(tc, ketua, id, loose!.id)));
+
+  const rekap = await evaluationRows(tc, humasScope, (await getProgram(tc, ketua, id))!.termId);
+  check("rekap divisi hanya miliknya", rekap.length > 0 && rekap.every((r) => r.id !== theirsId));
+  const summary = rekap.find((r) => r.id === id)!;
+  check("rekap: terlaksana, realisasi, catatan", summary.done === 1 && summary.spent === 500000 && summary.lastNote?.note === note.note);
+
+  // ── Keadaan, saringan, cetak ──
+  const base = { status: "approved", stateOverride: null, startMonth: "2026-03", endMonth: "2026-05", frequency: 2, done: 0 };
+  check("keadaan", programState(base, "2026-01") === "terjadwal" && programState(base, "2026-04") === "bulan_ini"
+    && programState({ ...base, done: 1 }, "2026-04") === "berjalan" && programState(base, "2026-06") === "lewat"
+    && programState({ ...base, done: 2 }, "2026-06") === "selesai" && programState({ ...base, stateOverride: "ditunda" }, "2026-06") === "ditunda"
+    && programState({ ...base, status: "draft" }, "2026-04") === null);
+  const item = { ...base, divisionName: "A", program: 1 };
+  check("saringan bulan/tahun", matchProgram(item, { month: "2026-04" }) && !matchProgram(item, { month: "2026-06" })
+    && matchProgram(item, { year: "2026" }) && !matchProgram(item, { year: "2027" }));
+  const html = buildWorkProgramHtml({ kind: "evaluasi", orgName: "<img src=x>", termName: "T", filterText: "<script>",
+    rows: [{ ...summary, title: "<b onload=1>", lastNote: { date: "2026-12-01", note: "<script>y</script>", followUp: null } }] });
+  check("PDF: isian di-escape", !/<script|<img|<b onload/i.test(html));
+
   await move(ketua, [id], "reopen", "Ubah");
   check("pernah disahkan: tidak bisa dihapus", !(await deleteProgram(tc, humasScope, id)).success
     && !(await deleteProgram(tc, ketua, id)).success);

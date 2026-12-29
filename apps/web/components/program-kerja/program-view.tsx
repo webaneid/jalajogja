@@ -9,11 +9,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { RichField } from "@/components/reports/rich-field";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { OUTCOME_LABEL } from "@/lib/work-realization";
+import { StateBadge } from "@/components/program-kerja/state-badge";
+import { EvaluationNotes, LinkActivities, StateControls, type EvaluationNote } from "@/components/program-kerja/evaluation-card";
 import { StatusBadge } from "@/components/program-kerja/status-badge";
 import type { PageSettings } from "@/lib/page-settings";
 import { PROGRAMS } from "@/lib/activities";
 import {
-  ACTION_LABEL, BUDGET_SOURCES, budgetTotal, PRIORITY_LABEL, rupiah, scheduleLabel, STATUS_LABEL,
+  ACTION_LABEL, BUDGET_SOURCES, budgetTotal, PRIORITY_LABEL, rupiah, scheduleLabel, STATUS_LABEL, FLOW_ACTIONS, type ProgramState,
 } from "@/lib/work-program";
 import { deleteWorkProgramAction, moveWorkProgramsAction } from "@/app/(dashboard)/app/[tenant]/program-kerja/actions";
 
@@ -26,6 +28,8 @@ export type ProgramDetail = {
   canDecide: boolean; canReopen: boolean;
   deletable: boolean; canAddReport: boolean;
   realizations: { id: string; title: string; date: string; participants: number | null; outcome: keyof typeof OUTCOME_LABEL | null; spent: number; verified: boolean }[];
+  state: ProgramState | null;
+  canEvaluate: boolean; evaluations: EvaluationNote[]; canDecideState: boolean; canLink: boolean; candidates: { value: string; label: string }[];
   logs: { id: string; action: keyof typeof ACTION_LABEL; note: string | null; actorName: string; at: string }[];
 };
 
@@ -72,7 +76,8 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
   }
 
   // Draf yang terakhir dikembalikan: alasannya ditaruh di atas
-  const sentBack = p.status === "draft" && (p.logs[0]?.action === "return" || p.logs[0]?.action === "reopen") ? p.logs[0] : null;
+  const lastMove = p.logs.find((l) => FLOW_ACTIONS.includes(l.action));
+  const sentBack = p.status === "draft" && (lastMove?.action === "return" || lastMove?.action === "reopen") ? lastMove : null;
 
   function remove() {
     start(async () => {
@@ -92,7 +97,10 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
           <div className="min-w-0 space-y-1">
             <h1 className="text-2xl font-bold break-words">{p.title}</h1>
             <p className="text-sm text-muted-foreground">{p.divisionName} · {p.year ? `Tahunan ${p.year}` : "Satu periode"} · {p.termName}</p>
-            <StatusBadge status={p.status} />
+            <div className="flex flex-wrap gap-1.5">
+              <StatusBadge status={p.status} />
+              {p.state && <StateBadge state={p.state} />}
+            </div>
           </div>
           {p.editable && (
             <div className="flex flex-wrap gap-2">
@@ -183,7 +191,14 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
         </Card>
       )}
 
-      <Card title="Riwayat Pengesahan">
+      {p.canLink && (
+        <LinkActivities slug={slug} programId={p.id} candidates={p.candidates}
+          linked={p.realizations.map((r) => ({ id: r.id, title: r.title }))} />
+      )}
+      <EvaluationNotes slug={slug} programId={p.id} notes={p.evaluations} canAdd={p.canEvaluate} />
+      {p.canDecideState && <StateControls slug={slug} programId={p.id} stopped={p.state === "ditunda" || p.state === "dibatalkan"} />}
+
+      <Card title="Riwayat">
         {p.logs.length === 0 ? <p className="text-sm text-muted-foreground">Belum pernah diajukan.</p> : (
           <ul className="space-y-3 text-sm">
             {p.logs.map((l) => (

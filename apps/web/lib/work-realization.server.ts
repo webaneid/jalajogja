@@ -49,6 +49,7 @@ export async function saveRealization(
   if (!program) return fail(NOT_FOUND);
   if (!canReport(scope, program)) return fail("Anda tidak bisa melapor untuk program ini.");
   if (!current && program.status !== "approved") return fail("Hanya program yang sudah disahkan yang bisa dilaporkan.");
+  if (!current && program.stateOverride === "dibatalkan") return fail("Program ini dibatalkan.");
 
   const parsed = parseRealization(input, program.program);
   if (!parsed.ok) return fail(parsed.error);
@@ -88,7 +89,8 @@ export async function deleteRealization(tc: TenantClient, scope: ProgramScope, p
   const current = await getRealization(tc, scope, programId, activityId);
   if (!current) return fail(NOT_FOUND);
   if (!canReport(scope, current.program)) return fail("Tidak bisa dihapus.");
-  const [row] = await tc.db.delete(tc.schema.activities).where(eq(tc.schema.activities.id, current.activity.id))
+  const [row] = await tc.db.delete(tc.schema.activities)
+    .where(and(eq(tc.schema.activities.id, current.activity.id), eq(tc.schema.activities.workProgramId, current.program.id)))
     .returning({ attachments: tc.schema.activities.attachments });
   return { success: true, id: current.activity.id, removed: row?.attachments ?? [] };
 }
@@ -120,7 +122,8 @@ export async function changeAttachments(
   if (!canReport(scope, current.program)) return fail("Tidak bisa diubah.");
   const t = tc.schema.activities;
   return tc.db.transaction(async (tx) => {
-    const [row] = await tx.select({ attachments: t.attachments }).from(t).where(eq(t.id, current.activity.id)).for("update");
+    const [row] = await tx.select({ attachments: t.attachments }).from(t)
+      .where(and(eq(t.id, current.activity.id), eq(t.workProgramId, current.program.id))).for("update");
     if (!row) return fail(NOT_FOUND);
     let next: ActivityAttachment[], removed: ActivityAttachment[] = [];
     if ("add" in change) {

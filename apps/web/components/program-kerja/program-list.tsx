@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus } from "lucide-react";
+import { ClipboardCheck, Plus, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
@@ -11,6 +11,7 @@ import { ResponsiveTable, type Column } from "@/components/ui/responsive-table";
 import { moveWorkProgramsAction } from "@/app/(dashboard)/app/[tenant]/program-kerja/actions";
 import { StatusBadge } from "@/components/program-kerja/status-badge";
 import { PROGRAMS } from "@/lib/activities";
+import { matchProgram } from "@/lib/work-program-filter";
 import { budgetTotal, BUDGET_SOURCES, PH_LABEL, rupiah, scheduleLabel, STATUS_LABEL } from "@/lib/work-program";
 
 export type ProgramRow = {
@@ -39,10 +40,9 @@ export function ProgramList({ slug, terms, termId, rows, canAdd }: {
   const base = `/app/${slug}/program-kerja`;
 
   const divisions = [...new Set(rows.map((r) => r.divisionName))].sort();
-  const years = [...new Set(rows.flatMap((r) => (r.year ? [r.year] : [])))].sort();
-  // Program satu periode tetap tampil di setiap tahun
-  const shown = rows.filter((r) => (!division || r.divisionName === division)
-    && (!pokok || String(r.program) === pokok) && (!status || r.status === status) && (!year || r.year === null || String(r.year) === year));
+  const years = [...new Set(rows.flatMap((r) => [r.startMonth.slice(0, 4), r.endMonth.slice(0, 4)]))].sort();
+  // Tahun: program yang jadwalnya menyentuh tahun itu
+  const shown = rows.filter((r) => matchProgram(r, { division, pokok, status, year }));
   const total = shown.reduce((sum, r) => sum + budgetTotal(r.budget), 0);
 
   // Aksi masal hanya atas yang sedang tampil
@@ -99,11 +99,20 @@ export function ProgramList({ slug, terms, termId, rows, canAdd }: {
           <h1 className="text-2xl font-bold">Program Kerja</h1>
           <p className="text-sm text-muted-foreground">Disusun per divisi, mengacu lima Program Pokok Renstra.</p>
         </div>
-        {canAdd && (
-          <Button asChild>
-            <Link href={`${base}/baru?periode=${termId}`}><Plus className="mr-1 h-4 w-4" />Tambah Program</Link>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" asChild>
+            <Link href={`${base}/evaluasi?periode=${termId}`}><ClipboardCheck className="mr-1 h-4 w-4" />Evaluasi</Link>
           </Button>
-        )}
+          <Button variant="outline" asChild>
+            <a href={`/api/work-programs/pdf?${new URLSearchParams({ slug, periode: termId, jenis: "matriks", divisi: division, pokok, status, tahun: year })}`}
+              target="_blank" rel="noopener"><Printer className="mr-1 h-4 w-4" />Cetak PDF</a>
+          </Button>
+          {canAdd && (
+            <Button asChild>
+              <Link href={`${base}/baru?periode=${termId}`}><Plus className="mr-1 h-4 w-4" />Tambah Program</Link>
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
@@ -115,7 +124,7 @@ export function ProgramList({ slug, terms, termId, rows, canAdd }: {
         <Combobox clearable value={pokok} onValueChange={setPokok} placeholder="Semua Program Pokok"
           options={PROGRAMS.map((p) => ({ value: String(p.id), label: `${p.roman}. ${p.name}` }))} />
         <Combobox clearable value={year} onValueChange={setYear} placeholder="Semua tahun"
-          options={years.map((y) => ({ value: String(y), label: String(y) }))} />
+          options={years.map((y) => ({ value: y, label: y }))} />
         <Combobox clearable value={status} onValueChange={setStatus} placeholder="Semua status"
           options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))} />
       </div>

@@ -51,7 +51,7 @@ export function ReportSectionForm({ page, slug, reportId, editable, fields, auto
 
   return (
     <div className="max-w-3xl space-y-6">
-      <fieldset disabled={!editable || pending} className="space-y-6">
+      <fieldset disabled={!editable || pending} className="min-w-0 space-y-6">
         {groups.map((g) => (
           <section key={g} className="space-y-3">
             <h2 className="font-semibold">{g}</h2>

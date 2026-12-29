@@ -65,7 +65,7 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
 
       <p className="text-sm text-muted-foreground">
         {divisions.length} divisi · {active.length} jabatan terisi
-        {scope.seeAll && ` · ${programs.length} program kerja · rencana anggaran ${rupiah(budget)}`}
+        {scope.seeAll && ` · ${programs.length} program kerja · ${programs.filter((p) => p.done > 0).length} sudah ada pelaksanaan · rencana anggaran ${rupiah(budget)}`}
       </p>
 
       {/* Rekap hanya untuk yang melihat semua divisi — selain itu angkanya menyesatkan */}
@@ -105,7 +105,10 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
                     <Link href={`/app/${slug}/program-kerja/${p.id}`} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm hover:bg-muted/30">
                       <span className="min-w-0">
                         <span className="font-medium">{p.title}</span>
-                        <span className="block text-xs text-muted-foreground">Program {roman(p.program)} · {scheduleLabel(p.startMonth, p.endMonth)}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          Program {roman(p.program)} · {scheduleLabel(p.startMonth, p.endMonth)}
+                          {(p.done > 0 || p.status === "approved") && ` · terlaksana ${p.done} dari ${p.frequency}`}
+                        </span>
                       </span>
                       <StatusBadge status={p.status} />
                     </Link>

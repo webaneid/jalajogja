@@ -121,7 +121,7 @@ export function RealizationForm({ slug, page, program, activityId, editable, can
         {verified && <p className="text-sm text-emerald-700">Diverifikasi {verified}</p>}
       </div>
 
-      <fieldset disabled={!editable || pending} className="space-y-4">
+      <fieldset disabled={!editable || pending} className="min-w-0 space-y-4">
         <Card title="Ringkasan untuk Laporan Tahunan" note="Wajib diisi. Masuk ke Laporan Tahunan sesuai tanggalnya.">
           <Field label="Nama kegiatan" required>
             <Input value={data.title} maxLength={200} onChange={(e) => set("title", e.target.value)} />

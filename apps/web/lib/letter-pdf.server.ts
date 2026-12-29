@@ -38,7 +38,7 @@ export async function imageRatio(url: string | null | undefined): Promise<number
   }
 }
 
-export async function renderLetterPdf(html: string, paperSize: string): Promise<Buffer> {
+export async function renderLetterPdf(html: string, paperSize: string, extra: { landscape?: boolean } = {}): Promise<Buffer> {
   if (running >= MAX_PARALLEL) {
     if (queue.length >= MAX_QUEUE) throw new PdfBusyError("Antrean PDF penuh.");
     await new Promise<void>((resolve) => queue.push(resolve));   // giliran diwariskan
@@ -52,7 +52,7 @@ export async function renderLetterPdf(html: string, paperSize: string): Promise<
     const page = await context.newPage();
     await page.setContent(html, { waitUntil: "networkidle", timeout: 30_000 });
     // Margin dikontrol via CSS @page di HTML — jangan set margin di page.pdf() agar tidak dobel
-    return Buffer.from(await page.pdf({ ...paperFormat(paperSize), printBackground: true }));
+    return Buffer.from(await page.pdf({ ...paperFormat(paperSize), ...extra, printBackground: true }));
   } finally {
     await browser?.close().catch(() => {});
     const next = queue.shift();

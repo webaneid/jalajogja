@@ -2,7 +2,7 @@ import "server-only";
 
 // Alur pengesahan: Draf → Diajukan → Disahkan; dikembalikan atau dibuka revisi kembali ke Draf.
 import { and, desc, eq, inArray, ne } from "drizzle-orm";
-import { WORK_PROGRAM_ACTIONS, type createTenantDb, type WorkProgramAction } from "@jalajogja/db";
+import type { createTenantDb, WorkProgramAction } from "@jalajogja/db";
 import { canManageProgram, type ProgramScope } from "@/lib/work-program-access.server";
 import { isUuid } from "@/lib/activities";
 
@@ -21,11 +21,11 @@ export async function moveProgram(
   ids: string[], action: WorkProgramAction, note: string,
 ): Promise<{ success: true; count: number } | { success: false; error: string }> {
   const fail = (error: string) => ({ success: false as const, error });
-  if (!WORK_PROGRAM_ACTIONS.includes(action)) return fail("Tindakan tidak dikenal.");
+  if (!Object.hasOwn(FLOW, action)) return fail("Tindakan tidak dikenal.");
   const list = Array.isArray(ids) ? [...new Set(ids.filter(isUuid).map((i) => i.toLowerCase()))] : [];
   if (!list.length || list.length > 200 || list.length !== new Set(ids).size) return fail("Program tidak valid.");
   if (action !== "submit" && !scope.canApprove) return fail("Hanya Ketua atau Owner yang bisa melakukan ini.");
-  const flow = FLOW[action];
+  const flow = FLOW[action as keyof typeof FLOW];
   const text = typeof note === "string" ? note.trim().slice(0, 1000) : "";
   if (flow.noteRequired && !text) return fail("Tulis alasannya.");
 
@@ -64,7 +64,9 @@ export async function programBadge({ db: tdb, schema }: TenantClient, scope: Pro
     .filter((d) => scope.own.includes(d.divisionId));
   if (!drafts.length) return 0;
   const logs = await tdb.select({ programId: schema.workProgramLogs.programId, action: schema.workProgramLogs.action })
-    .from(schema.workProgramLogs).where(inArray(schema.workProgramLogs.programId, drafts.map((d) => d.id)))
+    .from(schema.workProgramLogs)
+    .where(and(inArray(schema.workProgramLogs.programId, drafts.map((d) => d.id)),
+      inArray(schema.workProgramLogs.action, ["submit", "approve", "return", "reopen"])))
     .orderBy(desc(schema.workProgramLogs.createdAt));
   return drafts.filter((d) => ["return", "reopen"].includes(logs.find((l) => l.programId === d.id)?.action ?? "")).length;
 }

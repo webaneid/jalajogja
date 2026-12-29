@@ -10,6 +10,7 @@ import type { WorkProgramInput } from "@/lib/work-program";
 import { moveProgram } from "@/lib/work-program-flow.server";
 import { changeAttachments, deleteRealization, saveRealization, verifyRealization } from "@/lib/work-realization.server";
 import type { RealizationInput } from "@/lib/work-realization";
+import { addEvaluation, deleteEvaluation, linkActivity, setProgramState, unlinkActivity } from "@/lib/work-evaluation.server";
 import { deletePrivate } from "@/lib/minio";
 import type { WorkProgramAction } from "@jalajogja/db";
 
@@ -104,4 +105,28 @@ export async function removeAttachmentAction(slug: string, programId: string, ac
     if (res.success) await dropFiles(slug, res.removed);
     return res;
   });
+}
+
+// ── Evaluasi ─────────────────────────────────────────────────────────────────
+
+const actorOf = async (g: Gate) => ({ id: g.access.tenantUser.id, name: (await getCurrentSession())?.user.name || "-" });
+
+export async function addEvaluationAction(slug: string, programId: string, input: { meetingDate: string; note: string; followUp: string }) {
+  return withGate(slug, async (g) => addEvaluation(g.tc, g.scope, await actorOf(g), programId, input));
+}
+
+export async function deleteEvaluationAction(slug: string, programId: string, noteId: string) {
+  return withGate(slug, (g) => deleteEvaluation(g.tc, g.scope, g.access.tenantUser.id, programId, noteId));
+}
+
+export async function setProgramStateAction(slug: string, programId: string, action: "postpone" | "cancel" | "resume", reason: string) {
+  return withGate(slug, async (g) => setProgramState(g.tc, g.scope, await actorOf(g), programId, action, reason));
+}
+
+export async function linkActivityAction(slug: string, programId: string, activityId: string) {
+  return withGate(slug, (g) => linkActivity(g.tc, g.scope, programId, activityId));
+}
+
+export async function unlinkActivityAction(slug: string, programId: string, activityId: string) {
+  return withGate(slug, (g) => unlinkActivity(g.tc, g.scope, programId, activityId));
 }

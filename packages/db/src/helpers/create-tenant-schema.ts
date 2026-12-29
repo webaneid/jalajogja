@@ -510,11 +510,27 @@ export async function createTenantSchemaInDb(
     `));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS activities_work_program_idx ON "${s}".activities (work_program_id)`));
 
+    // Evaluasi program (migration 0131)
+    await tx.execute(sql.raw(`ALTER TABLE "${s}".work_programs ADD COLUMN IF NOT EXISTS state_override text CHECK (state_override IN ('ditunda','dibatalkan'))`));
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".work_program_evaluations (
+        id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        program_id   uuid NOT NULL REFERENCES "${s}".work_programs(id) ON DELETE CASCADE,
+        meeting_date date NOT NULL,
+        note         text NOT NULL,
+        follow_up    text,
+        actor_id     uuid REFERENCES "${s}".users(id) ON DELETE SET NULL,
+        actor_name   text NOT NULL,
+        created_at   timestamptz NOT NULL DEFAULT now()
+      )
+    `));
+    await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS work_program_evaluations_program_idx ON "${s}".work_program_evaluations (program_id, meeting_date)`));
+
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".work_program_logs (
         id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
         program_id uuid NOT NULL REFERENCES "${s}".work_programs(id) ON DELETE CASCADE,
-        action     text NOT NULL CHECK (action IN ('submit','approve','return','reopen')),
+        action     text NOT NULL CHECK (action IN ('submit','approve','return','reopen','postpone','cancel','resume')),
         note       text,
         actor_id   uuid REFERENCES "${s}".users(id) ON DELETE SET NULL,
         actor_name text NOT NULL,

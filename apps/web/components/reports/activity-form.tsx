@@ -90,7 +90,7 @@ export function ActivityForm({ slug, page, report, id, editable, deletable, prog
         </p>
       )}
 
-      <fieldset disabled={!editable || pending} className="space-y-5">
+      <fieldset disabled={!editable || pending} className="min-w-0 space-y-5">
         <div className="flex gap-2">
           {(["kegiatan", "rapat"] as const).map((k) => (
             <Button key={k} type="button" variant={data.kind === k ? "default" : "outline"} onClick={() => set("kind", k)}>

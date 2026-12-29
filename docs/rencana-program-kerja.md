@@ -1,6 +1,6 @@
 # Rencana Modul Program Kerja
 
-Status: **DISETUJUI** user 2026-12-29 (§ 12). **Tahap 1–3 selesai kode** (belum deploy); tahap 4 belum.
+Status: **DISETUJUI** user 2026-12-29 (§ 12). **Tahap 1–4 selesai kode** (belum deploy).
 
 ## 1. Tujuan
 
@@ -192,6 +192,20 @@ Tindak Lanjut BAB V dari program tahun depan, pemberitahuan WA/email.
 
 ## Audit Keamanan
 
+### Tahap 4 (2026-12-29, `security-auditor`): 0 Critical/High/Medium, 3 Low — semua diperbaiki
+- Lepas tautan, hapus, dan unggah mengulang syarat saat menulis (tidak bisa bersilangan).
+- Program dibatalkan tidak menerima tautan kegiatan.
+- Lepas tautan dan hapus catatan meminta konfirmasi.
+
+Keputusan yang diambil saat pengerjaan (bisa diubah): tunda/batalkan hanya Owner/Ketua; tautkan kegiatan lama hanya
+Owner/Ketua/Sekretaris (menautkan memberi divisi hak mengubahnya).
+
+### Uji ujung-ke-ujung (`scripts/e2e-work-program.ts`, build produksi): 33 ok
+Login sungguhan Owner + dua anggota divisi, browser 1440px dan 390px, PDF matriks/evaluasi/tahunan. Ditemukan dan
+diperbaiki: klik pertama sesudah editor meleset; formulir laporan bisa digeser menyamping di HP.
+Belum dicoba: server VPS, ukuran kertas F4, data sungguhan yang banyak (PDF beberapa halaman).
+
+
 ### Tahap 3 (2026-12-29, `security-auditor`): 0 Critical, 1 High, 2 Medium, 3 Low
 - **High, diperbaiki:** pemegang izin Laporan bisa mengubah/menghapus pelaksanaan divisi mana pun. Kini di Laporan
   Tahunan hanya dibaca (aksi simpan/hapus menolak baris bertaut program).
@@ -219,5 +233,10 @@ Tindak Lanjut BAB V dari program tahun depan, pemberitahuan WA/email.
 Uji: `scripts/smoke-work-program.ts`. Browser (lokal, forcreator): tambah, detail, daftar, lebar HP. Belum diuji di
 browser: ubah-simpan, hapus, login sebagai anggota divisi.
 
+## Deploy (menunggu user)
+
+Migration **0128 → 0129 → 0130 → 0131** dijalankan berurutan SEBELUM build, masing-masing satu baris:
+`docker compose exec -T postgres psql -U jalakarta -d jalakarta -v ON_ERROR_STOP=1 < packages/db/migrations/<file>`
+
 ## Belum dikerjakan
-Tahap 4 (evaluasi rapat, PDF matriks).
+Hubungan ke jurnal keuangan, salin program dari periode lalu, isi otomatis BAB V, pemberitahuan WA/email.
