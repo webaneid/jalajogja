@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { createTenantDb, db, tenantMemberships, upsertSetting } from "@jalajogja/db";
 import { ACCESS_ENFORCEMENT_KEY } from "@/lib/dashboard-access.server";
 import { currentOfficer, getTerm, grantAccess, type AccessRole, type Actor } from "@/lib/officer-term.server";
+import { canonicalUuid } from "@/lib/officer-term";
+import { pjDivisionGuard } from "@/lib/pj-guard.server";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { getTenantAccess } from "@/lib/tenant";
 
@@ -95,6 +97,14 @@ async function divisionGrantsAccess(slug: string, divisionId: string | null) {
 }
 const GRANTING_ERROR = "Divisi ini punya hak akses: hanya owner, ketua, atau sekretaris yang bisa mengisi atau mengaktifkan jabatan di dalamnya.";
 
+const PJ_ERROR = "Divisi ini penanggung jawab notifikasi (termasuk verifikasi pembayaran): hanya owner, ketua, atau sekretaris yang bisa mengubahnya.";
+/** Pelaku bukan pengelola dan salah satu divisi ini divisi penanggung jawab. */
+async function pjBlocked(slug: string, actor: Actor, ...divisionIds: (string | null)[]) {
+  if (canManageMembership(actor)) return false;
+  const guard = await pjDivisionGuard(createTenantDb(slug));
+  return divisionIds.some((id) => guard.byId(id));
+}
+
 /** Tidak lagi menjabat aktif di periode aktif → undangan yang belum diterima dibatalkan. */
 async function dropPendingInvite(slug: string, memberId: string) {
   const tenantDb = createTenantDb(slug);
@@ -115,6 +125,9 @@ export async function updateOfficerAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canEdit(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  const cleanDivisionId = canonicalUuid(data.divisionId);
+  if (cleanDivisionId === undefined) return { success: false, error: "Divisi tidak valid." };
+  data = { ...data, divisionId: cleanDivisionId };
 
   if (!data.position?.trim()) return { success: false, error: "Jabatan wajib diisi." };
   if (!data.periodStart)      return { success: false, error: "Tanggal mulai wajib diisi." };
@@ -130,6 +143,9 @@ export async function updateOfficerAction(
   if (data.isActive && ((data.divisionId || null) !== found.officer.divisionId || !found.officer.isActive)
     && !canManageMembership(access.tenantUser) && await divisionGrantsAccess(slug, data.divisionId || null))
     return { success: false, error: GRANTING_ERROR };
+  if (((data.divisionId || null) !== found.officer.divisionId || data.isActive !== found.officer.isActive || data.sortOrder !== found.officer.sortOrder)
+    && await pjBlocked(slug, access.tenantUser, found.officer.divisionId, data.divisionId || null))
+    return { success: false, error: PJ_ERROR };
   if (found.officer.isActive !== data.isActive && !(await mayRevoke(slug, found.officer.memberId, access.tenantUser)))
     return { success: false, error: ACCESS_ERROR };
   const { db, schema } = found.tenantDb;
@@ -175,6 +191,8 @@ export async function toggleOfficerActiveAction(
   if (newActive && !canManageMembership(access.tenantUser) && await divisionGrantsAccess(slug, found.officer.divisionId))
     return { success: false, error: GRANTING_ERROR };
 
+  if (await pjBlocked(slug, access.tenantUser, found.officer.divisionId)) return { success: false, error: PJ_ERROR };
+
   const { db, schema } = found.tenantDb;
   await db.update(schema.officers).set({ isActive: newActive, updatedAt: new Date() }).where(eq(schema.officers.id, officerId));
 
@@ -194,6 +212,7 @@ export async function deleteOfficerAction(
   const found = await editableOfficer(slug, officerId);
   if ("error" in found) return { success: false, error: found.error! };
   if (!(await mayRevoke(slug, found.officer.memberId, access.tenantUser))) return { success: false, error: ACCESS_ERROR };
+  if (await pjBlocked(slug, access.tenantUser, found.officer.divisionId)) return { success: false, error: PJ_ERROR };
   const { db, schema } = found.tenantDb;
 
   // Cek apakah officer ini punya letter_signatures
@@ -278,6 +297,9 @@ export async function createOfficerWithAccountAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canEdit(access.tenantUser, "pengurus")) return { success: false, error: "Akses ditolak." };
+  const cleanDivisionId = canonicalUuid(data.divisionId);
+  if (cleanDivisionId === undefined) return { success: false, error: "Divisi tidak valid." };
+  data = { ...data, divisionId: cleanDivisionId };
   const actor = access.tenantUser;
 
   if (!data.memberId?.trim()) return { success: false, error: "Anggota wajib dipilih." };
@@ -315,6 +337,7 @@ export async function createOfficerWithAccountAction(
   if (!membership) return { success: false, error: "Anggota tidak ditemukan di cabang ini." };
 
   let replaced: { id: string; periodStart: string } | null = null;
+  let replacedDivisionId: string | null = null;
   if (data.replaceOfficerId) {
     const found = await editableOfficer(slug, data.replaceOfficerId);
     if ("error" in found) return { success: false, error: found.error! };
@@ -322,6 +345,7 @@ export async function createOfficerWithAccountAction(
     if (found.officer.memberId === data.memberId) return { success: false, error: "Pengganti harus orang lain." };
     if (!(await mayRevoke(slug, found.officer.memberId, actor))) return { success: false, error: ACCESS_ERROR };
     replaced = { id: found.officer.id, periodStart: found.officer.periodStart };
+    replacedDivisionId = found.officer.divisionId;
   }
 
   const [linked] = await tenantDb.select({ id: schema.users.id, role: schema.users.role, customRoleId: schema.users.customRoleId })
@@ -341,6 +365,7 @@ export async function createOfficerWithAccountAction(
     return { success: false, error: DIVISION_ERROR };
   if (!canManageMembership(actor) && await divisionGrantsAccess(slug, data.divisionId))
     return { success: false, error: GRANTING_ERROR };
+  if (await pjBlocked(slug, actor, data.divisionId, replacedDivisionId)) return { success: false, error: PJ_ERROR };
   // Menambahkan diri sendiri hanya mencatat peran yang sedang dipegang, tidak mengubahnya
   const own = isSelf && canManageMembership(actor) && linked && linked.role !== "owner"
     ? { accessRole: linked.role as AccessRole, customRoleId: linked.customRoleId } : null;
@@ -431,6 +456,8 @@ export async function createDivisionAction(
   if (term.status === "closed") return { success: false, error: CLOSED_ERROR };
   if (!(await divisionInTerm(slug, data.parentId, term.id))) return { success: false, error: "Induk divisi bukan milik periode ini." };
   const { db, schema } = tenantDb;
+  if (!canManageMembership(access.tenantUser) && (await pjDivisionGuard(tenantDb)).byName(data.name))
+    return { success: false, error: PJ_ERROR };
 
   try {
     const [div] = await db
@@ -462,6 +489,9 @@ export async function updateDivisionAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canEdit(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  const cleanId = canonicalUuid(divisionId);
+  if (!cleanId) return { success: false, error: "Divisi tidak valid." };
+  divisionId = cleanId;
 
   if (!data.name?.trim()) return { success: false, error: "Nama divisi wajib diisi." };
 
@@ -469,11 +499,17 @@ export async function updateDivisionAction(
   if (data.parentId && !(await sameTerm(slug, divisionId, data.parentId)))
     return { success: false, error: "Induk divisi bukan milik periode ini." };
   const { db, schema } = createTenantDb(slug);
-  const [current] = await db.select({ isActive: schema.divisions.isActive, permissions: schema.divisions.permissions })
+  const [current] = await db.select({ name: schema.divisions.name, isActive: schema.divisions.isActive, permissions: schema.divisions.permissions })
     .from(schema.divisions).where(eq(schema.divisions.id, divisionId)).limit(1);
   if (current && current.isActive !== data.isActive && Object.keys(cleanPermissions(current.permissions)).length
     && !canManageUsers(access.tenantUser))
     return { success: false, error: "Divisi ini punya hak akses: hanya owner atau ketua yang bisa mengaktifkan/menonaktifkannya." };
+
+  if (current && !canManageMembership(access.tenantUser)
+    && (current.name !== data.name.trim() || current.isActive !== data.isActive)) {
+    const guard = await pjDivisionGuard(createTenantDb(slug));
+    if (guard.byId(divisionId) || guard.byName(data.name)) return { success: false, error: PJ_ERROR };
+  }
 
   await db
     .update(schema.divisions)
@@ -516,6 +552,9 @@ export async function deleteDivisionAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canDelete(access.tenantUser, "pengurus")) return { success: false as const, error: "Akses ditolak." };
+  const cleanId = canonicalUuid(divisionId);
+  if (!cleanId) return { success: false, error: "Divisi tidak valid." };
+  divisionId = cleanId;
 
   if (await divisionClosed(slug, divisionId)) return { success: false, error: CLOSED_ERROR };
   const { db, schema } = createTenantDb(slug);
@@ -530,6 +569,8 @@ export async function deleteDivisionAction(
   if (officer) {
     return { success: false, error: "Divisi masih memiliki pengurus — pindahkan atau hapus pengurus dulu." };
   }
+
+  if (await pjBlocked(slug, access.tenantUser, divisionId)) return { success: false, error: PJ_ERROR };
 
   await db.delete(schema.divisions).where(eq(schema.divisions.id, divisionId));
 

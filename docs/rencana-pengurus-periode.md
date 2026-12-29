@@ -86,9 +86,8 @@ Owner, ketua, sekretaris. Owner tidak bisa diberhentikan; tidak ada yang bisa me
 ## 6. Masih terbuka
 
 1. Halaman Pengguna (`/settings/users`) ikut pindah ke Pengurus? (belum dijawab tegas; tidak dipindah dulu)
-2. PJ keuangan bertipe divisi (temuan audit 2026-12-29): izin pengurus level Edit bisa memasukkan diri ke divisi itu
-   dengan urutan teratas dan menerima tautan verifikasi. Butuh keputusan (batasi ke owner/ketua/sekretaris, atau
-   wajib orang tertentu).
+2. ~~PJ bertipe divisi bisa diisi pengurus level Edit~~ ditutup 2026-12-29 (§ 9). Catatan audit (Low, belum dikerjakan):
+   target PJ bertipe orang bisa dinonaktifkan level Edit; tautan mengikuti nomor/email di data anggota.
 3. Server belum memvalidasi penanda tangan yang dipasang di surat (periode/aktif/boleh tanda tangan). Tanda tangannya
    sendiri tetap ditolak bila tidak berhak. Sudah ada sebelumnya.
 4. Sekretaris kini bisa mengubah/mencabut peran ketua lewat halaman pengurus (mengikuti keputusan "tiga serangkai").
@@ -156,8 +155,10 @@ periode), custom domain.
 - Migration **0125** (wajib sebelum kode): `divisions.permissions`, nilai peran `divisi`.
 
 Audit (2026-12-29): 0 Critical/High, 3 Medium, 2 Low. Diperbaiki: undangan "divisi" tak bisa diterima; mengisi/mengaktifkan
-divisi ber-hak akses oleh level Edit; ID sendiri berhuruf besar lolos larangan ubah peran sendiri. **Belum** (lama, § 6):
-level Edit bisa menjadi penerima tautan PJ. **Diterima:** sekretaris menyalin periode ikut menyalin hak divisi; akun
+divisi ber-hak akses oleh level Edit; ID sendiri berhuruf besar lolos larangan ubah peran sendiri. Celah lama (level Edit
+bisa menjadi penerima tautan PJ) **ditutup** atas permintaan user: susunan divisi penanggung jawab (juga yang bernama sama
+di periode lain) hanya diubah owner/ketua/sekretaris — `lib/pj-guard.server.ts`.
+Audit penjaga ini: 1 High (ID divisi berhuruf besar lolos) — diperbaiki, ID hanya diterima dalam bentuk baku. **Diterima:** sekretaris menyalin periode ikut menyalin hak divisi; akun
 "divisi" tanpa hak tetap bisa membuka dashboard kosong selama penegakan mati.
-Cek: type-check, build, `smoke-division-access.ts` 13 ok, `smoke-officer-term.ts`; browser: halaman Divisi + simpan hak.
+Cek: type-check, build, `smoke-division-access.ts` 19 ok, `smoke-officer-term.ts`; browser: halaman Divisi + simpan hak.
 **Belum diuji di browser:** masuk sebagai akun "Ikut Divisi", terima undangannya, aktivasi periode.

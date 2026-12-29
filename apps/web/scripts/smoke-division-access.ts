@@ -3,10 +3,13 @@
  * bun run --preload ./scripts/stub-server-only.ts scripts/smoke-division-access.ts
  */
 import { eq, sql } from "drizzle-orm";
-import { db, createTenantDb, createTenantSchemaInDb, members, tenants } from "@jalajogja/db";
+import { db, createTenantDb, createTenantSchemaInDb, members, tenants, upsertSetting } from "@jalajogja/db";
 import { divisionPermissions } from "@/lib/division-access.server";
 import { canAccess, canDelete, cleanPermissions, getPermission, isAssignableRole, isOfficerRole, mergePermissions } from "@/lib/permissions";
 import { createTerm } from "@/lib/officer-term.server";
+import { canonicalUuid } from "@/lib/officer-term";
+import { pjDivisionGuard } from "@/lib/pj-guard.server";
+import { PJ_CONFIG_KEY } from "@/lib/pj-config";
 
 if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
 const SLUG = "smokediv";
@@ -56,6 +59,16 @@ try {
   await tdb.update(schema.officerTerms).set({ status: "closed" }).where(eq(schema.officerTerms.id, termId));
   check("periode selesai: hak hilang", Object.keys(await divisionPermissions(tc, memberId)).length === 0);
 
+  check("tanpa PJ: tidak ada yang dibatasi", !(await pjDivisionGuard(tc)).byId(dana));
+  await upsertSetting(tc, PJ_CONFIG_KEY, "notif", { keuangan: { enabled: true, targets: [{ type: "division", divisionId: dana }] } });
+  const guard = await pjDivisionGuard(tc);
+  const danaCopy = copies.find((d) => d.name === "Dana")!.id;
+  check("divisi PJ dikenali", guard.byId(dana) && !guard.byId(humas) && !guard.byId(null));
+  check("salinan bernama sama di periode Draf ikut dibatasi", guard.byId(danaCopy) && guard.byName(" dana "));
+  await upsertSetting(tc, PJ_CONFIG_KEY, "notif", { keuangan: { enabled: true, targets: [], backup: { type: "division", divisionId: humas } } });
+  check("divisi PJ cadangan ikut dibatasi", (await pjDivisionGuard(tc)).byId(humas));
+  check("ID huruf besar dibakukan", canonicalUuid(dana.toUpperCase()) === dana);
+  check("ID tanpa tanda hubung / berkurung ditolak", canonicalUuid(dana.replace(/-/g, "")) === undefined && canonicalUuid(`{${dana}}`) === undefined);
   check("modul/level tak dikenal dibuang", JSON.stringify(cleanPermissions({ x: "full", website: "admin", toko: "none" })) === "{}");
   check("own kalah dari read", mergePermissions([{ surat: "own" }, { surat: "read" }]).surat === "read");
   check('"divisi" tidak bisa diberikan lewat undangan pengguna', !isAssignableRole("divisi") && isOfficerRole("divisi") && !isOfficerRole("owner"));

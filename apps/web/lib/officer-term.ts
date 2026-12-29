@@ -37,3 +37,13 @@ export function termPathSlugs<T extends { id: string; startDate: string; endDate
     });
   return terms.map((t) => ({ ...t, path: paths.get(t.id)! }));
 }
+
+/**
+ * Postgres menerima satu UUID dalam banyak penulisan (huruf besar, tanpa tanda hubung, berkurung), sedangkan penjaga
+ * membandingkan teks. Hanya bentuk baku yang diterima: null = kosong, undefined = tidak sah.
+ */
+export function canonicalUuid(id: unknown): string | null | undefined {
+  if (id === null || id === undefined || id === "") return null;
+  const value = typeof id === "string" ? id.trim().toLowerCase() : "";
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value) ? value : undefined;
+}
