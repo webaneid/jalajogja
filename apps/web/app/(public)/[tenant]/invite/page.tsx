@@ -9,6 +9,7 @@ import { InviteAcceptClient } from "./invite-accept-client";
 const ROLE_LABELS: Record<string, string> = {
   ketua:      "Ketua",
   sekretaris: "Sekretaris",
+  divisi:     "Ikut Divisi",
   bendahara:  "Bendahara",
   custom:     "Role Kustom",
 };

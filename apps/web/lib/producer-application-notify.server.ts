@@ -3,6 +3,7 @@
 //  - Dikirim lewat sendMailForTenant (SMTP tenant → fallback SMTP platform; nama pengirim = nama tenant).
 //  - Fire-and-forget: TIDAK PERNAH melempar dan tidak boleh menggagalkan/menunda keputusan. Kegagalan hanya dicatat (tanpa alamat/isi).
 //  - Semua teks dari pengguna (nama, brand, alasan) di-escape HTML.
+import { divisionPermissions } from "@/lib/division-access.server";
 import { hasDashboardAccess } from "@/lib/dashboard-access.server";
 import "server-only";
 import { eq, inArray } from "drizzle-orm";
@@ -103,6 +104,8 @@ export async function notifyApproversNewApplication(opts: {
     const users = await tdb.select({
       id: schema.users.id, role: schema.users.role, memberId: schema.users.memberId, authId: schema.users.betterAuthUserId, permissions: schema.customRoles.permissions,
     }).from(schema.users).leftJoin(schema.customRoles, eq(schema.customRoles.id, schema.users.customRoleId));
+
+    for (const u of users) if (u.role === "divisi") u.permissions = await divisionPermissions(opts.tenantClient, u.memberId);
 
     const allowed = await Promise.all(users.map((u) =>
       hasDashboardAccess(opts.tenantClient, { id: u.id, role: u.role, memberId: u.memberId, betterAuthUserId: u.authId })));

@@ -9,7 +9,7 @@ import { isOfficerEligible } from "@/lib/officer-eligibility.server";
 import { PJ_CONFIG_KEY, PJ_MODULES, type OfficerNotificationConfig, type PjTarget } from "@/lib/pj-config";
 
 type Tdb = ReturnType<typeof createTenantDb>;
-export type AccessRole = "ketua" | "sekretaris" | "bendahara" | "custom";
+export type AccessRole = "ketua" | "sekretaris" | "bendahara" | "custom" | "divisi";
 export type Actor = { id: string; role: string; memberId: string | null; customRoleId: string | null };
 
 export function listTerms({ db: tdb, schema }: Tdb) {
@@ -62,7 +62,7 @@ export async function createTerm(tenantDb: Tdb, input: {
       const newId = new Map<string, string>();
       for (const d of source) {
         const [copy] = await tx.insert(schema.divisions).values({
-          termId: term!.id, name: d.name, code: d.code, description: d.description, sortOrder: d.sortOrder, isActive: d.isActive,
+          termId: term!.id, name: d.name, code: d.code, description: d.description, sortOrder: d.sortOrder, isActive: d.isActive, permissions: d.permissions,
         }).returning({ id: schema.divisions.id });
         newId.set(d.id, copy!.id);
       }

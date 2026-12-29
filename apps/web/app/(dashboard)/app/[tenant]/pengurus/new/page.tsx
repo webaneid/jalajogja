@@ -81,11 +81,6 @@ export default async function PengurusNewPage({
     .orderBy(schema.divisions.sortOrder, schema.divisions.name);
 
   // Fetch custom roles
-  const customRoles = !canActivate ? [] : await tenantDb
-    .select({ id: schema.customRoles.id, name: schema.customRoles.name })
-    .from(schema.customRoles)
-    .orderBy(schema.customRoles.name);
-
   return (
     <div className="p-6 space-y-6">
       <div className="flex items-center gap-3">
@@ -110,7 +105,6 @@ export default async function PengurusNewPage({
         slug={slug}
         members={allMembers}
         divisions={divisions.map((d) => ({ ...d, code: d.code ?? null }))}
-        customRoles={customRoles}
         canActivate={canActivate}
         termId={term.id}
         replaceOfficerId={replaced?.id}

@@ -90,7 +90,6 @@ export default async function PengurusEditPage({
         officerId={officerId}
         members={[]}
         divisions={divisions.map((d) => ({ ...d, code: d.code ?? null }))}
-        customRoles={[]}
         defaultValues={{
           memberId:    officer.memberId,
           memberName:  memberData?.name ?? "",

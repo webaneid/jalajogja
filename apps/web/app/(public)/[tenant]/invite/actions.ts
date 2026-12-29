@@ -1,7 +1,7 @@
 "use server";
 
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
-import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
+import { isOfficerRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
 import { eq, and, isNull } from "drizzle-orm";
 import { createTenantDb, db, tenants, members } from "@jalajogja/db";
 import { getCurrentSession } from "@/lib/tenant";
@@ -41,7 +41,7 @@ export async function acceptInviteAction(
 
   if (!invite) return { success: false, error: "Link undangan tidak valid." };
   if (invite.acceptedAt) return { success: false, error: "Undangan ini sudah digunakan." };
-  if (!isAssignableRole(invite.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
+  if (!isOfficerRole(invite.role)) return { success: false, error: INVALID_ROLE_MESSAGE };
   if (new Date(invite.expiresAt) < new Date()) {
     return { success: false, error: "Undangan sudah kadaluarsa. Minta link baru dari admin." };
   }

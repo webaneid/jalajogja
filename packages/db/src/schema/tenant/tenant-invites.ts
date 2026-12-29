@@ -1,6 +1,6 @@
 import { pgSchema, uuid, text, timestamp } from "drizzle-orm/pg-core";
 
-export const INVITE_ROLES = ["ketua", "sekretaris", "bendahara", "custom"] as const;
+export const INVITE_ROLES = ["ketua", "sekretaris", "bendahara", "custom", "divisi"] as const;
 export type InviteRole = typeof INVITE_ROLES[number];
 
 export const INVITE_DELIVERY_METHODS = ["email", "manual"] as const;

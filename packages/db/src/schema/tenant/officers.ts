@@ -5,8 +5,7 @@ import {
   timestamp,
   date,
   integer,
-  boolean,
-} from "drizzle-orm/pg-core";
+  boolean, jsonb } from "drizzle-orm/pg-core";
 
 // ─── Periode kepengurusan ─────────────────────────────────────────────────────
 // Divisi dan pengurus menempel ke periode; akses dashboard mengikuti periode aktif (ADR-0009).
@@ -58,6 +57,7 @@ export function createDivisionsTable(s: ReturnType<typeof pgSchema>) {
     description: text("description"),
     parentId:    uuid("parent_id"),              // self-referential, FK via DDL
     termId:      uuid("term_id"),                // FK → officer_terms via DDL
+    permissions: jsonb("permissions"),           // hak akses per modul (ADR-0011)
     sortOrder:   integer("sort_order").notNull().default(0),
     isActive:    boolean("is_active").notNull().default(true),
     createdAt:   timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -83,7 +83,7 @@ export function createOfficersTable(s: ReturnType<typeof pgSchema>) {
     userId:      uuid("user_id"),                // FK → tenant.users via DDL, nullable
     termId:      uuid("term_id"),                // FK → officer_terms via DDL
     // Peran dashboard untuk periode ini (riwayat tersimpan per periode); null = tanpa akses
-    accessRole:  text("access_role", { enum: ["ketua", "sekretaris", "bendahara", "custom"] }),
+    accessRole:  text("access_role", { enum: ["ketua", "sekretaris", "bendahara", "custom", "divisi"] }),
     customRoleId: uuid("custom_role_id"),
     createdAt:   timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt:   timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

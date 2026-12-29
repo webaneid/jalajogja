@@ -7,9 +7,12 @@ import {
   createDivisionAction,
   updateDivisionAction,
   deleteDivisionAction,
+  setDivisionPermissionsAction,
   type DivisionData,
 } from "@/app/(dashboard)/app/[tenant]/pengurus/actions";
 import { CanSave } from "@/components/dashboard/permission-context";
+import { Combobox } from "@/components/ui/combobox";
+import { MODULE_OPTIONS, LEVEL_OPTIONS, cleanPermissions, type Level, type Module } from "@/lib/permissions";
 
 type Division = {
   id:          string;
@@ -20,6 +23,7 @@ type Division = {
   sortOrder:   number;
   isActive:    boolean;
   officerCount: number;
+  permissions: Partial<Record<Module, Level>>;
 };
 
 type Props = {
@@ -27,11 +31,14 @@ type Props = {
   initialDivisions:   Division[];
   termId:             string;
   readOnly?:          boolean;
+  canSetPermissions: boolean;
 };
 
 const EMPTY_FORM = { name: "", code: "", description: "", parentId: "", sortOrder: "0", isActive: true };
 
-export function DivisionManageClient({ slug, initialDivisions, termId, readOnly = false }: Props) {
+export function DivisionManageClient({ slug, initialDivisions, termId, readOnly = false, canSetPermissions }: Props) {
+  const [accessId, setAccessId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Record<string, string>>({});
   const [divisions, setDivisions] = useState<Division[]>(initialDivisions);
   const [showForm,  setShowForm]  = useState(false);
   const [editId,    setEditId]    = useState<string | null>(null);
@@ -102,13 +109,23 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
         if (res.success) {
           setDivisions((prev) => [
             ...prev,
-            { id: res.data.divisionId, ...data, officerCount: 0 },
+            { id: res.data.divisionId, ...data, officerCount: 0, permissions: {} },
           ]);
           closeForm();
         } else {
           setError(res.error);
         }
       }
+    });
+  }
+
+  function savePermissions(divisionId: string) {
+    setError("");
+    startTransition(async () => {
+      const res = await setDivisionPermissionsAction(slug, divisionId, draft);
+      if (!res.success) return setError(res.error);
+      setDivisions((prev) => prev.map((d) => d.id === divisionId ? { ...d, permissions: cleanPermissions(draft) } : d));
+      setAccessId(null);
     });
   }
 
@@ -240,7 +257,8 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
           {divisions
             .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
             .map((div) => (
-              <div key={div.id} className="flex items-center justify-between px-4 py-3 hover:bg-muted/20">
+              <div key={div.id}>
+              <div className="flex items-center justify-between px-4 py-3 hover:bg-muted/20">
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -259,11 +277,25 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
                     {div.description && (
                       <p className="text-xs text-muted-foreground mt-0.5 truncate">{div.description}</p>
                     )}
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      Akses: {MODULE_OPTIONS.filter((m) => div.permissions[m.value])
+                        .map((m) => `${m.label} (${LEVEL_OPTIONS.find((l) => l.value === div.permissions[m.value])?.label})`)
+                        .join(", ") || "belum diatur"}
+                    </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 ml-4">
                   <span className="text-xs text-muted-foreground">{div.officerCount} pengurus</span>
+                  {!readOnly && canSetPermissions && (
+                    <button
+                      type="button"
+                      onClick={() => { setDraft({ ...div.permissions } as Record<string, string>); setAccessId(accessId === div.id ? null : div.id); }}
+                      className="text-xs font-medium text-primary hover:underline"
+                    >
+                      Hak akses
+                    </button>
+                  )}
                   {!readOnly && <><button
                     type="button"
                     onClick={() => openEdit(div)}
@@ -282,6 +314,30 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
                     </button>
                   </Can></>}
                 </div>
+              </div>
+              {accessId === div.id && (
+                <div className="space-y-3 border-t border-border bg-muted/20 px-4 py-3">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {MODULE_OPTIONS.map((m) => (
+                      <div key={m.value} className="flex items-center justify-between gap-2">
+                        <span className="text-sm">{m.label}</span>
+                        <div className="w-32">
+                          <Combobox options={LEVEL_OPTIONS} value={draft[m.value] ?? "none"}
+                            onValueChange={(v) => setDraft((prev) => ({ ...prev, [m.value]: v || "none" }))} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <button type="button" onClick={() => savePermissions(div.id)} disabled={pending}
+                      className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60">
+                      Simpan Hak Akses
+                    </button>
+                    <button type="button" onClick={() => setAccessId(null)}
+                      className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted/40">Batal</button>
+                  </div>
+                </div>
+              )}
               </div>
             ))}
         </div>

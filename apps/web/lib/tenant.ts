@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { hasDashboardAccess } from "@/lib/dashboard-access.server";
+import { divisionPermissions } from "@/lib/division-access.server";
 import { headers } from "next/headers";
 import { auth } from "./auth";
 import { db, createTenantDb, tenants } from "@jalajogja/db";
@@ -64,6 +65,10 @@ export async function getTenantAccess(
       .where(eq(schema.customRoles.id, tenantUser.customRoleId))
       .limit(1);
     if (cr) customRole = { permissions: cr.permissions };
+  }
+
+  if (tenantUser.role === "divisi") {
+    customRole = { permissions: await divisionPermissions({ db: tenantDb, schema }, tenantUser.memberId) };
   }
 
   return {

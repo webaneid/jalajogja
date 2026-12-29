@@ -82,3 +82,8 @@ menautkan akun dashboard yang sudah ada; format tanggal dipaksa.
 - Baris `user_id` yang sudah terlanjur kosong tidak dipulihkan otomatis.
 - Akun dashboard dan baris pengurus disimpan tanpa transaksi; ID bukan UUID pada non-aktifkan/hapus/divisi = error 500.
 - Peran "Lihat" masih melihat tombol Non-aktifkan, Tambah Divisi, dan ikon edit (server tetap menolak).
+
+## Hak akses per divisi (2026-12-29)
+
+Divisi berada di dalam periode (`/pengurus/periode/{id}/divisi`) dan menyimpan hak akses per modul. Peran penugasan "Ikut Divisi"
+memakai `lib/division-access.server.ts`. ADR-0011, `docs/rencana-pengurus-periode.md` § 9.

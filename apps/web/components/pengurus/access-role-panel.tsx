@@ -11,7 +11,7 @@ const ROLES = [
   { value: "ketua", label: "Ketua" },
   { value: "sekretaris", label: "Sekretaris" },
   { value: "bendahara", label: "Bendahara" },
-  { value: "custom", label: "Role Kustom" },
+  { value: "divisi", label: "Ikut Divisi" },
 ] as const;
 
 type Invite = { url: string; phone: string | null; emailedTo?: string };
@@ -46,7 +46,7 @@ export function AccessRolePanel({ slug, officerId, role, customRoleId, customRol
       </div>
       <div className="flex flex-wrap gap-3">
         <div className="w-56">
-          <Combobox options={[...ROLES]} value={value} onValueChange={(v) => { setValue(v || "none"); setMessage(null); }} placeholder="Pilih peran..." />
+          <Combobox options={role === "custom" ? [...ROLES, { value: "custom", label: "Role Kustom (lama)" }] : [...ROLES]} value={value} onValueChange={(v) => { setValue(v || "none"); setMessage(null); }} placeholder="Pilih peran..." />
         </div>
         {value === "custom" && (
           <div className="w-56">

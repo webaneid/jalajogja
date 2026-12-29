@@ -91,6 +91,7 @@ const ROLE_LABELS: Record<string, string> = {
   owner:      "Owner",
   ketua:      "Ketua",
   sekretaris: "Sekretaris",
+  divisi:     "Ikut Divisi",
   bendahara:  "Bendahara",
   custom:     "Kustom",
 };

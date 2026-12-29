@@ -140,3 +140,24 @@ diperbaiki untuk periode aktif (periode selesai tetap apa adanya sebagai riwayat
 Cek: type-check, build; build produksi lokal: alamat per masa 200, masa tak dikenal 404, satu `<h1>`, susunan baris
 di layar lebar dengan data uji (sudah dihapus). **Belum diuji:** tampilan HP, pindah periode lewat pilihan (baru satu
 periode), custom domain.
+
+## 9. Hak akses per divisi (disetujui user 2026-12-29, ADR-0011)
+
+- Menu **Divisi pindah ke dalam periode** (Periode → Divisi). Alamat lama `/app/{slug}/divisi` dialihkan.
+- Tiap divisi punya **hak akses per modul**; diatur **owner/ketua**. Sekretaris membuat divisi dan mengisi orangnya.
+- Peran penugasan baru **"Ikut Divisi"**: akses dashboard = hak akses divisi orang itu di periode aktif, dihitung tiap
+  permintaan. Dua divisi → per modul diambil yang paling tinggi. Divisi nonaktif tidak dihitung.
+- Tidak otomatis: tiap orang tetap dicentang "beri akses".
+- Ketua/Sekretaris/Bendahara tetap peran bawaan. **Role Kustom = untuk staf**; pengurus yang sudah memakainya dibiarkan
+  sampai periodenya selesai.
+- Menyalin periode menyalin juga hak akses divisinya.
+- Penjaga: memindahkan/menambah jabatan orang ber-akses "Ikut Divisi", atau mengaktifkan divisi ber-hak akses, hanya oleh
+  yang berhak (bukan level Edit, bukan diri sendiri) — supaya tidak bisa menaikkan hak sendiri.
+- Migration **0125** (wajib sebelum kode): `divisions.permissions`, nilai peran `divisi`.
+
+Audit (2026-12-29): 0 Critical/High, 3 Medium, 2 Low. Diperbaiki: undangan "divisi" tak bisa diterima; mengisi/mengaktifkan
+divisi ber-hak akses oleh level Edit; ID sendiri berhuruf besar lolos larangan ubah peran sendiri. **Belum** (lama, § 6):
+level Edit bisa menjadi penerima tautan PJ. **Diterima:** sekretaris menyalin periode ikut menyalin hak divisi; akun
+"divisi" tanpa hak tetap bisa membuka dashboard kosong selama penegakan mati.
+Cek: type-check, build, `smoke-division-access.ts` 13 ok, `smoke-officer-term.ts`; browser: halaman Divisi + simpan hak.
+**Belum diuji di browser:** masuk sebagai akun "Ikut Divisi", terima undangannya, aktivasi periode.

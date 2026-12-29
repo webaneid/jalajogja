@@ -1,6 +1,6 @@
 "use server";
 
-import { isAssignableRole, INVALID_ROLE_MESSAGE, canManageMembership, canEdit, canDelete } from "@/lib/permissions";
+import { isOfficerRole, INVALID_ROLE_MESSAGE, canManageMembership, canManageUsers, canEdit, canDelete, cleanPermissions } from "@/lib/permissions";
 import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, db, tenantMemberships, upsertSetting } from "@jalajogja/db";
@@ -39,14 +39,16 @@ export type DivisionData = {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function revalidatePengurus(slug: string) {
-  revalidatePath(`/app/${slug}/pengurus`);
-  revalidatePath(`/app/${slug}/divisi`);
+  revalidatePath(`/app/${slug}/pengurus`, "layout");
 }
 
 const PERIOD_ERROR = "Tanggal jabatan tidak valid: tanggal akhir tidak boleh lebih awal dari tanggal mulai.";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 // Format dipaksa YYYY-MM-DD supaya aman dibandingkan sebagai teks
 const CLOSED_ERROR = "Periode ini sudah selesai — riwayatnya tidak bisa diubah.";
+const DIVISION_ERROR = "Akses orang ini mengikuti divisinya: hanya owner, ketua, atau sekretaris yang bisa mengubah divisinya, dan bukan untuk diri sendiri.";
+const mayMoveDivision = (memberId: string, actor: Actor) =>
+  actor.role === "owner" || (canManageMembership(actor) && memberId !== actor.memberId);
 const ACCESS_ERROR = "Pengurus ini punya akses dashboard: hanya owner, ketua, atau sekretaris yang bisa mengubah statusnya, dan bukan untuk diri sendiri.";
 type Invite = { url: string; phone: string | null; emailedTo?: string };
 
@@ -83,6 +85,16 @@ async function divisionInTerm(slug: string, divisionId: string | null, termId: s
   return !!row && row.termId === termId;
 }
 
+/** Divisi yang punya hak akses: mengisinya atau menghidupkan jabatan di dalamnya hanya oleh pengelola. */
+async function divisionGrantsAccess(slug: string, divisionId: string | null) {
+  if (!divisionId) return false;
+  const { db: tdb, schema } = createTenantDb(slug);
+  const [row] = await tdb.select({ permissions: schema.divisions.permissions }).from(schema.divisions)
+    .where(eq(schema.divisions.id, divisionId)).limit(1);
+  return Object.keys(cleanPermissions(row?.permissions)).length > 0;
+}
+const GRANTING_ERROR = "Divisi ini punya hak akses: hanya owner, ketua, atau sekretaris yang bisa mengisi atau mengaktifkan jabatan di dalamnya.";
+
 /** Tidak lagi menjabat aktif di periode aktif → undangan yang belum diterima dibatalkan. */
 async function dropPendingInvite(slug: string, memberId: string) {
   const tenantDb = createTenantDb(slug);
@@ -112,6 +124,12 @@ export async function updateOfficerAction(
   if ("error" in found) return { success: false, error: found.error! };
   if (!(await divisionInTerm(slug, data.divisionId, found.officer.termId)))
     return { success: false, error: "Divisi itu bukan milik periode ini." };
+  if (found.officer.accessRole === "divisi" && (data.divisionId || null) !== found.officer.divisionId
+    && !mayMoveDivision(found.officer.memberId, access.tenantUser))
+    return { success: false, error: DIVISION_ERROR };
+  if (data.isActive && ((data.divisionId || null) !== found.officer.divisionId || !found.officer.isActive)
+    && !canManageMembership(access.tenantUser) && await divisionGrantsAccess(slug, data.divisionId || null))
+    return { success: false, error: GRANTING_ERROR };
   if (found.officer.isActive !== data.isActive && !(await mayRevoke(slug, found.officer.memberId, access.tenantUser)))
     return { success: false, error: ACCESS_ERROR };
   const { db, schema } = found.tenantDb;
@@ -153,6 +171,9 @@ export async function toggleOfficerActiveAction(
   const newActive = !found.officer.isActive;
   if (!(await mayRevoke(slug, found.officer.memberId, access.tenantUser)))
     return { success: false, error: ACCESS_ERROR };
+
+  if (newActive && !canManageMembership(access.tenantUser) && await divisionGrantsAccess(slug, found.officer.divisionId))
+    return { success: false, error: GRANTING_ERROR };
 
   const { db, schema } = found.tenantDb;
   await db.update(schema.officers).set({ isActive: newActive, updatedAt: new Date() }).where(eq(schema.officers.id, officerId));
@@ -214,12 +235,15 @@ export async function setAccessRoleAction(
   const access = await getTenantAccess(slug);
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!canManageMembership(access.tenantUser)) return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa mengatur peran." };
-  if (role !== "none" && !isAssignableRole(role)) return { success: false, error: INVALID_ROLE_MESSAGE };
+  if (role !== "none" && !isOfficerRole(role)) return { success: false, error: INVALID_ROLE_MESSAGE };
   if (role === "custom" && !customRoleId) return { success: false, error: "Role kustom wajib dipilih." };
 
   const found = await editableOfficer(slug, officerId);
   if ("error" in found) return { success: false, error: found.error! };
   if (!found.term) return { success: false, error: "Pengurus ini belum masuk periode." };
+  // Role kustom sekarang untuk staf; pengurus yang sudah memakainya boleh bertahan
+  if (role === "custom" && found.officer.accessRole !== "custom")
+    return { success: false, error: "Role kustom hanya untuk staf. Pengurus memakai \"Ikut Divisi\"." };
   if (found.officer.memberId === access.tenantUser.memberId) return { success: false, error: "Tidak bisa mengubah peran diri sendiri." };
   if (role !== "none" && !found.officer.isActive) return { success: false, error: "Pengurus nonaktif tidak bisa diberi akses." };
 
@@ -245,7 +269,6 @@ export type OfficerWithAccountData = OfficerData & {
   // Jika activate = true, isi field di bawah
   activate:              boolean;
   activationRole?:       AccessRole;
-  activationCustomRoleId?: string;
 };
 
 export async function createOfficerWithAccountAction(
@@ -262,14 +285,14 @@ export async function createOfficerWithAccountAction(
   if (!data.periodStart)      return { success: false, error: "Tanggal mulai wajib diisi." };
   if (periodInvalid(data))    return { success: false, error: PERIOD_ERROR };
 
+  // Postgres tak membedakan huruf besar pada UUID — samakan dulu sebelum dibandingkan dengan diri sendiri
+  data = { ...data, memberId: data.memberId.trim().toLowerCase() };
   const isSelf = data.memberId === actor.memberId;
   if (data.activate) {
     if (!canManageMembership(actor))
       return { success: false, error: "Hanya owner, ketua, atau sekretaris yang bisa memberi akses dashboard." };
     if (!data.activationRole) return { success: false, error: "Role wajib dipilih." };
-    if (!isAssignableRole(data.activationRole)) return { success: false, error: INVALID_ROLE_MESSAGE };
-    if (data.activationRole === "custom" && !data.activationCustomRoleId)
-      return { success: false, error: "Role kustom wajib dipilih." };
+    if (!isOfficerRole(data.activationRole) || data.activationRole === "custom") return { success: false, error: INVALID_ROLE_MESSAGE };
     if (isSelf && actor.role !== "owner") return { success: false, error: "Tidak bisa memberi peran untuk diri sendiri." };
   }
 
@@ -313,6 +336,11 @@ export async function createOfficerWithAccountAction(
   const [sibling] = await tenantDb.select({ accessRole: schema.officers.accessRole, customRoleId: schema.officers.customRoleId })
     .from(schema.officers)
     .where(and(eq(schema.officers.memberId, data.memberId), eq(schema.officers.termId, term.id))).limit(1);
+  // Jabatan baru di sebuah divisi menambah hak akses orang yang aksesnya mengikuti divisi
+  if (sibling?.accessRole === "divisi" && data.divisionId && !mayMoveDivision(data.memberId, actor))
+    return { success: false, error: DIVISION_ERROR };
+  if (!canManageMembership(actor) && await divisionGrantsAccess(slug, data.divisionId))
+    return { success: false, error: GRANTING_ERROR };
   // Menambahkan diri sendiri hanya mencatat peran yang sedang dipegang, tidak mengubahnya
   const own = isSelf && canManageMembership(actor) && linked && linked.role !== "owner"
     ? { accessRole: linked.role as AccessRole, customRoleId: linked.customRoleId } : null;
@@ -354,7 +382,7 @@ export async function createOfficerWithAccountAction(
       try {
         invite = await assignRole(slug, {
           memberId: data.memberId, termId: term.id, termActive: term.status === "active",
-          role: data.activationRole!, customRoleId: data.activationCustomRoleId ?? null, actor,
+          role: data.activationRole!, customRoleId: null, actor,
         });
       } catch (e) {
         console.error("createOfficerWithAccountAction akses:", e);
@@ -441,6 +469,11 @@ export async function updateDivisionAction(
   if (data.parentId && !(await sameTerm(slug, divisionId, data.parentId)))
     return { success: false, error: "Induk divisi bukan milik periode ini." };
   const { db, schema } = createTenantDb(slug);
+  const [current] = await db.select({ isActive: schema.divisions.isActive, permissions: schema.divisions.permissions })
+    .from(schema.divisions).where(eq(schema.divisions.id, divisionId)).limit(1);
+  if (current && current.isActive !== data.isActive && Object.keys(cleanPermissions(current.permissions)).length
+    && !canManageUsers(access.tenantUser))
+    return { success: false, error: "Divisi ini punya hak akses: hanya owner atau ketua yang bisa mengaktifkan/menonaktifkannya." };
 
   await db
     .update(schema.divisions)
@@ -456,6 +489,23 @@ export async function updateDivisionAction(
     .where(eq(schema.divisions.id, divisionId));
 
   revalidatePengurus(slug);
+  return { success: true, data: undefined };
+}
+
+export async function setDivisionPermissionsAction(
+  slug: string, divisionId: string, permissions: Record<string, string>,
+): Promise<ActionResult> {
+  const access = await getTenantAccess(slug);
+  if (!access) return { success: false, error: "Akses ditolak." };
+  if (!canManageUsers(access.tenantUser)) return { success: false, error: "Hanya owner atau ketua yang bisa mengatur hak akses divisi." };
+  if (await divisionClosed(slug, divisionId)) return { success: false, error: CLOSED_ERROR };
+
+  const { db, schema } = createTenantDb(slug);
+  const updated = await db.update(schema.divisions)
+    .set({ permissions: cleanPermissions(permissions), updatedAt: new Date() })
+    .where(eq(schema.divisions.id, divisionId)).returning({ id: schema.divisions.id });
+  if (!updated.length) return { success: false, error: "Divisi tidak ditemukan." };
+  revalidatePath(`/app/${slug}`, "layout");
   return { success: true, data: undefined };
 }
 

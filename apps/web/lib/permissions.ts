@@ -80,7 +80,7 @@ export function getPermission(user: TenantUserForPermission, module: Module): Le
     return SYSTEM_PERMISSIONS[user.role]![module] ?? "none";
   }
 
-  if (user.role === "custom" && user.customRole) {
+  if ((user.role === "custom" || user.role === "divisi") && user.customRole) {
     const perms = user.customRole.permissions as Record<string, string> | null;
     const level = perms?.[module];
     if (level && (["full", "edit", "read", "own", "none"] as string[]).includes(level)) {
@@ -188,7 +188,7 @@ export function getSuratScope(user: TenantUserForPermission): "all" | "own" | "n
 
 /** User harus diblok dari dashboard (tidak ada di tenant.users, atau role tidak valid) */
 export const isDashboardBlocked = (u: TenantUserForPermission): boolean =>
-  !["owner", "ketua", "sekretaris", "bendahara", "custom"].includes(u.role);
+  !["owner", "ketua", "sekretaris", "bendahara", "custom", "divisi"].includes(u.role);
 
 /** User bisa manage users dan roles (Settings → Users, Settings → Roles) */
 export const canManageUsers = (u: TenantUserForPermission): boolean =>
@@ -209,3 +209,38 @@ export const isAssignableRole = (role: unknown): boolean =>
   typeof role === "string" && ["ketua", "sekretaris", "bendahara", "custom"].includes(role);
 
 export const INVALID_ROLE_MESSAGE = "Role tidak valid. Owner hanya satu dan tidak bisa diberikan dari sini.";
+
+/** Peran penugasan pengurus: peran yang bisa diberikan + "divisi" (hanya lewat modul Pengurus). */
+export const isOfficerRole = (role: unknown): boolean => role === "divisi" || isAssignableRole(role);
+
+export const MODULE_OPTIONS: { value: Module; label: string }[] = [
+  { value: "website", label: "Website" }, { value: "surat", label: "Surat" }, { value: "keuangan", label: "Keuangan" },
+  { value: "toko", label: "Toko" }, { value: "donasi", label: "Donasi" }, { value: "event", label: "Event" },
+  { value: "dokumen", label: "Dokumen" }, { value: "anggota", label: "Anggota" }, { value: "media", label: "Media" },
+  { value: "pengurus", label: "Pengurus" }, { value: "pengumuman", label: "Pengumuman" }, { value: "laporan", label: "Laporan Tahunan" },
+];
+export const LEVEL_OPTIONS: { value: Level; label: string }[] = [
+  { value: "none", label: "Tidak" }, { value: "read", label: "Lihat" }, { value: "own", label: "Sendiri" },
+  { value: "edit", label: "Edit" }, { value: "full", label: "Full" },
+];
+
+/** Buang modul/level tak dikenal dan "none" (= tidak disimpan). */
+export function cleanPermissions(input: unknown): Partial<Record<Module, Level>> {
+  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  return Object.fromEntries(MODULE_OPTIONS.flatMap(({ value }) => {
+    const level = raw[value];
+    return level !== "none" && LEVEL_OPTIONS.some((l) => l.value === level) ? [[value, level as Level]] : [];
+  }));
+}
+
+/** Dua divisi → per modul diambil yang paling tinggi ("own" di bawah "read"). */
+export function mergePermissions(list: unknown[]): Partial<Record<Module, Level>> {
+  const rank: Record<Level, number> = { none: 0, own: 1, read: 2, edit: 3, full: 4 };
+  const out: Partial<Record<Module, Level>> = {};
+  for (const item of list) {
+    for (const [mod, level] of Object.entries(cleanPermissions(item)) as [Module, Level][]) {
+      if (rank[level] > rank[out[mod] ?? "none"]) out[mod] = level;
+    }
+  }
+  return out;
+}

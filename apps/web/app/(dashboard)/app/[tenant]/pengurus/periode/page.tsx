@@ -44,6 +44,7 @@ export default async function PeriodePage({ params }: { params: Promise<{ tenant
                 <span className={t.status === "active" ? "rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800" : "rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"}>
                   {TERM_STATUS_LABEL[t.status]}
                 </span>
+                <Link href={`/app/${slug}/pengurus/periode/${t.id}/divisi`} className="text-primary hover:underline">Divisi</Link>
                 <Link href={`/app/${slug}/pengurus?term=${t.id}`} className="text-primary hover:underline">Pengurus</Link>
                 {canManage && <Link href={`/app/${slug}/pengurus/periode/${t.id}`} className="text-primary hover:underline">Atur</Link>}
               </div>

@@ -42,16 +42,11 @@ export type DivisionOption = {
   code: string | null;
 };
 
-export type CustomRoleOption = {
-  id:   string;
-  name: string;
-};
-
 const SYSTEM_ROLES = [
   { value: "ketua",       label: "Ketua" },
   { value: "sekretaris",  label: "Sekretaris" },
   { value: "bendahara",   label: "Bendahara" },
-  { value: "custom",      label: "Role Kustom..." },
+  { value: "divisi",      label: "Ikut Divisi" },
 ] as const;
 
 type Props = {
@@ -60,7 +55,6 @@ type Props = {
   officerId?:   string;
   members:      MemberOption[];
   divisions:    DivisionOption[];
-  customRoles:  CustomRoleOption[];
   defaultValues?: Partial<OfficerData & { memberName?: string }>;
   termId:       string;
   replaceOfficerId?: string;
@@ -69,7 +63,7 @@ type Props = {
 
 const inputCls = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring";
 
-export function OfficerForm({ slug, officerId, members, divisions, customRoles, defaultValues,
+export function OfficerForm({ slug, officerId, members, divisions, defaultValues,
   canActivate = false, termId, replaceOfficerId, readOnly = false,
 }: Props) {
   const router  = useRouter();
@@ -94,9 +88,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
   // ── Aktivasi akun ───────────────────────────────────────────────────────
   const [activate,       setActivate]       = useState(false);
   const [roleOpen,       setRoleOpen]        = useState(false);
-  const [customRoleOpen, setCustomRoleOpen]  = useState(false);
   const [activationRole, setActivationRole]  = useState<string>("");
-  const [customRoleId,   setCustomRoleId]    = useState("");
   const [invite,         setInvite]          = useState<{ url: string; phone: string | null; emailedTo?: string } | null>(null);
 
   const [error,   setError]   = useState("");
@@ -104,7 +96,6 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
 
   const selectedDivision   = divisions.find((d) => d.id === divisionId);
   const selectedRole       = SYSTEM_ROLES.find((r) => r.value === activationRole);
-  const selectedCustomRole = customRoles.find((r) => r.id === customRoleId);
 
   function handleMemberSelect(m: MemberOption) {
     setMemberId(m.id);
@@ -124,7 +115,6 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
 
     if (activate && !isEdit) {
       if (!activationRole)   { setError("Pilih role dashboard."); return; }
-      if (activationRole === "custom" && !customRoleId) { setError("Pilih role kustom."); return; }
     }
 
     const officerData: OfficerData = {
@@ -152,8 +142,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
         termId,
         replaceOfficerId,
         activate,
-        activationRole:         activate ? (activationRole as "ketua" | "sekretaris" | "bendahara" | "custom") : undefined,
-        activationCustomRoleId: activate && activationRole === "custom" ? customRoleId : undefined,
+        activationRole:         activate ? (activationRole as "ketua" | "sekretaris" | "bendahara" | "divisi") : undefined,
       });
 
       if (!res.success) setError(res.error);
@@ -441,7 +430,7 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
                           <button
                             key={r.value}
                             type="button"
-                            onClick={() => { setActivationRole(r.value); setRoleOpen(false); if (r.value !== "custom") setCustomRoleId(""); }}
+                            onClick={() => { setActivationRole(r.value); setRoleOpen(false); }}
                             className={`flex w-full items-center gap-2 px-4 py-2 text-sm hover:bg-accent ${activationRole === r.value ? "bg-accent" : ""}`}
                           >
                             <Check className={`size-4 ${activationRole === r.value ? "opacity-100" : "opacity-0"}`} />
@@ -453,53 +442,6 @@ export function OfficerForm({ slug, officerId, members, divisions, customRoles, 
                   </Popover>
                 </div>
 
-                {/* Custom role — muncul jika pilih "custom" */}
-                {activationRole === "custom" && (
-                  <div>
-                    <label className="block text-xs text-muted-foreground mb-1">
-                      Role Kustom <span className="text-destructive">*</span>
-                    </label>
-                    {customRoles.length === 0 ? (
-                      <p className="text-xs text-muted-foreground italic pt-2">
-                        Belum ada role kustom. Buat di Pengurus → Pengaturan → Role Kustom.
-                      </p>
-                    ) : (
-                      <Popover open={customRoleOpen} onOpenChange={setCustomRoleOpen}>
-                        <PopoverTrigger asChild>
-                          <button
-                            type="button"
-                            className={`${inputCls} flex items-center justify-between hover:bg-muted/20`}
-                          >
-                            <span className={customRoleId ? "text-foreground" : "text-muted-foreground"}>
-                              {selectedCustomRole?.name ?? "Pilih role kustom..."}
-                            </span>
-                            <ChevronsUpDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                          </button>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-56 p-0" align="start">
-                          <Command>
-                            <CommandInput placeholder="Cari role..." />
-                            <CommandList>
-                              <CommandEmpty>Tidak ditemukan.</CommandEmpty>
-                              <CommandGroup>
-                                {customRoles.map((r) => (
-                                  <CommandItem
-                                    key={r.id}
-                                    value={r.name}
-                                    onSelect={() => { setCustomRoleId(r.id); setCustomRoleOpen(false); }}
-                                  >
-                                    <Check className={`mr-2 h-4 w-4 ${customRoleId === r.id ? "opacity-100" : "opacity-0"}`} />
-                                    {r.name}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
-                        </PopoverContent>
-                      </Popover>
-                    )}
-                  </div>
-                )}
               </div>
             </div>
           )}

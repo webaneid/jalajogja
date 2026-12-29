@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { createTenantDb, db, members, contacts } from "@jalajogja/db";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
-import { isAssignableRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
+import { isOfficerRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
 
 export type OfficerInvite = {
   inviteId: string; token: string; url: string; phone: string | null; emailedTo?: string;
@@ -17,7 +17,7 @@ export type OfficerInvite = {
 export async function createOfficerInvite(p: {
   slug: string;
   memberId: string;
-  role: "ketua" | "sekretaris" | "bendahara" | "custom";
+  role: "ketua" | "sekretaris" | "bendahara" | "custom" | "divisi";
   customRoleId: string | null;
   createdBy: string;
   deliveryMethod: "email" | "manual";
@@ -104,7 +104,7 @@ export async function resendOfficerInvite(p: {
   const [invite] = await tenantDb.select().from(schema.tenantInvites)
     .where(eq(schema.tenantInvites.id, p.inviteId)).limit(1);
   if (!invite?.memberId || invite.acceptedAt) return notFound;
-  if (!isAssignableRole(invite.role) || (invite.role === "custom" && !invite.customRoleId))
+  if (!isOfficerRole(invite.role) || (invite.role === "custom" && !invite.customRoleId))
     return { success: false, error: INVALID_ROLE_MESSAGE };
   if (!(await isOfficerEligible(p.tenant, invite.memberId)))
     return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
