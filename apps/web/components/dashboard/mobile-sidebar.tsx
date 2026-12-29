@@ -14,10 +14,11 @@ type MobileSidebarProps = {
   isPusatTenant?: boolean;
   hasReport?: boolean;
   hasPrograms?: boolean;
+  programCount?: number;
 };
 
 export function MobileSidebar({
-  slug, orgName, tenantUser, logoUrl = null, showPlatformFooter = true, isPusatTenant = false, hasReport = false, hasPrograms = false,
+  slug, orgName, tenantUser, logoUrl = null, showPlatformFooter = true, isPusatTenant = false, hasReport = false, hasPrograms = false, programCount = 0,
 }: MobileSidebarProps) {
   const [open, setOpen] = useState(false);
 
@@ -47,7 +48,7 @@ export function MobileSidebar({
               tenantUser={tenantUser}
               logoUrl={logoUrl}
               showPlatformFooter={showPlatformFooter}
-              isPusatTenant={isPusatTenant} hasReport={hasReport} hasPrograms={hasPrograms}
+              isPusatTenant={isPusatTenant} hasReport={hasReport} hasPrograms={hasPrograms} programCount={programCount}
             />
             <button
               onClick={() => setOpen(false)}

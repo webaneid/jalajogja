@@ -9,6 +9,7 @@ import { createTerm } from "@/lib/officer-term.server";
 import { hasProgramAccess, mayPlaceInDivision, programScope } from "@/lib/work-program-access.server";
 import { deleteProgram, formOptions, getProgram, listPrograms, saveProgram, visibleTerms } from "@/lib/work-program-data.server";
 import type { WorkProgramInput } from "@/lib/work-program";
+import { moveProgram, programBadge } from "@/lib/work-program-flow.server";
 import { cleanRich } from "@/lib/rich-text";
 
 if (!/localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL ?? "")) throw new Error("Hanya untuk DB lokal.");
@@ -109,7 +110,34 @@ try {
   check("penanggung jawab nonaktif ditolak", !(await saveProgram(tc, ketua, userId, null, input(dana, danaOfficer, "Y"))).success);
   await tdb.update(schema.officers).set({ isActive: true }).where(eq(schema.officers.id, danaOfficer));
 
-  await tdb.update(schema.workPrograms).set({ status: "submitted" }).where(eq(schema.workPrograms.id, id));
+  // ── Alur pengesahan ──
+  const owner = await who("owner", null);
+  const actor = { id: userId, name: "Smoke" };
+  const move = (s: typeof ketua, ids: string[], action: "submit" | "approve" | "return" | "reopen", note = "") =>
+    moveProgram(tc, s, actor, ids, action, note);
+  const status = async (pid: string) => (await getProgram(tc, ketua, pid))?.status;
+
+  check("divisi lain tidak bisa mengajukan", !(await move(danaScope, [id], "submit")).success);
+  check("campur program sendiri + divisi lain: tidak ada yang berubah", !(await move(humasScope, [id, theirsId], "submit")).success
+    && (await status(id)) === "draft");
+  check("belum diajukan tidak bisa disahkan", !(await move(ketua, [id], "approve")).success);
+  check("divisi mengajukan programnya", (await move(humasScope, [id], "submit")).success && (await status(id)) === "submitted");
+  check("angka menu ketua: 1 menunggu", (await programBadge(tc, ketua)) === 1);
+  for (const [name, s] of [["divisi", humasScope], ["sekretaris", sekretaris], ["bendahara", bendahara]] as const) {
+    check(`${name} tidak bisa mengesahkan`, !(await move(s, [id], "approve")).success);
+  }
+  check("kembalikan tanpa alasan ditolak", !(await move(ketua, [id], "return", "  ")).success);
+  check("ketua mengembalikan", (await move(ketua, [id], "return", "Lengkapi target")).success && (await status(id)) === "draft");
+  check("angka menu divisi: 1 dikembalikan", (await programBadge(tc, humasScope)) === 1 && (await programBadge(tc, danaScope)) === 0);
+  await move(humasScope, [id], "submit");
+  check("owner mengesahkan", (await move(owner, [id], "approve")).success && (await status(id)) === "approved");
+  check("sekretaris tidak bisa membuka revisi", !(await move(sekretaris, [id], "reopen", "x")).success);
+  check("ketua membuka revisi", (await move(ketua, [id], "reopen", "Ubah jadwal")).success && (await status(id)) === "draft");
+  check("angka menu divisi: dibuka revisi ikut dihitung", (await programBadge(tc, humasScope)) === 1);
+  const history = (await getProgram(tc, humasScope, id))?.logs ?? [];
+  check("riwayat lengkap", history.map((l) => l.action).join() === "reopen,approve,submit,return,submit");
+  await move(humasScope, [id], "submit");
+
   check("yang sudah diajukan tidak bisa diubah/dihapus", !(await saveProgram(tc, ketua, userId, id, input(humas, humasOfficer, "X"))).success
     && !(await deleteProgram(tc, ketua, id)).success);
 
@@ -121,6 +149,7 @@ try {
     && (await visibleTerms(tc, after)).length === 0);
   check("periode selesai: ketua hanya membaca", (await getProgram(tc, ketua, theirsId))?.editable === false
     && !(await deleteProgram(tc, ketua, theirsId)).success);
+  check("periode selesai: tidak bisa diajukan", !(await move(ketua, [theirsId], "submit")).success);
 } finally {
   await db.execute(sql.raw(`DROP SCHEMA IF EXISTS "tenant_${SLUG}" CASCADE`));
   await db.delete(tenants).where(eq(tenants.slug, SLUG));

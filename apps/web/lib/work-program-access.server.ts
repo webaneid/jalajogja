@@ -14,6 +14,8 @@ const MANAGE_ALL = ["owner", "ketua", "sekretaris"];
 export type ProgramScope = {
   seeAll: boolean;
   manageAll: boolean;
+  /** Mengesahkan, mengembalikan, membuka revisi: Ketua dan Owner saja. */
+  canApprove: boolean;
   /** Periode aktif tempat orang ini menjabat, beserta divisinya (null = Pengurus Harian). */
   activeTermId: string | null;
   own: (string | null)[];
@@ -21,7 +23,8 @@ export type ProgramScope = {
 
 export async function programScope({ db: tdb, schema }: TenantClient, who: Who): Promise<ProgramScope> {
   const scope: ProgramScope = {
-    seeAll: SEE_ALL.includes(who.role), manageAll: MANAGE_ALL.includes(who.role), activeTermId: null, own: [],
+    seeAll: SEE_ALL.includes(who.role), manageAll: MANAGE_ALL.includes(who.role),
+    canApprove: who.role === "owner" || who.role === "ketua", activeTermId: null, own: [],
   };
   if (!who.memberId) return scope;
   const rows = await tdb.select({

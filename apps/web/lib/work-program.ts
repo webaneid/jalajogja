@@ -4,6 +4,7 @@ import { cleanRich } from "@/lib/rich-text";
 
 export const PRIORITY_LABEL = { tinggi: "Tinggi", sedang: "Sedang", rendah: "Rendah" } as const;
 export const STATUS_LABEL = { draft: "Draf", submitted: "Diajukan", approved: "Disahkan" } as const;
+export const ACTION_LABEL = { submit: "Diajukan", approve: "Disahkan", return: "Dikembalikan", reopen: "Dibuka untuk revisi" } as const;
 export const BUDGET_SOURCES = [
   { key: "kas",     label: "Kas Organisasi" },
   { key: "iuran",   label: "Iuran" },

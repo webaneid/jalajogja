@@ -36,3 +36,18 @@ export function createWorkProgramsTable(s: ReturnType<typeof pgSchema>) {
     updatedAt:    timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   });
 }
+
+export const WORK_PROGRAM_ACTIONS = ["submit", "approve", "return", "reopen"] as const;
+export type WorkProgramAction = typeof WORK_PROGRAM_ACTIONS[number];
+
+export function createWorkProgramLogsTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("work_program_logs", {
+    id:        uuid("id").primaryKey().defaultRandom(),
+    programId: uuid("program_id").notNull(),             // FK → work_programs via DDL
+    action:    text("action", { enum: WORK_PROGRAM_ACTIONS }).notNull(),
+    note:      text("note"),
+    actorId:   uuid("actor_id"),
+    actorName: text("actor_name").notNull(),             // disimpan saat kejadian
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}

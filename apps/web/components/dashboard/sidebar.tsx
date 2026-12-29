@@ -14,10 +14,11 @@ type SidebarProps = {
   isPusatTenant?: boolean;
   hasReport?: boolean;
   hasPrograms?: boolean;
+  programCount?: number;
 };
 
 export function Sidebar({
-  slug, orgName, tenantUser, logoUrl = null, showPlatformFooter = true, isPusatTenant = false, hasReport = false, hasPrograms = false,
+  slug, orgName, tenantUser, logoUrl = null, showPlatformFooter = true, isPusatTenant = false, hasReport = false, hasPrograms = false, programCount = 0,
 }: SidebarProps) {
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col border-r bg-card">
@@ -41,7 +42,7 @@ export function Sidebar({
 
       {/* Navigasi modul */}
       <div className="flex-1 overflow-y-auto py-4">
-        <SidebarNav slug={slug} tenantUser={tenantUser} isPusatTenant={isPusatTenant} hasReport={hasReport} hasPrograms={hasPrograms} />
+        <SidebarNav slug={slug} tenantUser={tenantUser} isPusatTenant={isPusatTenant} hasReport={hasReport} hasPrograms={hasPrograms} programCount={programCount} />
       </div>
 
       {/* Footer sidebar — atribusi platform hanya di domain sendiri, bukan custom domain tenant */}

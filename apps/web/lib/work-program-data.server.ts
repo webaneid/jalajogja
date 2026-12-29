@@ -67,12 +67,17 @@ export async function getProgram(tc: TenantClient, scope: ProgramScope, id: stri
   if (!row || !canSeeProgram(scope, row.termId, row.divisionId)) return null;
   const [term] = await tdb.select().from(schema.officerTerms).where(eq(schema.officerTerms.id, row.termId)).limit(1);
   if (!term) return null;
+  const logs = await tdb.select().from(schema.workProgramLogs).where(eq(schema.workProgramLogs.programId, row.id))
+    .orderBy(desc(schema.workProgramLogs.createdAt));
+  const open = term.status !== "closed";
   const officer = (await officerNames(tc, row.termId)).find((o) => o.id === row.picOfficerId);
   const [division] = row.divisionId
     ? await tdb.select({ name: schema.divisions.name }).from(schema.divisions).where(eq(schema.divisions.id, row.divisionId)).limit(1)
     : [];
   return {
-    ...row, term,
+    ...row, term, logs,
+    canDecide: open && scope.canApprove && row.status === "submitted",
+    canReopen: open && scope.canApprove && row.status === "approved",
     divisionName: division?.name ?? "Pengurus Harian",
     picName: officer ? `${officer.name} (${officer.position})` : null,
     editable: row.status === "draft" && term.status !== "closed" && canManageProgram(scope, row.termId, row.divisionId),

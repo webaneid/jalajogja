@@ -1,6 +1,6 @@
 # Rencana Modul Program Kerja
 
-Status: **DISETUJUI** user 2026-12-29 (§ 12). **Tahap 1 selesai kode** (belum deploy); tahap 2–4 belum.
+Status: **DISETUJUI** user 2026-12-29 (§ 12). **Tahap 1–2 selesai kode** (belum deploy); tahap 3–4 belum.
 
 ## 1. Tujuan
 
@@ -93,7 +93,8 @@ Draf ──ajukan──▶ Diajukan ──sahkan──▶ Disahkan
 - Status per program; ada tombol "Ajukan semua draf" (divisi) dan "Sahkan semua yang diajukan" (ketua).
 - Diajukan dan Disahkan terkunci. Semua perpindahan dicatat (siapa, kapan, catatan).
 - Ketua boleh mengesahkan programnya sendiri; tercatat.
-- Penerima pemberitahuan: ketua saat ada pengajuan, pengaju saat diputuskan (tahap 2, lewat lonceng di aplikasi).
+- Pemberitahuan: angka di menu Program Kerja (Ketua/Owner: menunggu disahkan; divisi: dikembalikan atau dibuka revisi). Dashboard belum
+  punya lonceng; lonceng yang ada hanya di website publik.
 - Pelaksanaan hanya bisa dilaporkan untuk program yang sudah Disahkan.
 - Laporan pelaksanaan bisa **diverifikasi** Sekretaris (atau Ketua/Owner). Verifikasi hanya tanda; laporan yang belum
   diverifikasi **tetap masuk** Laporan Tahunan.
@@ -159,7 +160,7 @@ menyusul di tahap 3.
 
 - `work_programs`: term_id, division_id (kosong = Pengurus Harian), program (1–5), year (kosong = satu periode), kolom
   § 4, budget JSON, status, state_override, pembuat, pengaju, pengesah + waktunya.
-- `work_program_logs`: perpindahan status dan catatan evaluasi.
+- `work_program_logs` (migration 0129): perpindahan status.
 - `activities` + `work_program_id` (ON DELETE SET NULL), `outcome`, `obstacles`, `budget_actual`, `post_ids`,
   `attachments`.
 - Program yang sudah punya pelaksanaan tidak bisa dihapus (dibatalkan saja). Divisi yang punya program tidak bisa
@@ -198,8 +199,14 @@ Tindak Lanjut BAB V dari program tahun depan, pemberitahuan WA/email.
 - Low: UPDATE/DELETE kini mengulang syarat divisi. Low: penanggung jawab nonaktif ditolak.
 - Catatan: akses mengikuti status periode, bukan tanggal selesai (sesuai ADR-0013).
 
+### Tahap 2 (2026-12-29): 0 Critical/High/Medium, 3 Low
+- Diperbaiki: ajukan masal memeriksa izin semua baris sebelum status.
+- Terbuka (keputusan user): draf hasil revisi masih bisa dihapus beserta riwayat pengesahannya.
+- Dibiarkan: ubah/hapus tidak mengunci baris periode (jendela waktu sangat sempit).
+- Browser (lokal): ajukan masal, angka menu, kembalikan, sahkan. Belum: buka revisi, login anggota divisi.
+
 Uji: `scripts/smoke-work-program.ts`. Browser (lokal, forcreator): tambah, detail, daftar, lebar HP. Belum diuji di
 browser: ubah-simpan, hapus, login sebagai anggota divisi.
 
 ## Belum dikerjakan
-Tahap 2 (pengesahan), 3 (pelaksanaan → Laporan Tahunan), 4 (evaluasi + PDF).
+Tahap 3 (pelaksanaan → Laporan Tahunan), 4 (evaluasi + PDF).

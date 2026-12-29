@@ -496,6 +496,19 @@ export async function createTenantSchemaInDb(
     `));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS work_programs_term_idx ON "${s}".work_programs (term_id, division_id)`));
 
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".work_program_logs (
+        id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        program_id uuid NOT NULL REFERENCES "${s}".work_programs(id) ON DELETE CASCADE,
+        action     text NOT NULL CHECK (action IN ('submit','approve','return','reopen')),
+        note       text,
+        actor_id   uuid REFERENCES "${s}".users(id) ON DELETE SET NULL,
+        actor_name text NOT NULL,
+        created_at timestamptz NOT NULL DEFAULT now()
+      )
+    `));
+    await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS work_program_logs_program_idx ON "${s}".work_program_logs (program_id, created_at)`));
+
     // ── 9. Letters ─────────────────────────────────────────────────────────
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".letters (

@@ -3,10 +3,12 @@
 // Program Kerja. Izin: programScope (ADR-0013), diperiksa ulang di setiap aksi.
 import { revalidatePath } from "next/cache";
 import { createTenantDb } from "@jalajogja/db";
-import { getTenantAccess } from "@/lib/tenant";
+import { getCurrentSession, getTenantAccess } from "@/lib/tenant";
 import { hasProgramAccess, programScope } from "@/lib/work-program-access.server";
 import { deleteProgram, saveProgram } from "@/lib/work-program-data.server";
 import type { WorkProgramInput } from "@/lib/work-program";
+import { moveProgram } from "@/lib/work-program-flow.server";
+import type { WorkProgramAction } from "@jalajogja/db";
 
 const DENIED = { success: false as const, error: "Akses ditolak." };
 
@@ -37,4 +39,19 @@ export async function deleteWorkProgramAction(slug: string, id: string) {
   const res = await deleteProgram(g.tc, g.scope, id);
   if (res.success) revalidatePath(`/app/${slug}/program-kerja`, "layout");
   return res;
+}
+
+/** Ajukan, sahkan, kembalikan, atau buka revisi — satu atau banyak program. */
+export async function moveWorkProgramsAction(slug: string, ids: string[], action: WorkProgramAction, note = "") {
+  const g = await gate(slug);
+  if (!g) return DENIED;
+  try {
+    const name = (await getCurrentSession())?.user.name || "-";
+    const res = await moveProgram(g.tc, g.scope, { id: g.access.tenantUser.id, name }, ids, action, note);
+    if (res.success) revalidatePath(`/app/${slug}`, "layout");
+    return res;
+  } catch (err) {
+    console.error("[moveWorkProgramsAction]", err);
+    return { success: false as const, error: "Gagal menyimpan." };
+  }
 }

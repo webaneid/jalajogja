@@ -30,6 +30,8 @@ export default async function ProgramKerjaPage({ params, searchParams }: {
       rows={rows.map((r) => ({
         id: r.id, title: r.title, program: r.program, divisionName: r.divisionName, year: r.year, objective: r.objective,
         target: r.target, audience: r.audience, startMonth: r.startMonth, endMonth: r.endMonth, timeNote: r.timeNote,
+        canSubmit: r.status === "draft" && term.status !== "closed" && canManageProgram(scope, r.termId, r.divisionId),
+        canDecide: r.status === "submitted" && term.status !== "closed" && scope.canApprove,
         frequency: r.frequency, location: r.location, picName: r.picName, picText: r.picText, budget: r.budget, status: r.status,
       }))}
     />

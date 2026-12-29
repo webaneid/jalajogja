@@ -60,12 +60,14 @@ export function SidebarNav({
   isPusatTenant,
   hasReport,
   hasPrograms,
+  programCount,
 }: {
   slug:          string;
   tenantUser:    TenantUserForPermission;
   isPusatTenant: boolean;
   hasReport:     boolean;
   hasPrograms:   boolean;
+  programCount:  number;
 }) {
   const pathname = usePathname();
 
@@ -99,6 +101,9 @@ export function SidebarNav({
           >
             <Icon className="h-4 w-4 shrink-0" />
             {label}
+            {path === "program-kerja" && programCount > 0 && (
+              <span className="ml-auto rounded-full bg-amber-500 px-1.5 text-xs font-semibold text-white">{programCount}</span>
+            )}
           </Link>
         );
       })}

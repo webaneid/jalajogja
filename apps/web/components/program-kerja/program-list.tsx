@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { ResponsiveTable, type Column } from "@/components/ui/responsive-table";
+import { moveWorkProgramsAction } from "@/app/(dashboard)/app/[tenant]/program-kerja/actions";
 import { StatusBadge } from "@/components/program-kerja/status-badge";
 import { PROGRAMS } from "@/lib/activities";
 import { budgetTotal, BUDGET_SOURCES, PH_LABEL, rupiah, scheduleLabel, STATUS_LABEL } from "@/lib/work-program";
@@ -14,7 +16,7 @@ import { budgetTotal, BUDGET_SOURCES, PH_LABEL, rupiah, scheduleLabel, STATUS_LA
 export type ProgramRow = {
   id: string; title: string; program: number; divisionName: string; year: number | null; objective: string; target: string;
   audience: string; startMonth: string; endMonth: string; timeNote: string | null; frequency: number; location: string | null;
-  picName: string | null; picText: string | null; budget: Record<string, number>; status: keyof typeof STATUS_LABEL;
+  picName: string | null; picText: string | null; budget: Record<string, number>; status: keyof typeof STATUS_LABEL; canSubmit: boolean; canDecide: boolean;
 };
 
 const clamp = (v: string) => <span className="line-clamp-3 whitespace-pre-line">{v}</span>;
@@ -31,14 +33,32 @@ export function ProgramList({ slug, terms, termId, rows, canAdd }: {
   const [division, setDivision] = useState("");
   const [pokok, setPokok] = useState("");
   const [year, setYear] = useState("");
+  const [status, setStatus] = useState("");
+  const [asking, setAsking] = useState<"submit" | "approve" | null>(null);
+  const [pending, start] = useTransition();
   const base = `/app/${slug}/program-kerja`;
 
   const divisions = [...new Set(rows.map((r) => r.divisionName))].sort();
   const years = [...new Set(rows.flatMap((r) => (r.year ? [r.year] : [])))].sort();
   // Program satu periode tetap tampil di setiap tahun
   const shown = rows.filter((r) => (!division || r.divisionName === division)
-    && (!pokok || String(r.program) === pokok) && (!year || r.year === null || String(r.year) === year));
+    && (!pokok || String(r.program) === pokok) && (!status || r.status === status) && (!year || r.year === null || String(r.year) === year));
   const total = shown.reduce((sum, r) => sum + budgetTotal(r.budget), 0);
+
+  // Aksi masal hanya atas yang sedang tampil
+  const drafts = shown.filter((r) => r.canSubmit);
+  const waiting = shown.filter((r) => r.canDecide);
+
+  function move(action: "submit" | "approve") {
+    const ids = (action === "submit" ? drafts : waiting).slice(0, 200).map((r) => r.id);
+    setAsking(null);
+    start(async () => {
+      const res = await moveWorkProgramsAction(slug, ids, action);
+      if (!res.success) { toast.error(res.error); return; }
+      toast.success(`${res.count} program ${action === "submit" ? "diajukan" : "disahkan"}`);
+      router.refresh();
+    });
+  }
 
   const columns: Column<ProgramRow>[] = [
     { key: "no", header: "No", card: "hidden", cell: (_, i) => i + 1, className: "w-10" },
@@ -85,7 +105,7 @@ export function ProgramList({ slug, terms, termId, rows, canAdd }: {
         )}
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
         {terms.length > 1 && (
           <Combobox options={terms} value={termId} onValueChange={(v) => { setDivision(""); setYear(""); router.push(`${base}?periode=${v}`); }} placeholder="Periode" />
         )}
@@ -95,9 +115,27 @@ export function ProgramList({ slug, terms, termId, rows, canAdd }: {
           options={PROGRAMS.map((p) => ({ value: String(p.id), label: `${p.roman}. ${p.name}` }))} />
         <Combobox clearable value={year} onValueChange={setYear} placeholder="Semua tahun"
           options={years.map((y) => ({ value: String(y), label: String(y) }))} />
+        <Combobox clearable value={status} onValueChange={setStatus} placeholder="Semua status"
+          options={Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label }))} />
       </div>
 
-      <p className="text-sm text-muted-foreground">{shown.length} program · rencana anggaran {rupiah(total)}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-sm text-muted-foreground">{shown.length} program · rencana anggaran {rupiah(total)}</p>
+        <div className="flex flex-wrap items-center gap-2">
+          {asking ? (
+            <>
+              <span className="text-sm">{asking === "submit" ? `Ajukan ${drafts.length} draf yang tampil?` : `Sahkan ${waiting.length} program yang tampil?`}</span>
+              <Button size="sm" disabled={pending} onClick={() => move(asking)}>Ya</Button>
+              <Button size="sm" variant="outline" onClick={() => setAsking(null)}>Batal</Button>
+            </>
+          ) : (
+            <>
+              {drafts.length > 0 && <Button size="sm" variant="outline" disabled={pending} onClick={() => setAsking("submit")}>Ajukan semua draf ({drafts.length})</Button>}
+              {waiting.length > 0 && <Button size="sm" disabled={pending} onClick={() => setAsking("approve")}>Sahkan semua yang diajukan ({waiting.length})</Button>}
+            </>
+          )}
+        </div>
+      </div>
       <ResponsiveTable columns={columns} rows={shown} rowKey={(r) => r.id} href={(r) => `${base}/${r.id}`} empty="Belum ada program kerja." />
     </div>
   );

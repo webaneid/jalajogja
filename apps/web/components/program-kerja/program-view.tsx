@@ -5,14 +5,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { RichField } from "@/components/reports/rich-field";
 import { StatusBadge } from "@/components/program-kerja/status-badge";
 import type { PageSettings } from "@/lib/page-settings";
 import { PROGRAMS } from "@/lib/activities";
 import {
-  BUDGET_SOURCES, budgetTotal, PRIORITY_LABEL, rupiah, scheduleLabel, STATUS_LABEL,
+  ACTION_LABEL, BUDGET_SOURCES, budgetTotal, PRIORITY_LABEL, rupiah, scheduleLabel, STATUS_LABEL,
 } from "@/lib/work-program";
-import { deleteWorkProgramAction } from "@/app/(dashboard)/app/[tenant]/program-kerja/actions";
+import { deleteWorkProgramAction, moveWorkProgramsAction } from "@/app/(dashboard)/app/[tenant]/program-kerja/actions";
 
 export type ProgramDetail = {
   id: string; title: string; program: number; year: number | null; termId: string; termName: string; divisionName: string;
@@ -20,6 +21,8 @@ export type ProgramDetail = {
   audience: string; target: string; steps: string | null; startMonth: string; endMonth: string; timeNote: string | null;
   frequency: number; location: string | null; picName: string | null; picText: string | null;
   budget: Record<string, number>; risks: string | null; notes: string | null; editable: boolean;
+  canDecide: boolean; canReopen: boolean;
+  logs: { id: string; action: keyof typeof ACTION_LABEL; note: string | null; actorName: string; at: string }[];
 };
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
@@ -52,6 +55,21 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
   const pokok = PROGRAMS.find((x) => x.id === p.program);
   const rich = (value: string, label: string) => <RichField label={label} page={page} value={value} editable={false} plain onChange={() => {}} />;
 
+  const [note, setNote] = useState("");
+
+  function move(action: keyof typeof ACTION_LABEL) {
+    start(async () => {
+      const res = await moveWorkProgramsAction(slug, [p.id], action, note);
+      if (!res.success) { toast.error(res.error); return; }
+      toast.success(ACTION_LABEL[action]);
+      setNote("");
+      router.refresh();
+    });
+  }
+
+  // Draf yang terakhir dikembalikan: alasannya ditaruh di atas
+  const sentBack = p.status === "draft" && (p.logs[0]?.action === "return" || p.logs[0]?.action === "reopen") ? p.logs[0] : null;
+
   function remove() {
     start(async () => {
       const res = await deleteWorkProgramAction(slug, p.id);
@@ -74,7 +92,8 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
           </div>
           {p.editable && (
             <div className="flex flex-wrap gap-2">
-              <Button asChild><Link href={`/app/${slug}/program-kerja/${p.id}/ubah`}>Ubah</Link></Button>
+              <Button disabled={pending} onClick={() => move("submit")}>Ajukan</Button>
+              <Button variant="outline" asChild><Link href={`/app/${slug}/program-kerja/${p.id}/ubah`}>Ubah</Link></Button>
               {asking ? (
                 <>
                   <Button variant="destructive" disabled={pending} onClick={remove}>Ya, hapus</Button>
@@ -85,6 +104,29 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
           )}
         </div>
       </div>
+
+      {sentBack && (
+        <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <span className="font-medium">{ACTION_LABEL[sentBack.action]}</span> oleh {sentBack.actorName}: {sentBack.note}
+        </p>
+      )}
+
+      {(p.canDecide || p.canReopen) && (
+        <Card title={p.canDecide ? "Menunggu pengesahan" : "Program sudah disahkan"}>
+          <Textarea
+            rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} aria-label="Catatan"
+            placeholder={p.canDecide ? "Catatan (wajib bila dikembalikan)" : "Alasan membuka revisi (wajib)"}
+          />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {p.canDecide ? (
+              <>
+                <Button disabled={pending} onClick={() => move("approve")}>Sahkan</Button>
+                <Button variant="outline" disabled={pending} onClick={() => move("return")}>Kembalikan</Button>
+              </>
+            ) : <Button variant="outline" disabled={pending} onClick={() => move("reopen")}>Buka revisi</Button>}
+          </div>
+        </Card>
+      )}
 
       <Card title="Dasar dan Ukuran">
         <Items items={[
@@ -116,6 +158,20 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
 
       <Card title="Catatan">
         <Items items={[["Kebutuhan dan risiko", p.risks], ["Keterangan", p.notes]]} />
+      </Card>
+
+      <Card title="Riwayat Pengesahan">
+        {p.logs.length === 0 ? <p className="text-sm text-muted-foreground">Belum pernah diajukan.</p> : (
+          <ul className="space-y-3 text-sm">
+            {p.logs.map((l) => (
+              <li key={l.id}>
+                <p><span className="font-medium">{ACTION_LABEL[l.action]}</span> · {l.actorName}</p>
+                <p className="text-xs text-muted-foreground">{l.at}</p>
+                {l.note && <p className="mt-0.5 whitespace-pre-line break-words">{l.note}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
       </Card>
     </div>
   );
