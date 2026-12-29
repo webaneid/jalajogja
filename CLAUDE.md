@@ -1193,12 +1193,13 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
-- **2026-12-29 — Program Kerja tahap 1–4 SELESAI KODE + diuji ujung-ke-ujung (commit lokal, belum push/deploy;
-  migration 0128 → 0129 → 0130 → 0131 wajib sebelum kode).** Akses dari jabatan di divisi (ADR-0013). Pelaksanaan =
+- **2026-12-30 — Program Kerja (tahap 1–5), periode otomatis dari tanggal, pengurus lama + sejarah ketua: DEPLOYED di VPS**
+  (sampai `eb38ff25`, migration 0128–0132; `/susunan-pengurus/sejarah` 200, log error kosong; fitur di balik login belum
+  dikonfirmasi user di produksi). Akses dari jabatan di divisi (ADR-0013). Pelaksanaan =
   kegiatan Laporan Tahunan (diubah hanya lewat Program Kerja). `docs/rencana-program-kerja.md`.
   Tahap 5 (2026-12-30): hierarki "induk divisi", ACC oleh atasan (ADR-0014), tanpa migration.
-  Status periode kini otomatis dari tanggal (ADR-0015, `rencana-pengurus-periode.md` § 12); cek tanggal periode sebelum deploy.
-  Pengurus lama nama saja + halaman "Ketua dari Masa ke Masa" (§ 13, **migration 0132 wajib sebelum kode**).
+  Status periode kini otomatis dari tanggal (ADR-0015, `rencana-pengurus-periode.md` § 12).
+  Pengurus lama nama saja + halaman "Ketua dari Masa ke Masa" (§ 13).
 - **2026-12-29 — Modul Pengurus di-upgrade (tahap 1–5 SELESAI KODE, commit lokal, BELUM push/deploy):** pengaturan masa,
   Role Kustom dipindah, periode kepengurusan, staf non-anggota, penegakan akses (mati sampai owner menyalakan).
   **Migration 0123 → 0124 → 0125 → 0126 wajib sebelum kode** (0123–0126 sudah jalan di VPS).
