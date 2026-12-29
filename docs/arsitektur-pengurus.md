@@ -21,7 +21,7 @@ Tidak ada halaman publik struktur pengurus.
 
 ## Periode kepengurusan (2026-12-29, migration 0123)
 
-`officer_terms` (Draf → Aktif → Selesai, maksimal satu Aktif). Divisi dan pengurus menempel ke periode; peran dashboard
+`officer_terms` (Akan Datang → Aktif → Arsip, maksimal satu Aktif). Divisi dan pengurus menempel ke periode; peran dashboard
 disimpan per penugasan (`officers.access_role`) dan di periode aktif disalin ke `users.role`. Logika:
 `lib/officer-term.server.ts`; halaman `/app/{slug}/pengurus/periode`. Pembaca "pengurus sekarang" **wajib** memakai
 `currentOfficer()`; riwayat surat memakai `officerChoices()`. Tahap dan keputusan: `docs/rencana-pengurus-periode.md`.
@@ -103,3 +103,10 @@ SEO susunan pengurus: satu entri per periode terbit (`susunan-pengurus:{id}`) di
 `officers.division_id` di periode aktif = hak melihat/mengisi program kerja divisi itu. Semua jalur yang menempatkan
 orang ke divisi wajib lewat `mayPlaceInDivision` (`lib/work-program-access.server.ts`). Divisi atau periode Draf yang
 sudah punya program kerja tidak bisa dihapus. Rencana: `docs/rencana-program-kerja.md`.
+
+## Status periode dari tanggal (ADR-0015, 2026-12-30)
+- Tanggal periode satu-satunya penentu; tidak ada tombol Aktifkan/Tutup. `lib/term-dates.ts` (hitungan),
+  `lib/officer-term.server.ts` `syncTerms` (selaraskan + terapkan peran/undangan), `lib/term-sync.server.ts`
+  `ensureTerms` (dipanggil saat akses dan oleh cron PJ). Kode baru yang membaca status periode: panggil
+  `ensureTerms` atau saring juga dengan `termInDates`/`officerInDates` (`lib/officer-dates.ts`).
+- Arsip tetap bisa dilengkapi owner/ketua/sekretaris dan tidak memberi akses.
