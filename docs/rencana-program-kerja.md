@@ -148,6 +148,13 @@ Satu program = satu halaman: isian di atas, lalu di bawahnya Evaluasi, Pelaksana
 terikat ke ID program yang sama (ditautkan, tidak disalin). Formulir harus nyaman di HP; isian panjang memakai editor
 Tiptap ringan yang dipakai Laporan Tahunan (`components/reports/rich-field.tsx`).
 
+### Ringkasan periode (ditambahkan 2026-12-29)
+
+Menu Program Kerja untuk kerja harian; `Pengurus → Periode → (periode)` menampilkan satu periode utuh: divisi,
+pengurus, program kerja, cakupan lima Program Pokok, total rencana anggaran. Datanya sama, aturan lihat sama (§ 5);
+rekap hanya untuk yang melihat semua divisi. Formulir periode pindah ke `/periode/{id}/atur`. Angka terlaksana
+menyusul di tahap 3.
+
 ## 10. Data (migration 0128, wajib sebelum kode)
 
 - `work_programs`: term_id, division_id (kosong = Pengurus Harian), program (1–5), year (kosong = satu periode), kolom

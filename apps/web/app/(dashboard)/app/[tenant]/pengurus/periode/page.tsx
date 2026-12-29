@@ -37,16 +37,17 @@ export default async function PeriodePage({ params }: { params: Promise<{ tenant
           {terms.map((t) => (
             <div key={t.id} className="flex items-center justify-between gap-3 px-4 py-3">
               <div>
-                <p className="text-sm font-medium">{t.name}</p>
+                <Link href={`/app/${slug}/pengurus/periode/${t.id}`} className="text-sm font-medium hover:underline">{t.name}</Link>
                 <p className="text-xs text-muted-foreground">{date(t.startDate)} — {date(t.endDate)}</p>
               </div>
               <div className="flex items-center gap-3 text-sm">
                 <span className={t.status === "active" ? "rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-800" : "rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground"}>
                   {TERM_STATUS_LABEL[t.status]}
                 </span>
+                <Link href={`/app/${slug}/pengurus/periode/${t.id}`} className="text-primary hover:underline">Ringkasan</Link>
                 <Link href={`/app/${slug}/pengurus/periode/${t.id}/divisi`} className="text-primary hover:underline">Divisi</Link>
                 <Link href={`/app/${slug}/pengurus?term=${t.id}`} className="text-primary hover:underline">Pengurus</Link>
-                {canManage && <Link href={`/app/${slug}/pengurus/periode/${t.id}`} className="text-primary hover:underline">Atur</Link>}
+                {canManage && <Link href={`/app/${slug}/pengurus/periode/${t.id}/atur`} className="text-primary hover:underline">Atur</Link>}
               </div>
             </div>
           ))}

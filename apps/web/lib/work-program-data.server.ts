@@ -10,7 +10,7 @@ import { isUuid } from "@/lib/activities";
 
 type TenantClient = ReturnType<typeof createTenantDb>;
 
-async function officerNames({ db: tdb, schema }: TenantClient, termId: string) {
+export async function officerNames({ db: tdb, schema }: TenantClient, termId: string) {
   const officers = await tdb.select({
     id: schema.officers.id, memberId: schema.officers.memberId, divisionId: schema.officers.divisionId,
     position: schema.officers.position, isActive: schema.officers.isActive,
