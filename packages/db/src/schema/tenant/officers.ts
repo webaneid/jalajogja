@@ -26,6 +26,28 @@ export function createOfficerTermsTable(s: ReturnType<typeof pgSchema>) {
   });
 }
 
+// ─── Staf non-anggota (ADR-0010) ──────────────────────────────────────────────
+// Tidak masuk susunan/surat. Akses dashboard: users.member_id kosong.
+
+export function createOfficerStaffTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("officer_staff", {
+    id:              uuid("id").primaryKey().defaultRandom(),
+    termId:          uuid("term_id").notNull(),       // FK → officer_terms via DDL
+    authUserId:      text("auth_user_id"),            // terisi setelah undangan diterima
+    name:            text("name").notNull(),
+    email:           text("email").notNull(),
+    phone:           text("phone"),
+    position:        text("position").notNull(),
+    isActive:        boolean("is_active").notNull().default(true),
+    accessRole:      text("access_role", { enum: ["ketua", "sekretaris", "bendahara", "custom"] }).notNull(),
+    customRoleId:    uuid("custom_role_id"),
+    inviteToken:     text("invite_token").unique(),
+    inviteExpiresAt: timestamp("invite_expires_at", { withTimezone: true }),
+    createdAt:       timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt:       timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}
+
 // ─── Divisions ────────────────────────────────────────────────────────────────
 
 export function createDivisionsTable(s: ReturnType<typeof pgSchema>) {

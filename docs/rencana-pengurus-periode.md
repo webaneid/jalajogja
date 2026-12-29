@@ -39,7 +39,7 @@ Baris periode lama menyimpan peran waktu itu sebagai riwayat. Owner tetap di `us
 | 1 | Pengurus → Pengaturan: lama masa kepengurusan | selesai (lokal) |
 | 2 | Role Kustom pindah ke Pengurus → Pengaturan | selesai (lokal) |
 | 3 | Periode: tabel `officer_terms`, `term_id` pada divisi & pengurus, peran per penugasan, salin divisi, Ganti pengurus, pembaca (Surat, PJ, Laporan, Pengumuman) | selesai (lokal; wajib migration 0123) |
-| 4 | Jenis "Staf" (bukan alumni) + jalur akunnya | belum; butuh ADR (mengubah "pengurus wajib anggota") |
+| 4 | Jenis "Staf" (bukan alumni) + jalur akunnya | selesai (lokal; wajib migration 0124) |
 | 5 | Penegakan akses § 2 + daftar terdampak + peringatan 30 hari | belum |
 
 **Tahap 1 — rinci.** Halaman `/app/{slug}/pengurus/pengaturan`: satu isian "lama masa kepengurusan" 1–10 tahun.
@@ -63,6 +63,12 @@ tabel `officer_terms` (nama, mulai, selesai boleh kosong, status `draft|active|c
 - Surat (pilihan & tanda tangan), Notifikasi PJ, label divisi Pengumuman hanya membaca **periode aktif**. Surat lama
   tetap menampilkan penanda tangannya. Target PJ dipindahkan ke periode baru (orang/nama divisi yang sama).
 - Laporan Tahunan memakai periode yang menimpa tahun laporan.
+
+**Tahap 4 — rinci** (ADR-0010). Migration 0124 (**wajib sebelum kode**): tabel `officer_staff` (periode, nama, email,
+HP, jabatan, peran, aktif, akun, token undangan). Halaman `/app/{slug}/pengurus/staf` (hanya `canManageMembership`):
+tambah, aktif/nonaktif, hapus, kirim ulang undangan, per periode. Di periode Aktif undangan dikirim saat ditambah; di
+Draf saat periode diaktifkan. Penerimaan di `/{slug}/invite/staf`: akun baru dibuat dengan password pilihan staf, atau
+login bila email sudah punya akun. Ditolak bila email milik anggota cabang (pakai jalur Pengurus) atau sudah punya akses.
 
 **Tahap 5.** Satu fungsi, dipakai `getTenantAccess()` dan semua tempat lain yang membaca `users` (surat, portal
 verifikasi PJ, undangan, akun, notifikasi). Berlaku setelah owner melihat daftar terdampak dan mengaktifkannya.
@@ -96,3 +102,12 @@ Owner, ketua, sekretaris. Owner tidak bisa diberhentikan; tidak ada yang bisa me
   hak, tanda tangan lewat tautan publik.
 - Sebelum deploy: cek tenant ber-owner ganda (dampak temuan High). Sesudah deploy: pastikan tidak ada pengurus/divisi
   dengan `term_id` kosong (dibuat di sela migration dan restart).
+- Tahap 4 (2026-12-29): `security-auditor` 0 Critical, 2 High, 3 Medium, 4 Low.
+  Diperbaiki: **High** token undangan bisa dibaca admin lewat SMTP tenant (kini hanya email + alamat platform);
+  **High** pencabutan menghapus akun dan gagal bila akun sudah membuat data (kini dihitung dari baris staf tiap
+  permintaan); staf periode baru yang tak tertaut; rencana Draf menghidupkan lagi akses; akun staf yang jadi pengurus
+  kini diberi `member_id`; email kontak anggota dikenali; batas kirim ulang.
+  Terbuka (butuh keputusan): sekretaris bisa membuat staf berperan ketua; email yang lebih dulu didaftarkan orang lain
+  harus di-reset pemiliknya sebelum menerima undangan.
+  Cek: type-check, `smoke-officer-term.ts` lolos; browser: halaman Staf dan undangan tak berlaku. **Belum diuji:**
+  pengiriman email undangan sungguhan, alur terima undangan di browser, custom domain.

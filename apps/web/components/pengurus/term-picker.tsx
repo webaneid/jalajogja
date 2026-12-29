@@ -7,7 +7,7 @@ import { TERM_STATUS_LABEL } from "@/lib/officer-term";
 
 export type TermOption = { id: string; name: string; status: keyof typeof TERM_STATUS_LABEL };
 
-export function TermPicker({ slug, path, terms, value }: { slug: string; path: "pengurus" | "divisi"; terms: TermOption[]; value: string }) {
+export function TermPicker({ slug, path, terms, value }: { slug: string; path: "pengurus" | "divisi" | "pengurus/staf"; terms: TermOption[]; value: string }) {
   const router = useRouter();
   return (
     <div className="flex flex-wrap items-center gap-3">

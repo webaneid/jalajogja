@@ -1,0 +1,122 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { Combobox } from "@/components/ui/combobox";
+import { PhoneInput } from "@/components/ui/phone-input";
+import {
+  addStaffAction, deleteStaffAction, resendStaffInviteAction, setStaffActiveAction,
+} from "@/app/(dashboard)/app/[tenant]/pengurus/staf/actions";
+
+type Role = "ketua" | "sekretaris" | "bendahara" | "custom";
+type Staff = { id: string; name: string; email: string; position: string; isActive: boolean; accessRole: Role; accepted: boolean };
+
+const ROLE_LABEL: Record<Role, string> = { ketua: "Ketua", sekretaris: "Sekretaris", bendahara: "Bendahara", custom: "Role Kustom" };
+const EMPTY = { name: "", email: "", phone: "", position: "", role: "custom" as Role, customRoleId: "" };
+const inputCls = "w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring";
+const link = "text-sm text-primary hover:underline disabled:opacity-50";
+
+export function StaffPanel({ slug, termId, status, staff, customRoles }: {
+  slug: string; termId: string; status: "draft" | "active" | "closed";
+  staff: Staff[]; customRoles: { id: string; name: string }[];
+}) {
+  const router = useRouter();
+  const [form, setForm] = useState(EMPTY);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null);
+  const [pending, startTransition] = useTransition();
+  const closed = status === "closed";
+  const set = (patch: Partial<typeof EMPTY>) => setForm((f) => ({ ...f, ...patch }));
+
+  function run(action: () => Promise<{ success: boolean; error?: string; notice?: string }>, done?: () => void) {
+    startTransition(async () => {
+      const res = await action();
+      setMessage(res.success ? (res.notice ? { text: res.notice } : null) : { text: res.error ?? "Gagal.", error: true });
+      if (res.success) done?.();
+      router.refresh();
+    });
+  }
+
+  return (
+    <div className="space-y-5">
+      {staff.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">Belum ada staf di periode ini.</p>
+      ) : (
+        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+          {staff.map((s) => (
+            <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div>
+                <p className="text-sm font-medium">{s.name} <span className="text-muted-foreground">· {s.position}</span></p>
+                <p className="text-xs text-muted-foreground">
+                  {s.email} · {ROLE_LABEL[s.accessRole]} · {!s.isActive ? "Nonaktif" : s.accepted ? "Sudah punya akun" : "Belum menerima undangan"}
+                </p>
+              </div>
+              {!closed && (
+                <div className="flex items-center gap-3">
+                  {deleting === s.id ? (
+                    <>
+                      <span className="text-sm">Hapus permanen?</span>
+                      <button type="button" className={link} disabled={pending} onClick={() => run(() => deleteStaffAction(slug, s.id), () => setDeleting(null))}>Ya, hapus</button>
+                      <button type="button" className={link} onClick={() => setDeleting(null)}>Batal</button>
+                    </>
+                  ) : (
+                    <>
+                      {status === "active" && s.isActive && !s.accepted && (
+                        <button type="button" className={link} disabled={pending} onClick={() => run(() => resendStaffInviteAction(slug, s.id))}>Kirim ulang</button>
+                      )}
+                      <button type="button" className={link} disabled={pending} onClick={() => run(() => setStaffActiveAction(slug, s.id, !s.isActive))}>
+                        {s.isActive ? "Nonaktifkan" : "Aktifkan"}
+                      </button>
+                      <button type="button" className="text-sm text-destructive hover:underline" onClick={() => setDeleting(s.id)}>Hapus</button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {message && <p className={`text-sm ${message.error ? "text-destructive" : "text-green-700"}`}>{message.text}</p>}
+
+      {!closed && (
+        <form
+          className="space-y-3 rounded-lg border border-border p-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            run(() => addStaffAction(slug, { termId, ...form, customRoleId: form.customRoleId || undefined }), () => setForm(EMPTY));
+          }}
+        >
+          <p className="text-sm font-medium">Tambah Staf</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input className={inputCls} placeholder="Nama *" value={form.name} onChange={(e) => set({ name: e.target.value })} />
+            <input className={inputCls} placeholder="Jabatan * (mis. Admin Website)" value={form.position} onChange={(e) => set({ position: e.target.value })} />
+            <input className={inputCls} type="email" placeholder="Email * (undangan dikirim ke sini)" value={form.email} onChange={(e) => set({ email: e.target.value })} />
+            <PhoneInput key={staff.length} label="Nomor HP" optional value={form.phone} onChange={(phone) => set({ phone })} />
+            <Combobox
+              options={(Object.keys(ROLE_LABEL) as Role[]).map((r) => ({ value: r, label: ROLE_LABEL[r] }))}
+              value={form.role}
+              onValueChange={(v) => set({ role: (v || "custom") as Role })}
+              placeholder="Peran..."
+            />
+            {form.role === "custom" && (
+              <Combobox
+                options={customRoles.map((r) => ({ value: r.id, label: r.name }))}
+                value={form.customRoleId}
+                onValueChange={(customRoleId) => set({ customRoleId })}
+                placeholder="Pilih role kustom..."
+              />
+            )}
+          </div>
+          <button
+            type="submit"
+            disabled={pending || !form.name.trim() || !form.email.trim() || !form.position.trim() || (form.role === "custom" && !form.customRoleId)}
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+          >
+            Tambah
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}

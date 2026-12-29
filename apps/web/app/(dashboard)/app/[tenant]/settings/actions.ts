@@ -12,6 +12,7 @@ import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import type { Level, Module } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
+import { mirrorStaffRole } from "@/lib/officer-staff.server";
 import { mirrorRoleToActiveTerm } from "@/lib/officer-term.server";
 import { createOfficerInvite, resendOfficerInvite, type OfficerInvite } from "@/lib/officer-invite.server";
 import { isValidEmailAddress } from "@/lib/mail";
@@ -861,7 +862,7 @@ export async function removeUserAction(
   }
 
   const [targetUser] = await tenantDb
-    .select({ role: schema.users.role, memberId: schema.users.memberId })
+    .select({ role: schema.users.role, memberId: schema.users.memberId, authUserId: schema.users.betterAuthUserId })
     .from(schema.users)
     .where(eq(schema.users.id, userId))
     .limit(1);
@@ -873,6 +874,7 @@ export async function removeUserAction(
     .delete(schema.users)
     .where(eq(schema.users.id, userId));
   await mirrorRoleToActiveTerm(createTenantDb(slug), targetUser.memberId, null, null);
+  await mirrorStaffRole(slug, targetUser.authUserId, null, null);
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true };
@@ -891,7 +893,7 @@ export async function updateUserRoleAction(
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   const [target] = await tenantDb
-    .select({ role: schema.users.role, memberId: schema.users.memberId })
+    .select({ role: schema.users.role, memberId: schema.users.memberId, authUserId: schema.users.betterAuthUserId })
     .from(schema.users)
     .where(eq(schema.users.id, userId))
     .limit(1);
@@ -914,6 +916,7 @@ export async function updateUserRoleAction(
     })
     .where(eq(schema.users.id, userId));
   await mirrorRoleToActiveTerm(createTenantDb(slug), target.memberId, role, customRoleId ?? null);
+  await mirrorStaffRole(slug, target.authUserId, role, customRoleId ?? null);
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true };

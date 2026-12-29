@@ -3,6 +3,8 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { db, tenants, members, tenantMemberships, user, createTenantDb, createTenantSchemaInDb, getSetting, upsertSetting } from "@jalajogja/db";
 import { activateTerm, createTerm, currentOfficer, grantAccess, listTerms, mirrorRoleToActiveTerm, officerChoices, type Actor } from "../lib/officer-term.server";
+import { acceptStaffInvite, findStaffInvite, isMemberEmail, mirrorStaffRole, sendStaffInvite, syncStaffAccess } from "../lib/officer-staff.server";
+import { hasDashboardAccess } from "../lib/dashboard-access.server";
 import { termEndDate } from "../lib/officer-term";
 import { PJ_CONFIG_KEY } from "../lib/pj-config";
 
@@ -109,6 +111,54 @@ try {
   let reactivated = false;
   try { await activateTerm(SLUG, t1, actor); reactivated = true; } catch { /* diharapkan */ }
   check(!reactivated && (await listTerms(td)).find((x) => x.id === t2)!.status === "active", "periode Selesai tidak bisa diaktifkan, periode aktif tetap");
+
+  // ── Staf non-anggota ──
+  const staffEmail = `smoke-term-staf-${crypto.randomUUID().slice(0, 8)}@contoh.test`;
+  const [staff] = await td.db.insert(schema.officerStaff)
+    .values({ termId: t2, name: "Office Boy", email: staffEmail, position: "Staf", accessRole: "bendahara" }).returning();
+  const staffRole = async (authId: string) =>
+    (await td.db.select().from(schema.users).where(eq(schema.users.betterAuthUserId, authId)))[0]?.role ?? null;
+  await sendStaffInvite(SLUG, staff!.id); // SMTP lokal boleh gagal — token tetap dibuat
+  const [sent] = await td.db.select().from(schema.officerStaff).where(eq(schema.officerStaff.id, staff!.id));
+  const token = sent!.inviteToken!;
+  check(!!token && (await findStaffInvite(SLUG, token))?.hasAccount === false, "undangan staf berlaku");
+  check((await findStaffInvite(SLUG, crypto.randomUUID())) === null, "token sembarang ditolak");
+  let staffAuth = "";
+  const create = async (email: string, name: string) => {
+    staffAuth = `smoke-term-${crypto.randomUUID().slice(0, 8)}`;
+    await db.insert(user).values({ id: staffAuth, name, email, emailVerified: false, createdAt: new Date(), updatedAt: new Date() });
+    userIds.push(staffAuth);
+    return staffAuth;
+  };
+  const ok = await acceptStaffInvite({ slug: SLUG, token, sessionEmail: null, sessionUserId: null, createAccount: create });
+  check(ok.success && (await staffRole(staffAuth)) === "bendahara", "terima undangan: akun dibuat dan diberi akses");
+  const reuse = await acceptStaffInvite({ slug: SLUG, token, sessionEmail: null, sessionUserId: null, createAccount: create });
+  check(!reuse.success, "tautan tidak bisa dipakai dua kali");
+  await mirrorStaffRole(SLUG, staffAuth, null, null);
+  const [off] = await td.db.select().from(schema.officerStaff).where(eq(schema.officerStaff.id, staff!.id));
+  check(off!.isActive === false, "cabut akses di halaman Pengguna menonaktifkan baris staf");
+  const staffMay = () => hasDashboardAccess(td, { role: "bendahara", memberId: null, betterAuthUserId: staffAuth });
+  check(!(await staffMay()), "staf diberhentikan: tidak bisa masuk dashboard");
+  await td.db.update(schema.officerStaff).set({ isActive: true }).where(eq(schema.officerStaff.id, staff!.id));
+  check(await staffMay(), "staf diaktifkan lagi: bisa masuk");
+  await td.db.update(schema.officerTerms).set({ status: "closed" }).where(eq(schema.officerTerms.id, t2));
+  check(!(await staffMay()), "periode selesai: staf tidak bisa masuk");
+  await td.db.update(schema.officerTerms).set({ status: "active" }).where(eq(schema.officerTerms.id, t2));
+  check(await hasDashboardAccess(td, { role: "owner", memberId: null, betterAuthUserId: staffAuth }), "owner selalu bisa masuk");
+  await syncStaffAccess(SLUG, siti.authId!, "ketua", null);
+  check((await roleOf(siti.memberId)) === null || (await staffRole(siti.authId!)) !== null, "jalur staf tidak mengubah akun pengurus");
+
+  // Email yang sudah punya akun: wajib login sebagai akun itu
+  const taken = await person("punya-akun");
+  const takenEmail = (await db.select({ email: user.email }).from(user).where(eq(user.id, taken.authId!)))[0]!.email;
+  await db.delete(tenantMemberships).where(eq(tenantMemberships.memberId, taken.memberId));
+  const [staff2] = await td.db.insert(schema.officerStaff)
+    .values({ termId: t2, name: "Admin", email: takenEmail, position: "Admin", accessRole: "bendahara" }).returning();
+  await sendStaffInvite(SLUG, staff2!.id);
+  const token2 = (await td.db.select().from(schema.officerStaff).where(eq(schema.officerStaff.id, staff2!.id)))[0]!.inviteToken!;
+  const wrong = await acceptStaffInvite({ slug: SLUG, token: token2, sessionEmail: "lain@contoh.test", sessionUserId: boss.authId, createAccount: create });
+  check(!wrong.success && (await staffRole(taken.authId!)) === null, "akun lain tidak bisa mengambil undangan");
+  check(await isMemberEmail(tenantId, (await db.select({ email: user.email }).from(user).where(eq(user.id, siti.authId!)))[0]!.email), "email anggota dikenali");
 
   let second = false;
   try { await td.db.insert(schema.officerTerms).values({ name: "x", startDate: "2031-01-01", status: "active" }); second = true; } catch { /* diharapkan */ }

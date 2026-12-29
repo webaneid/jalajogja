@@ -403,6 +403,26 @@ export async function createTenantSchemaInDb(
     `));
     await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS officer_terms_one_active ON "${s}".officer_terms (status) WHERE status = 'active'`));
 
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".officer_staff (
+        id                UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+        term_id           UUID        NOT NULL REFERENCES "${s}".officer_terms(id) ON DELETE CASCADE,
+        auth_user_id      TEXT        REFERENCES public."user"(id) ON DELETE SET NULL,
+        name              TEXT        NOT NULL,
+        email             TEXT        NOT NULL,
+        phone             TEXT,
+        position          TEXT        NOT NULL,
+        is_active         BOOLEAN     NOT NULL DEFAULT TRUE,
+        access_role       TEXT        NOT NULL CHECK (access_role IN ('ketua','sekretaris','bendahara','custom')),
+        custom_role_id    UUID        REFERENCES "${s}".custom_roles(id) ON DELETE SET NULL,
+        invite_token      TEXT        UNIQUE,
+        invite_expires_at TIMESTAMPTZ,
+        created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        UNIQUE (term_id, email)
+      )
+    `));
+
     // ── 11. Divisions ──────────────────────────────────────────────────────────
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".divisions (

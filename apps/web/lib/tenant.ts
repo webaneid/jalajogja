@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { hasDashboardAccess } from "@/lib/dashboard-access.server";
 import { headers } from "next/headers";
 import { auth } from "./auth";
 import { db, createTenantDb, tenants } from "@jalajogja/db";
@@ -52,6 +53,7 @@ export async function getTenantAccess(
     .limit(1);
 
   if (!tenantUser) return null;
+  if (!(await hasDashboardAccess({ db: tenantDb, schema }, { ...tenantUser, betterAuthUserId: session.user.id }))) return null;
 
   // Jika role = "custom", fetch permissions dari custom_roles
   let customRole: { permissions: unknown } | null = null;
@@ -89,12 +91,12 @@ export async function getFirstTenantForUser(): Promise<string | null> {
   for (const { slug } of allTenants) {
     const { db: tenantDb, schema } = createTenantDb(slug);
     const [found] = await tenantDb
-      .select({ id: schema.users.id })
+      .select({ role: schema.users.role, memberId: schema.users.memberId })
       .from(schema.users)
       .where(eq(schema.users.betterAuthUserId, session.user.id))
       .limit(1);
 
-    if (found) return slug;
+    if (found && await hasDashboardAccess({ db: tenantDb, schema }, { ...found, betterAuthUserId: session.user.id })) return slug;
   }
 
   return null;

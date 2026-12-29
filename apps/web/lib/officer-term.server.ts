@@ -4,6 +4,7 @@ import "server-only";
 // PEMANGGIL wajib sudah memeriksa izin. Semua query di schema tenant yang diberikan.
 import { and, asc, desc, eq, inArray, ne, or, type SQL } from "drizzle-orm";
 import { createTenantDb, db, members, tenants, getSetting, upsertSetting } from "@jalajogja/db";
+import { activateStaff } from "@/lib/officer-staff.server";
 import { isOfficerEligible } from "@/lib/officer-eligibility.server";
 import { PJ_CONFIG_KEY, PJ_MODULES, type OfficerNotificationConfig, type PjTarget } from "@/lib/pj-config";
 
@@ -125,7 +126,7 @@ export async function grantAccess(slug: string, p: {
   }
   const customRoleId = p.role === "custom" ? p.customRoleId : null;
   if (existing) {
-    await tdb.update(schema.users).set({ role: p.role, customRoleId, updatedAt: new Date() }).where(eq(schema.users.id, existing.id));
+    await tdb.update(schema.users).set({ role: p.role, customRoleId, memberId: p.memberId, updatedAt: new Date() }).where(eq(schema.users.id, existing.id));
     return { result: "updated" };
   }
   if (account?.authUserId) {
@@ -204,5 +205,6 @@ export async function activateTerm(slug: string, termId: string, actor: Actor): 
     }
   }
   await remapPjTargets(tenantDb, termId);
+  await activateStaff(slug, termId);
   return counts;
 }
