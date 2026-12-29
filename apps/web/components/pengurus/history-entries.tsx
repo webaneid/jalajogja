@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { DisplayOrderField } from "./display-order-field";
+import { displayOrder } from "@/lib/officer-board";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -38,7 +40,7 @@ export function HistoryEntries({ slug, termId, entries, canManage, canAdd }: {
         </div>
         {canManage && canAdd && !draft && (
           <Button type="button" variant="outline" size="sm"
-            onClick={() => setDraft({ name: "", position: "", photoUrl: null, sortOrder: entries.length })}>
+            onClick={() => setDraft({ name: "", position: "", photoUrl: null, sortOrder: 1 })}>
             Tambah Nama
           </Button>
         )}
@@ -53,9 +55,7 @@ export function HistoryEntries({ slug, termId, entries, canManage, canAdd }: {
             <label className="space-y-1 text-sm">Jabatan *
               <Input required maxLength={150} placeholder="mis. Ketua Umum" value={draft.position} onChange={(e) => setDraft({ ...draft, position: e.target.value })} />
             </label>
-            <label className="space-y-1 text-sm">Urutan Tampil
-              <Input type="number" min={0} value={draft.sortOrder} onChange={(e) => setDraft({ ...draft, sortOrder: Number(e.target.value) })} />
-            </label>
+            <DisplayOrderField value={displayOrder(draft.sortOrder)} onChange={(sortOrder) => setDraft({ ...draft, sortOrder })} />
             <div className="space-y-1 text-sm">Foto (opsional)
               <div className="flex items-center gap-2">
                 {draft.photoUrl && <img src={draft.photoUrl} alt="" className="h-10 w-10 rounded-full object-cover" />}

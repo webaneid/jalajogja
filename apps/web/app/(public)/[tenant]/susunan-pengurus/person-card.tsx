@@ -1,15 +1,20 @@
 /** Kartu orang di susunan pengurus dan sejarah ketua. */
-export function PersonCard({ name, photoUrl, position }: { name: string; photoUrl: string | null; position: string }) {
+export function PersonCard({ name, photoUrl, position, highlight = false, heading, children }: {
+  name: string | null; photoUrl: string | null; position: string;
+  highlight?: boolean; heading?: React.ReactNode; children?: React.ReactNode;
+}) {
   return (
-    <li className="flex w-[calc(50%-0.5rem)] flex-col border border-border bg-card text-center lg:w-[calc(20%-0.8rem)]">
+    <li className={`flex w-[calc(50%-0.5rem)] flex-col border text-center lg:w-[calc(20%-0.8rem)] ${highlight ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}>
+      {heading && <div className="border-b border-border px-3 py-2">{heading}</div>}
       <div className="flex aspect-square w-full items-center justify-center overflow-hidden bg-muted text-4xl font-semibold text-muted-foreground">
         {photoUrl
-          ? <img src={photoUrl} alt={name} className="h-full w-full object-cover object-top" />
-          : name.charAt(0).toUpperCase()}
+          ? <img src={photoUrl} alt={name ?? ""} className="h-full w-full object-cover object-top" />
+          : name?.charAt(0).toUpperCase() ?? "?"}
       </div>
       <div className="w-full min-w-0 p-3">
-        <p className="font-semibold leading-snug">{name}</p>
-        <p className="mt-0.5 text-sm text-muted-foreground">{position}</p>
+        <p className="font-semibold leading-snug">{name ?? "Ketua belum tercatat"}</p>
+        {position && <p className={`mt-0.5 text-sm ${highlight ? "opacity-80" : "text-muted-foreground"}`}>{position}</p>}
+        {children}
       </div>
     </li>
   );

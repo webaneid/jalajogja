@@ -1200,6 +1200,7 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   Tahap 5 (2026-12-30): hierarki "induk divisi", ACC oleh atasan (ADR-0014), tanpa migration.
   Status periode kini otomatis dari tanggal (ADR-0015, `rencana-pengurus-periode.md` § 12).
   Pengurus lama nama saja + halaman "Ketua dari Masa ke Masa" (§ 13).
+  Tata letak laman publik per divisi + koordinator + judul h1/h2 (§ 14): commit lokal, BELUM push/deploy, tanpa migration.
 - **2026-12-29 — Modul Pengurus di-upgrade (tahap 1–5 SELESAI KODE, commit lokal, BELUM push/deploy):** pengaturan masa,
   Role Kustom dipindah, periode kepengurusan, staf non-anggota, penegakan akses (mati sampai owner menyalakan).
   **Migration 0123 → 0124 → 0125 → 0126 wajib sebelum kode** (0123–0126 sudah jalan di VPS).

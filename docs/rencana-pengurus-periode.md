@@ -239,3 +239,14 @@ Uji: smoke `officer-history` (termasuk "bukan pengelola ditolak"), uji lewat lay
 
 Audit § 13 (`security-auditor`): 0 Critical, 0 High. Medium (ketua yang sudah keluar masih tampil di halaman
 sejarah) dan Low (tahun berdiri tidak bisa dikosongkan) diperbaiki. **Deploy:** migration `0132` sebelum kode.
+
+## 14. Tata letak susunan pengurus & sejarah (diminta 2026-12-30)
+Hanya tampilan publik + isian "Urutan Tampil". Tanpa migration.
+
+1. `/susunan-pengurus`: satu baris kartu per divisi. Urutan divisi = nomor urut divisi (0 ke bawah); bila sama,
+   menurut hirarki induk divisi. Pengurus tanpa divisi (termasuk nama lama) tampil paling atas.
+2. "Urutan Tampil" hanya **0 = koordinator** (paling depan, latar warna utama tenant) dan **1** (bawaan baru).
+   Nilai lama selain 0 dibaca sebagai 1. Nilai lama 0 akan tampil sebagai koordinator sampai diubah admin.
+3. `/susunan-pengurus/sejarah`: kartu berjajar ke samping (pindah baris bila penuh), periode paling lama dulu.
+4. Judul (SEO): `<h1>` "Susunan Pengurus <nama periode>", `<h2>` nama divisi, orang sebagai daftar. Judul baris
+   paling atas disembunyikan dari layar (tetap ada di HTML); jabatan tetap tampil di kartu.

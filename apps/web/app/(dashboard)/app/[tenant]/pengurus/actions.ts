@@ -10,6 +10,7 @@ import { ACCESS_ENFORCEMENT_KEY } from "@/lib/dashboard-access.server";
 import { currentOfficer, getTerm, grantAccess, type AccessRole, type Actor } from "@/lib/officer-term.server";
 import { mayPlaceInDivision } from "@/lib/work-program-access.server";
 import { officerInDates } from "@/lib/officer-dates";
+import { displayOrder } from "@/lib/officer-board";
 import { todayWib } from "@/lib/term-dates";
 import { canonicalUuid } from "@/lib/officer-term";
 import { pjDivisionGuard } from "@/lib/pj-guard.server";
@@ -161,7 +162,7 @@ export async function updateOfficerAction(
   if (data.isActive && ((data.divisionId || null) !== found.officer.divisionId || !found.officer.isActive)
     && !canManageMembership(access.tenantUser) && await divisionGrantsAccess(slug, data.divisionId || null))
     return { success: false, error: GRANTING_ERROR };
-  if (((data.divisionId || null) !== found.officer.divisionId || data.isActive !== found.officer.isActive || data.sortOrder !== found.officer.sortOrder)
+  if (((data.divisionId || null) !== found.officer.divisionId || data.isActive !== found.officer.isActive || displayOrder(data.sortOrder) !== displayOrder(found.officer.sortOrder))
     && await pjBlocked(slug, access.tenantUser, found.officer.divisionId, data.divisionId || null))
     return { success: false, error: PJ_ERROR };
   if (found.officer.isActive !== data.isActive && !(await mayRevoke(slug, found.officer.memberId, access.tenantUser)))
@@ -184,7 +185,7 @@ export async function updateOfficerAction(
         periodEnd:   data.periodEnd   || null,
         isActive:    data.isActive,
         canSign:     data.canSign,
-        sortOrder:   data.sortOrder,
+        sortOrder:   displayOrder(data.sortOrder),
         updatedAt:   new Date(),
       })
       .where(eq(schema.officers.id, officerId));
@@ -408,7 +409,7 @@ export async function createOfficerWithAccountAction(
           periodEnd:   data.periodEnd   || null,
           isActive:    data.isActive,
           canSign:     data.canSign,
-          sortOrder:   data.sortOrder,
+          sortOrder:   displayOrder(data.sortOrder),
           userId:      linked?.id ?? null,
           ...(sibling?.accessRole ? sibling : own ?? {}),
         })

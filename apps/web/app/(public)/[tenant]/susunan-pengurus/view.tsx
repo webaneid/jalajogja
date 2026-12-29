@@ -16,6 +16,7 @@ import { getPageSeoOverride } from "@/lib/get-page-seo-override";
 import { officerSeoKey } from "@/lib/seo-page-keys";
 import { TermSelect } from "./term-select";
 import { PersonCard } from "./person-card";
+import { displayOrder, orderDivisions } from "@/lib/officer-board";
 import { listHistory } from "@/lib/officer-history.server";
 
 /** Periode yang boleh terlihat publik (yang akan datang tidak). Tanpa `periode` = yang sedang aktif, lalu yang terbaru. */
@@ -63,6 +64,7 @@ export async function SusunanView({ slug, periode }: { slug: string; periode?: s
     ? await tdb.select({
         id: schema.officers.id, memberId: schema.officers.memberId,
         position: schema.officers.position, sortOrder: schema.officers.sortOrder,
+        divisionId: schema.officers.divisionId,
       }).from(schema.officers)
         .where(and(eq(schema.officers.termId, term.id), eq(schema.officers.isActive, true), ne(schema.officers.position, ""),
           term.status === "active" ? officerInDates(schema) : undefined))
@@ -80,23 +82,37 @@ export async function SusunanView({ slug, periode }: { slug: string; periode?: s
         .where(and(eq(tenantMemberships.tenantId, tenant.id), inArray(tenantMemberships.memberId, officers.map((o) => o.memberId))))).map((r) => r.id))
     : null;
 
-  // Pengurus anggota + nama yang dicatat saja, satu baris per angka Urutan Tampil
+  const divisions = term
+    ? orderDivisions(await tdb.select({
+        id: schema.divisions.id, name: schema.divisions.name,
+        parentId: schema.divisions.parentId, sortOrder: schema.divisions.sortOrder,
+      }).from(schema.divisions).where(eq(schema.divisions.termId, term.id)))
+    : [];
+
+  // Pengurus anggota + nama yang dicatat saja; satu baris per divisi, koordinator (0) paling depan
   const cards = [
     ...officers.filter((x) => !stillMember || stillMember.has(x.memberId)).map((o) => ({
-      id: o.id, position: o.position, sortOrder: o.sortOrder,
+      id: o.id, position: o.position, order: displayOrder(o.sortOrder), divisionId: o.divisionId,
       name: person.get(o.memberId)?.name ?? "—", photoUrl: person.get(o.memberId)?.photoUrl ?? null,
     })),
-    ...named.map((n) => ({ id: n.id, position: n.position, sortOrder: n.sortOrder, name: n.name, photoUrl: n.photoUrl })),
-  ].sort((x, y) => x.sortOrder - y.sortOrder);
-  const rows = new Map<number, typeof cards>();
-  for (const c of cards) rows.set(c.sortOrder, [...(rows.get(c.sortOrder) ?? []), c]);
+    ...named.map((n) => ({
+      id: n.id, position: n.position, order: displayOrder(n.sortOrder), divisionId: null,
+      name: n.name, photoUrl: n.photoUrl,
+    })),
+  ].sort((x, y) => x.order - y.order);
+  const known = new Set(divisions.map((d) => d.id));
+  // Tanpa divisi paling atas, lalu divisi sesuai urutannya
+  const rows = [
+    { key: "tanpa-divisi", title: "Pengurus", list: cards.filter((c) => !c.divisionId || !known.has(c.divisionId)) },
+    ...divisions.map((d) => ({ key: d.id, title: d.name, list: cards.filter((c) => c.divisionId === d.id) })),
+  ].filter((r) => r.list.length > 0);
   // Tautan relatif: di domain sendiri alamatnya tanpa slug
   const baseUrl = isOwnHost((await headers()).get("host") ?? "") ? `/${slug}` : "";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
       <header className="mb-8 text-center">
-        <h1 className="text-2xl font-bold">Susunan Pengurus</h1>
+        <h1 className="text-2xl font-bold">{term ? `Susunan Pengurus ${term.name}` : "Susunan Pengurus"}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{tenant.name}</p>
         {term && (
           <div className="mx-auto mt-4 max-w-xs text-left">
@@ -110,14 +126,18 @@ export async function SusunanView({ slug, periode }: { slug: string; periode?: s
         )}
       </header>
 
-      {rows.size === 0 ? (
+      {rows.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Susunan pengurus belum tersedia.</p>
       ) : (
-        <div className="space-y-4">
-          {[...rows].map(([order, list]) => (
-            <ul key={order} className="flex flex-wrap justify-center gap-4">
-              {list.map((o) => <PersonCard key={o.id} name={o.name} photoUrl={o.photoUrl} position={o.position} />)}
-            </ul>
+        <div className="space-y-8">
+          {rows.map((r, i) => (
+            <section key={r.key}>
+              {/* Tingkat teratas: judul hanya untuk mesin pencari dan pembaca layar (§ 14) */}
+              <h2 className={i === 0 ? "sr-only" : "mb-3 text-center text-lg font-semibold"}>{r.title}</h2>
+              <ul className="flex flex-wrap justify-center gap-4">
+              {r.list.map((o) => <PersonCard key={o.id} name={o.name} photoUrl={o.photoUrl} position={o.position} highlight={o.order === 0} />)}
+              </ul>
+            </section>
           ))}
         </div>
       )}

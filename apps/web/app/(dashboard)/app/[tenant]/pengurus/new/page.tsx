@@ -112,7 +112,7 @@ export default async function PengurusNewPage({
           position:    replaced?.position ?? "",
           divisionId:  replaced?.divisionId ?? "",
           canSign:     replaced?.canSign ?? false,
-          sortOrder:   replaced?.sortOrder ?? 0,
+          sortOrder:   replaced?.sortOrder ?? 1,
           periodStart: replaced ? new Date().toISOString().slice(0, 10) : term.startDate,
           periodEnd:   term.endDate ?? "",
         }}

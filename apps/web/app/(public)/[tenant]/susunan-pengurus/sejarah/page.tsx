@@ -38,7 +38,9 @@ export default async function SejarahPage({ params }: Props) {
   await ensureTerms(slug);
   const tenantDb = createTenantDb(slug);
   const { db: tdb, schema } = tenantDb;
-  const terms = termPathSlugs((await listTerms(tenantDb)).filter((t) => t.status !== "draft"));
+  // Paling lama dulu
+  const terms = termPathSlugs((await listTerms(tenantDb)).filter((t) => t.status !== "draft"))
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.createdAt.getTime() - b.createdAt.getTime());
   const founded = await getSetting<number | null>(tenantDb, FOUNDED_YEAR_KEY, "general");
   const age = founded ? Number(todayWib().slice(0, 4)) - founded : 0;
   // Tautan relatif: di domain sendiri alamatnya tanpa slug
@@ -84,24 +86,21 @@ export default async function SejarahPage({ params }: Props) {
       {periods.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">Sejarah kepengurusan belum tersedia.</p>
       ) : (
-        <ol className="space-y-10">
-          {periods.map((p) => (
-            <li key={p.id} className="border-t border-border pt-6 text-center">
-              <h2 className="text-lg font-semibold">{p.path.replace("-", " – ")}</h2>
-              <p className="text-sm text-muted-foreground">{p.name}{p.status === "active" ? " · sedang menjabat" : ""}</p>
-              {p.leaders.length === 0 ? (
-                <p className="mt-4 text-sm text-muted-foreground">Ketua belum tercatat.</p>
-              ) : (
-                <ul className="mt-4 flex flex-wrap justify-center gap-4">
-                  {p.leaders.map((l) => <PersonCard key={l.id} name={l.name} photoUrl={l.photoUrl} position={l.position} />)}
-                </ul>
-              )}
-              <a href={`${baseUrl}/susunan-pengurus/${p.path}`} className="mt-4 inline-block text-sm text-primary hover:underline">
-                Susunan pengurus lengkap
+        <ul className="flex flex-wrap items-stretch justify-center gap-4">
+          {periods.flatMap((p) => (p.leaders.length ? p.leaders : [null]).map((l) => (
+            <PersonCard key={l?.id ?? p.id} name={l?.name ?? null} photoUrl={l?.photoUrl ?? null} position={l?.position ?? ""}
+              heading={
+                <>
+                  <h2 className="text-lg font-semibold">{p.path.replace("-", " – ")}</h2>
+                  <p className="text-sm text-muted-foreground">{p.name}{p.status === "active" ? " · sedang menjabat" : ""}</p>
+                </>
+              }>
+              <a href={`${baseUrl}/susunan-pengurus/${p.path}`} className="mt-2 inline-block text-sm text-primary hover:underline">
+                Susunan lengkap
               </a>
-            </li>
-          ))}
-        </ol>
+            </PersonCard>
+          )))}
+        </ul>
       )}
     </div>
   );

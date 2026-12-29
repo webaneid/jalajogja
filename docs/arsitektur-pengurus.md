@@ -116,3 +116,8 @@ sudah punya program kerja tidak bisa dihapus. Rencana: `docs/rencana-program-ker
   Operasi di `lib/officer-history.server.ts`.
 - Publik: digabung di susunan pengurus; `/susunan-pengurus/sejarah` menampilkan ketua tiap periode
   (`leadersOf` di `lib/officer-history.ts`). Tahun berdiri: setting `org_founded_year`.
+
+## Tata letak laman publik (2026-12-30)
+Aturan lengkap: `rencana-pengurus-periode.md` § 14. Urutan baris di `lib/officer-board.ts`; "Urutan Tampil"
+(`officers.sort_order`, `officer_history.sort_order`) hanya 0 = koordinator dan 1, dijaga di server.
+Data lama bernilai 0 tampil sebagai koordinator sampai diubah.

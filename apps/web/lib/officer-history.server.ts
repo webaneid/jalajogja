@@ -1,4 +1,5 @@
 import "server-only";
+import { displayOrder } from "@/lib/officer-board";
 import { asc, eq } from "drizzle-orm";
 import { createTenantDb, deleteSetting, upsertSetting } from "@jalajogja/db";
 import { canManageMembership, type TenantUserForPermission as TenantUser } from "@/lib/permissions";
@@ -25,7 +26,7 @@ export async function saveHistory(slug: string, actor: TenantUser, input: Histor
   if (name.length > 150 || position.length > 150) return { success: false, error: "Nama atau jabatan terlalu panjang." };
   const photoUrl = String(input.photoUrl ?? "").trim() || null;
   if (photoUrl && (photoUrl.length > 1000 || !isSafeExternalUrl(photoUrl))) return { success: false, error: "Alamat foto tidak valid." };
-  const sortOrder = Number.isInteger(input.sortOrder) && input.sortOrder >= 0 && input.sortOrder < 10000 ? input.sortOrder : 0;
+  const sortOrder = displayOrder(input.sortOrder);
   const termId = canonicalUuid(input.termId), id = input.id ? canonicalUuid(input.id) : null;
   if (!termId || id === undefined) return { success: false, error: "Data tidak valid." };
 

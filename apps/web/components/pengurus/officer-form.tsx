@@ -1,6 +1,8 @@
 "use client";
 
 import { Can } from "@/components/dashboard/permission-context";
+import { DisplayOrderField } from "./display-order-field";
+import { displayOrder } from "@/lib/officer-board";
 import { InviteShare } from "@/components/pengurus/invite-share";
 
 import { useState, useTransition } from "react";
@@ -83,7 +85,7 @@ export function OfficerForm({ slug, officerId, members, divisions, defaultValues
   const [periodEnd,   setPeriodEnd]   = useState(defaultValues?.periodEnd   ?? "");
   const [isActive,    setIsActive]    = useState(defaultValues?.isActive    ?? true);
   const [canSign,     setCanSign]     = useState(defaultValues?.canSign     ?? false);
-  const [sortOrder,   setSortOrder]   = useState(String(defaultValues?.sortOrder ?? 0));
+  const [sortOrder,   setSortOrder]   = useState(displayOrder(defaultValues?.sortOrder ?? 1));
 
   // ── Aktivasi akun ───────────────────────────────────────────────────────
   const [activate,       setActivate]       = useState(false);
@@ -125,7 +127,7 @@ export function OfficerForm({ slug, officerId, members, divisions, defaultValues
       periodEnd:   periodEnd || null,
       isActive,
       canSign,
-      sortOrder:   parseInt(sortOrder) || 0,
+      sortOrder,
     };
 
     startTransition(async () => {
@@ -323,17 +325,8 @@ export function OfficerForm({ slug, officerId, members, divisions, defaultValues
             </div>
           </div>
 
-          {/* Sort order */}
-          <div>
-            <label className="block text-xs text-muted-foreground mb-1">Urutan Tampil</label>
-            <input
-              type="number"
-              min="0"
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              className={inputCls}
-            />
-          </div>
+          {/* Urutan tampil: 0 = koordinator (§ 14) */}
+          <DisplayOrderField value={sortOrder} onChange={setSortOrder} />
 
           {/* Toggle options */}
           <div className="space-y-3 rounded-lg border border-border p-4">
