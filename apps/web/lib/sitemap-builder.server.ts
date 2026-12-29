@@ -8,10 +8,11 @@
 // "sitemap"), convention itu hanya menghasilkan SATU <urlset> per file atau split via
 // generateSitemaps() yang memaksa nama `/sitemap/{id}.xml` — tidak cocok untuk kebutuhan nama
 // file arbitrer (demi kompatibilitas Yoast: `post-sitemap.xml`, `sitemap_index.xml`, dst).
+import { termPathSlugs } from "@/lib/officer-term";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { producerActiveSql } from "@jalajogja/db";
 import "server-only";
-import { and, eq, inArray, sql, type AnyColumn } from "drizzle-orm";
+import { and, eq, inArray, sql, type AnyColumn, ne } from "drizzle-orm";
 import {
   createTenantDb, db, getSettings, tenants, tenantMemberships,
   memberOwnedPesantren, memberBusinesses, sinergiPrograms,
@@ -111,11 +112,22 @@ export async function fetchPageEntries(tenantClient: TenantDb, baseUrl: string):
 }
 
 /** Program Sinergi yang terbit dan boleh diindeks (tabel di public schema). */
+/** Satu alamat per masa jabatan yang sudah terbit dan punya pengurus. */
+async function officerTermPaths({ db: tenantDb, schema }: TenantDb): Promise<string[]> {
+  const terms = termPathSlugs((await tenantDb.select().from(schema.officerTerms)).filter((t) => t.status !== "draft"));
+  if (!terms.length) return [];
+  const filled = await tenantDb.selectDistinct({ termId: schema.officers.termId }).from(schema.officers)
+    .where(and(eq(schema.officers.isActive, true), ne(schema.officers.position, "")));
+  const ids = new Set(filled.map((r) => r.termId));
+  return terms.filter((t) => ids.has(t.id)).map((t) => `/susunan-pengurus/${t.path}`);
+}
+
 /** Beranda + halaman arsip. Arsip ekosistem hanya bila modulnya aktif untuk tenant ini. */
 export async function fetchArchiveEntries(tenantClient: TenantDb, baseUrl: string): Promise<SitemapEntry[]> {
   const modules = await getEnabledEkosistemModules(tenantClient);
   const paths = ["", "/post", "/produk", "/agenda", "/campaign", "/anggota",
-    ...(["usaha", "pesantren", "profesional"] as const).filter((m) => modules[m]).map((m) => `/${m}`)];
+    ...(["usaha", "pesantren", "profesional"] as const).filter((m) => modules[m]).map((m) => `/${m}`),
+    ...await officerTermPaths(tenantClient)];
   return paths.map((p) => ({ loc: `${baseUrl}${p}` }));
 }
 

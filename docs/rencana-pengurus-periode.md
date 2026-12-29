@@ -124,3 +124,19 @@ Owner, ketua, sekretaris. Owner tidak bisa diberhentikan; tidak ada yang bisa me
   dibatalkan saat diberhentikan. Tidak diubah: tanggal periode tidak memengaruhi tanda tangan (lihat tahap 5 rinci).
   Cek: type-check, build, `smoke-officer-term.ts` 45 lolos; browser: halaman Pengaturan (akun ketua: tombol tidak
   muncul). **Belum diuji di browser:** menyalakan penegakan sebagai owner, pengguna terblokir, peringatan 30 hari.
+
+## 8. Laman publik Susunan Pengurus (diminta user 2026-12-29)
+
+`/{slug}/susunan-pengurus/{masa}` mis. `2024-2029` (tanpa tanggal selesai: `2024`; tahun sama: `-2`). Alamat tanpa masa
+menampilkan periode aktif dengan kanonik ke alamat masanya. (`/{slug}/pengurus` dipakai pengalihan dashboard.) Tanpa migration.
+- Pilihan periode: Aktif dan Selesai (Draf tidak tampil).
+- Kartu: foto di atas, di bawahnya nama, lalu jabatan. Hanya pengurus aktif; staf tidak tampil. Tanpa data kontak.
+- **Satu baris per angka Urutan Tampil** (0 paling atas), 4 kartu per baris, selalu rata tengah; kelebihan turun ke
+  bawahnya dan tetap di tengah. HP/tablet: 2 per baris.
+- Sitemap: satu alamat per masa jabatan yang punya pengurus. Menu website: bisa dipilih di pemilih tautan.
+
+Audit (2026-12-29, `security-auditor`): 0 Critical/High/Medium, 1 Low — anggota yang sudah dikeluarkan masih tampil;
+diperbaiki untuk periode aktif (periode selesai tetap apa adanya sebagai riwayat). Filter sitemap disamakan.
+Cek: type-check, build; build produksi lokal: alamat per masa 200, masa tak dikenal 404, satu `<h1>`, susunan baris
+di layar lebar dengan data uji (sudah dihapus). **Belum diuji:** tampilan HP, pindah periode lewat pilihan (baru satu
+periode), custom domain.

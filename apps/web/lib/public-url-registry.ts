@@ -49,6 +49,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
   { label: "Direktori Usaha",     path: s => `/${s}/usaha`,         group: "Direktori",     icon: "Briefcase" },
   { label: "Direktori Profesional", path: s => `/${s}/profesional`, group: "Direktori",     icon: "Briefcase" },
   { label: "Statistik",           path: s => `/${s}/statistik`,     group: "Direktori",     icon: "BarChart2" },
+  { label: "Susunan Pengurus",    path: s => `/${s}/susunan-pengurus`, group: "Direktori",  icon: "Users" },
   // Transaksi
   { label: "Keranjang Belanja",   path: s => `/${s}/keranjang`,     group: "Transaksi",     icon: "ShoppingCart" },
   // Akun
