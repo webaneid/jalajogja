@@ -73,7 +73,8 @@ export async function deleteDraftTermAction(slug: string, termId: string): Promi
   if (term.status === "closed") {
     const [officer] = await tdb.select({ id: schema.officers.id }).from(schema.officers).where(eq(schema.officers.termId, term.id)).limit(1);
     const [staff] = await tdb.select({ id: schema.officerStaff.id }).from(schema.officerStaff).where(eq(schema.officerStaff.termId, term.id)).limit(1);
-    if (officer || staff) return { success: false, error: "Arsip yang sudah berisi pengurus atau staf tidak bisa dihapus." };
+    const [named] = await tdb.select({ id: schema.officerHistory.id }).from(schema.officerHistory).where(eq(schema.officerHistory.termId, term.id)).limit(1);
+    if (officer || staff || named) return { success: false, error: "Arsip yang sudah berisi pengurus atau staf tidak bisa dihapus." };
   }
   const [program] = await tdb.select({ id: schema.workPrograms.id }).from(schema.workPrograms)
     .where(eq(schema.workPrograms.termId, term.id)).limit(1);

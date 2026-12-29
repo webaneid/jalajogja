@@ -222,3 +222,20 @@ pertama gagal diam-diam; undangan staf mantan pengurus tertolak; daftar terdampa
   cek tumpang tindih tanpa constraint database; tenant tanpa owner tidak bisa mengundang otomatis.
 - **Sebelum deploy (wajib):** `SELECT name,status,start_date,end_date FROM "tenant_<slug>".officer_terms` tiap tenant —
   yang tanggalnya tidak cocok dengan statusnya akan berganti status saat pertama diakses.
+
+## 13. Pengurus lama nama saja + "Ketua dari Masa ke Masa" (disetujui 2026-12-30)
+Tujuan: periode arsip sebagai dokumen sejarah organisasi, termasuk orang yang tidak terdaftar sebagai anggota.
+
+1. **Tabel baru `officer_history`** (migration `0132`): periode, nama, jabatan, foto (opsional), urutan. Sengaja
+   terpisah dari `officers`: tidak ada jalur akses, tanda tangan, atau notifikasi yang membacanya.
+2. Diisi di halaman Pengurus pada **periode arsip** oleh owner/ketua/sekretaris. Entri yang sudah ada tetap bisa
+   diubah/dihapus. Periode yang punya entri tidak bisa dihapus.
+3. Halaman publik susunan pengurus menggabungkan pengurus anggota dan entri nama, menurut Urutan Tampil.
+4. **Halaman publik `/susunan-pengurus/sejarah`** "Ketua dari Masa ke Masa": semua periode aktif + arsip, terbaru
+   dulu, dengan tautan ke susunan lengkap. Ketua = jabatan diawali "Ketua Umum"; bila tidak ada, jabatan tepat "Ketua".
+5. **Tahun berdiri** diisi admin di halaman Periode (setting `org_founded_year`), tidak ditebak dari periode tertua.
+6. Masuk sitemap dan pemilih tautan publik.
+Uji: smoke `officer-history` (termasuk "bukan pengelola ditolak"), uji lewat layar, audit.
+
+Audit § 13 (`security-auditor`): 0 Critical, 0 High. Medium (ketua yang sudah keluar masih tampil di halaman
+sejarah) dan Low (tahun berdiri tidak bisa dikosongkan) diperbaiki. **Deploy:** migration `0132` sebelum kode.

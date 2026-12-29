@@ -110,3 +110,9 @@ sudah punya program kerja tidak bisa dihapus. Rencana: `docs/rencana-program-ker
   `ensureTerms` (dipanggil saat akses dan oleh cron PJ). Kode baru yang membaca status periode: panggil
   `ensureTerms` atau saring juga dengan `termInDates`/`officerInDates` (`lib/officer-dates.ts`).
 - Arsip tetap bisa dilengkapi owner/ketua/sekretaris dan tidak memberi akses.
+
+## Pengurus lama & sejarah ketua (2026-12-30, migration 0132)
+- `officer_history`: nama saja, hanya untuk dokumentasi — jangan pernah dipakai untuk akses, TTD, atau notifikasi.
+  Operasi di `lib/officer-history.server.ts`.
+- Publik: digabung di susunan pengurus; `/susunan-pengurus/sejarah` menampilkan ketua tiap periode
+  (`leadersOf` di `lib/officer-history.ts`). Tahun berdiri: setting `org_founded_year`.

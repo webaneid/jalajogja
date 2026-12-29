@@ -119,10 +119,12 @@ async function officerTermPaths({ db: tenantDb, schema }: TenantDb): Promise<str
   if (!terms.length) return [];
   const filled = await tenantDb.selectDistinct({ termId: schema.officers.termId }).from(schema.officers)
     .where(and(eq(schema.officers.isActive, true), ne(schema.officers.position, "")));
-  const ids = new Set(filled.map((r) => r.termId));
+  const named = await tenantDb.selectDistinct({ termId: schema.officerHistory.termId }).from(schema.officerHistory);
+  const ids = new Set([...filled, ...named].map((r) => r.termId));
   const hidden = new Set((await tenantDb.select({ key: schema.seoPageOverrides.pageKey, robots: schema.seoPageOverrides.robots })
     .from(schema.seoPageOverrides)).filter((r) => r.robots?.startsWith("noindex")).map((r) => r.key));
-  return terms.filter((t) => ids.has(t.id) && !hidden.has(officerSeoKey(t.id))).map((t) => `/susunan-pengurus/${t.path}`);
+  const paths = terms.filter((t) => ids.has(t.id) && !hidden.has(officerSeoKey(t.id))).map((t) => `/susunan-pengurus/${t.path}`);
+  return paths.length ? [...paths, "/susunan-pengurus/sejarah"] : paths;
 }
 
 /** Beranda + halaman arsip. Arsip ekosistem hanya bila modulnya aktif untuk tenant ini. */

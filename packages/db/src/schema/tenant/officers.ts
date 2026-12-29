@@ -91,6 +91,23 @@ export function createOfficersTable(s: ReturnType<typeof pgSchema>) {
   });
 }
 
+// ─── Pengurus lama (nama saja) ────────────────────────────────────────────────
+// Dokumentasi periode arsip untuk orang yang tidak terdaftar sebagai anggota. Sengaja terpisah dari
+// officers: tidak ada jalur akses, tanda tangan, atau notifikasi yang membaca tabel ini.
+
+export function createOfficerHistoryTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("officer_history", {
+    id:        uuid("id").primaryKey().defaultRandom(),
+    termId:    uuid("term_id").notNull(),              // FK → officer_terms via DDL
+    name:      text("name").notNull(),
+    position:  text("position").notNull(),
+    photoUrl:  text("photo_url"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}
+
 // ─── Letter Signatures ────────────────────────────────────────────────────────
 // Slot-based: slot bisa di-assign sebelum officer TTD.
 // signed_at + verification_hash nullable → null = sudah di-assign, belum TTD.

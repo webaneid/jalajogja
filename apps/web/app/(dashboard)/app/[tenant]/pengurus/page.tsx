@@ -1,3 +1,5 @@
+import { HistoryEntries } from "@/components/pengurus/history-entries";
+import { listHistory } from "@/lib/officer-history.server";
 import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb, db, members, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -46,6 +48,7 @@ export default async function PengurusPage({
     );
   }
   const open = term.status !== "closed" || canManageMembership(access.tenantUser);
+  const history = await listHistory(slug, term.id);
 
   // Fetch semua officer + division
   const officers = await tenantDb
@@ -223,6 +226,11 @@ export default async function PengurusPage({
             )
           ))}
         </div>
+      )}
+
+      {(term.status === "closed" || history.length > 0) && (
+        <HistoryEntries slug={slug} termId={term.id} entries={history}
+          canManage={canManageMembership(access.tenantUser)} canAdd={term.status === "closed"} />
       )}
     </div>
   );

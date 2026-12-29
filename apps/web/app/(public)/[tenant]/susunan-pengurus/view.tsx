@@ -1,4 +1,6 @@
 // Susunan pengurus publik — docs/rencana-pengurus-periode.md § 8. Hanya foto, nama, jabatan.
+import { headers } from "next/headers";
+import { isOwnHost } from "@/lib/is-own-host";
 import { notFound } from "next/navigation";
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import { createTenantDb, db, members, tenantMemberships, tenants } from "@jalajogja/db";
@@ -13,6 +15,8 @@ import { termPathSlugs } from "@/lib/officer-term";
 import { getPageSeoOverride } from "@/lib/get-page-seo-override";
 import { officerSeoKey } from "@/lib/seo-page-keys";
 import { TermSelect } from "./term-select";
+import { PersonCard } from "./person-card";
+import { listHistory } from "@/lib/officer-history.server";
 
 /** Periode yang boleh terlihat publik (yang akan datang tidak). Tanpa `periode` = yang sedang aktif, lalu yang terbaru. */
 async function pickTerm(slug: string, periode?: string) {
@@ -69,15 +73,25 @@ export async function SusunanView({ slug, periode }: { slug: string; periode?: s
         .from(members).where(inArray(members.id, officers.map((o) => o.memberId)))
     : [];
   const person = new Map(people.map((p) => [p.id, p]));
+  const named = term ? await listHistory(slug, term.id) : [];
   // Periode berjalan: yang sudah dikeluarkan dari organisasi tidak tampil. Periode selesai = riwayat apa adanya.
   const stillMember = term?.status === "active" && officers.length
     ? new Set((await db.select({ id: tenantMemberships.memberId }).from(tenantMemberships)
         .where(and(eq(tenantMemberships.tenantId, tenant.id), inArray(tenantMemberships.memberId, officers.map((o) => o.memberId))))).map((r) => r.id))
     : null;
 
-  // Satu baris per angka Urutan Tampil
-  const rows = new Map<number, typeof officers>();
-  for (const o of officers.filter((x) => !stillMember || stillMember.has(x.memberId))) rows.set(o.sortOrder, [...(rows.get(o.sortOrder) ?? []), o]);
+  // Pengurus anggota + nama yang dicatat saja, satu baris per angka Urutan Tampil
+  const cards = [
+    ...officers.filter((x) => !stillMember || stillMember.has(x.memberId)).map((o) => ({
+      id: o.id, position: o.position, sortOrder: o.sortOrder,
+      name: person.get(o.memberId)?.name ?? "—", photoUrl: person.get(o.memberId)?.photoUrl ?? null,
+    })),
+    ...named.map((n) => ({ id: n.id, position: n.position, sortOrder: n.sortOrder, name: n.name, photoUrl: n.photoUrl })),
+  ].sort((x, y) => x.sortOrder - y.sortOrder);
+  const rows = new Map<number, typeof cards>();
+  for (const c of cards) rows.set(c.sortOrder, [...(rows.get(c.sortOrder) ?? []), c]);
+  // Tautan relatif: di domain sendiri alamatnya tanpa slug
+  const baseUrl = isOwnHost((await headers()).get("host") ?? "") ? `/${slug}` : "";
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10">
@@ -89,6 +103,11 @@ export async function SusunanView({ slug, periode }: { slug: string; periode?: s
             <TermSelect terms={terms.map((t) => ({ path: t.path, label: `${t.name} (${t.path})` }))} value={term.path} />
           </div>
         )}
+        {terms.length > 0 && (
+          <a href={`${baseUrl}/susunan-pengurus/sejarah`} className="mt-3 inline-block text-sm text-primary hover:underline">
+            Ketua dari masa ke masa
+          </a>
+        )}
       </header>
 
       {rows.size === 0 ? (
@@ -97,22 +116,7 @@ export async function SusunanView({ slug, periode }: { slug: string; periode?: s
         <div className="space-y-4">
           {[...rows].map(([order, list]) => (
             <ul key={order} className="flex flex-wrap justify-center gap-4">
-              {list.map((o) => {
-                const p = person.get(o.memberId);
-                return (
-                  <li key={o.id} className="flex w-[calc(50%-0.5rem)] flex-col border border-border bg-card text-center lg:w-[calc(20%-0.8rem)]">
-                    <div className="flex aspect-square w-full items-center justify-center overflow-hidden bg-muted text-4xl font-semibold text-muted-foreground">
-                      {p?.photoUrl
-                        ? <img src={p.photoUrl} alt={p.name} className="h-full w-full object-cover object-top" />
-                        : (p?.name ?? "?").charAt(0).toUpperCase()}
-                    </div>
-                    <div className="w-full min-w-0 p-3">
-                      <p className="font-semibold leading-snug">{p?.name ?? "—"}</p>
-                      <p className="mt-0.5 text-sm text-muted-foreground">{o.position}</p>
-                    </div>
-                  </li>
-                );
-              })}
+              {list.map((o) => <PersonCard key={o.id} name={o.name} photoUrl={o.photoUrl} position={o.position} />)}
             </ul>
           ))}
         </div>

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { createTenantDb } from "@jalajogja/db";
+import { createTenantDb, getSetting } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageMembership, hasReadAccess } from "@/lib/permissions";
 import { listTerms } from "@/lib/officer-term.server";
+import { FoundedYearForm } from "@/components/pengurus/founded-year-form";
+import { FOUNDED_YEAR_KEY } from "@/lib/officer-history";
 import { TERM_STATUS_LABEL } from "@/lib/officer-term";
 
 const date = (d: string | null) => d ? new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "belum ditentukan";
@@ -15,6 +17,7 @@ export default async function PeriodePage({ params }: { params: Promise<{ tenant
   if (!hasReadAccess(access.tenantUser, "pengurus")) redirect(`/app/${slug}/dashboard`);
   const canManage = canManageMembership(access.tenantUser);
   const terms = await listTerms(createTenantDb(slug));
+  const founded = await getSetting<number | null>(createTenantDb(slug), FOUNDED_YEAR_KEY, "general");
 
   return (
     <div className="max-w-3xl space-y-5 p-6">
@@ -29,6 +32,8 @@ export default async function PeriodePage({ params }: { params: Promise<{ tenant
           </Link>
         )}
       </div>
+
+      {canManage && <FoundedYearForm slug={slug} year={founded ?? null} />}
 
       {terms.length === 0 ? (
         <p className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">Belum ada periode.</p>

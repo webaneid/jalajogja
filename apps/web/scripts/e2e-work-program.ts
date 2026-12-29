@@ -329,6 +329,39 @@ try {
     return k.url().includes("/pengurus/new") && (await body(k)).includes("Jabatan");
   });
 
+  await step("sejarah: catat ketua lama nama saja", async () => {
+    await go(k, `/pengurus?term=${oldId}`);
+    await k.getByRole("button", { name: "Tambah Nama" }).click();
+    await k.getByLabel("Nama *").fill("Haji Fulan Lama");
+    await k.getByLabel("Jabatan *").fill("Ketua Umum");
+    await k.getByRole("button", { name: "Simpan" }).click();
+    await toast(k, "Tersimpan.");
+    return (await tdb.select().from(schema.officerHistory).where(eq(schema.officerHistory.termId, oldId))).length === 1;
+  });
+  await step("sejarah: tahun berdiri", async () => {
+    await go(k, "/pengurus/periode");
+    await k.getByPlaceholder("mis. 2009").fill("2009");
+    await k.getByRole("button", { name: "Simpan" }).click();
+    await toast(k, "Tahun berdiri disimpan.");
+    return true;
+  });
+  await step("sejarah: halaman publik menampilkan ketua dari masa ke masa", async () => {
+    const res = await d.goto(`${BASE}/${SLUG}/susunan-pengurus/sejarah`);
+    const text = await body(d);
+    await d.screenshot({ path: `${process.env.E2E_SHOTS}/sejarah.png`, fullPage: true });
+    return res!.status() === 200 && text.includes("Haji Fulan Lama") && text.includes("berdiri sejak 2009") && (await d.locator("h1").count()) === 1;
+  });
+  await step("sejarah: susunan periode lama memuat nama itu", async () => {
+    // Pengunjung tanpa login: pengurus yang belum lengkap datanya mendapat popup onboarding yang menutupi halaman
+    const guest = await browser.newPage();
+    await guest.goto(`${BASE}/${SLUG}/susunan-pengurus/sejarah`, { waitUntil: "networkidle" });
+    await guest.locator('a[href$="/susunan-pengurus/2019-2024"]').click();
+    await guest.waitForURL("**/susunan-pengurus/2019-2024");
+    const found = (await body(guest)).includes("Haji Fulan Lama");
+    await guest.close();
+    return found;
+  });
+
   const editDates = async (id: string, from: string, to: string) => {
     await go(d, `/pengurus/periode/${id}/atur`);
     await d.locator('input[type="date"]').nth(0).fill(from);

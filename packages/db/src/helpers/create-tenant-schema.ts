@@ -424,6 +424,20 @@ export async function createTenantSchemaInDb(
       )
     `));
 
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".officer_history (
+        id         UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+        term_id    UUID        NOT NULL REFERENCES "${s}".officer_terms(id) ON DELETE CASCADE,
+        name       TEXT        NOT NULL,
+        position   TEXT        NOT NULL,
+        photo_url  TEXT,
+        sort_order INTEGER     NOT NULL DEFAULT 0,
+        created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )
+    `));
+    await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS officer_history_term_idx ON "${s}".officer_history (term_id)`));
+
     // ── 11. Divisions ──────────────────────────────────────────────────────────
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".divisions (
