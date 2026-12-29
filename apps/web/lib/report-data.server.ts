@@ -10,6 +10,7 @@ import { PROGRAMS } from "@/lib/activities";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { FINANCE_ROWS } from "@/lib/report-fields";
 import { memberStats } from "@/lib/member-stats";
+import { displayOrder, divisionRows } from "@/lib/officer-board";
 
 /** Pengurus aktif dari periode yang menimpa masa laporan (yang sedang berjalan didahulukan). */
 async function loadReportOfficers(tdb: ReturnType<typeof createTenantDb>, from: string, to: string) {
@@ -18,8 +19,16 @@ async function loadReportOfficers(tdb: ReturnType<typeof createTenantDb>, from: 
   const overlap = terms.filter((t) => t.status !== "draft" && t.startDate <= to && (!t.endDate || t.endDate >= from));
   const term = overlap.find((t) => t.status === "active") ?? overlap[0];
   if (!term) return [];
-  return client.select().from(schema.officers)
-    .where(and(eq(schema.officers.isActive, true), eq(schema.officers.termId, term.id))).orderBy(asc(schema.officers.sortOrder));
+  const officers = await client.select().from(schema.officers)
+    .where(and(eq(schema.officers.isActive, true), eq(schema.officers.termId, term.id))).orderBy(asc(schema.officers.createdAt));
+  const divisions = await client.select().from(schema.divisions).where(eq(schema.divisions.termId, term.id));
+  // Urutannya sama dengan susunan publik: tanpa divisi dulu, lalu nomor urut divisi; koordinator paling depan
+  const groups = [{ id: null as string | null, name: "" }, ...divisionRows(divisions).flat()];
+  const known = new Set(divisions.map((d) => d.id));
+  return groups.flatMap((g) => officers
+    .filter((o) => (o.divisionId && known.has(o.divisionId) ? o.divisionId : null) === g.id)
+    .sort((a, b) => displayOrder(a.sortOrder) - displayOrder(b.sortOrder))
+    .map((o) => ({ ...o, divisionName: g.name })));
 }
 
 export type ReportTenant = { id: string; name: string; tenantType: string };
@@ -89,11 +98,9 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
         .where(inArray(members.id, officerRows.map((o) => o.memberId)))
     : [];
   const nameOf = new Map(officerNames.map((m) => [m.id, m.name]));
-  const divisions = await tdb.db.select({ id: schema.divisions.id, name: schema.divisions.name }).from(schema.divisions);
-  const divisionOf = new Map(divisions.map((d) => [d.id, d.name]));
   const officers = officerRows.map((o) => ({
     name: nameOf.get(o.memberId) ?? "-", position: o.position,
-    division: o.divisionId ? divisionOf.get(o.divisionId) ?? "" : "",
+    division: o.divisionName,
     start: o.periodStart, end: o.periodEnd,
   }));
   const holder = (word: string) =>

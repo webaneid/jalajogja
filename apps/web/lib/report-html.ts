@@ -44,6 +44,20 @@ function table(head: string[], rows: string[][], widths: number[] = []) {
   </table>`;
 }
 
+/** Susunan kepengurusan: baris judul per divisi (satu tbody, supaya judul tidak terpisah dari isinya). */
+function boardTable(officers: { position: string; name: string; division: string }[]) {
+  const groups: { division: string; rows: string[] }[] = [];
+  officers.forEach((o, i) => {
+    if (groups.at(-1)?.division !== o.division || !groups.length) groups.push({ division: o.division, rows: [] });
+    groups.at(-1)!.rows.push(`<tr><td>${i + 1}</td><td>${e(o.position)}</td><td>${e(o.name)}</td></tr>`);
+  });
+  return `<table class="data">
+    <colgroup><col style="width:7%"><col style="width:38%"><col style="width:55%"></colgroup>
+    <thead><tr><th>No</th><th>Jabatan</th><th>Nama</th></tr></thead>
+    ${groups.map((g) => `<tbody class="group">${g.division ? `<tr class="group-title"><td colspan="3">${e(g.division)}</td></tr>` : ""}${g.rows.join("")}</tbody>`).join("")}
+  </table>`;
+}
+
 /** "Foto 01" = kartu nomor 01 di lampiran. */
 const docCell = (a: Activity, no: Map<string, number>) => {
   const parts = [no.has(a.id) ? `Foto ${String(no.get(a.id)).padStart(2, "0")}` : "", a.docUrl ? `<a href="${e(a.docUrl)}">Tautan</a>` : ""].filter(Boolean);
@@ -191,7 +205,7 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
     <table class="plain">${identity.map(([k, val]) => `<tr><td>${e(k)}</td><td>:</td><td>${e(val || "-")}</td></tr>`).join("")}</table>
     <h3>B. Struktur Kepengurusan</h3>
     ${data.officers.length
-      ? table(["No", "Jabatan", "Nama", "Bidang"], data.officers.map((o, i) => [String(i + 1), e(o.position), e(o.name), e(o.division || "-")]), [6, 30, 40, 24])
+      ? boardTable(data.officers)
       : "<p>Susunan kepengurusan terlampir.</p>"}
     <h3>C. Data Keanggotaan</h3>
     <p>Jumlah anggota ${e(name)} yang terdata sampai dengan akhir periode pelaporan sebanyak ${e(v("member.aktif"))} orang, dengan rincian sebagai berikut:</p>
@@ -336,6 +350,8 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
   table.data .rich, table.data .rich p, table.data .rich li { font-size: 9pt; line-height: 1.3; text-align: left; margin-bottom: 0; min-height: 0; }
   table.data .rich ul, table.data .rich ol { margin: 0 0 0 4mm; }
   table.data tbody tr:nth-child(even) td { background: #f1f4f8; }
+  table.data tbody.group { break-inside: avoid; }
+  table.data tbody tr.group-title td { background: #dbe2ec; font-weight: bold; }
   table.plain td { padding: 0 2mm 0.5mm 0; vertical-align: top; }
   .sign { margin-top: 12mm; text-align: center; break-inside: avoid; }
   .sign p { text-align: center; }

@@ -227,3 +227,7 @@ bidang usaha, omzet, provinsi, anggota baru 2026.
   organisasi, dan lencana nomor halaman. Sampul tanpa nomor. Kop Surat tetap dipakai.
 - Jangan menambahkan kata "Forum"/"Pimpinan Cabang" di depan nama organisasi (nama sudah memuatnya, dan tidak semua
   tenant forum). Nama berkas PDF tetap format pedoman `FORUM|PC`, tanpa mengulang kata itu.
+
+## Bab B "Struktur Kepengurusan" per divisi (diminta 2026-12-30)
+Tabel No / Jabatan / Nama dengan baris judul per divisi. Urutan sama dengan susunan publik
+(`rencana-pengurus-periode.md` § 14): tanpa divisi dulu, lalu nomor urut divisi; koordinator paling depan.
