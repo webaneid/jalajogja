@@ -10,6 +10,7 @@ import { PROGRAMS } from "@/lib/activities";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { FINANCE_ROWS } from "@/lib/report-fields";
 import { memberStats } from "@/lib/member-stats";
+import { cleanFinance, periodMonths } from "@/lib/report-finance";
 import { displayOrder, divisionRows } from "@/lib/officer-board";
 
 /** Pengurus aktif dari periode yang menimpa masa laporan (yang sedang berjalan didahulukan). */
@@ -183,6 +184,7 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
     auto, value, plans, activities, officers, missing, forum, settings: { general, contact, display },
     stats,
     letters,
+    ledger: { detail: cleanFinance(report.content.finance), months: periodMonths(report.periodStart, report.periodEnd) },
     cover: report.content.cover ?? null,
     finance: { openingBalance, income, expense, closing: openingBalance + income - expense, filled: financeFilled, money },
   };

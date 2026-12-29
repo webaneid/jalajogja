@@ -3,7 +3,7 @@
 // Laporan Tahunan: laporan per tahun, kegiatan, rapat. Izin: modul "laporan" (edit = isi/ubah, full = hapus).
 import { eq, inArray, like, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { createTenantDb, type ReportCover, type ReportPlanRow } from "@jalajogja/db";
+import { createTenantDb, type ReportCover, type ReportFinance, type ReportPlanRow } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canDelete, canEdit } from "@/lib/permissions";
 import { cleanPatch, isDate } from "@/lib/report-patch";
@@ -89,7 +89,7 @@ export async function createReportAction(slug: string, data: { year: string; per
 /** Simpan sebagian isian. Nilai null/kosong = kembali ke nilai otomatis. */
 export async function saveReportAction(
   slug: string, id: string,
-  patch: { fields?: Record<string, string | null>; plans?: ReportPlanRow[]; cover?: ReportCover },
+  patch: { fields?: Record<string, string | null>; plans?: ReportPlanRow[]; cover?: ReportCover; finance?: ReportFinance },
 ) {
   const access = await gate(slug, canEdit);
   if (!access || !isUuid(id)) return DENIED;
@@ -106,7 +106,7 @@ export async function saveReportAction(
       if (v) fields[k] = v; else delete fields[k];
     }
     await tx.update(t).set({
-      content: { fields, plans: clean.plans ?? row.content.plans ?? [], cover: clean.cover ?? row.content.cover }, updatedAt: new Date(),
+      content: { fields, plans: clean.plans ?? row.content.plans ?? [], cover: clean.cover ?? row.content.cover, finance: clean.finance ?? row.content.finance }, updatedAt: new Date(),
     }).where(eq(t.id, id));
     return true;
   });

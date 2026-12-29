@@ -1,0 +1,53 @@
+// Rincian kategori dan rekap bulanan keuangan (lampiran laporan). Isian manual; fungsi murni.
+import type { ReportFinance, ReportFinanceRow } from "@jalajogja/db";
+
+export const MAX_FINANCE_ROWS = 40;
+const MAX_MONTHS = 24;
+
+const amount = (v: unknown) => {
+  const n = Math.trunc(Number(v));
+  return Number.isFinite(n) && n > 0 ? Math.min(n, 99_999_999_999_999) : 0;
+};
+const record = (v: unknown) => (v && typeof v === "object" ? v as Record<string, unknown> : {});
+
+export function cleanFinance(raw: unknown): ReportFinance {
+  const input = record(raw);
+  const rows = (v: unknown): ReportFinanceRow[] => (Array.isArray(v) ? v : []).slice(0, MAX_FINANCE_ROWS).flatMap((r) => {
+    const label = typeof record(r).label === "string" ? (record(r).label as string).trim().slice(0, 150) : "";
+    const value = amount(record(r).amount);
+    return label || value ? [{ label, amount: value }] : [];
+  });
+  const months = Object.fromEntries(Object.entries(record(input.months))
+    .filter(([k]) => /^\d{4}-(0[1-9]|1[0-2])$/.test(k)).slice(0, MAX_MONTHS)
+    .map(([k, v]) => [k, { in: amount(record(v).in), out: amount(record(v).out) }] as const)
+    .filter(([, v]) => v.in || v.out));
+  return { income: rows(input.income), expense: rows(input.expense), months };
+}
+
+/** Bulan-bulan dalam masa laporan ("YYYY-MM"). */
+export function periodMonths(start: string, end: string): string[] {
+  const out: string[] = [];
+  let [y, m] = start.split("-").map(Number) as [number, number];
+  while (out.length < MAX_MONTHS) {
+    const key = `${y}-${String(m).padStart(2, "0")}`;
+    if (key > end.slice(0, 7)) break;
+    out.push(key);
+    [y, m] = m === 12 ? [y + 1, 1] : [y, m + 1];
+  }
+  return out;
+}
+
+export const monthLabel = (key: string) =>
+  new Date(`${key}-01T00:00:00Z`).toLocaleDateString("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
+
+/** Rekap bulanan dengan surplus dan saldo berjalan. */
+export function monthlyRecap(keys: string[], months: ReportFinance["months"], opening: number) {
+  let balance = opening;
+  return keys.map((key) => {
+    const { in: masuk, out: keluar } = months[key] ?? { in: 0, out: 0 };
+    balance += masuk - keluar;
+    return { key, in: masuk, out: keluar, surplus: masuk - keluar, balance };
+  });
+}
+
+export const totalOf = (rows: ReportFinanceRow[]) => rows.reduce((n, r) => n + r.amount, 0);

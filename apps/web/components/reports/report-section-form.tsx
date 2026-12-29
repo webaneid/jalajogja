@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Trash2 } from "lucide-react";
-import type { ReportPlanRow } from "@jalajogja/db";
+import type { ReportFinance, ReportPlanRow } from "@jalajogja/db";
+import { FinanceDetailEditor } from "@/components/reports/finance-detail-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { RichField } from "@/components/reports/rich-field";
@@ -22,14 +23,16 @@ const PLAN_COLUMNS: { key: keyof Omit<ReportPlanRow, "program">; label: string }
   { key: "indicator", label: "Indikator Keberhasilan" },
 ];
 
-export function ReportSectionForm({ page, slug, reportId, editable, fields, auto, saved, plans: initialPlans }: {
+export function ReportSectionForm({ page, slug, reportId, editable, fields, auto, saved, plans: initialPlans, ledger }: {
   page: PageSettings; slug: string; reportId: string; editable: boolean; fields: ReportField[];
   auto: Record<string, string>; saved: Record<string, string>; plans?: ReportPlanRow[];
+  ledger?: { detail: ReportFinance; months: string[] };
 }) {
   const router = useRouter();
   const [values, setValues] = useState<Record<string, string>>(
     () => Object.fromEntries(fields.map((f) => [f.key, saved[f.key] ?? auto[f.key] ?? ""])));
   const [plans, setPlans] = useState<ReportPlanRow[]>(initialPlans ?? []);
+  const [finance, setFinance] = useState(ledger?.detail);
   const [pending, start] = useTransition();
   const [resets, setResets] = useState<Record<string, number>>({});
   const groups = [...new Set(fields.map((f) => f.group))];
@@ -40,7 +43,7 @@ export function ReportSectionForm({ page, slug, reportId, editable, fields, auto
         const v = values[f.key] ?? "";
         return [f.key, v === (auto[f.key] ?? "") ? null : v];
       }));
-      const res = await saveReportAction(slug, reportId, { fields: patch, plans: initialPlans ? plans : undefined });
+      const res = await saveReportAction(slug, reportId, { fields: patch, plans: initialPlans ? plans : undefined, finance });
       if (!res.success) { toast.error(res.error); return; }
       toast.success("Tersimpan");
       router.refresh();
@@ -85,6 +88,10 @@ export function ReportSectionForm({ page, slug, reportId, editable, fields, auto
             })}
           </section>
         ))}
+
+        {ledger && finance && (
+          <FinanceDetailEditor value={finance} months={ledger.months} opening={Number(values["fin.saldoAwal"] ?? 0) || 0} onChange={setFinance} />
+        )}
 
         {initialPlans && (
           <section className="space-y-3">

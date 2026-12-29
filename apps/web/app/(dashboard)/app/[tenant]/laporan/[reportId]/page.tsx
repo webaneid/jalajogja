@@ -189,6 +189,7 @@ export default async function LaporanDetailPage({ params, searchParams }: {
             auto={Object.fromEntries(FIELDS[tab].map((f) => [f.key, data.auto[f.key] ?? ""]))}
             saved={report.content.fields ?? {}}
             plans={tab === "rencana" ? data.plans : undefined}
+            ledger={tab === "administrasi" ? data.ledger : undefined}
           />
         </>
       )}

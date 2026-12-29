@@ -231,3 +231,10 @@ bidang usaha, omzet, provinsi, anggota baru 2026.
 ## Bab B "Struktur Kepengurusan" per divisi (diminta 2026-12-30)
 Tabel No / Jabatan / Nama dengan baris judul per divisi. Urutan sama dengan susunan publik
 (`rencana-pengurus-periode.md` § 14): tanpa divisi dulu, lalu nomor urut divisi; koordinator paling depan.
+
+## Lampiran rincian keuangan (diminta 2026-12-30)
+Keuangan laporan tetap **diisi manual**; sinkron dengan jurnal dibahas setelah awal 2027.
+1. Tab Administrasi: rincian kategori pemasukan dan pengeluaran (nama + jumlah), rekap bulanan (masuk + keluar per
+   bulan masa laporan). Surplus, saldo berjalan, dan total dihitung otomatis dari Saldo Awal Tahun.
+2. PDF: lampiran "REKAP KEUANGAN", hanya bila ada isian. Tabel 8 baris di BAB IV tidak berubah.
+3. Disimpan di `annual_reports.content.finance` (JSON, tanpa migration), disaring server di `cleanPatch`.

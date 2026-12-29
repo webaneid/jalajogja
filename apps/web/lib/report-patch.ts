@@ -4,12 +4,13 @@ import { isUuid, PROGRAMS } from "@/lib/activities";
 import { isCoverDesign } from "@/lib/report-cover";
 import { cleanRich } from "@/lib/rich-text";
 import { ALL_FIELDS, MAX_PLANS } from "@/lib/report-fields";
+import { cleanFinance } from "@/lib/report-finance";
 
 export const isDate = (v: unknown): v is string =>
   typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`))
   && new Date(`${v}T00:00:00Z`).toISOString().startsWith(v);
 
-export function cleanPatch(patch: { fields?: Record<string, unknown>; plans?: unknown; cover?: ReportCover }) {
+export function cleanPatch(patch: { fields?: Record<string, unknown>; plans?: unknown; cover?: ReportCover; finance?: unknown }) {
   const kinds = new Map(ALL_FIELDS.map((f) => [f.key, f.kind]));
   const fields: Record<string, string> = {};
   for (const [key, raw] of Object.entries(patch?.fields ?? {})) {
@@ -45,5 +46,6 @@ export function cleanPatch(patch: { fields?: Record<string, unknown>; plans?: un
       focus: Number.isFinite(focus) ? Math.min(100, Math.max(0, focus)) : 50,
     };
   }
-  return { ok: true as const, fields, plans, cover };
+  const finance = patch?.finance === undefined ? undefined : cleanFinance(patch.finance);
+  return { ok: true as const, fields, plans, cover, finance };
 }

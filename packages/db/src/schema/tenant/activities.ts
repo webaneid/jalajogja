@@ -40,7 +40,13 @@ export function createActivitiesTable(s: ReturnType<typeof pgSchema>) {
 
 export type ReportPlanRow = { program: number; agenda: string; plan: string; target: string; time: string; indicator: string };
 export type ReportCover = { design: string; photoId?: string | null; customId?: string | null; focus?: number };
-export type ReportContent = { fields?: Record<string, string>; plans?: ReportPlanRow[]; cover?: ReportCover };
+export type ReportFinanceRow = { label: string; amount: number };
+/** Rincian untuk lampiran keuangan; bulan berkunci "YYYY-MM". */
+export type ReportFinance = {
+  income: ReportFinanceRow[]; expense: ReportFinanceRow[];
+  months: Record<string, { in: number; out: number }>;
+};
+export type ReportContent = { fields?: Record<string, string>; plans?: ReportPlanRow[]; cover?: ReportCover; finance?: ReportFinance };
 
 export function createAnnualReportsTable(s: ReturnType<typeof pgSchema>) {
   return s.table("annual_reports", {

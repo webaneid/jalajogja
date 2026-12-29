@@ -12,6 +12,7 @@ import { isRichDoc } from "@/lib/rich-text";
 import { safeHexColor, safeImageUrl } from "@/lib/letter-safety";
 import { PROGRAMS } from "@/lib/activities";
 import { ADMIN_ROWS, FINANCE_ROWS, MEMBER_ROWS, rupiah } from "@/lib/report-fields";
+import { monthLabel, monthlyRecap, totalOf } from "@/lib/report-finance";
 import type { ReportData } from "@/lib/report-data.server";
 
 type Params = {
@@ -278,6 +279,23 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
         [6, 16, 24, 30, 24])}` : "";
     }).join("")}` : "";
 
+  // Lampiran keuangan: hanya bagian yang diisi
+  const { detail, months } = data.ledger;
+  const categoryTable = (title: string, rows: typeof detail.income) => !rows.length ? "" : `<h3>${title}</h3>${table(
+    ["No", "Kategori", "Jumlah"],
+    [...rows.map((r, i) => [String(i + 1), e(r.label || "-"), e(rupiah(r.amount))]), ["", "<b>Total</b>", `<b>${e(rupiah(totalOf(rows)))}</b>`]],
+    [8, 62, 30])}`;
+  const recap = months.some((k) => detail.months[k]) ? monthlyRecap(months, detail.months, fin.openingBalance) : [];
+  const financeAppendix = !detail.income.length && !detail.expense.length && !recap.length ? "" : `<h2 class="page">LAMPIRAN REKAP KEUANGAN</h2>
+    ${categoryTable("Rincian Pemasukan", detail.income)}
+    ${categoryTable("Rincian Pengeluaran", detail.expense)}
+    ${!recap.length ? "" : `<h3>Rekap Bulanan</h3><p>Saldo awal: ${e(rupiah(fin.openingBalance))}</p>${table(
+      ["Bulan", "Pemasukan", "Pengeluaran", "Surplus/(Defisit)", "Saldo Akhir"],
+      [...recap.map((r) => [e(monthLabel(r.key)), e(rupiah(r.in)), e(rupiah(r.out)), e(rupiah(r.surplus)), e(rupiah(r.balance))]),
+        ["<b>Jumlah</b>", `<b>${e(rupiah(recap.reduce((n, r) => n + r.in, 0)))}</b>`, `<b>${e(rupiah(recap.reduce((n, r) => n + r.out, 0)))}</b>`,
+          `<b>${e(rupiah(recap.reduce((n, r) => n + r.surplus, 0)))}</b>`, `<b>${e(rupiah(recap.at(-1)!.balance))}</b>`]],
+      [20, 20, 20, 20, 20])}`}`;
+
   const bab5 = `<h2 class="page">BAB V<br>EVALUASI DAN RENCANA TINDAK LANJUT</h2>
     <h3>A. Capaian Organisasi</h3>${rich(v("capaian") || "-")}
     <h3>B. Kendala dan Tantangan</h3>${rich(v("kendala") || "-")}
@@ -363,7 +381,7 @@ ${cover}
 ${glance}
 <table class="layout">
   <thead><tr><td><div class="kop">${kop}</div></td></tr></thead>
-  <tbody><tr><td class="content">${bab1}${bab2}${bab3}${bab4}${mailRecap}${bab5}${bab6}${mailList}${appendix}</td></tr></tbody>
+  <tbody><tr><td class="content">${bab1}${bab2}${bab3}${bab4}${mailRecap}${bab5}${bab6}${financeAppendix}${mailList}${appendix}</td></tr></tbody>
 </table>
 </body></html>`;
 }
