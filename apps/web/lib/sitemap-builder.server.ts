@@ -8,6 +8,7 @@
 // "sitemap"), convention itu hanya menghasilkan SATU <urlset> per file atau split via
 // generateSitemaps() yang memaksa nama `/sitemap/{id}.xml` — tidak cocok untuk kebutuhan nama
 // file arbitrer (demi kompatibilitas Yoast: `post-sitemap.xml`, `sitemap_index.xml`, dst).
+import { officerSeoKey } from "@/lib/seo-page-keys";
 import { termPathSlugs } from "@/lib/officer-term";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import { producerActiveSql } from "@jalajogja/db";
@@ -119,7 +120,9 @@ async function officerTermPaths({ db: tenantDb, schema }: TenantDb): Promise<str
   const filled = await tenantDb.selectDistinct({ termId: schema.officers.termId }).from(schema.officers)
     .where(and(eq(schema.officers.isActive, true), ne(schema.officers.position, "")));
   const ids = new Set(filled.map((r) => r.termId));
-  return terms.filter((t) => ids.has(t.id)).map((t) => `/susunan-pengurus/${t.path}`);
+  const hidden = new Set((await tenantDb.select({ key: schema.seoPageOverrides.pageKey, robots: schema.seoPageOverrides.robots })
+    .from(schema.seoPageOverrides)).filter((r) => r.robots?.startsWith("noindex")).map((r) => r.key));
+  return terms.filter((t) => ids.has(t.id) && !hidden.has(officerSeoKey(t.id))).map((t) => `/susunan-pengurus/${t.path}`);
 }
 
 /** Beranda + halaman arsip. Arsip ekosistem hanya bila modulnya aktif untuk tenant ini. */

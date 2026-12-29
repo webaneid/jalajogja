@@ -2,6 +2,7 @@ import "server-only";
 
 // Periode kepengurusan (docs/rencana-pengurus-periode.md, ADR-0009).
 // PEMANGGIL wajib sudah memeriksa izin. Semua query di schema tenant yang diberikan.
+import { activeUser, grantUser, revokeUser } from "@/lib/tenant-user";
 import { and, asc, desc, eq, inArray, ne, or, type SQL } from "drizzle-orm";
 import { createTenantDb, db, members, tenants, getSetting, upsertSetting } from "@jalajogja/db";
 import { activateStaff } from "@/lib/officer-staff.server";
@@ -112,16 +113,16 @@ export async function grantAccess(slug: string, p: {
   const [account] = await db.select({ authUserId: members.betterAuthUserId }).from(members)
     .where(eq(members.id, p.memberId)).limit(1);
   const [existing] = await tdb.select({ id: schema.users.id, role: schema.users.role }).from(schema.users)
-    .where(account?.authUserId
+    .where(and(activeUser(schema), account?.authUserId
       ? or(eq(schema.users.memberId, p.memberId), eq(schema.users.betterAuthUserId, account.authUserId))
-      : eq(schema.users.memberId, p.memberId))
+      : eq(schema.users.memberId, p.memberId)))
     .limit(1);
   if (existing && (existing.role === "owner" || existing.id === p.actor.id)) return { result: "skipped" };
 
   if (!p.role) {
     await tdb.delete(schema.tenantInvites).where(eq(schema.tenantInvites.memberId, p.memberId));
     if (!existing) return { result: "skipped" };
-    await tdb.delete(schema.users).where(eq(schema.users.id, existing.id));
+    await revokeUser(tdb, schema, existing.id);
     return { result: "removed" };
   }
   const customRoleId = p.role === "custom" ? p.customRoleId : null;
@@ -130,10 +131,9 @@ export async function grantAccess(slug: string, p: {
     return { result: "updated" };
   }
   if (account?.authUserId) {
-    const [created] = await tdb.insert(schema.users)
-      .values({ betterAuthUserId: account.authUserId, memberId: p.memberId, role: p.role, customRoleId })
-      .returning({ id: schema.users.id });
-    await tdb.update(schema.officers).set({ userId: created!.id }).where(eq(schema.officers.memberId, p.memberId));
+    const createdId = await grantUser(tdb, schema, { betterAuthUserId: account.authUserId, memberId: p.memberId, role: p.role, customRoleId });
+    if (!createdId) return { result: "skipped" };
+    await tdb.update(schema.officers).set({ userId: createdId }).where(eq(schema.officers.memberId, p.memberId));
     return { result: "granted" };
   }
   // Belum punya akun → undangan; diterima setelah anggota mengklaim akunnya

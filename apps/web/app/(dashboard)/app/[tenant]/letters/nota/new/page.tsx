@@ -1,9 +1,10 @@
 import { canWrite } from "@/lib/permissions";
+import { activeUser } from "@/lib/tenant-user";
 import { currentOfficer } from "@/lib/officer-term.server";
 import { createTenantDb, db, members, getSettings, refProvinces, refRegencies, refDistricts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { LetterForm } from "@/components/letters/letter-form";
@@ -66,7 +67,7 @@ export default async function NotaDinasNewPage({
 
   const officerRoleMap = new Map<string, string>();
   if (memberIds.length > 0) {
-    const userRows = await tenantDb.select({ memberId: schema.users.memberId, role: schema.users.role }).from(schema.users).where(inArray(schema.users.memberId, memberIds));
+    const userRows = await tenantDb.select({ memberId: schema.users.memberId, role: schema.users.role }).from(schema.users).where(and(inArray(schema.users.memberId, memberIds), activeUser(schema)));
     userRows.forEach((u) => { if (u.memberId) officerRoleMap.set(u.memberId, u.role); });
   }
 

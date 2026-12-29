@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { activeUser } from "@/lib/tenant-user";
 import { inArray } from "drizzle-orm";
 import { createTenantDb, db, getSetting, user as authUser } from "@jalajogja/db";
 import { hasTermAccess, isAccessEnforced } from "@/lib/dashboard-access.server";
@@ -18,7 +19,7 @@ export default async function PengaturanPengurusPage({ params }: { params: Promi
   const years = parseTermYears(await getSetting(tenantDb, TERM_YEARS_KEY, "general"));
 
   // Siapa yang tertutup bila penegakan menyala
-  const users = await tenantDb.db.select().from(tenantDb.schema.users);
+  const users = await tenantDb.db.select().from(tenantDb.schema.users).where(activeUser(tenantDb.schema));
   const allowed = await Promise.all(users.map((u) => hasTermAccess(tenantDb, u)));
   const blockedIds = users.filter((_, i) => !allowed[i]).map((u) => u.betterAuthUserId);
   const affected = blockedIds.length

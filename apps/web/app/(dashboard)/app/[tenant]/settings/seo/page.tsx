@@ -5,7 +5,9 @@ import { inArray } from "drizzle-orm";
 import { getTenantAccess } from "@/lib/tenant";
 import { resolveMediaUrl } from "@/lib/minio";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
-import { SEO_PAGE_KEYS } from "@/lib/seo-page-keys";
+import { officerSeoKey, SEO_PAGE_KEYS, type SeoPageKeyEntry } from "@/lib/seo-page-keys";
+import { listTerms } from "@/lib/officer-term.server";
+import { termPathSlugs } from "@/lib/officer-term";
 import { SeoOverridesManageClient } from "@/components/settings/seo-overrides-manage-client";
 import { SitemapUrlsCard } from "@/components/settings/sitemap-urls-card";
 import { TrackingSettingsForm } from "@/components/settings/tracking-settings-form";
@@ -68,7 +70,11 @@ export default async function SettingsSeoPage({
 
   const overrideByKey = new Map(rows.map(r => [r.pageKey, r]));
 
-  const entries = SEO_PAGE_KEYS.map(def => {
+  // Susunan pengurus: satu entri per periode terbit, supaya judul tiap masa jabatan tetap berbeda
+  const officerPages: SeoPageKeyEntry[] = termPathSlugs((await listTerms(createTenantDb(slug))).filter((t) => t.status !== "draft"))
+    .map((t) => ({ key: officerSeoKey(t.id), label: `Susunan Pengurus ${t.path}`, group: "Organisasi", path: (s) => `/${s}/susunan-pengurus/${t.path}` }));
+
+  const entries = [...SEO_PAGE_KEYS, ...officerPages].map(def => {
     const row = overrideByKey.get(def.key);
     return {
       key:   def.key,

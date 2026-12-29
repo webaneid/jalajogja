@@ -1,5 +1,6 @@
 "use server";
 
+import { activeUser } from "@/lib/tenant-user";
 import { isOfficerRole, INVALID_ROLE_MESSAGE, canManageMembership, canManageUsers, canEdit, canDelete, cleanPermissions } from "@/lib/permissions";
 import { eq, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -72,7 +73,7 @@ async function editableOfficer(slug: string, officerId: string) {
 async function mayRevoke(slug: string, memberId: string, actor: Actor): Promise<boolean> {
   const { db: tdb, schema } = createTenantDb(slug);
   const [account] = await tdb.select({ role: schema.users.role }).from(schema.users)
-    .where(eq(schema.users.memberId, memberId)).limit(1);
+    .where(and(eq(schema.users.memberId, memberId), activeUser(schema))).limit(1);
   if (!account) return true;
   if (account.role === "owner" && actor.role !== "owner") return false;
   return memberId !== actor.memberId && canManageMembership(actor);
@@ -349,7 +350,7 @@ export async function createOfficerWithAccountAction(
   }
 
   const [linked] = await tenantDb.select({ id: schema.users.id, role: schema.users.role, customRoleId: schema.users.customRoleId })
-    .from(schema.users).where(eq(schema.users.memberId, data.memberId)).limit(1);
+    .from(schema.users).where(and(eq(schema.users.memberId, data.memberId), activeUser(schema))).limit(1);
   // Jabatan baru menghidupkan akses akun yang sedang tidak menjabat → hanya pengelola
   if (linked && linked.role !== "owner" && data.isActive && !isSelf && !canManageMembership(actor)) {
     const [held] = await tenantDb.select({ id: schema.officers.id }).from(schema.officers)

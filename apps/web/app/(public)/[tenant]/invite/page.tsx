@@ -1,7 +1,8 @@
 // Halaman terima undangan — PUBLIC, aksesibel tanpa auth
 // Tapi jika user belum login, form daftar akun akan ditampilkan
+import { activeUser } from "@/lib/tenant-user";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { createTenantDb, db, tenants, members } from "@jalajogja/db";
 import { getCurrentSession } from "@/lib/tenant";
 import { InviteAcceptClient } from "./invite-accept-client";
@@ -85,7 +86,7 @@ export default async function InvitePage({
     const [existing] = await tenantDb
       .select({ id: schema.users.id })
       .from(schema.users)
-      .where(eq(schema.users.betterAuthUserId, session.user.id))
+      .where(and(eq(schema.users.betterAuthUserId, session.user.id), activeUser(schema)))
       .limit(1);
     alreadyMember = !!existing;
   }

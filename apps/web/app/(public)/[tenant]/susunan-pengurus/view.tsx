@@ -8,6 +8,8 @@ import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { isActiveTenant } from "@/lib/tenant-active";
 import { listTerms } from "@/lib/officer-term.server";
 import { termPathSlugs } from "@/lib/officer-term";
+import { getPageSeoOverride } from "@/lib/get-page-seo-override";
+import { officerSeoKey } from "@/lib/seo-page-keys";
 import { TermSelect } from "./term-select";
 
 /** Periode yang boleh terlihat publik (Draf tidak). Tanpa `periode` = yang sedang aktif, lalu yang terbaru. */
@@ -24,13 +26,17 @@ export async function susunanMetadata(slug: string, periode?: string): Promise<M
   const base = await getTenantSeoBase(slug);
   const { term } = await pickTerm(slug, periode);
   const title = term ? `Susunan Pengurus ${term.path}` : "Susunan Pengurus";
+  const override = term ? await getPageSeoOverride(createTenantDb(slug), slug, officerSeoKey(term.id)) : null;
   return buildMetadata({
-    title,
-    description:     `${title} ${base.siteName}`,
+    title:           override?.metaTitle || title,
+    description:     override?.metaDesc || (term ? `Susunan pengurus ${base.siteName} masa jabatan ${term.path}.` : `${title} ${base.siteName}`),
+    ogTitle:         override?.ogTitle ?? undefined,
+    ogDescription:   override?.ogDescription ?? undefined,
+    robots:          override?.robots ?? undefined,
     siteName:        base.siteName,
     siteDescription: base.description,
     twitterSite:     base.twitterSite,
-    ogImageUrl:      base.shareImage,
+    ogImageUrl:      override?.ogImageUrl ?? base.shareImage,
     // Alamat tanpa masa jabatan menunjuk ke alamat periodenya (satu isi = satu alamat resmi)
     canonicalUrl:    `${base.baseUrl}/susunan-pengurus${term ? `/${term.path}` : ""}`,
   });

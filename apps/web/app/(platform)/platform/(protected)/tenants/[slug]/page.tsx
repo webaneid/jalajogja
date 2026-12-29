@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { activeUser } from "@/lib/tenant-user";
 import {
   db, tenants, addons, tenantAddonInstallations, refIkpmCabang, createTenantDb,
   user as authUser,
@@ -55,6 +56,7 @@ export default async function PlatformTenantDetailPage({ params }: Props) {
   const tenantUsers = await tenantDb
     .select({ id: schema.users.id, role: schema.users.role, betterAuthUserId: schema.users.betterAuthUserId })
     .from(schema.users)
+    .where(activeUser(schema))
     .orderBy(schema.users.createdAt);
   const hasOwner = tenantUsers.length > 0;
 

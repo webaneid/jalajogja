@@ -46,7 +46,7 @@ export async function createTenantSchemaInDb(
         id                  UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
         better_auth_user_id TEXT        NOT NULL UNIQUE,
         role                TEXT        NOT NULL DEFAULT 'ketua'
-                                        CHECK (role IN ('owner','ketua','sekretaris','bendahara','custom','divisi')),
+                                        CHECK (role IN ('owner','ketua','sekretaris','bendahara','custom','divisi','nonaktif')),
         custom_role_id      UUID        REFERENCES "${s}".custom_roles(id) ON DELETE SET NULL,
         member_id           UUID        REFERENCES public.members(id) ON DELETE SET NULL,
         created_at          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -55,7 +55,7 @@ export async function createTenantSchemaInDb(
           FOREIGN KEY (better_auth_user_id)
           REFERENCES public."user"(id) ON DELETE CASCADE,
         CONSTRAINT users_custom_role_check CHECK (
-          (role IN ('owner','ketua','sekretaris','bendahara','divisi') AND custom_role_id IS NULL)
+          (role IN ('owner','ketua','sekretaris','bendahara','divisi','nonaktif') AND custom_role_id IS NULL)
           OR (role = 'custom' AND custom_role_id IS NOT NULL)
         )
       )

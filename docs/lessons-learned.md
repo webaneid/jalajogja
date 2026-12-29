@@ -1177,3 +1177,8 @@ gagal untuk pengguna yang sudah membuat data — belum diperbaiki.
 **Root cause:** `sendMailForTenant` mendahulukan SMTP tenant; admin bisa membaca token dan membuat akun atas email orang.
 **Fix:** Undangan staf hanya lewat `sendPlatformMail` dengan alamat platform.
 **Pencegahan:** Tautan yang membuktikan kepemilikan email/akun selalu dikirim lewat kanal platform.
+
+## [2026-12-29] Menghapus baris pengguna untuk mencabut akses merusak catatan lama
+`tenant.users` dirujuk sebagai pembuat/penyetuju di banyak tabel: DELETE gagal (FK tanpa aksi) atau mengosongkan nama
+(SET NULL). Cabut akses = ubah status, jangan hapus baris (ADR-0012). Sebelum menghapus baris yang jadi rujukan,
+cek `pg_constraint` tabel itu (`confrelid`).

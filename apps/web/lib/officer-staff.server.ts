@@ -2,6 +2,7 @@ import "server-only";
 
 // Staf non-anggota (ADR-0010). PEMANGGIL wajib sudah memeriksa izin, kecuali acceptStaffInvite
 // (dibuktikan oleh token yang hanya dikirim ke email staf).
+import { REVOKED_ROLE } from "@/lib/tenant-user";
 import { currentOfficer } from "@/lib/officer-term.server";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
@@ -147,7 +148,9 @@ export async function syncStaffAccess(
 }
 
 /** Halaman Pengguna mengubah/mencabut akses → baris staf ikut, supaya aktivasi berikutnya tidak menghidupkannya lagi. */
-export async function mirrorStaffRole(slug: string, authUserId: string, role: StaffRole | null, customRoleId: string | null) {
+export async function mirrorStaffRole(
+  slug: string, authUserId: string, role: StaffRole | null, customRoleId: string | null, memberId: string | null = null,
+) {
   const { db: tdb, schema } = createTenantDb(slug);
   const terms = tdb.select({ id: schema.officerTerms.id }).from(schema.officerTerms)
     .where(role ? eq(schema.officerTerms.status, "active") : ne(schema.officerTerms.status, "closed"));
@@ -155,7 +158,11 @@ export async function mirrorStaffRole(slug: string, authUserId: string, role: St
     .set(role
       ? { accessRole: role, customRoleId: role === "custom" ? customRoleId : null, updatedAt: new Date() }
       : { isActive: false, inviteToken: null, updatedAt: new Date() })
-    .where(and(eq(schema.officerStaff.authUserId, authUserId), inArray(schema.officerStaff.termId, terms)));
+    .where(and(
+      // Saat dicabut, baris yang belum tersambung akun dicocokkan lewat anggota supaya aktivasi tidak menghidupkannya
+      or(eq(schema.officerStaff.authUserId, authUserId), !role && memberId ? eq(schema.officerStaff.memberId, memberId) : undefined),
+      inArray(schema.officerStaff.termId, terms),
+    ));
 }
 
 /** Dipanggil saat periode diaktifkan: yang sudah punya akun diberi akses, sisanya diundang. */
@@ -256,7 +263,7 @@ export async function acceptStaffInvite(p: {
     .where(eq(schema.users.betterAuthUserId, authUserId)).limit(1);
   const officer = existing?.memberId ? await tdb.select({ id: schema.officers.id }).from(schema.officers)
     .where(and(eq(schema.officers.memberId, existing.memberId), currentOfficer(tenantDb))).limit(1) : [];
-  if (existing && (existing.role === "owner" || officer.length)) return { success: false, error: "Akun ini sudah punya akses ke dashboard ini." };
+  if (existing && existing.role !== REVOKED_ROLE && (existing.role === "owner" || officer.length)) return { success: false, error: "Akun ini sudah punya akses ke dashboard ini." };
 
   const [claimed] = await tdb.update(schema.officerStaff)
     .set({ authUserId, inviteToken: null, inviteExpiresAt: null, updatedAt: new Date() })

@@ -1,5 +1,6 @@
 "use server";
 
+import { activeUser, grantUser } from "@/lib/tenant-user";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { isOfficerRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
 import { eq, and, isNull } from "drizzle-orm";
@@ -50,7 +51,7 @@ export async function acceptInviteAction(
   const [existing] = await tenantDb
     .select({ id: schema.users.id })
     .from(schema.users)
-    .where(eq(schema.users.betterAuthUserId, session.user.id))
+    .where(and(eq(schema.users.betterAuthUserId, session.user.id), activeUser(schema)))
     .limit(1);
 
   if (existing) {
@@ -71,14 +72,15 @@ export async function acceptInviteAction(
   }
 
   // Buat user di tenant
-  const [created] = await tenantDb.insert(schema.users).values({
+  const createdId = await grantUser(tenantDb, schema, {
     betterAuthUserId: session.user.id,
     role:             invite.role,
     customRoleId:     invite.customRoleId ?? null,
     memberId:         invite.memberId ?? null,
-  }).returning({ id: schema.users.id });
+  });
+  if (!createdId) return { success: false, error: "Anda sudah memiliki akses ke dashboard ini." };
   if (invite.memberId) {
-    await tenantDb.update(schema.officers).set({ userId: created.id })
+    await tenantDb.update(schema.officers).set({ userId: createdId })
       .where(and(eq(schema.officers.memberId, invite.memberId), isNull(schema.officers.userId)));
   }
 

@@ -1,4 +1,5 @@
 import { countNew } from "@/lib/need-board.server";
+import { activeUser } from "@/lib/tenant-user";
 import { getBoardTenant } from "@/lib/need-board-tenant.server";
 import { getPendingForUser } from "@/lib/member-change.server";
 import { redirect }   from "next/navigation";
@@ -44,7 +45,7 @@ export default async function AkunLayout({ children, params }: Props) {
     const [tenantUser] = await tenantDb
       .select({ memberId: schema.users.memberId })
       .from(schema.users)
-      .where(eq(schema.users.betterAuthUserId, session.user.id))
+      .where(and(eq(schema.users.betterAuthUserId, session.user.id), activeUser(schema)))
       .limit(1);
 
     if (tenantUser?.memberId) {

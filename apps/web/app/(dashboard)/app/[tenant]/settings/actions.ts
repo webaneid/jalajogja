@@ -1,5 +1,6 @@
 "use server";
 
+import { REVOKED_ROLE, activeUser, grantUser, revokeUser } from "@/lib/tenant-user";
 import { resolveMediaUrl } from "@/lib/minio";
 import { isValidUuid } from "@/lib/is-uuid";
 import { isAssignableRole, INVALID_ROLE_MESSAGE, canManageMembership } from "@/lib/permissions";
@@ -793,7 +794,7 @@ export async function createInviteAction(
   const [existingUser] = await tenantDb
     .select({ id: schema.users.id })
     .from(schema.users)
-    .where(eq(schema.users.memberId, data.memberId))
+    .where(and(eq(schema.users.memberId, data.memberId), activeUser(schema)))
     .limit(1);
 
   if (existingUser) {
@@ -867,14 +868,16 @@ export async function removeUserAction(
     .where(eq(schema.users.id, userId))
     .limit(1);
 
-  if (!targetUser) return { success: false, error: "Pengguna tidak ditemukan." };
+  if (!targetUser || targetUser.role === REVOKED_ROLE) return { success: false, error: "Pengguna tidak ditemukan." };
   if (targetUser.role === "owner") return { success: false, error: "Owner tidak bisa dihapus." };
 
-  await tenantDb
-    .delete(schema.users)
-    .where(eq(schema.users.id, userId));
+  await revokeUser(tenantDb, schema, userId);
+  if (targetUser.memberId) {
+    await tenantDb.delete(schema.tenantInvites)
+      .where(and(eq(schema.tenantInvites.memberId, targetUser.memberId), isNull(schema.tenantInvites.acceptedAt)));
+  }
   await mirrorRoleToActiveTerm(createTenantDb(slug), targetUser.memberId, null, null);
-  await mirrorStaffRole(slug, targetUser.authUserId, null, null);
+  await mirrorStaffRole(slug, targetUser.authUserId, null, null, targetUser.memberId);
 
   revalidatePath(`/app/${slug}/settings/users`);
   return { success: true };
@@ -899,7 +902,7 @@ export async function updateUserRoleAction(
     .limit(1);
 
   if (userId === access.tenantUser.id) return { success: false, error: "Tidak bisa mengubah role diri sendiri." };
-  if (!target) return { success: false, error: "Pengguna tidak ditemukan." };
+  if (!target || target.role === REVOKED_ROLE) return { success: false, error: "Pengguna tidak ditemukan." };
   if (target.role === "owner") return { success: false, error: "Role owner tidak bisa diubah." };
   if (!isAssignableRole(role)) return { success: false, error: INVALID_ROLE_MESSAGE };
 
@@ -1082,17 +1085,18 @@ export async function addExistingAccountAction(
   const [existing] = await tenantDb
     .select({ id: schema.users.id })
     .from(schema.users)
-    .where(eq(schema.users.memberId, data.memberId))
+    .where(and(eq(schema.users.memberId, data.memberId), activeUser(schema)))
     .limit(1);
 
   if (existing) return { success: false, error: "Anggota ini sudah memiliki akses dashboard." };
 
-  await tenantDb.insert(schema.users).values({
+  const granted = await grantUser(tenantDb, schema, {
     betterAuthUserId: memberData.betterAuthUserId,
     role:             data.role,
     customRoleId:     data.role === "custom" ? (data.customRoleId ?? null) : null,
     memberId:         data.memberId,
   });
+  if (!granted) return { success: false, error: "Akun ini sudah memiliki akses dashboard." };
   await mirrorRoleToActiveTerm(createTenantDb(slug), data.memberId, data.role as "ketua", data.customRoleId ?? null);
 
   revalidatePath(`/app/${slug}/settings/users`);

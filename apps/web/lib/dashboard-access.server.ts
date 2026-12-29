@@ -2,6 +2,7 @@ import "server-only";
 
 // Penentu akses dashboard berdasarkan periode (docs/rencana-pengurus-periode.md § 2, ADR-0009/0010).
 // SATU fungsi untuk semua pintu; dihitung tiap permintaan, bukan dengan menghapus akun.
+import { REVOKED_ROLE } from "@/lib/tenant-user";
 import { and, eq, isNotNull, ne, or } from "drizzle-orm";
 import { getSetting, type createTenantDb } from "@jalajogja/db";
 
@@ -38,6 +39,7 @@ export async function hasTermAccess({ db: tdb, schema }: Tdb, u: DashboardUser):
 }
 
 export async function hasDashboardAccess(tenantDb: Tdb, u: DashboardUser): Promise<boolean> {
+  if (u.role === REVOKED_ROLE) return false; // dicabut (ADR-0012), berlaku walau penegakan periode mati
   if (u.role === "owner") return true;
   if (await isAccessEnforced(tenantDb)) return hasTermAccess(tenantDb, u);
   // Staf (anggota atau bukan) selalu mengikuti periode; baris di periode Draf belum dihitung

@@ -1,6 +1,7 @@
 // Smoke periode kepengurusan + akses — HANYA DB lokal. Membuat tenant "smoketerm" sendiri lalu menghapusnya.
 // Jalankan di apps/web: bun run --preload ./scripts/stub-server-only.ts scripts/smoke-officer-term.ts
-import { eq, inArray, sql } from "drizzle-orm";
+import { activeUser } from "@/lib/tenant-user";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { contacts, db, tenants, members, tenantMemberships, user, createTenantDb, createTenantSchemaInDb, getSetting, upsertSetting } from "@jalajogja/db";
 import { activateTerm, createTerm, currentOfficer, grantAccess, listTerms, mirrorRoleToActiveTerm, officerChoices, termEndingWarning, type Actor } from "../lib/officer-term.server";
 import { acceptStaffInvite, findStaffInvite, isMemberEmail, mirrorStaffRole, sendStaffInvite, staffFromMember, syncStaffAccess } from "../lib/officer-staff.server";
@@ -45,7 +46,7 @@ try {
   const [bossUser] = await td.db.insert(schema.users).values({ betterAuthUserId: boss.authId!, memberId: boss.memberId, role: "sekretaris" }).returning();
   const actor: Actor = { id: bossUser!.id, role: "sekretaris", memberId: boss.memberId, customRoleId: null };
   const roleOf = async (memberId: string) =>
-    (await td.db.select({ role: schema.users.role }).from(schema.users).where(eq(schema.users.memberId, memberId)))[0]?.role ?? null;
+    (await td.db.select({ role: schema.users.role }).from(schema.users).where(and(eq(schema.users.memberId, memberId), activeUser(schema))))[0]?.role ?? null;
   const assign = (termId: string, memberId: string, position: string, accessRole: "ketua" | "custom" | "bendahara" | null, divisionId: string | null = null) =>
     td.db.insert(schema.officers).values({ termId, memberId, position, divisionId, periodStart: "2027-01-01", canSign: true, accessRole })
       .returning({ id: schema.officers.id }).then((r) => r[0]!.id);

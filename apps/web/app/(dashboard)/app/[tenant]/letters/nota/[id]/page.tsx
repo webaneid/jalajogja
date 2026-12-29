@@ -1,11 +1,12 @@
 import { canSeeLetter } from "@/lib/letter-access.server";
+import { activeUser } from "@/lib/tenant-user";
 import { officerChoices } from "@/lib/officer-term.server";
 import { LetterExtras } from "@/components/letters/letter-extras";
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit } from "@/lib/permissions";
 import { redirect, notFound } from "next/navigation";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import Link from "next/link";
 import { ChevronLeft, Pencil } from "lucide-react";
 import { renderBody } from "@/lib/letter-render";
@@ -119,7 +120,7 @@ export default async function NotaDinasDetailPage({
     const userRows = await tenantDb
       .select({ memberId: schema.users.memberId, role: schema.users.role })
       .from(schema.users)
-      .where(inArray(schema.users.memberId, memberIds));
+      .where(and(inArray(schema.users.memberId, memberIds), activeUser(schema)));
     userRows.forEach((u) => { if (u.memberId) roleMap.set(u.memberId, u.role); });
   }
 

@@ -182,3 +182,20 @@ Audit (2026-12-29): 0 Critical, 1 High, 3 Medium, 2 Low. Diperbaiki: akun orang 
 email login yang tercatat (kini email kontak diutamakan); keanggotaan dicek ulang, token diklaim sebelum menyambung.
 **Terbuka:** mengeluarkan anggota dari organisasi tidak menonaktifkan baris stafnya (sama seperti pengurus); staf yang
 belum menerima undangan tidak dilindungi dari aturan klaim akun admin.
+
+## 11. Cabut akses tanpa menghapus, SEO susunan pengurus (2026-12-29)
+
+Permintaan user (5 poin). Hasil cek:
+1. Syarat pengurus = punya nomor induk, klaim tidak wajib; login wajib klaim → **sudah begitu** (tidak diubah).
+2. Staf tidak tampil di susunan pengurus publik → **sudah begitu**.
+4. Susunan Pengurus di pemilih tautan menu → **sudah ada** (grup Direktori).
+3. SEO: tiap periode terbit (bukan draf) jadi satu entri di Pengaturan → SEO → Halaman Statis, kunci
+   `susunan-pengurus:{id periode}`. Bawaan judul & deskripsi memuat masa jabatan; override admin per periode
+   (satu override untuk semua akan menghapus pembeda periode).
+5. Cabut akses TIDAK lagi menghapus baris `users` (ADR-0012): peran jadi `nonaktif`, role kustom dilepas.
+   Catatan yang dibuat orang itu tetap bernama; role kustomnya bisa dihapus. Berlaku untuk halaman Pengguna
+   dan pergantian periode. Diberi akses lagi = baris yang sama dihidupkan. Tanpa migration.
+
+Audit (2026-12-29): 0 Critical, 0 High, 2 Medium, 5 Low — semua diperbaiki: undang ulang tertolak; PJ yang dicabut masih
+menerima digest (kini dilewati, cadangan yang menerima); undangan/baris staf ikut dimatikan saat akses dicabut; owner
+pertama gagal diam-diam; undangan staf mantan pengurus tertolak; daftar terdampak & label penanda tangan.

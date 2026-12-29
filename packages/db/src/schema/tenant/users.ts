@@ -10,6 +10,7 @@ export const TENANT_ROLES = [
   "bendahara",  // keuangan + konfirmasi bayar, surat own
   "custom",     // role kustom — permissions dari custom_roles.permissions JSONB
   "divisi",     // ikut hak akses divisi di periode aktif (ADR-0011)
+  "nonaktif", // akses dicabut, baris disimpan sebagai pembuat catatan (ADR-0012)
 ] as const;
 export type TenantRole = typeof TENANT_ROLES[number];
 

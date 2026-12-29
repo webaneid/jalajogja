@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { activeUser } from "@/lib/tenant-user";
 import { inviteEmailChanged } from "@/lib/officer-invite.server";
 import { eq, inArray, and } from "drizzle-orm";
 import { createTenantDb, db, members, tenantMemberships, user as authUser, contacts } from "@jalajogja/db";
@@ -36,6 +37,7 @@ export default async function SettingsUsersPage({
       createdAt:      schema.users.createdAt,
     })
     .from(schema.users)
+    .where(activeUser(schema))
     .orderBy(schema.users.createdAt);
 
   // Fetch nama dari Better Auth user

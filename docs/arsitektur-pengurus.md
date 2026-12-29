@@ -91,3 +91,9 @@ memakai `lib/division-access.server.ts`. ADR-0011, `docs/rencana-pengurus-period
 ## Staf (2026-12-29)
 
 Dari anggota atau orang luar; satu orang satu akun. `lib/officer-staff.server.ts`, `docs/rencana-pengurus-periode.md` § 10.
+
+## Cabut akses & SEO publik (2026-12-29)
+
+Cabut akses = peran `nonaktif`, baris tidak dihapus (ADR-0012). Query yang berarti "punya akses" memakai
+`activeUser()`; memberi akses memakai `grantUser()` (`lib/tenant-user.ts`). Migration 0127.
+SEO susunan pengurus: satu entri per periode terbit (`susunan-pengurus:{id}`) di Pengaturan → SEO.

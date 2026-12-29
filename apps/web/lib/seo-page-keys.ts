@@ -9,7 +9,10 @@ export type SeoPageKey =
   | "login" | "register" | "forgot-password" | "reset-password"
   | "keranjang" | "checkout"
   | "post-archive" | "produk-archive" | "campaign-archive" | "agenda-archive" | "dokumen-archive"
-  | "anggota-archive" | "usaha-archive" | "pesantren-archive" | "profesional-archive" | "statistik";
+  | "anggota-archive" | "usaha-archive" | "pesantren-archive" | "profesional-archive" | "statistik"
+  | `susunan-pengurus:${string}`; // satu per periode kepengurusan (dinamis, tidak ada di daftar di bawah)
+
+export const officerSeoKey = (termId: string) => `susunan-pengurus:${termId}` as const;
 
 export type SeoPageKeyEntry = {
   key:   SeoPageKey;

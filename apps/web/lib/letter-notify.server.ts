@@ -1,6 +1,7 @@
 import "server-only";
 // Kirim notifikasi disposisi lewat kanal yang DIPILIH pengirim (WhatsApp atau email).
 
+import { activeUser } from "@/lib/tenant-user";
 import { currentOfficer } from "@/lib/officer-term.server";
 import { and, eq } from "drizzle-orm";
 import { isTenantMember } from "@/lib/tenant-membership.server";
@@ -27,7 +28,7 @@ export async function canReceiveLetter(
   const [officer] = await tdb.select({ id: schema.officers.id }).from(schema.officers)
     .where(and(eq(schema.officers.memberId, memberId), currentOfficer(createTenantDb(slug)))).limit(1);
   if (officer) return true;
-  const [user] = await tdb.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.memberId, memberId)).limit(1);
+  const [user] = await tdb.select({ id: schema.users.id }).from(schema.users).where(and(eq(schema.users.memberId, memberId), activeUser(schema))).limit(1);
   return !!user;
 }
 

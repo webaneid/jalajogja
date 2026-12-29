@@ -1,5 +1,6 @@
 "use server";
 
+import { grantUser } from "@/lib/tenant-user";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
@@ -328,11 +329,12 @@ export async function createFirstOwnerAction(
   // Insert ke tenant.users sebagai owner
   const { db: tenantDb, schema } = createTenantDb(tenantSlug);
   try {
-    await tenantDb.insert(schema.users).values({
+    const ownerId = await grantUser(tenantDb, schema, {
       betterAuthUserId,
       memberId,
       role: "owner",
-    }).onConflictDoNothing();
+    });
+    if (!ownerId) return { error: "Akun ini sudah punya akses lain di tenant tersebut." };
   } catch (err) {
     return { error: "Gagal menambahkan owner ke tenant: " + (err instanceof Error ? err.message : String(err)) };
   }

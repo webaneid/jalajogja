@@ -1,5 +1,6 @@
 "use server";
 
+import { activeUser } from "@/lib/tenant-user";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { db, members, createTenantDb, recordIncomeSplit, generateFinancialNumber } from "@jalajogja/db";
@@ -113,6 +114,7 @@ export async function confirmMitraCodReceivedAction(
     const [ownerUser] = await tdb
       .select({ id: schema.users.id })
       .from(schema.users)
+      .where(activeUser(schema))
       .orderBy(sql`(${schema.users.role} = 'owner') DESC`, schema.users.createdAt)
       .limit(1);
     if (!ownerUser) {

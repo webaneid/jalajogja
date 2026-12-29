@@ -3,6 +3,7 @@ import "server-only";
 // Batas akses data anggota & akun publik lintas tenant.
 // docs/arsitektur-anggota-upgrade.md § 2.5 + § 6. Semua fungsi fail-closed: error = lempar.
 
+import { activeUser } from "@/lib/tenant-user";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import {
   db, members, profiles, tenants, tenantMemberships, producerLogins, importBatches, importBatchRows, createTenantDb,
@@ -27,6 +28,7 @@ export async function isStaffAccount(authUserId: string): Promise<boolean> {
     const [row] = await tenantDb
       .select({ id: schema.users.id })
       .from(schema.users)
+      // Termasuk yang sudah dicabut: menghapus akunnya ikut menghapus baris (cascade) dan nama pembuat catatan lama
       .where(eq(schema.users.betterAuthUserId, authUserId))
       .limit(1);
     if (row) return true;
@@ -40,7 +42,7 @@ export async function holdsStaffRole(memberId: string): Promise<boolean> {
   for (const { slug } of all) {
     const { db: tenantDb, schema } = createTenantDb(slug);
     const [officer] = await tenantDb.select({ id: schema.users.id }).from(schema.users)
-      .where(eq(schema.users.memberId, memberId)).limit(1);
+      .where(and(eq(schema.users.memberId, memberId), activeUser(schema))).limit(1);
     if (officer) return true;
     const [invite] = await tenantDb.select({ id: schema.tenantInvites.id }).from(schema.tenantInvites)
       .where(eq(schema.tenantInvites.memberId, memberId)).limit(1);

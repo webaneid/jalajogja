@@ -1,4 +1,5 @@
 import { canSeeLetter, visibleLetters } from "@/lib/letter-access.server";
+import { activeUser } from "@/lib/tenant-user";
 import { officerChoices } from "@/lib/officer-term.server";
 import { recipientData } from "@/lib/letter-recipient.server";
 import { OFFICER_MARK, RECIPIENT_MARK, replaceMark } from "@/lib/letter-consent";
@@ -132,7 +133,7 @@ export default async function SuratKeluarDetailPage({
     const userRows = await tenantDb
       .select({ memberId: schema.users.memberId, role: schema.users.role })
       .from(schema.users)
-      .where(inArray(schema.users.memberId, memberIds));
+      .where(and(inArray(schema.users.memberId, memberIds), activeUser(schema)));
     userRows.forEach((u) => { if (u.memberId) roleMap.set(u.memberId, u.role); });
   }
 

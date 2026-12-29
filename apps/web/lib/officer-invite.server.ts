@@ -4,8 +4,9 @@ import "server-only";
 // (hemat token) — admin menyalin link atau membuka WhatsApp miliknya sendiri.
 // PEMANGGIL wajib sudah memeriksa izin, keanggotaan, dan syarat pengurus. Penerimaan hanya oleh akun anggota itu.
 
+import { activeUser } from "@/lib/tenant-user";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { createTenantDb, db, members, contacts } from "@jalajogja/db";
 import { isOfficerEligible, OFFICER_NOT_ELIGIBLE_MESSAGE } from "@/lib/officer-eligibility.server";
 import { isOfficerRole, INVALID_ROLE_MESSAGE } from "@/lib/permissions";
@@ -109,7 +110,7 @@ export async function resendOfficerInvite(p: {
   if (!(await isOfficerEligible(p.tenant, invite.memberId)))
     return { success: false, error: OFFICER_NOT_ELIGIBLE_MESSAGE };
   const [aktif] = await tenantDb.select({ id: schema.users.id }).from(schema.users)
-    .where(eq(schema.users.memberId, invite.memberId)).limit(1);
+    .where(and(eq(schema.users.memberId, invite.memberId), activeUser(schema))).limit(1);
   if (aktif) return { success: false, error: "Anggota ini sudah memiliki akses dashboard." };
 
   const result = await createOfficerInvite({

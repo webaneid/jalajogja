@@ -1,8 +1,9 @@
 import "server-only";
+import { REVOKED_ROLE } from "@/lib/tenant-user";
 import { currentOfficer } from "@/lib/officer-term.server";
 import { countPendingApplicationsSafe } from "@/lib/producer-application-review.server";
 import { createHash, randomBytes } from "crypto";
-import { and, asc, eq, gte, inArray, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, notInArray, sql, or } from "drizzle-orm";
 import {
   db, tenants, tenantMemberships, members, contacts, pjVerificationLinks,
   createTenantDb, getSetting, upsertSetting,
@@ -90,12 +91,14 @@ export async function resolvePjRecipients(
       .limit(1);
     if (!person) continue;
 
-    let userId = officer.userId ?? null;
-    if (!userId) {
-      const [u] = await tdb.select({ id: schema.users.id }).from(schema.users)
-        .where(eq(schema.users.memberId, officer.memberId)).limit(1);
-      userId = u?.id ?? null;
-    }
+    // Akses dicabut (ADR-0012) → orang ini dilewati, supaya PJ cadangan yang menerima
+    const accounts = await tdb.select({ id: schema.users.id, role: schema.users.role }).from(schema.users)
+      .where(officer.userId
+        ? or(eq(schema.users.memberId, officer.memberId), eq(schema.users.id, officer.userId))
+        : eq(schema.users.memberId, officer.memberId));
+    const account = accounts.find((u) => u.role !== REVOKED_ROLE);
+    if (accounts.length && !account) continue;
+    const userId = account?.id ?? null;
 
     out.push({
       name:   person.name,
