@@ -250,3 +250,4 @@ Hanya tampilan publik + isian "Urutan Tampil". Tanpa migration.
 3. `/susunan-pengurus/sejarah`: kartu berjajar ke samping (pindah baris bila penuh), periode paling lama dulu.
 4. Judul (SEO): `<h1>` "Susunan Pengurus <nama periode>", `<h2>` nama divisi, orang sebagai daftar. Judul baris
    paling atas disembunyikan dari layar (tetap ada di HTML); jabatan tetap tampil di kartu.
+5. Daftar pengurus di dashboard (`/app/{slug}/pengurus`) memakai urutan divisi yang sama.

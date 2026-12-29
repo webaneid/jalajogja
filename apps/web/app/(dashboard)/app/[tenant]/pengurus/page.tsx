@@ -1,5 +1,6 @@
 import { HistoryEntries } from "@/components/pengurus/history-entries";
 import { listHistory } from "@/lib/officer-history.server";
+import { divisionRows } from "@/lib/officer-board";
 import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb, db, members, tenantMemberships } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -73,10 +74,11 @@ export default async function PengurusPage({
       id:   schema.divisions.id,
       name: schema.divisions.name,
       code: schema.divisions.code,
+      parentId:  schema.divisions.parentId,
+      sortOrder: schema.divisions.sortOrder,
     })
     .from(schema.divisions)
-    .where(eq(schema.divisions.termId, term.id))
-    .orderBy(schema.divisions.sortOrder, schema.divisions.name);
+    .where(eq(schema.divisions.termId, term.id));
 
   // Fetch data member dari public.members
   const memberIds = [...new Set(officers.map((o) => o.memberId))];
@@ -108,17 +110,15 @@ export default async function PengurusPage({
 
   const orderedGroups: Array<{ divisionId: string | null; divisionName: string; divisionCode: string | null; officers: typeof officers }> = [];
 
-  // Divisi yang ada
-  divisions.forEach((div) => {
-    const list = grouped.get(div.id) ?? [];
-    orderedGroups.push({ divisionId: div.id, divisionName: div.name, divisionCode: div.code, officers: list });
-  });
-
-  // Tanpa divisi
+  // Urutannya sama dengan susunan publik (§ 14): tanpa divisi paling atas, lalu nomor urut divisi
   const noDivision = grouped.get(null) ?? [];
   if (noDivision.length > 0) {
     orderedGroups.push({ divisionId: null, divisionName: "Tanpa Divisi", divisionCode: null, officers: noDivision });
   }
+  divisionRows(divisions).flat().forEach((div) => {
+    const list = grouped.get(div.id) ?? [];
+    orderedGroups.push({ divisionId: div.id, divisionName: div.name, divisionCode: div.code, officers: list });
+  });
 
   const totalActive   = officers.filter((o) => o.isActive).length;
   const totalInactive = officers.length - totalActive;
