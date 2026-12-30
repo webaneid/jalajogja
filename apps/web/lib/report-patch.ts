@@ -47,5 +47,7 @@ export function cleanPatch(patch: { fields?: Record<string, unknown>; plans?: un
     };
   }
   const finance = patch?.finance === undefined ? undefined : cleanFinance(patch.finance);
+  if (finance && [...finance.income, ...finance.expense].some((r) => !r.category))
+    return { ok: false as const, error: "Pilih kategori untuk tiap baris rincian keuangan." };
   return { ok: true as const, fields, plans, cover, finance };
 }

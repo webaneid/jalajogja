@@ -251,18 +251,21 @@ try {
     await go(k, `/laporan/${report!.id}?tab=administrasi`);
     await k.getByLabel("Saldo Awal Tahun").fill("57041577");
     await k.getByRole("button", { name: "Tambah rincian pemasukan" }).click();
-    await k.getByLabel("Rincian Pemasukan: kategori").fill("Pembayaran booth Expo");
+    await k.getByLabel("Rincian Pemasukan: uraian").fill("Pembayaran booth Expo");
+    await k.locator('[data-field="Rincian Pemasukan: kategori"]').getByRole("combobox").click();
+    await k.getByRole("option", { name: "Usaha/kegiatan organisasi" }).click();
     await k.getByLabel("Rincian Pemasukan: jumlah").fill("602370017");
     await k.getByLabel("Januari 2026: pemasukan").fill("5526321");
     await k.getByLabel("Januari 2026: pengeluaran").fill("714124");
     await k.getByRole("button", { name: "Simpan", exact: true }).click();
     await toast(k, "Tersimpan");
     await go(k, `/laporan/${report!.id}?tab=administrasi`);
-    const kept = await k.getByLabel("Rincian Pemasukan: kategori").inputValue();
+    const kept = await k.getByLabel("Rincian Pemasukan: uraian").inputValue();
+    const computed = await k.getByLabel("Usaha/kegiatan organisasi", { exact: true }).inputValue();
     await k.screenshot({ path: `${SHOTS}/e2e-lampiran-form.png`, fullPage: true });
     const r = await call(k, `/api/reports/${report!.id}/pdf?slug=${SLUG}`);
     await writeFile(`${SHOTS}/e2e-tahunan.pdf`, r.body);
-    return kept === "Pembayaran booth Expo" && (await body(k)).includes("61.853.774") && r.status === 200;
+    return kept === "Pembayaran booth Expo" && computed === "602.370.017" && (await body(k)).includes("61.853.774") && r.status === 200;
   });
 
   // ── Hierarki (ADR-0014): Ketua Umum → Ketua 1 → Humas; akun Dana dipakai sebagai Ketua 2 lalu Ketua 1 ──

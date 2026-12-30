@@ -238,3 +238,16 @@ Keuangan laporan tetap **diisi manual**; sinkron dengan jurnal dibahas setelah a
    bulan masa laporan). Surplus, saldo berjalan, dan total dihitung otomatis dari Saldo Awal Tahun.
 2. PDF: lampiran "REKAP KEUANGAN", hanya bila ada isian. Tabel 8 baris di BAB IV tidak berubah.
 3. Disimpan di `annual_reports.content.finance` (JSON, tanpa migration), disaring server di `cleanPatch`.
+
+## Kategori IKPM pada rincian keuangan (disetujui 2026-12-30)
+1. Tiap baris rincian: uraian bebas + **kategori** + jumlah. Pemasukan memilih 1 dari 4 baris pedoman, pengeluaran 1 dari 3.
+   Kategori wajib (ditolak server). Saldo Awal Tahun tetap diketik.
+2. Sisi yang punya baris berkategori (pemasukan/pengeluaran, sendiri-sendiri): kolom pedoman sisi itu **dihitung** dari
+   rincian dan terkunci. Sisi tanpa rincian tetap manual. Angka manual tidak dihapus, hanya tidak dipakai.
+3. Satu fungsi (`financeAmounts`) dipakai form, ringkasan, grafik, dan tabel BAB IV.
+4. Lampiran PDF: rincian dikelompokkan per kategori + subtotal. Rekap Bulanan tidak berubah (isian terpisah).
+5. Tanpa migration (`content.finance`). Di luar cakupan: sinkron jurnal.
+
+Pemeriksaan 2026-12-30: type-check + build bersih; `smoke-report-finance` lulus; `e2e-work-program` 51/0; form dilihat di
+1440px dan 390px, PDF dilihat. Keamanan (inline): izin simpan tidak berubah (Laporan `canEdit`), kategori disaring ke daftar
+pedoman di server dan baris tanpa kategori ditolak, keluaran PDF di-escape. Tidak menyentuh auth/upload.

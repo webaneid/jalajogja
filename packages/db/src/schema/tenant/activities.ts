@@ -40,7 +40,8 @@ export function createActivitiesTable(s: ReturnType<typeof pgSchema>) {
 
 export type ReportPlanRow = { program: number; agenda: string; plan: string; target: string; time: string; indicator: string };
 export type ReportCover = { design: string; photoId?: string | null; customId?: string | null; focus?: number };
-export type ReportFinanceRow = { label: string; amount: number };
+/** `category` = kunci baris pedoman IKPM ("fin.iuran", dst); rincian lama bisa belum punya. */
+export type ReportFinanceRow = { label: string; amount: number; category?: string };
 /** Rincian untuk lampiran keuangan; bulan berkunci "YYYY-MM". */
 export type ReportFinance = {
   income: ReportFinanceRow[]; expense: ReportFinanceRow[];

@@ -12,7 +12,8 @@ import { RichField } from "@/components/reports/rich-field";
 import type { PageSettings } from "@/lib/page-settings";
 import { Combobox } from "@/components/ui/combobox";
 import { PROGRAMS } from "@/lib/activities";
-import { MAX_PLANS, type ReportField } from "@/lib/report-fields";
+import { FINANCE_ROWS, MAX_PLANS, type ReportField } from "@/lib/report-fields";
+import { cleanFinance, financeAmounts } from "@/lib/report-finance";
 import { saveReportAction } from "@/app/(dashboard)/app/[tenant]/laporan/actions";
 
 const PLAN_COLUMNS: { key: keyof Omit<ReportPlanRow, "program">; label: string }[] = [
@@ -36,6 +37,7 @@ export function ReportSectionForm({ page, slug, reportId, editable, fields, auto
   const [pending, start] = useTransition();
   const [resets, setResets] = useState<Record<string, number>>({});
   const groups = [...new Set(fields.map((f) => f.group))];
+  const sums = finance ? financeAmounts(values, cleanFinance(finance)) : null;
 
   function save() {
     start(async () => {
@@ -62,10 +64,13 @@ export function ReportSectionForm({ page, slug, reportId, editable, fields, auto
               const value = values[f.key] ?? "";
               const change = (v: string) => setValues((all) => ({ ...all, [f.key]: v }));
               const isAuto = !!auto[f.key] && value === auto[f.key];
+              const row = FINANCE_ROWS.find((r) => r.key === f.key);
+              const computed = row && sums?.auto[row.side] ? sums.amounts[row.key]! : null;
               return (
                 <div key={f.key} className="flex flex-col gap-1.5">
                   <span className="flex items-center gap-2 text-sm font-medium">
                     {f.label}
+                    {computed !== null && <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">dari rincian</span>}
                     {isAuto && <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal text-muted-foreground">otomatis</span>}
                     {editable && f.kind === "text" && auto[f.key] && !isAuto && (
                       <button type="button" className="text-xs font-normal text-muted-foreground underline"
@@ -77,7 +82,8 @@ export function ReportSectionForm({ page, slug, reportId, editable, fields, auto
                   {f.kind === "text" ? (
                     <RichField key={resets[f.key] ?? 0} label={f.label} page={page} editable={editable} value={value} onChange={change} />
                   ) : f.kind === "money" ? (
-                    <Input aria-label={f.label} inputMode="numeric" value={value ? Number(value).toLocaleString("id-ID") : ""}
+                    <Input aria-label={f.label} inputMode="numeric" value={computed !== null ? computed.toLocaleString("id-ID") : value ? Number(value).toLocaleString("id-ID") : ""}
+                      readOnly={computed !== null} className={computed !== null ? "bg-muted" : undefined}
                       onChange={(e) => change(e.target.value.replace(/\D/g, ""))} placeholder="0" />
                   ) : (
                     <Input aria-label={f.label} type={f.kind === "date" ? "date" : "text"} value={value} onChange={(e) => change(e.target.value)} />

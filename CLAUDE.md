@@ -1200,7 +1200,7 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   Tahap 5 (2026-12-30): hierarki "induk divisi", ACC oleh atasan (ADR-0014), tanpa migration.
   Status periode kini otomatis dari tanggal (ADR-0015, `rencana-pengurus-periode.md` § 12).
   Pengurus lama nama saja + halaman "Ketua dari Masa ke Masa" (§ 13).
-  Tata letak laman publik per divisi + koordinator + judul h1/h2 (§ 14): commit lokal, BELUM push/deploy, tanpa migration.
+  Tata letak laman publik per divisi + koordinator + judul h1/h2 (§ 14): push + DEPLOYED, tanpa migration.
 - **2026-12-29 — Modul Pengurus di-upgrade (tahap 1–5 SELESAI KODE, commit lokal, BELUM push/deploy):** pengaturan masa,
   Role Kustom dipindah, periode kepengurusan, staf non-anggota, penegakan akses (mati sampai owner menyalakan).
   **Migration 0123 → 0124 → 0125 → 0126 wajib sebelum kode** (0123–0126 sudah jalan di VPS).
@@ -1220,6 +1220,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 - **2026-12-27 — Laporan Tahunan (isian per tahun + PDF, galeri foto, sampul): sudah push + DEPLOYED** (migration 0120).
    Target 2026, batas 20 Jan 2027, forbis dulu. Belum: impor Excel bendahara
   (menunggu contoh), DOCX, tanda tangan digital. `docs/rencana-laporan-tahunan.md`.
+  2026-12-30: lampiran keuangan (rincian + rekap bulanan) deployed; rincian berkategori IKPM mengisi tabel BAB IV otomatis
+  (commit lokal, BELUM push). Sinkron dengan jurnal dibahas awal 2027.
 - **2026-12-27 — Surat: editor berhalaman, tanda tangan penerima (`{{ttd.penerima}}`, verifikasi 6 digit nomor HP), Lampiran,
   Susunan nama, isian variabel. Sudah push + DEPLOYED.** Migration 0118 + 0119.
   **MoU BELUM dibuat dan belum dicoba** (rencana: dua pihak + NIK kontak + verifikasi KETAT pakai kode).

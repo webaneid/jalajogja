@@ -12,7 +12,7 @@ import { isRichDoc } from "@/lib/rich-text";
 import { safeHexColor, safeImageUrl } from "@/lib/letter-safety";
 import { PROGRAMS } from "@/lib/activities";
 import { ADMIN_ROWS, FINANCE_ROWS, MEMBER_ROWS, rupiah } from "@/lib/report-fields";
-import { monthLabel, monthlyRecap, totalOf } from "@/lib/report-finance";
+import { categoriesOf, monthLabel, monthlyRecap, totalOf } from "@/lib/report-finance";
 import type { ReportData } from "@/lib/report-data.server";
 
 type Params = {
@@ -281,14 +281,26 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
 
   // Lampiran keuangan: hanya bagian yang diisi
   const { detail, months } = data.ledger;
-  const categoryTable = (title: string, rows: typeof detail.income) => !rows.length ? "" : `<h3>${title}</h3>${table(
-    ["No", "Kategori", "Jumlah"],
-    [...rows.map((r, i) => [String(i + 1), e(r.label || "-"), e(rupiah(r.amount))]), ["", "<b>Total</b>", `<b>${e(rupiah(totalOf(rows)))}</b>`]],
-    [8, 62, 30])}`;
+  const categoryTable = (title: string, side: "in" | "out", rows: typeof detail.income) => {
+    if (!rows.length) return "";
+    // Dikelompokkan per baris pedoman; rincian lama tanpa kategori di akhir
+    const groups = [...categoriesOf(side), { key: undefined, label: "Belum berkategori" }]
+      .map((c) => ({ label: c.label, rows: rows.filter((r) => r.category === c.key) })).filter((g) => g.rows.length);
+    let no = 0;
+    const cells = (c: string[]) => `<tr>${c.map((x) => `<td>${x}</td>`).join("")}</tr>`;
+    return `<h3>${title}</h3><table class="data">
+      <colgroup><col style="width:8%"><col style="width:62%"><col style="width:30%"></colgroup>
+      <thead><tr><th>No</th><th>Uraian</th><th>Jumlah</th></tr></thead>
+      ${groups.map((g) => `<tbody class="group"><tr class="group-title"><td colspan="3">${e(g.label)}</td></tr>${
+        g.rows.map((r) => cells([String(++no), e(r.label || "-"), e(rupiah(r.amount))])).join("")
+      }${cells(["", `<b>Subtotal ${e(g.label)}</b>`, `<b>${e(rupiah(totalOf(g.rows)))}</b>`])}</tbody>`).join("")}
+      <tbody>${cells(["", "<b>Total</b>", `<b>${e(rupiah(totalOf(rows)))}</b>`])}</tbody>
+    </table>`;
+  };
   const recap = months.some((k) => detail.months[k]) ? monthlyRecap(months, detail.months, fin.openingBalance) : [];
   const financeAppendix = !detail.income.length && !detail.expense.length && !recap.length ? "" : `<h2 class="page">LAMPIRAN REKAP KEUANGAN</h2>
-    ${categoryTable("Rincian Pemasukan", detail.income)}
-    ${categoryTable("Rincian Pengeluaran", detail.expense)}
+    ${categoryTable("Rincian Pemasukan", "in", detail.income)}
+    ${categoryTable("Rincian Pengeluaran", "out", detail.expense)}
     ${!recap.length ? "" : `<h3>Rekap Bulanan</h3><p>Saldo awal: ${e(rupiah(fin.openingBalance))}</p>${table(
       ["Bulan", "Pemasukan", "Pengeluaran", "Surplus/(Defisit)", "Saldo Akhir"],
       [...recap.map((r) => [e(monthLabel(r.key)), e(rupiah(r.in)), e(rupiah(r.out)), e(rupiah(r.surplus)), e(rupiah(r.balance))]),

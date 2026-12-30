@@ -10,7 +10,7 @@ import { PROGRAMS } from "@/lib/activities";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { FINANCE_ROWS } from "@/lib/report-fields";
 import { memberStats } from "@/lib/member-stats";
-import { cleanFinance, periodMonths } from "@/lib/report-finance";
+import { cleanFinance, financeAmounts, periodMonths } from "@/lib/report-finance";
 import { displayOrder, divisionRows } from "@/lib/officer-board";
 
 /** Pengurus aktif dari periode yang menimpa masa laporan (yang sedang berjalan didahulukan). */
@@ -156,11 +156,13 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
   const value = (key: string) => saved[key] ?? auto[key] ?? "";
   const plans = report.content.plans ?? [];
 
-  const money = (key: string) => Number(saved[key] ?? 0) || 0;
+  const detail = cleanFinance(report.content.finance);
+  const { amounts, auto: fromDetail } = financeAmounts(saved, detail);
+  const money = (key: string) => amounts[key] ?? (Number(saved[key] ?? 0) || 0);
   const income = FINANCE_ROWS.filter((r) => r.side === "in").reduce((n, r) => n + money(r.key), 0);
   const expense = FINANCE_ROWS.filter((r) => r.side === "out").reduce((n, r) => n + money(r.key), 0);
   const openingBalance = money("fin.saldoAwal");
-  const financeFilled = ["fin.saldoAwal", ...FINANCE_ROWS.map((r) => r.key)].some((k) => saved[k]);
+  const financeFilled = ["fin.saldoAwal", ...FINANCE_ROWS.map((r) => r.key)].some((k) => saved[k]) || fromDetail.in || fromDetail.out;
 
   // Yang masih kurang sebelum laporan layak dikirim
   const missing: { tab: string; label: string }[] = [];
@@ -184,7 +186,7 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
     auto, value, plans, activities, officers, missing, forum, settings: { general, contact, display },
     stats,
     letters,
-    ledger: { detail: cleanFinance(report.content.finance), months: periodMonths(report.periodStart, report.periodEnd) },
+    ledger: { detail, months: periodMonths(report.periodStart, report.periodEnd) },
     cover: report.content.cover ?? null,
     finance: { openingBalance, income, expense, closing: openingBalance + income - expense, filled: financeFilled, money },
   };
