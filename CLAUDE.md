@@ -1221,7 +1221,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
    Target 2026, batas 20 Jan 2027, forbis dulu. Belum: impor Excel bendahara
   (menunggu contoh), DOCX, tanda tangan digital. `docs/rencana-laporan-tahunan.md`.
   2026-12-30: lampiran keuangan (rincian + rekap bulanan) deployed; rincian berkategori IKPM mengisi tabel BAB IV otomatis
-  (commit lokal, BELUM push). Sinkron dengan jurnal dibahas awal 2027.
+  (sudah push, deploy belum dikonfirmasi). Sinkron dengan jurnal dibahas awal 2027.
+  **Berikutnya: modul Notulensi — tahap diskusi, belum ada kode.** `docs/rencana-notulensi.md`.
 - **2026-12-27 — Surat: editor berhalaman, tanda tangan penerima (`{{ttd.penerima}}`, verifikasi 6 digit nomor HP), Lampiran,
   Susunan nama, isian variabel. Sudah push + DEPLOYED.** Migration 0118 + 0119.
   **MoU BELUM dibuat dan belum dicoba** (rencana: dua pihak + NIK kontak + verifikasi KETAT pakai kode).
