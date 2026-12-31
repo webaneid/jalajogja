@@ -29,6 +29,7 @@ BEGIN
       created_at        timestamptz NOT NULL DEFAULT now(),
       updated_at        timestamptz NOT NULL DEFAULT now()
     )', s, s, s);
+    EXECUTE format('ALTER TABLE %I.meeting_minutes ADD COLUMN IF NOT EXISTS share_token uuid UNIQUE', s);
     EXECUTE format('CREATE INDEX IF NOT EXISTS meeting_minutes_date_idx ON %I.meeting_minutes (meeting_date)', s);
     EXECUTE format('ALTER TABLE %I.activities ADD COLUMN IF NOT EXISTS minutes_id uuid REFERENCES %I.meeting_minutes(id) ON DELETE CASCADE', s, s);
     EXECUTE format('CREATE UNIQUE INDEX IF NOT EXISTS activities_minutes_idx ON %I.activities (minutes_id)', s);

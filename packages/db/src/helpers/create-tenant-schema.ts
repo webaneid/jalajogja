@@ -550,6 +550,7 @@ export async function createTenantSchemaInDb(
         updated_at        timestamptz NOT NULL DEFAULT now()
       )
     `));
+    await tx.execute(sql.raw(`ALTER TABLE "${s}".meeting_minutes ADD COLUMN IF NOT EXISTS share_token uuid UNIQUE`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS meeting_minutes_date_idx ON "${s}".meeting_minutes (meeting_date)`));
     await tx.execute(sql.raw(`ALTER TABLE "${s}".activities ADD COLUMN IF NOT EXISTS minutes_id uuid REFERENCES "${s}".meeting_minutes(id) ON DELETE CASCADE`));
     await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS activities_minutes_idx ON "${s}".activities (minutes_id)`));

@@ -85,6 +85,19 @@ try {
   cek("tidak bisa dua kali", !(await sign.signMinutes(SLUG, token, akun!, versi)).success);
   cek("isi terkunci setelah ditandatangani", !(await lib.saveMinutes(SLUG, acc(), ttdId, input)).success);
   cek("QR tersedia", !!(await sign.signedQr(SLUG, ttdId)).notulis?.qrDataUrl);
+  cek("belum bisa dibagikan (baru satu tanda tangan)", !(await sign.shareLink(SLUG, acc(), ttdId)).success);
+  // Tanda tangan pimpinan diisi langsung: tenant uji belum tentu punya pimpinan berakun
+  if ((await sign.signLink(SLUG, acc(), ttdId, "leader")).success) {
+    const { createTenantDb } = await import("@jalajogja/db");
+    const { eq } = await import("drizzle-orm");
+    const { db: tdb, schema } = createTenantDb(SLUG);
+    await tdb.update(schema.minutesSignatures).set({ signedAt: new Date() }).where(eq(schema.minutesSignatures.minutesId, ttdId));
+    const bagi = await sign.shareLink(SLUG, acc(), ttdId);
+    const kunci = bagi.success ? bagi.path.split("/").pop()! : "";
+    cek("tautan bagikan setelah dua tanda tangan", !!(await sign.sharedMinutes(SLUG, kunci)));
+    await sign.cancelSignatures(SLUG, acc(), ttdId);
+    cek("tautan bagikan mati setelah dibatalkan", !(await sign.sharedMinutes(SLUG, kunci)));
+  } else cek("tautan tanda tangan pimpinan", false);
   cek("batalkan lalu bisa diubah", (await sign.cancelSignatures(SLUG, acc(), ttdId)).success && (await lib.saveMinutes(SLUG, acc(), ttdId, input)).success);
   cek("tautan lama mati", !(await sign.signContext(SLUG, token)));
   cek("tanpa hak tulis ditolak", !(await lib.saveMinutes(SLUG, acc({ canWrite: false }), null, input)).success);

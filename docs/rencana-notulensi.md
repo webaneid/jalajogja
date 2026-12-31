@@ -1,6 +1,6 @@
 # Rencana Notulensi (Minutes of Meeting)
 
-Status 2026-12-31: **rancangan § 5 disetujui. Tahap 1–3 selesai kode (+ sambungan Laporan Tahunan); belum push/deploy. Tahap 4 belum.**
+Status 2026-12-31: **rancangan § 5 disetujui. Tahap 1–4 selesai kode (+ sambungan Laporan Tahunan); belum push/deploy.**
 
 ## 1. Fakta dari pedoman PP IKPM (sudah dicek)
 - Rapat **tidak** dikelompokkan per Program Pokok Renstra. Kegiatan masuk BAB III (wajib Program Pokok); rapat masuk BAB IV
@@ -92,6 +92,13 @@ lewat mesin itu tanpa penyesuaian.
 - Tautan `/{slug}/ttd-notulen/{token}` (30 hari), wajib masuk. QR membuka `/{slug}/verify/{hash}`.
 - Satu tanda tangan saja sudah mengunci isi. Pemegang hak tulis bisa membatalkan semua tanda tangan.
 
+### 5.11 Tahap 4 (2027-01-01)
+- Kolom `meeting_minutes.share_token` (di migration 0133; di lokal jalankan ulang).
+- "Salin tautan bagikan" muncul setelah dua tanda tangan. Halaman `/{slug}/notulen/{token}` + `/api/minutes/share/{token}/pdf`,
+  tanpa masuk, di luar layout publik (tanpa pelacak). Membatalkan tanda tangan mematikan tautan.
+- Semua kode QR (surat, notulen, verifikasi, tiket, QRIS dinamis) berwarna primer tenant; warna muda otomatis digelapkan
+  (`scannable()` di `lib/qr-code.ts`). QRIS statis berupa gambar unggahan, tidak diubah.
+
 ## Audit Keamanan
 2027-01-01, tahap 1: 0 Critical/High, 1 Medium, 3 Low.
 - Diperbaiki: pimpinan rapat hanya pengurus periode berjalan; cerita kini memang isian editor dan dibersihkan `cleanRich`, sama seperti Laporan Tahunan; log hanya kode galat.
@@ -99,3 +106,4 @@ lewat mesin itu tanpa penyesuaian.
   walau tanpa izin Anggota/Surat. Belum ada pembatas laju.
 - Tahap 2: 0 Critical/High/Medium, 1 Low (gambar luar lewat isian) — diperbaiki, node gambar/sematan dibuang saat simpan.
 - Tahap 3: 0 Critical/High/Medium, 1 Low (notulis yang aksesnya dicabut masih bisa tanda tangan) — diperbaiki. Belum ada jejak siapa yang membatalkan tanda tangan (keputusan user).
+- Tahap 4: 0 Critical/High/Medium, 2 Low (balapan bagikan vs batal; antrean render) — keduanya diperbaiki. Token ada di path URL, jadi tercatat di log akses server; tautan tidak kedaluwarsa.

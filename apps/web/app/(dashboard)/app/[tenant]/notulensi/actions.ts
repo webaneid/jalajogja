@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { addGuest, deleteMinutes, minutesAccess, saveMinutes, searchPeople } from "@/lib/minutes.server";
 import type { MinutesInput } from "@/lib/minutes";
-import { cancelSignatures, signLink } from "@/lib/minutes-sign.server";
+import { cancelSignatures, shareLink, signLink } from "@/lib/minutes-sign.server";
 import type { MinutesSignRole } from "@jalajogja/db";
 
 const DENIED = { success: false as const, error: "Anda tidak berhak." };
@@ -79,5 +79,16 @@ export async function cancelSignaturesAction(slug: string, id: string) {
   } catch (err) {
     log("[cancelSignaturesAction]", err);
     return { success: false as const, error: "Gagal membatalkan." };
+  }
+}
+
+export async function shareLinkAction(slug: string, id: string) {
+  const access = await minutesAccess(slug);
+  if (!access) return DENIED;
+  try {
+    return await shareLink(slug, access, id);
+  } catch (err) {
+    log("[shareLinkAction]", err);
+    return { success: false as const, error: "Gagal membuat tautan." };
   }
 }

@@ -67,8 +67,40 @@ export async function cancelSignatures(slug: string, access: MinutesAccess, minu
   await tdb.transaction(async (tx) => {
     await tx.select({ id: schema.meetingMinutes.id }).from(schema.meetingMinutes).where(eq(schema.meetingMinutes.id, minutesId)).for("update");
     await tx.delete(schema.minutesSignatures).where(eq(schema.minutesSignatures.minutesId, minutesId));
+    // Tautan bagikan ikut mati
+    await tx.update(schema.meetingMinutes).set({ shareToken: null }).where(eq(schema.meetingMinutes.id, minutesId));
   });
   return { success: true };
+}
+
+const bothSigned = async (slug: string, minutesId: string) =>
+  (await getSignatures(slug, minutesId)).filter((s) => s.signedAt).length === 2;
+
+/** Tautan baca + unduh tanpa masuk; hanya setelah kedua tanda tangan lengkap. */
+export async function shareLink(slug: string, access: MinutesAccess, minutesId: string): Promise<Result<{ path: string }>> {
+  if (!access.canWrite) return fail("Anda tidak berhak.");
+  if (!(await getMinutes(slug, access, minutesId))) return fail("Notulen tidak ditemukan.");
+  const { db: tdb, schema } = createTenantDb(slug);
+  const m = schema.meetingMinutes, t = schema.minutesSignatures;
+  // Kunci yang sama dengan cancelSignatures: token tidak bisa terbit setelah tanda tangan dibatalkan
+  const row = await tdb.transaction(async (tx) => {
+    await tx.select({ id: m.id }).from(m).where(eq(m.id, minutesId)).for("update");
+    const signed = await tx.select({ id: t.id }).from(t).where(and(eq(t.minutesId, minutesId), isNotNull(t.signedAt)));
+    if (signed.length !== 2) return null;
+    await tx.update(m).set({ shareToken: randomUUID() }).where(and(eq(m.id, minutesId), isNull(m.shareToken)));
+    const [r] = await tx.select({ token: m.shareToken }).from(m).where(eq(m.id, minutesId)).limit(1);
+    return r;
+  });
+  if (row === null) return fail("Tautan tersedia setelah kedua tanda tangan lengkap.");
+  return row?.token ? { success: true, path: `/${slug}/notulen/${row.token}` } : fail("Gagal membuat tautan.");
+}
+
+/** Notulen di balik tautan bagikan; null = tidak berlaku. */
+export async function sharedMinutes(slug: string, token: string) {
+  if (!isUuid(token)) return null;
+  const { db: tdb, schema } = createTenantDb(slug);
+  const [row] = await tdb.select().from(schema.meetingMinutes).where(eq(schema.meetingMinutes.shareToken, token)).limit(1);
+  return row && (await bothSigned(slug, row.id)) ? row : null;
 }
 
 /** Data untuk halaman tautan; null = tautan tidak berlaku. */
