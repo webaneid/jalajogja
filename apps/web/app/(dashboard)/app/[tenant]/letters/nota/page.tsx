@@ -3,6 +3,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { and, eq, desc } from "drizzle-orm";
 import { visibleLetters } from "@/lib/letter-access.server";
+import { ListPage } from "@/components/dashboard/list-page";
 import { LetterListClient } from "@/components/letters/letter-list-client";
 
 export default async function NotaDinasPage({
@@ -38,12 +39,7 @@ export default async function NotaDinasPage({
     .orderBy(desc(schema.letters.createdAt));
 
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Nota Dinas</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">{letters.length} nota dinas</p>
-      </div>
-
+    <ListPage title="Nota Dinas" description={`${letters.length} nota dinas`}>
       <LetterListClient
         slug={slug}
         type="internal"
@@ -53,6 +49,6 @@ export default async function NotaDinasPage({
           pdfUrl:       l.pdfUrl       ?? null,
         }))}
       />
-    </div>
+    </ListPage>
   );
 }

@@ -3,6 +3,7 @@
 import { Can } from "@/components/dashboard/permission-context";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -232,63 +233,24 @@ export function SingletonPageCards({
 // ── PagesTable ────────────────────────────────────────────────────────────────
 
 export function PagesTable({ pages, slug }: { pages: Page[]; slug: string }) {
-  const router = useRouter();
-
-  if (pages.length === 0) {
-    return (
-      <div className="rounded-lg border border-border p-12 text-center text-muted-foreground">
-        Belum ada halaman. Klik &ldquo;Halaman Baru&rdquo; untuk mulai.
-      </div>
-    );
-  }
-
   return (
-    <div className="rounded-lg border border-border overflow-x-auto">
-      <table className="w-full text-sm min-w-[440px]">
-        <thead>
-          <tr className="border-b border-border bg-muted/40">
-            <th className="px-4 py-3 text-left font-medium w-10 hidden sm:table-cell">#</th>
-            <th className="px-4 py-3 text-left font-medium">Judul</th>
-            <th className="px-4 py-3 text-left font-medium w-28">Status</th>
-            <th className="px-4 py-3 text-left font-medium w-40 hidden md:table-cell">Diperbarui</th>
-            <th className="px-4 py-3 w-12" />
-          </tr>
-        </thead>
-        <tbody>
-          {pages.map((page) => (
-            <tr
-              key={page.id}
-              className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
-            >
-              <td className="px-4 py-3 text-muted-foreground text-xs hidden sm:table-cell">
-                {page.order}
-              </td>
-              <td className="px-4 py-3">
-                <button
-                  onClick={() => router.push(`/app/${slug}/website/pages/${page.id}/edit`)}
-                  className="text-left hover:underline font-medium"
-                >
-                  {page.title}
-                </button>
-                <p className="text-xs text-muted-foreground mt-0.5 font-mono">
-                  /{page.slug}
-                </p>
-              </td>
-              <td className="px-4 py-3">
-                <StatusBadge status={page.status} />
-              </td>
-              <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
-                {page.updatedAt.toLocaleDateString("id-ID", {
-                  day: "2-digit", month: "short", year: "numeric",
-                })}
-              </td>
-              <td className="px-4 py-3 text-right">
-                <RowActions page={page} slug={slug} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ResponsiveTable
+      rows={pages} rowKey={(p) => p.id} href={(p) => `/app/${slug}/website/pages/${p.id}/edit`}
+      empty={<>Belum ada halaman. Klik &ldquo;Halaman Baru&rdquo; untuk mulai.</>}
+      columns={[
+        { key: "title", header: "Judul", card: "title", className: "min-w-56", cell: (p) => (
+          <>
+            <span className="font-medium">{p.title}</span>
+            <p className="mt-0.5 font-mono text-xs font-normal text-muted-foreground">/{p.slug}</p>
+          </>
+        ) },
+        { key: "order", header: "Urutan", cell: (p) => <span className="text-muted-foreground">{p.order}</span> },
+        { key: "status", header: "Status", cell: (p) => <StatusBadge status={p.status} /> },
+        { key: "updated", header: "Diperbarui", className: "whitespace-nowrap", cell: (p) => (
+          <span className="text-muted-foreground">{p.updatedAt.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" })}</span>
+        ) },
+        { key: "actions", header: "", card: "actions", cell: (p) => <div className="flex justify-end"><RowActions page={p} slug={slug} /></div> },
+      ]}
+    />
   );
 }

@@ -2,6 +2,8 @@ import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { createTenantDb } from "@jalajogja/db";
 import { desc, eq } from "drizzle-orm";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ListPage } from "@/components/dashboard/list-page";
 import { Badge } from "@/components/ui/badge";
 import { MarkReadButton } from "./mark-read-button";
 import { displayPhone } from "@/lib/phone";
@@ -37,55 +39,32 @@ export default async function PesanPage({
   const unreadCount = submissions.filter((s) => !s.isRead).length;
 
   return (
-    <div className="p-6 max-w-4xl">
-      <div className="flex items-center gap-3 mb-6">
-        <h1 className="text-xl font-semibold">Pesan Masuk</h1>
-        {unreadCount > 0 && (
-          <Badge variant="default">{unreadCount} belum dibaca</Badge>
-        )}
-      </div>
-
-      {submissions.length === 0 ? (
-        <div className="border-2 border-dashed rounded-xl py-16 text-center text-muted-foreground">
-          Belum ada pesan dari halaman kontak.
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {submissions.map((s) => (
-            <div
-              key={s.id}
-              className={`border rounded-xl p-4 space-y-2 transition-colors ${s.isRead ? "bg-background" : "bg-primary/5 border-primary/30"}`}
-            >
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm">{s.name}</span>
-                    {!s.isRead && <Badge variant="default" className="text-[10px] px-1.5 py-0">Baru</Badge>}
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-0.5 space-x-3">
-                    {s.email && <span>📧 {s.email}</span>}
-                    {s.phone && <span>📞 {displayPhone(s.phone)}</span>}
-                    <span>
-                      dari halaman <em>{s.pageTitle ?? "—"}</em>
-                    </span>
-                    <span>·</span>
-                    <span>
-                      {new Intl.DateTimeFormat("id-ID", {
-                        day: "numeric", month: "short", year: "numeric",
-                        hour: "2-digit", minute: "2-digit",
-                      }).format(s.createdAt)}
-                    </span>
-                  </div>
-                </div>
-                {!s.isRead && (
-                  <MarkReadButton slug={slug} id={s.id} />
-                )}
-              </div>
-              <p className="text-sm text-foreground/80 whitespace-pre-wrap">{s.message}</p>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    <ListPage title="Pesan Masuk" description={unreadCount > 0 ? `${unreadCount} belum dibaca` : `${submissions.length} pesan`}>
+      <ResponsiveTable
+        rows={submissions} rowKey={(s) => s.id} empty="Belum ada pesan dari halaman kontak."
+        columns={[
+          { key: "name", header: "Pengirim", card: "title", cell: (s) => (
+            <>
+              <span className="font-medium">{s.name}</span>
+              {!s.isRead && <Badge variant="default" className="ml-2 px-1.5 py-0 text-[10px]">Baru</Badge>}
+            </>
+          ) },
+          { key: "contact", header: "Kontak", cell: (s) => (
+            <span className="text-muted-foreground">
+              {s.email && <span className="block break-all">{s.email}</span>}
+              {s.phone && <span className="block">{displayPhone(s.phone)}</span>}
+            </span>
+          ) },
+          { key: "message", header: "Pesan", className: "min-w-64", cell: (s) => <span className="whitespace-pre-wrap">{s.message}</span> },
+          { key: "page", header: "Halaman", cell: (s) => <span className="text-muted-foreground">{s.pageTitle ?? "—"}</span> },
+          { key: "time", header: "Waktu", cell: (s) => (
+            <span className="text-muted-foreground">
+              {new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" }).format(s.createdAt)}
+            </span>
+          ) },
+          { key: "actions", header: "", card: "actions", cell: (s) => (s.isRead ? null : <MarkReadButton slug={slug} id={s.id} />) },
+        ]}
+      />
+    </ListPage>
   );
 }

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Plus, Pencil, Trash2, FileText, Eye, FileDown, Copy } from "lucide-react";
 import { Combobox } from "@/components/ui/combobox";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { deleteLetterAction } from "@/app/(dashboard)/app/[tenant]/letters/actions";
 
 type LetterRow = {
@@ -99,7 +100,7 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <input
           type="search"
           placeholder="Cari surat…"
@@ -141,114 +142,37 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
         )}
       </div>
 
-      {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border py-12 text-center">
-          <FileText className="h-8 w-8 mx-auto text-muted-foreground/50 mb-3" />
-          <p className="text-sm text-muted-foreground">
-            {search ? "Tidak ada surat yang cocok" : "Belum ada surat"}
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-border bg-muted/30">
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Nomor</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Perihal</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">
-                  {type === "incoming" ? "Pengirim" : "Kepada"}
-                </th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Tanggal</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Status</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {visible.map((letter) => (
-                <tr key={letter.id} className="hover:bg-muted/20">
-                  <td className="px-4 py-3 font-mono text-xs text-muted-foreground whitespace-nowrap">
-                    {letter.letterNumber ?? "—"}
-                  </td>
-                  <td className="px-4 py-3 font-medium max-w-xs">
-                    <div className="flex items-center gap-1.5">
-                      <Link
-                        href={`${prefix}/${letter.id}`}
-                        className="truncate hover:underline underline-offset-2"
-                        title="Buka detail surat"
-                      >
-                        {letter.subject || <span className="text-muted-foreground italic">Tanpa perihal</span>}
-                      </Link>
-                      {letter.isArchive && (
-                        <span className="shrink-0 rounded border border-border px-1.5 text-[10px] font-normal text-muted-foreground">Data Lama</span>
-                      )}
-                      {/* Badge bulk — surat induk massal */}
-                      {letter.isBulk && (
-                        <span title="Surat massal" className="shrink-0">
-                          <Copy className="h-3 w-3 text-muted-foreground/60" />
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground truncate max-w-[160px]">
-                    {type === "incoming" ? letter.sender : letter.recipient}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
-                    {letter.letterDate}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[letter.status] ?? "bg-muted text-muted-foreground"}`}>
-                      {STATUS_LABELS[letter.status] ?? letter.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-2">
-                      {/* Lihat detail */}
-                      <Link
-                        href={`${prefix}/${letter.id}`}
-                        title="Lihat detail"
-                        className="text-muted-foreground hover:text-foreground"
-                      >
-                        <Eye className="h-4 w-4" />
-                      </Link>
-                      {/* Download PDF jika sudah ada */}
-                      {letter.pdfUrl && (
-                        <a
-                          href={letter.pdfUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Download PDF"
-                          className="text-muted-foreground hover:text-foreground"
-                        >
-                          <FileDown className="h-4 w-4" />
-                        </a>
-                      )}
-                        <Link
-                          href={`${prefix}/${letter.id}/edit`}
-                          title="Edit"
-                          className="text-muted-foreground hover:text-foreground"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </Link>
-                      {/* Hapus */}
-                      <Can action="delete" module="surat">
-                        <button
-                          type="button"
-                          onClick={() => handleDelete(letter.id)}
-                          disabled={pending}
-                          title="Hapus"
-                          className="text-muted-foreground hover:text-destructive disabled:opacity-40"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
-                      </Can>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ResponsiveTable
+        rows={visible} rowKey={(l) => l.id} href={(l) => `${prefix}/${l.id}`}
+        empty={<><FileText className="mx-auto mb-3 h-8 w-8 text-muted-foreground/50" />{search ? "Tidak ada surat yang cocok" : "Belum ada surat"}</>}
+        columns={[
+          { key: "number", header: "Nomor", className: "whitespace-nowrap", cell: (l) => <span className="font-mono text-xs text-muted-foreground">{l.letterNumber ?? "—"}</span> },
+          { key: "subject", header: "Perihal", card: "title", className: "min-w-48", cell: (l) => (
+            <span className="font-medium">
+              {l.subject || <span className="italic text-muted-foreground">Tanpa perihal</span>}
+              {l.isArchive && <span className="ml-1.5 rounded border border-border px-1.5 text-[10px] font-normal text-muted-foreground">Data Lama</span>}
+              {l.isBulk && <span title="Surat massal"><Copy className="ml-1.5 inline h-3 w-3 text-muted-foreground/60" /></span>}
+            </span>
+          ) },
+          { key: "party", header: type === "incoming" ? "Pengirim" : "Kepada", cell: (l) => <span className="text-muted-foreground">{type === "incoming" ? l.sender : l.recipient}</span> },
+          { key: "date", header: "Tanggal", className: "whitespace-nowrap", cell: (l) => <span className="text-muted-foreground">{l.letterDate}</span> },
+          { key: "status", header: "Status", cell: (l) => (
+            <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLORS[l.status] ?? "bg-muted text-muted-foreground"}`}>{STATUS_LABELS[l.status] ?? l.status}</span>
+          ) },
+          { key: "actions", header: "", card: "actions", cell: (l) => (
+            <div className="flex items-center justify-end gap-2">
+              <Link href={`${prefix}/${l.id}`} title="Lihat detail" className="text-muted-foreground hover:text-foreground"><Eye className="h-4 w-4" /></Link>
+              {l.pdfUrl && (
+                <a href={l.pdfUrl} target="_blank" rel="noopener noreferrer" title="Download PDF" className="text-muted-foreground hover:text-foreground"><FileDown className="h-4 w-4" /></a>
+              )}
+              <Link href={`${prefix}/${l.id}/edit`} title="Edit" className="text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></Link>
+              <Can action="delete" module="surat">
+                <button type="button" onClick={() => handleDelete(l.id)} disabled={pending} title="Hapus" className="text-muted-foreground hover:text-destructive disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+              </Can>
+            </div>
+          ) },
+        ]}
+      />
 
       {pages > 1 && (
         <div className="flex items-center justify-between text-sm">

@@ -3,6 +3,7 @@
 import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -167,8 +168,8 @@ function EditRow({
   }
 
   return (
-    <tr className="border-b border-border bg-muted/20">
-      <td className="px-4 py-2" colSpan={3}>
+    <div className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
         <div className="flex gap-2 items-start flex-wrap">
           <div className="space-y-1 flex-1 min-w-40">
             <Input
@@ -218,8 +219,7 @@ function EditRow({
             disabled={isPending}
           />
         </div>
-      </td>
-      <td className="px-4 py-2 text-right">
+      </div>
         <div className="flex gap-1 justify-end">
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleSave} disabled={isPending}>
             <Check className="h-4 w-4 text-primary" />
@@ -228,8 +228,7 @@ function EditRow({
             <X className="h-4 w-4" />
           </Button>
         </div>
-      </td>
-    </tr>
+    </div>
   );
 }
 
@@ -279,89 +278,37 @@ export function CategoryTable({
     <div className="space-y-4">
       <AddForm slug={slug} parents={rootCategories} />
 
-      {categories.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-          Belum ada kategori. Tambahkan kategori pertama di atas.
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border overflow-x-auto">
-          <table className="w-full text-sm min-w-[420px]">
-            <thead>
-              <tr className="border-b border-border bg-muted/40">
-                <th className="px-4 py-3 text-left font-medium">Nama</th>
-                <th className="px-4 py-3 text-left font-medium w-36 hidden sm:table-cell">Parent</th>
-                <th className="px-4 py-3 text-left font-medium w-20">Posts</th>
-                <th className="px-4 py-3 w-20" />
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((cat) => {
-                const isChild = cat.parentId !== null;
-                const parentName = isChild
-                  ? categories.find((c) => c.id === cat.parentId)?.name
-                  : null;
-
-                if (editingId === cat.id) {
-                  return (
-                    <EditRow
-                      key={cat.id}
-                      cat={cat}
-                      slug={slug}
-                      parents={rootCategories}
-                      onDone={() => setEditingId(null)}
-                    />
-                  );
-                }
-
-                return (
-                  <tr
-                    key={cat.id}
-                    className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
-                  >
-                    <td className="px-4 py-3">
-                      <span className={isChild ? "pl-5 text-muted-foreground" : "font-medium"}>
-                        {isChild && <span className="mr-1 text-muted-foreground/50">└</span>}
-                        {cat.name}
-                      </span>
-                      <p className="text-xs text-muted-foreground font-mono mt-0.5 pl-0">
-                        {isChild && <span className="pl-5" />}{cat.slug}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground text-xs hidden sm:table-cell">
-                      {parentName ?? "—"}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {cat.postCount}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-1 justify-end">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => setEditingId(cat.id)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Can action="delete" module="website">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => { setDeleteError(""); setDeletingId(cat.id); }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </Can>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ResponsiveTable
+        rows={sorted} rowKey={(c) => c.id} empty="Belum ada kategori. Tambahkan kategori pertama di atas."
+        replace={(cat) => editingId === cat.id
+          ? <EditRow cat={cat} slug={slug} parents={rootCategories} onDone={() => setEditingId(null)} />
+          : null}
+        columns={[
+          { key: "name", header: "Nama", card: "title", className: "min-w-48", cell: (cat) => {
+            const isChild = cat.parentId !== null;
+            return (
+              <>
+                <span className={isChild ? "pl-5 text-muted-foreground" : "font-medium"}>
+                  {isChild && <span className="mr-1 text-muted-foreground/50">└</span>}
+                  {cat.name}
+                </span>
+                <p className={`mt-0.5 font-mono text-xs font-normal text-muted-foreground ${isChild ? "pl-5" : ""}`}>{cat.slug}</p>
+              </>
+            );
+          } },
+          { key: "parent", header: "Parent", cell: (cat) => <span className="text-muted-foreground">{categories.find((c) => c.id === cat.parentId)?.name ?? "—"}</span> },
+          { key: "posts", header: "Posts", cell: (cat) => <span className="text-muted-foreground">{cat.postCount}</span> },
+          { key: "actions", header: "", card: "actions", cell: (cat) => (
+            <div className="flex justify-end gap-1">
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingId(cat.id)}><Pencil className="h-3.5 w-3.5" /></Button>
+              <Can action="delete" module="website">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive"
+                  onClick={() => { setDeleteError(""); setDeletingId(cat.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+              </Can>
+            </div>
+          ) },
+        ]}
+      />
 
       {/* Delete confirmation */}
       <AlertDialog open={!!deletingId} onOpenChange={(o) => { if (!o) { setDeletingId(null); setDeleteError(""); } }}>

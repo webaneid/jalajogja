@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Eye } from "lucide-react";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ListPage } from "@/components/dashboard/list-page";
 import { desc } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { reportPageAccess } from "@/lib/report-access.server";
@@ -14,31 +17,21 @@ export default async function LaporanPage({ params }: { params: Promise<{ tenant
   const taken = rows.map((r) => r.year);
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Laporan Tahunan</h1>
-          <p className="text-sm text-muted-foreground mt-1">Satu laporan untuk tiap tahun, mengikuti format Pimpinan Pusat IKPM Gontor.</p>
-        </div>
-        {editable && <CreateReportForm slug={slug} defaultYear={taken.includes(thisYear) ? thisYear + 1 : thisYear} />}
-      </div>
-
-      {rows.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">
-          Belum ada laporan. Tekan <b>Buat Laporan</b> untuk mulai.
-        </p>
-      ) : (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map((r) => (
-            <li key={r.id}>
-              <Link href={`/app/${slug}/laporan/${r.id}`} className="block rounded-lg border border-border p-4 hover:bg-accent">
-                <p className="text-3xl font-bold">{r.year}</p>
-                <p className="mt-1 text-sm text-muted-foreground">{formatDay(r.periodStart)} – {formatDay(r.periodEnd)}</p>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <ListPage title="Laporan Tahunan" description="Satu laporan untuk tiap tahun, mengikuti format Pimpinan Pusat IKPM Gontor."
+      actions={editable && <CreateReportForm slug={slug} defaultYear={taken.includes(thisYear) ? thisYear + 1 : thisYear} />}>
+      <ResponsiveTable
+        rows={rows} rowKey={(r) => r.id} href={(r) => `/app/${slug}/laporan/${r.id}`}
+        empty={<>Belum ada laporan. Tekan <b>Buat Laporan</b> untuk mulai.</>}
+        columns={[
+          { key: "year", header: "Laporan", card: "title", cell: (r) => <span className="font-medium">Laporan Tahunan {r.year}</span> },
+          { key: "period", header: "Periode", cell: (r) => `${formatDay(r.periodStart)} – ${formatDay(r.periodEnd)}` },
+          { key: "actions", header: "", card: "actions", cell: (r) => (
+            <div className="flex justify-end">
+              <Link href={`/app/${slug}/laporan/${r.id}`} title="Buka" className="text-muted-foreground hover:text-foreground"><Eye className="h-4 w-4" /></Link>
+            </div>
+          ) },
+        ]}
+      />
+    </ListPage>
   );
 }

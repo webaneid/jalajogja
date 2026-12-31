@@ -1,6 +1,7 @@
 "use client";
 
 import { Can } from "@/components/dashboard/permission-context";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Pencil, Trash2, FileText } from "lucide-react";
@@ -59,43 +60,22 @@ export function LetterTemplateList({ slug, templates: initial }: Props) {
   return (
     <div className="space-y-2">
       {error && <p className="text-sm text-destructive">{error}</p>}
-      <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
-        {templates.map((t) => (
-          <div key={t.id} className="flex items-center justify-between px-4 py-3 hover:bg-muted/20">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <p className="text-sm font-medium">{t.name}</p>
-                {!t.isActive && (
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                    Nonaktif
-                  </span>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                {TYPE_LABELS[t.type] ?? t.type}
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0 ml-4">
-              <Link
-                href={`/app/${slug}/letters/template/${t.id}/edit`}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <Pencil className="h-4 w-4" />
-              </Link>
+      <ResponsiveTable
+        rows={templates} rowKey={(t) => t.id} href={(t) => `/app/${slug}/letters/template/${t.id}/edit`} empty="Belum ada template surat."
+        columns={[
+          { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (t) => <span className="font-medium">{t.name}</span> },
+          { key: "type", header: "Jenis", cell: (t) => <span className="text-muted-foreground">{TYPE_LABELS[t.type] ?? t.type}</span> },
+          { key: "status", header: "Status", cell: (t) => <span className="text-muted-foreground">{t.isActive ? "Aktif" : "Nonaktif"}</span> },
+          { key: "actions", header: "", card: "actions", cell: (t) => (
+            <div className="flex justify-end gap-2">
+              <Link href={`/app/${slug}/letters/template/${t.id}/edit`} title="Edit" className="text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></Link>
               <Can action="delete" module="surat">
-                <button
-                  type="button"
-                  onClick={() => handleDelete(t.id)}
-                  disabled={pending}
-                  className="text-muted-foreground hover:text-destructive disabled:opacity-40"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <button type="button" onClick={() => handleDelete(t.id)} disabled={pending} title="Hapus" className="text-muted-foreground hover:text-destructive disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
               </Can>
             </div>
-          </div>
-        ))}
-      </div>
+          ) },
+        ]}
+      />
     </div>
   );
 }

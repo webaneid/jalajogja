@@ -1,6 +1,7 @@
 "use client";
 
 import { Can } from "@/components/dashboard/permission-context";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { useState, useTransition } from "react";
 import { Plus, Pencil, Trash2, X, Check, BookUser } from "lucide-react";
 import {
@@ -308,63 +309,30 @@ export function LetterContactManageClient({ slug, initialContacts }: Props) {
 
       {error && !showForm && <p className="text-sm text-destructive">{error}</p>}
 
-      {/* Daftar kontak */}
-      {contacts.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border py-12 text-center">
-          <BookUser className="h-8 w-8 mx-auto text-muted-foreground/40 mb-3" />
-          <p className="text-sm text-muted-foreground">Belum ada kontak tersimpan.</p>
-          <p className="text-xs text-muted-foreground mt-1">
-            Tambah kontak untuk digunakan sebagai penerima surat keluar atau surat massal.
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
-          {contacts.map((c) => {
-            const addressDisplay = formatAddress(c);
-            return (
-              <div key={c.id} className="flex items-center gap-4 px-4 py-3">
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{c.name}</p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {[c.title, c.organization].filter(Boolean).join(", ") || "—"}
-                  </p>
-                  {(c.phone || c.email) && (
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {[c.phone ? displayPhone(c.phone) : null, c.email].filter(Boolean).join(" · ")}
-                    </p>
-                  )}
-                </div>
-                {addressDisplay && (
-                  <p className="text-xs text-muted-foreground max-w-[200px] truncate hidden sm:block">
-                    {addressDisplay}
-                  </p>
-                )}
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(c)}
-                    className="text-muted-foreground hover:text-foreground"
-                    title="Edit kontak"
-                  >
-                    <Pencil className="h-3.5 w-3.5" />
-                  </button>
-                  <Can action="delete" module="surat">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(c.id, c.name)}
-                      disabled={pending}
-                      className="text-muted-foreground hover:text-destructive disabled:opacity-40"
-                      title="Hapus kontak"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </Can>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <ResponsiveTable
+        rows={contacts} rowKey={(c) => c.id}
+        empty={<><BookUser className="mx-auto mb-3 h-8 w-8 text-muted-foreground/40" />Belum ada kontak tersimpan. Tambah kontak untuk penerima surat keluar atau surat massal.</>}
+        columns={[
+          { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (c) => <span className="font-medium">{c.name}</span> },
+          { key: "org", header: "Jabatan / Instansi", cell: (c) => <span className="text-muted-foreground">{[c.title, c.organization].filter(Boolean).join(", ") || "—"}</span> },
+          { key: "contact", header: "Kontak", cell: (c) => (
+            <span className="text-muted-foreground">
+              {c.phone && <span className="block">{displayPhone(c.phone)}</span>}
+              {c.email && <span className="block break-all">{c.email}</span>}
+              {!c.phone && !c.email && "—"}
+            </span>
+          ) },
+          { key: "address", header: "Alamat", cell: (c) => <span className="text-muted-foreground">{formatAddress(c) || "—"}</span> },
+          { key: "actions", header: "", card: "actions", cell: (c) => (
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => openEdit(c)} className="text-muted-foreground hover:text-foreground" title="Edit kontak"><Pencil className="h-4 w-4" /></button>
+              <Can action="delete" module="surat">
+                <button type="button" onClick={() => handleDelete(c.id, c.name)} disabled={pending} className="text-muted-foreground hover:text-destructive disabled:opacity-40" title="Hapus kontak"><Trash2 className="h-4 w-4" /></button>
+              </Can>
+            </div>
+          ) },
+        ]}
+      />
     </div>
   );
 }

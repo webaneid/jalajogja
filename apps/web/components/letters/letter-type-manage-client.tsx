@@ -1,6 +1,7 @@
 "use client";
 
 import { Can } from "@/components/dashboard/permission-context";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { useState, useTransition } from "react";
 import { Plus, Pencil, Trash2, X, Check } from "lucide-react";
 import {
@@ -301,60 +302,33 @@ export function LetterTypeManageClient({ slug, initialTypes }: Props) {
 
       {error && !showForm && <p className="text-sm text-destructive">{error}</p>}
 
-      {types.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">
-          Belum ada jenis surat
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
-          {types
-            .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))
-            .map((t) => (
-              <div key={t.id} className="flex items-center justify-between px-4 py-3 hover:bg-muted/20">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium">{t.name}</p>
-                      {t.code && (
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono text-muted-foreground">
-                          {t.code}
-                        </span>
-                      )}
-                      {!t.isActive && (
-                        <span className="rounded-full bg-zinc-100 text-zinc-500 px-2 py-0.5 text-xs">Non-aktif</span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Kategori: {t.defaultCategory}
-                      {" · "}
-                      {t.identitasLayout === "layout1" ? "L1" : t.identitasLayout === "layout2" ? "L2" : "L3"}
-                      {t.identitasLayout !== "layout3" && !t.showLampiran && " · tanpa lampiran"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0 ml-4">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(t)}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <Can action="delete" module="surat">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(t.id)}
-                      disabled={pending}
-                      className="text-muted-foreground hover:text-destructive disabled:opacity-40"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </Can>
-                </div>
-              </div>
-            ))}
-        </div>
-      )}
+      <ResponsiveTable
+        rows={[...types].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name))} rowKey={(t) => t.id} empty="Belum ada jenis surat"
+        columns={[
+          { key: "name", header: "Jenis Surat", card: "title", className: "min-w-44", cell: (t) => (
+            <span className="font-medium">
+              {t.name}
+              {!t.isActive && <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-normal text-zinc-500">Non-aktif</span>}
+            </span>
+          ) },
+          { key: "code", header: "Kode", cell: (t) => <span className="font-mono text-xs text-muted-foreground">{t.code || "—"}</span> },
+          { key: "category", header: "Kategori", cell: (t) => <span className="text-muted-foreground">{t.defaultCategory}</span> },
+          { key: "layout", header: "Layout", cell: (t) => (
+            <span className="text-muted-foreground">
+              {t.identitasLayout === "layout1" ? "L1" : t.identitasLayout === "layout2" ? "L2" : "L3"}
+              {t.identitasLayout !== "layout3" && !t.showLampiran && " · tanpa lampiran"}
+            </span>
+          ) },
+          { key: "actions", header: "", card: "actions", cell: (t) => (
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => openEdit(t)} title="Edit" className="text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></button>
+              <Can action="delete" module="surat">
+                <button type="button" onClick={() => handleDelete(t.id)} disabled={pending} title="Hapus" className="text-muted-foreground hover:text-destructive disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+              </Can>
+            </div>
+          ) },
+        ]}
+      />
     </div>
   );
 }

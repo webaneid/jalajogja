@@ -3,6 +3,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { and, eq, desc } from "drizzle-orm";
 import { visibleLetters } from "@/lib/letter-access.server";
+import { ListPage } from "@/components/dashboard/list-page";
 import { LetterListClient } from "@/components/letters/letter-list-client";
 
 export default async function SuratMasukPage({
@@ -38,12 +39,7 @@ export default async function SuratMasukPage({
     .orderBy(desc(schema.letters.createdAt));
 
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold">Surat Masuk</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">{letters.length} surat</p>
-      </div>
-
+    <ListPage title="Surat Masuk" description={`${letters.length} surat`}>
       <LetterListClient
         slug={slug}
         type="incoming"
@@ -54,6 +50,6 @@ export default async function SuratMasukPage({
           pdfUrl:       null,
         }))}
       />
-    </div>
+    </ListPage>
   );
 }

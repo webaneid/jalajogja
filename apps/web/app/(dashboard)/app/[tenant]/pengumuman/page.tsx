@@ -1,10 +1,14 @@
 import Link from "next/link";
+import { Pencil } from "lucide-react";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ListPage } from "@/components/dashboard/list-page";
 import { redirect } from "next/navigation";
 import { desc, eq } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canAccess, canWrite, isOwnOnly } from "@/lib/permissions";
 import { canModifyAnnouncement, canRemoveAnnouncement } from "@/lib/announcement-rules";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DeleteAnnouncementButton } from "@/components/announcements/delete-announcement-button";
 
@@ -34,49 +38,43 @@ export default async function PengumumanPage({ params }: { params: Promise<{ ten
   const now = new Date();
 
   return (
-    <div className="p-4 md:p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Pengumuman</h1>
-          <p className="text-sm text-muted-foreground mt-1">Sampai ke publik atau anggota lewat lonceng di website.</p>
-        </div>
-        {canWrite(user, "pengumuman") && (
-          <Link href={`/app/${slug}/pengumuman/new`} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
-            Pengumuman Baru
-          </Link>
-        )}
-      </div>
-
-      {rows.length === 0 ? (
-        <p className="rounded-lg border border-border p-6 text-sm text-muted-foreground">Belum ada pengumuman.</p>
-      ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border">
-          {rows.map((r) => {
-            const editable = canModifyAnnouncement(user, r);
-            const deletable = canRemoveAnnouncement(user, r);
+    <ListPage title="Pengumuman" description="Sampai ke publik atau anggota lewat lonceng di website."
+      actions={canWrite(user, "pengumuman") && (
+        <Button asChild><Link href={`/app/${slug}/pengumuman/new`}>Pengumuman Baru</Link></Button>
+      )}>
+      <ResponsiveTable
+        rows={rows} rowKey={(r) => r.id} empty="Belum ada pengumuman."
+        columns={[
+          { key: "title", header: "Judul", card: "title", cell: (r) => (
+            <>
+              {canModifyAnnouncement(user, r)
+                ? <Link href={`/app/${slug}/pengumuman/${r.id}/edit`} className="font-medium hover:underline">{r.title}</Link>
+                : <span className="font-medium">{r.title}</span>}
+              {r.source && <span className="ml-2 text-xs font-normal text-muted-foreground">otomatis</span>}
+            </>
+          ) },
+          { key: "status", header: "Status", cell: (r) => {
             const expired = !!r.expiresAt && r.expiresAt <= now;
             return (
-              <li key={r.id} className="flex flex-wrap items-center gap-3 p-3">
-                <div className="min-w-0 flex-1">
-                  {editable
-                    ? <Link href={`/app/${slug}/pengumuman/${r.id}/edit`} className="font-medium hover:underline">{r.title}</Link>
-                    : <span className="font-medium">{r.title}</span>}
-                  <p className="text-xs text-muted-foreground">
-                    Terbit {fmt(r.publishedAt)} · Berlaku sampai {r.expiresAt ? fmt(r.expiresAt) : "tanpa batas"}
-                    {r.source ? " · otomatis" : ""}
-                  </p>
-                </div>
-                <Badge variant={r.status === "published" && !expired ? "default" : "secondary"}>
-                  {expired ? "Lewat batas" : STATUS[r.status]}
-                </Badge>
-                <Badge variant="outline">{r.audience === "public" ? "Publik" : "Anggota"}</Badge>
+              <span className="flex flex-wrap gap-1">
+                <Badge variant={r.status === "published" && !expired ? "default" : "secondary"}>{expired ? "Lewat batas" : STATUS[r.status]}</Badge>
                 {r.urgency === "urgent" && <Badge variant="destructive">Urgent</Badge>}
-                {deletable && <DeleteAnnouncementButton slug={slug} id={r.id} />}
-              </li>
+              </span>
             );
-          })}
-        </ul>
-      )}
-    </div>
+          } },
+          { key: "audience", header: "Penerima", cell: (r) => (r.audience === "public" ? "Publik" : "Anggota") },
+          { key: "published", header: "Terbit", className: "whitespace-nowrap", cell: (r) => fmt(r.publishedAt) },
+          { key: "expires", header: "Berlaku sampai", className: "whitespace-nowrap", cell: (r) => (r.expiresAt ? fmt(r.expiresAt) : "Tanpa batas") },
+          { key: "actions", header: "", card: "actions", cell: (r) => (
+            <div className="flex items-center justify-end gap-2">
+              {canModifyAnnouncement(user, r) && (
+                <Link href={`/app/${slug}/pengumuman/${r.id}/edit`} title="Edit" className="text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></Link>
+              )}
+              {canRemoveAnnouncement(user, r) && <DeleteAnnouncementButton slug={slug} id={r.id} />}
+            </div>
+          ) },
+        ]}
+      />
+    </ListPage>
   );
 }

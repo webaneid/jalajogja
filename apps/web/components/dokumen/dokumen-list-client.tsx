@@ -4,6 +4,7 @@ import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -180,106 +181,39 @@ export function DokumenListClient({
         <CreateDocumentButton slug={slug} />
       </div>
 
-      {/* Tabel */}
-      {filtered.length === 0 ? (
-        <div className="rounded-lg border-2 border-dashed border-border px-4 py-12 text-center text-sm text-muted-foreground">
-          <FileText className="h-8 w-8 mx-auto mb-2 opacity-30" />
-          {documents.length === 0 ? "Belum ada dokumen. Tambahkan dokumen pertama." : "Tidak ada dokumen yang sesuai filter."}
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/30 border-b border-border">
-              <tr>
-                <th className="text-left px-4 py-2.5 font-medium text-muted-foreground">Judul</th>
-                <th className="text-left px-4 py-2.5 font-medium text-muted-foreground hidden md:table-cell">Kategori</th>
-                <th className="text-left px-4 py-2.5 font-medium text-muted-foreground hidden lg:table-cell">Format</th>
-                <th className="text-left px-4 py-2.5 font-medium text-muted-foreground hidden lg:table-cell">Ukuran</th>
-                <th className="text-left px-4 py-2.5 font-medium text-muted-foreground hidden md:table-cell">Diperbarui</th>
-                <th className="text-right px-4 py-2.5 font-medium text-muted-foreground">Aksi</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((doc) => (
-                <tr key={doc.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      <div className="min-w-0">
-                        <p className="font-medium truncate max-w-xs">{doc.title}</p>
-                        <div className="flex items-center gap-1.5 mt-0.5">
-                          {doc.visibility === "public" ? (
-                            <Badge variant="outline" className="text-xs gap-1 py-0">
-                              <Globe className="h-2.5 w-2.5" /> Publik
-                            </Badge>
-                          ) : (
-                            <Badge variant="secondary" className="text-xs gap-1 py-0">
-                              <Lock className="h-2.5 w-2.5" /> Internal
-                            </Badge>
-                          )}
-                          {doc.versionNumber && doc.versionNumber > 1 && (
-                            <span className="text-xs text-muted-foreground">v{doc.versionNumber}</span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
-                    {doc.categoryName ?? <span className="italic">—</span>}
-                  </td>
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    <span className="text-xs font-mono bg-muted px-1.5 py-0.5 rounded">
-                      {mimeLabel(doc.currentMimeType)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs hidden lg:table-cell">
-                    {formatBytes(doc.currentFileSize)}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs hidden md:table-cell">
-                    {formatDate(doc.updatedAt)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center justify-end gap-1">
-                      <Link href={`/app/${slug}/dokumen/${doc.id}`}>
-                        <Button variant="ghost" size="icon" className="h-7 w-7">
-                          <Eye className="h-3.5 w-3.5" />
-                        </Button>
-                      </Link>
-                      {doc.currentMimeType?.includes("pdf") && (
-                        <a
-                          href={`/api/documents/${doc.id}/file?slug=${slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <Button variant="ghost" size="icon" className="h-7 w-7">
-                            <FileDown className="h-3.5 w-3.5" />
-                          </Button>
-                        </a>
-                      )}
-                      <Link href={`/app/${slug}/dokumen/${doc.id}/edit`}>
-                        <Button variant="ghost" size="icon" className="h-7 w-7">
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                      </Link>
-                      <Can action="delete" module="dokumen">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-destructive hover:text-destructive"
-                          onClick={() => handleDelete(doc.id, doc.title)}
-                          disabled={isPending}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </Can>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ResponsiveTable
+        rows={filtered} rowKey={(d) => d.id} href={(d) => `/app/${slug}/dokumen/${d.id}`}
+        empty={<><FileText className="mx-auto mb-2 h-8 w-8 opacity-30" />{documents.length === 0 ? "Belum ada dokumen. Tambahkan dokumen pertama." : "Tidak ada dokumen yang sesuai filter."}</>}
+        columns={[
+          { key: "title", header: "Judul", card: "title", className: "min-w-56", cell: (doc) => (
+            <>
+              <span className="font-medium">{doc.title}</span>
+              <span className="mt-1 flex items-center gap-1.5">
+                {doc.visibility === "public"
+                  ? <Badge variant="outline" className="gap-1 py-0 text-xs"><Globe className="h-2.5 w-2.5" /> Publik</Badge>
+                  : <Badge variant="secondary" className="gap-1 py-0 text-xs"><Lock className="h-2.5 w-2.5" /> Internal</Badge>}
+                {doc.versionNumber && doc.versionNumber > 1 && <span className="text-xs text-muted-foreground">v{doc.versionNumber}</span>}
+              </span>
+            </>
+          ) },
+          { key: "category", header: "Kategori", cell: (doc) => <span className="text-muted-foreground">{doc.categoryName ?? "—"}</span> },
+          { key: "format", header: "Format", cell: (doc) => <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{mimeLabel(doc.currentMimeType)}</span> },
+          { key: "size", header: "Ukuran", className: "whitespace-nowrap", cell: (doc) => <span className="text-muted-foreground">{formatBytes(doc.currentFileSize)}</span> },
+          { key: "updated", header: "Diperbarui", className: "whitespace-nowrap", cell: (doc) => <span className="text-muted-foreground">{formatDate(doc.updatedAt)}</span> },
+          { key: "actions", header: "", card: "actions", cell: (doc) => (
+            <div className="flex items-center justify-end gap-2">
+              <Link href={`/app/${slug}/dokumen/${doc.id}`} title="Lihat" className="text-muted-foreground hover:text-foreground"><Eye className="h-4 w-4" /></Link>
+              {doc.currentMimeType?.includes("pdf") && (
+                <a href={`/api/documents/${doc.id}/file?slug=${slug}`} target="_blank" rel="noopener noreferrer" title="Unduh" className="text-muted-foreground hover:text-foreground"><FileDown className="h-4 w-4" /></a>
+              )}
+              <Link href={`/app/${slug}/dokumen/${doc.id}/edit`} title="Edit" className="text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></Link>
+              <Can action="delete" module="dokumen">
+                <button type="button" title="Hapus" onClick={() => handleDelete(doc.id, doc.title)} disabled={isPending} className="text-muted-foreground hover:text-destructive disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+              </Can>
+            </div>
+          ) },
+        ]}
+      />
     </div>
   );
 }

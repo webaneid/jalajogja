@@ -3,6 +3,7 @@
 import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -130,8 +131,8 @@ function EditRow({
   }
 
   return (
-    <tr className="border-b border-border bg-muted/20">
-      <td className="px-4 py-2" colSpan={2}>
+    <div className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
         <div className="space-y-1">
           <Input
             value={name}
@@ -165,8 +166,7 @@ function EditRow({
           </div>
           {error && <p className="text-xs text-destructive">{error}</p>}
         </div>
-      </td>
-      <td className="px-4 py-2 text-right">
+      </div>
         <div className="flex gap-1 justify-end">
           <Button variant="ghost" size="icon" className="h-8 w-8" onClick={handleSave} disabled={isPending}>
             <Check className="h-4 w-4 text-primary" />
@@ -175,8 +175,7 @@ function EditRow({
             <X className="h-4 w-4" />
           </Button>
         </div>
-      </td>
-    </tr>
+    </div>
   );
 }
 
@@ -215,76 +214,28 @@ export function TagTable({
     <div className="space-y-4">
       <AddForm slug={slug} />
 
-      {tags.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
-          Belum ada tag. Tambahkan tag pertama di atas.
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border overflow-x-auto">
-          <table className="w-full text-sm min-w-[360px]">
-            <thead>
-              <tr className="border-b border-border bg-muted/40">
-                <th className="px-4 py-3 text-left font-medium">Nama</th>
-                <th className="px-4 py-3 text-left font-medium w-20">Posts</th>
-                <th className="px-4 py-3 w-20" />
-              </tr>
-            </thead>
-            <tbody>
-              {tags.map((tag) => {
-                if (editingId === tag.id) {
-                  return (
-                    <EditRow
-                      key={tag.id}
-                      tag={tag}
-                      slug={slug}
-                      onDone={() => setEditingId(null)}
-                    />
-                  );
-                }
-
-                return (
-                  <tr
-                    key={tag.id}
-                    className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors"
-                  >
-                    <td className="px-4 py-3">
-                      <span className="font-medium">{tag.name}</span>
-                      <p className="text-xs text-muted-foreground font-mono mt-0.5">
-                        {tag.slug}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {tag.postCount}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex gap-1 justify-end">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={() => setEditingId(tag.id)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                        </Button>
-                        <Can action="delete" module="website">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => { setDeleteError(""); setDeletingId(tag.id); }}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </Can>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ResponsiveTable
+        rows={tags} rowKey={(t) => t.id} empty="Belum ada tag. Tambahkan tag pertama di atas."
+        replace={(tag) => editingId === tag.id ? <EditRow tag={tag} slug={slug} onDone={() => setEditingId(null)} /> : null}
+        columns={[
+          { key: "name", header: "Nama", card: "title", className: "min-w-48", cell: (tag) => (
+            <>
+              <span className="font-medium">{tag.name}</span>
+              <p className="mt-0.5 font-mono text-xs font-normal text-muted-foreground">{tag.slug}</p>
+            </>
+          ) },
+          { key: "posts", header: "Posts", cell: (tag) => <span className="text-muted-foreground">{tag.postCount}</span> },
+          { key: "actions", header: "", card: "actions", cell: (tag) => (
+            <div className="flex justify-end gap-1">
+              <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingId(tag.id)}><Pencil className="h-3.5 w-3.5" /></Button>
+              <Can action="delete" module="website">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive"
+                  onClick={() => { setDeleteError(""); setDeletingId(tag.id); }}><Trash2 className="h-3.5 w-3.5" /></Button>
+              </Can>
+            </div>
+          ) },
+        ]}
+      />
 
       {/* Delete confirmation */}
       <AlertDialog open={!!deletingId} onOpenChange={(o) => { if (!o) { setDeletingId(null); setDeleteError(""); } }}>
