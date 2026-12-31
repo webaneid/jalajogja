@@ -12,7 +12,8 @@ export type Module =
   | "media"     // Upload, hapus, metadata
   | "pengurus"  // Officer, divisi
   | "laporan"   // Laporan Tahunan: kegiatan, rapat, laporan
-  | "pengumuman"; // Pengumuman + lonceng ("own" = buat & kelola milik sendiri)
+  | "pengumuman"  // Pengumuman + lonceng ("own" = buat & kelola milik sendiri)
+  | "notulensi";  // Notulen rapat
 
 export type Level = "full" | "edit" | "read" | "own" | "none";
 
@@ -46,25 +47,25 @@ const SYSTEM_PERMISSIONS: Record<string, Record<Module, Level>> = {
     website:  "full", surat:    "full", keuangan: "full",
     toko:     "full", donasi:   "full", event:    "full",
     dokumen:  "full", anggota:  "full", media:    "full", pengurus: "full",
-    pengumuman: "full", laporan: "full",
+    pengumuman: "full", laporan: "full", notulensi: "full",
   },
   ketua: {
     website:  "full", surat:    "full", keuangan: "full",
     toko:     "full", donasi:   "full", event:    "full",
     dokumen:  "full", anggota:  "full", media:    "full", pengurus: "full",
-    pengumuman: "full", laporan: "full",
+    pengumuman: "full", laporan: "full", notulensi: "full",
   },
   sekretaris: {
     website:  "full", surat:    "full", keuangan: "read",
     toko:     "read", donasi:   "read", event:    "full",
     dokumen:  "full", anggota:  "full", media:    "full", pengurus: "full",
-    pengumuman: "full", laporan: "full",
+    pengumuman: "full", laporan: "full", notulensi: "full",
   },
   bendahara: {
     website:  "none", surat:    "own",  keuangan: "full",
     toko:     "read", donasi:   "read", event:    "read",
     dokumen:  "read", anggota:  "none", media:    "read", pengurus: "read",
-    pengumuman: "own", laporan: "edit",
+    pengumuman: "own", laporan: "edit", notulensi: "full",
   },
 };
 
@@ -218,6 +219,7 @@ export const MODULE_OPTIONS: { value: Module; label: string }[] = [
   { value: "toko", label: "Toko" }, { value: "donasi", label: "Donasi" }, { value: "event", label: "Event" },
   { value: "dokumen", label: "Dokumen" }, { value: "anggota", label: "Anggota" }, { value: "media", label: "Media" },
   { value: "pengurus", label: "Pengurus" }, { value: "pengumuman", label: "Pengumuman" }, { value: "laporan", label: "Laporan Tahunan" },
+  { value: "notulensi", label: "Notulensi" },
 ];
 export const LEVEL_OPTIONS: { value: Level; label: string }[] = [
   { value: "none", label: "Tidak" }, { value: "read", label: "Lihat" }, { value: "own", label: "Sendiri" },

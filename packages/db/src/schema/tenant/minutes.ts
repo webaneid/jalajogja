@@ -1,0 +1,36 @@
+// Notulensi rapat (docs/rencana-notulensi.md § 5). Migration 0133.
+import { pgSchema, uuid, text, date, jsonb, timestamp } from "drizzle-orm/pg-core";
+
+export const ATTENDANCE = ["hadir", "izin", "absen"] as const;
+export type Attendance = (typeof ATTENDANCE)[number];
+
+// Nama & keterangan adalah salinan saat disimpan — notulen lama tidak berubah bila data orang berubah
+export type MinutesAttendee = { kind: "member" | "contact"; id: string; name: string; note: string; status: Attendance };
+export type MinutesTask = { task: string; pic: string; due: string };
+export type MinutesAgenda = { title: string; discussion: string; decisions: string; tasks: MinutesTask[] };
+
+export function createMeetingMinutesTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("meeting_minutes", {
+    id:              uuid("id").primaryKey().defaultRandom(),
+    title:           text("title").notNull(),
+    meetingType:     text("meeting_type").notNull(),
+    meetingDate:     date("meeting_date").notNull(),
+    startTime:       text("start_time"),                 // "HH:MM"
+    endTime:         text("end_time"),
+    location:        text("location"),
+    audience:        text("audience"),                   // ringkasan peserta untuk tabel Laporan Tahunan
+    leaderOfficerId: uuid("leader_officer_id"),          // penanda tangan "pimpinan rapat"
+    leaderName:      text("leader_name").notNull(),
+    leaderPosition:  text("leader_position").notNull(),
+    notulisUserId:   uuid("notulis_user_id"),            // tenant.users
+    notulisName:     text("notulis_name").notNull(),
+    attendees:       jsonb("attendees").$type<MinutesAttendee[]>().notNull().default([]),
+    agendas:         jsonb("agendas").$type<MinutesAgenda[]>().notNull().default([]),
+    nextMeeting:     text("next_meeting"),
+    story:           text("story"),
+    photoIds:        jsonb("photo_ids").$type<string[]>().notNull().default([]),
+    docUrl:          text("doc_url"),
+    createdAt:       timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt:       timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}

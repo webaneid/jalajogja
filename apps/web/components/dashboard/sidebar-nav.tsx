@@ -17,7 +17,7 @@ import {
   ShoppingBag,
   Settings,
   Network,
-  Megaphone, BookOpenCheck, ClipboardList
+  Megaphone, BookOpenCheck, ClipboardList, NotebookPen
 } from "lucide-react";
 import { canAccess, type Module, type TenantUserForPermission } from "@/lib/permissions";
 
@@ -44,6 +44,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Website",    icon: Globe,           path: "website",    module: "website"  },
   { label: "Pengumuman", icon: Megaphone,       path: "pengumuman", module: "pengumuman" },
   { label: "Surat",      icon: Mail,            path: "letters",    module: "surat"    },
+  { label: "Notulensi",  icon: NotebookPen,     path: "notulensi",  module: "notulensi" },
   { label: "Keuangan",   icon: Wallet,          path: "finance",    module: "keuangan" },
   { label: "Donasi",     icon: HeartHandshake,  path: "donasi",     module: "donasi"   },
   { label: "Event",      icon: CalendarDays,    path: "event",      module: "event"    },
@@ -78,7 +79,7 @@ export function SidebarNav({
     if (item.programOnly) return hasPrograms;
     if (!item.module) return true;
     // Surat: level minimum "own" (bisa akses module dengan akses sendiri)
-    if (item.module === "surat" || item.module === "pengumuman") return canAccess(tenantUser, item.module, "own");
+    if (item.module === "surat" || item.module === "pengumuman" || item.module === "notulensi") return canAccess(tenantUser, item.module, "own");
     // Modul lain: minimum "read"
     return canAccess(tenantUser, item.module, "read");
   });

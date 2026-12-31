@@ -32,8 +32,9 @@ export default async function KegiatanDetailPage({ params }: { params: Promise<{
       page={page}
       report={{ id: report.id, year: report.year, periodStart: report.periodStart, periodEnd: report.periodEnd }}
       id={row.id}
-      editable={!row.workProgramId && editable}
+      editable={!row.workProgramId && !row.minutesId && editable}
       programId={row.workProgramId}
+      minutesId={row.minutesId}
       deletable={!row.workProgramId && deletable}
       initialPhotos={row.photoIds.flatMap((p) => (urls.has(p) ? [{ id: p, url: urls.get(p)! }] : []))}
       initial={{

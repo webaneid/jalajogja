@@ -31,11 +31,13 @@ function Field({ label, required, hint, children }: { label: string; required?: 
   );
 }
 
-export function ActivityForm({ slug, page, report, id, editable, deletable, programId, initial, initialPhotos }: {
+export function ActivityForm({ slug, page, report, id, editable, deletable, programId, minutesId, initial, initialPhotos }: {
   report: { id: string; year: number; periodStart: string; periodEnd: string };
   slug: string;
   /** Terisi = pelaksanaan program kerja, hanya dibaca di sini */
   programId: string | null;
+  /** Terisi = rapat dari Notulensi, hanya dibaca di sini */
+  minutesId?: string | null;
   page: PageSettings; id: string | null; editable: boolean; deletable: boolean;
   initial?: ActivityInput; initialPhotos: Photo[];
 }) {
@@ -87,6 +89,13 @@ export function ActivityForm({ slug, page, report, id, editable, deletable, prog
         <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
           Kegiatan ini laporan program kerja. Diubah lewat{" "}
           <Link href={`/app/${slug}/program-kerja/${programId}`} className="underline">Program Kerja</Link> oleh divisinya atau pimpinan.
+        </p>
+      )}
+
+      {minutesId && (
+        <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+          Rapat ini berasal dari Notulensi. Diubah lewat{" "}
+          <Link href={`/app/${slug}/notulensi/${minutesId}`} className="underline">notulennya</Link>.
         </p>
       )}
 

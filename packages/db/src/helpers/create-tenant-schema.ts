@@ -524,6 +524,36 @@ export async function createTenantSchemaInDb(
     `));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS activities_work_program_idx ON "${s}".activities (work_program_id)`));
 
+    // Notulensi (migration 0133) — butuh officers, users, dan activities
+    await tx.execute(sql.raw(`
+      CREATE TABLE IF NOT EXISTS "${s}".meeting_minutes (
+        id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+        title             text NOT NULL,
+        meeting_type      text NOT NULL,
+        meeting_date      date NOT NULL,
+        start_time        text,
+        end_time          text,
+        location          text,
+        audience          text,
+        leader_officer_id uuid REFERENCES "${s}".officers(id) ON DELETE SET NULL,
+        leader_name       text NOT NULL,
+        leader_position   text NOT NULL,
+        notulis_user_id   uuid REFERENCES "${s}".users(id) ON DELETE SET NULL,
+        notulis_name      text NOT NULL,
+        attendees         jsonb NOT NULL DEFAULT '[]'::jsonb,
+        agendas           jsonb NOT NULL DEFAULT '[]'::jsonb,
+        next_meeting      text,
+        story             text,
+        photo_ids         jsonb NOT NULL DEFAULT '[]'::jsonb,
+        doc_url           text,
+        created_at        timestamptz NOT NULL DEFAULT now(),
+        updated_at        timestamptz NOT NULL DEFAULT now()
+      )
+    `));
+    await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS meeting_minutes_date_idx ON "${s}".meeting_minutes (meeting_date)`));
+    await tx.execute(sql.raw(`ALTER TABLE "${s}".activities ADD COLUMN IF NOT EXISTS minutes_id uuid REFERENCES "${s}".meeting_minutes(id) ON DELETE CASCADE`));
+    await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS activities_minutes_idx ON "${s}".activities (minutes_id)`));
+
     // Evaluasi program (migration 0131)
     await tx.execute(sql.raw(`ALTER TABLE "${s}".work_programs ADD COLUMN IF NOT EXISTS state_override text CHECK (state_override IN ('ditunda','dibatalkan'))`));
     await tx.execute(sql.raw(`

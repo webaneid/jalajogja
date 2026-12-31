@@ -4,6 +4,7 @@ import { createCustomRolesTable } from "./custom-roles";
 import { createTenantInvitesTable } from "./tenant-invites";
 import { createPagesTable, createPostCategoriesTable, createPostsTable, createPostAuthorsTable, createPostTagsTable, createPostTagPivotTable, createMediaTable, createContactSubmissionsTable, createLegacyUrlRedirectsTable } from "./website";
 import { createActivitiesTable, createAnnualReportsTable } from "./activities";
+import { createMeetingMinutesTable } from "./minutes";
 import { createWorkProgramsTable, createWorkProgramLogsTable, createWorkProgramEvaluationsTable } from "./work-programs";
 import { createAnnouncementsTable, createAnnouncementReadsTable } from "./announcements";
 import { createLetterTypesTable, createLetterContactsTable, createLetterTemplatesTable, createLettersTable, createLetterNumberSequencesTable, createLetterDispositionsTable, createLetterEventsTable, createLetterConsentsTable } from "./letters";
@@ -63,6 +64,7 @@ function buildTenantSchema(slug: string) {
     customRoles:   createCustomRolesTable(s),
     activities:        createActivitiesTable(s),
     annualReports:     createAnnualReportsTable(s),
+    meetingMinutes:    createMeetingMinutesTable(s),
     workPrograms:      createWorkProgramsTable(s),
     workProgramLogs:   createWorkProgramLogsTable(s),
     workProgramEvaluations: createWorkProgramEvaluationsTable(s),
@@ -179,6 +181,7 @@ export * from "./custom-roles";
 export * from "./tenant-invites";
 export * from "./website";
 export * from "./activities";
+export * from "./minutes";
 export * from "./work-programs";
 export * from "./announcements";
 export * from "./letters";

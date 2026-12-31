@@ -1,6 +1,6 @@
 # Rencana Notulensi (Minutes of Meeting)
 
-Status 2026-12-31: **tahap diskusi. Belum ada rancangan yang disetujui, belum ada kode.**
+Status 2026-12-31: **rancangan § 5 disetujui. Tahap 1 selesai kode (+ sambungan Laporan Tahunan); belum push/deploy, belum uji browser. Tahap 2–4 belum.**
 
 ## 1. Fakta dari pedoman PP IKPM (sudah dicek)
 - Rapat **tidak** dikelompokkan per Program Pokok Renstra. Kegiatan masuk BAB III (wajib Program Pokok); rapat masuk BAB IV
@@ -17,7 +17,69 @@ Status 2026-12-31: **tahap diskusi. Belum ada rancangan yang disetujui, belum ad
 - Form rapat punya "Program Pokok (opsional)" yang tidak dipakai di PDF. Usul: hapus. **Belum disetujui user.**
 - Program Kerja punya catatan evaluasi bertanggal rapat (`work_program_evaluations`) — pertimbangkan hubungannya.
 
-## 3. Pertanyaan yang menunggu jawaban user
-1. Siapa yang mencatat, dan kapan (saat rapat atau dirapikan sesudahnya)?
-2. Isi notula: agenda, daftar hadir, pembahasan, keputusan, tugas (penanggung jawab + tenggat)?
-3. Keluaran: PDF, tanda tangan pimpinan rapat + notulis, bagikan lewat WhatsApp?
+## 3. Keputusan user (2026-12-31)
+- Sederhana dan mudah dipakai.
+- Peserta hadir dipilih dari anggota, seperti pemilih anggota yang sudah ada.
+- Yang mencatat: siapa pun yang login dan diberi akses (bisa lewat role kustom). Pasti punya akses: owner, ketua,
+  sekretaris, bendahara.
+- Isi wajib: agenda, daftar hadir, pembahasan, keputusan; tugas + penanggung jawab boleh.
+- Pratinjau seperti editor surat. Hasil PDF; font, kop, dan footer ikut pengaturan surat.
+- Tanda tangan memakai mesin TTD surat: pimpinan rapat (ketua atau yang memimpin) dan notulis.
+- Hasil harus lebih baik dari dua contoh (notulen Setda Malang, notulensi PMI Pali).
+
+Catatan teknis: `letter_signatures` mewajibkan `officer_id`, jadi notulis staf (bukan pengurus) belum bisa TTD
+lewat mesin itu tanpa penyesuaian.
+
+## 4. Keputusan tambahan (2026-12-31)
+- Semua digital; peserta tidak diketik lepas.
+- Notulensi otomatis menjadi data rapat Laporan Tahunan.
+- Pimpinan rapat pasti pengurus; bila yang memimpin bukan pengurus, penanda tangannya dipilih dari pengurus.
+- WhatsApp: cukup salin tautan; penerima membuka halaman atau mengunduh PDF.
+
+## 5. Rancangan (usul, belum disetujui)
+### 5.1 Menu dan akses
+- Menu sendiri **Notulensi**, modul izin baru `notulensi`.
+- Owner, ketua, sekretaris, bendahara: penuh. Lainnya diatur lewat role kustom / akses divisi (ADR-0011).
+
+### 5.2 Isi
+- Kepala: judul, jenis pertemuan (`MEETING_TYPES`), tanggal, jam mulai-selesai, tempat, pimpinan rapat
+  (pengurus), notulis (bawaan: akun yang mencatat).
+- Daftar hadir: pengurus dan anggota dari pencarian. Tamu luar dari **Kontak Surat** (ditambah sekali, tersimpan).
+  Status hadir / izin / tidak hadir.
+- Per agenda: pembahasan, keputusan, tugas (uraian, penanggung jawab dari daftar hadir/pengurus, tenggat).
+- Penutup: rapat berikutnya (opsional).
+
+### 5.3 Pratinjau dan PDF
+- Pratinjau berhalaman seperti editor surat; kertas, font, kop, footer dari pengaturan surat.
+- Pakai ulang perakit HTML dan `renderLetterPdf`.
+
+### 5.4 Tanda tangan
+- Dua slot: pimpinan rapat dan notulis. TTD lewat tautan + login, QR verifikasi, seperti surat.
+- Perlu tabel TTD sendiri: `letter_signatures` terikat ke surat dan `officer_id`, sedangkan notulis bisa bukan pengurus.
+- Setelah ada TTD, isi terkunci; mengubah berarti membatalkan TTD.
+
+### 5.5 Tautan bagikan
+- Tombol "Salin Tautan": halaman baca + unduh PDF, tanpa login, alamat berisi kode acak.
+- Aktif setelah kedua TTD lengkap. Siapa pun yang memegang tautan bisa membaca.
+
+### 5.6 Laporan Tahunan
+- Tiap notulensi membuat/memperbarui satu baris `activities` (`kind="rapat"`): jenis, agenda, tanggal, tempat,
+  jumlah hadir, keputusan. Diubah hanya lewat Notulensi. Hanya tenant cabang/forum (`hasReportModule`).
+- Rapat yang sudah dicatat sebelumnya dibiarkan.
+
+### 5.7 Tahapan
+1. Tabel (migration baru), izin, daftar + form.
+2. Pratinjau dan PDF.
+3. Tanda tangan dan verifikasi.
+4. Tautan bagikan dan sambungan ke Laporan Tahunan.
+
+### 5.8 Tahap 1 (2027-01-01)
+- Migration `0133_meeting_minutes.sql` WAJIB sebelum kode (Laporan Tahunan membaca kolom `activities.minutes_id`).
+- Sambungan Laporan Tahunan (§ 5.6) dikerjakan lebih awal, bersama tahap 1.
+- Uji: `apps/web/scripts/smoke-minutes.ts` (DB lokal).
+
+## Audit Keamanan
+2027-01-01, tahap 1: 0 Critical/High, 1 Medium, 3 Low.
+- Diperbaiki: pimpinan rapat hanya pengurus periode berjalan; cerita ditolak bila berupa dokumen editor mentah; log hanya kode galat.
+- Diterima (sesuai rancangan): pemegang akses tulis notulensi bisa mencari nama anggota dan Kontak Surat serta menambah tamu,
+  walau tanpa izin Anggota/Surat. Belum ada pembatas laju.

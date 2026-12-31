@@ -25,6 +25,8 @@ export function createActivitiesTable(s: ReturnType<typeof pgSchema>) {
     docUrl:       text("doc_url"),
     // Pelaksanaan program kerja (migration 0130); kosong = kegiatan biasa
     workProgramId: uuid("work_program_id"),
+    // Rapat yang berasal dari Notulensi (migration 0133) — diubah hanya lewat Notulensi
+    minutesId:     uuid("minutes_id"),
     outcome:       text("outcome", { enum: ["tercapai", "sebagian", "tidak"] }),
     obstacles:     text("obstacles"),
     budgetActual:  jsonb("budget_actual").$type<Record<string, number>>().notNull().default({}),

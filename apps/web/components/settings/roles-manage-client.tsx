@@ -34,6 +34,7 @@ const MODULES: { value: Module; label: string }[] = [
   { value: "pengurus", label: "Pengurus" },
   { value: "pengumuman", label: "Pengumuman" },
   { value: "laporan", label: "Laporan Tahunan" },
+  { value: "notulensi", label: "Notulensi" },
 ];
 
 const LEVELS: { value: Level; label: string; description: string }[] = [
@@ -69,7 +70,7 @@ const SYSTEM_ROLES = [
     permissions: {
       website: "full", surat: "full", keuangan: "read",
       toko: "read", donasi: "read", event: "full",
-      dokumen: "full", anggota: "full", media: "full", pengurus: "full", pengumuman: "full", laporan: "full",
+      dokumen: "full", anggota: "full", media: "full", pengurus: "full", pengumuman: "full", laporan: "full", notulensi: "full",
     } as Record<Module, Level>,
   },
   {
@@ -78,7 +79,7 @@ const SYSTEM_ROLES = [
     permissions: {
       website: "none", surat: "own", keuangan: "full",
       toko: "read", donasi: "read", event: "read",
-      dokumen: "read", anggota: "none", media: "read", pengurus: "read", pengumuman: "own", laporan: "edit",
+      dokumen: "read", anggota: "none", media: "read", pengurus: "read", pengumuman: "own", laporan: "edit", notulensi: "full",
     } as Record<Module, Level>,
   },
 ];
