@@ -1,3 +1,4 @@
+import { ListPage } from "@/components/dashboard/list-page";
 import { Can } from "@/components/dashboard/permission-context";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -28,15 +29,8 @@ export default async function BillingInvoicePage({
   const data = result.success ? result.data : { rows: [], total: 0 };
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">Invoice</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Kelola semua tagihan — manual, toko, donasi, event.
-          </p>
-        </div>
-        <Can action="write" module="keuangan">
+    <ListPage title="Invoice" description="Kelola semua tagihan — manual, toko, donasi, event."
+      actions={<Can action="write" module="keuangan">
           <Link
             href={`/app/${slug}/finance/billing/invoice/new`}
             className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
@@ -44,8 +38,7 @@ export default async function BillingInvoicePage({
             <Plus className="h-4 w-4" />
             Buat Invoice
           </Link>
-        </Can>
-      </div>
+        </Can>}>
 
       <BillingTabs slug={slug} active="invoice" />
 
@@ -57,6 +50,6 @@ export default async function BillingInvoicePage({
         currentPage={page ? parseInt(page) : 1}
         currentSearch={search ?? ""}
       />
-    </div>
+    </ListPage>
   );
 }

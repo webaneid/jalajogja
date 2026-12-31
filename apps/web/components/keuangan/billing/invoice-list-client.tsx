@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
@@ -134,83 +136,33 @@ export function InvoiceListClient({
         </button>
       </form>
 
-      {/* Tabel */}
-      <div className="rounded-lg border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-xs text-muted-foreground">
-            <tr>
-              <th className="text-left px-4 py-2.5 font-medium">No. Invoice</th>
-              <th className="text-left px-4 py-2.5 font-medium">Customer</th>
-              <th className="text-right px-4 py-2.5 font-medium">Total</th>
-              <th className="text-right px-4 py-2.5 font-medium">Terbayar</th>
-              <th className="text-left px-4 py-2.5 font-medium">Jatuh Tempo</th>
-              <th className="text-left px-4 py-2.5 font-medium">Status</th>
-              <th className="px-4 py-2.5" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                  Belum ada invoice.
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id} className="hover:bg-muted/20 transition-colors">
-                  <td className="px-4 py-3 font-mono text-xs">
-                    <p>{row.invoiceNumber}</p>
-                    <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-xs font-medium ${SOURCE_BADGE[row.sourceType] ?? "bg-muted text-muted-foreground"}`}>
-                      {SOURCE_LABELS[row.sourceType] ?? row.sourceType}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium">{row.customerName}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {row.itemCount} item
-                      {row.voucherCode && (
-                        <span className="ml-1.5 font-mono text-green-600">· {row.voucherCode}</span>
-                      )}
-                    </p>
-                  </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{formatRp(row.total)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-muted-foreground">
-                    {row.paidAmount > 0 ? formatRp(row.paidAmount) : "—"}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs">
-                    {row.dueDate ? formatDate(row.dueDate + "T00:00:00") : "—"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[row.status] ?? "bg-muted text-muted-foreground"}`}>
-                      {STATUS_LABELS[row.status] ?? row.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <Link
-                        href={`/app/${slug}/finance/billing/invoice/${row.id}`}
-                        title="Detail"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                      </Link>
-                      <Link
-                        href={`/${slug}/invoice/${row.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Invoice Publik"
-                        className="text-muted-foreground hover:text-foreground transition-colors"
-                      >
-                        <Link2 className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ResponsiveTable
+        rows={rows} rowKey={(r) => r.id} href={(r) => `/app/${slug}/finance/billing/invoice/${r.id}`} empty="Belum ada invoice."
+        columns={[
+          { key: "number", header: "No. Invoice", card: "title", cell: (r) => (
+            <span className="block font-mono text-xs">
+              {r.invoiceNumber}
+              <span className={`mt-0.5 block w-fit rounded px-1.5 py-0.5 text-xs font-medium ${SOURCE_BADGE[r.sourceType] ?? "bg-muted text-muted-foreground"}`}>{SOURCE_LABELS[r.sourceType] ?? r.sourceType}</span>
+            </span>
+          ) },
+          { key: "customer", header: "Customer", cell: (r) => (
+            <>
+              <span className="block font-medium">{r.customerName}</span>
+              <span className="block text-xs text-muted-foreground">{r.itemCount} item{r.voucherCode && <span className="ml-1.5 font-mono text-green-600">· {r.voucherCode}</span>}</span>
+            </>
+          ) },
+          { key: "total", header: "Total", cell: (r) => <span className="whitespace-nowrap tabular-nums">{formatRp(r.total)}</span> },
+          { key: "paid", header: "Terbayar", cell: (r) => <span className="whitespace-nowrap tabular-nums text-muted-foreground">{r.paidAmount > 0 ? formatRp(r.paidAmount) : "—"}</span> },
+          { key: "due", header: "Jatuh Tempo", cell: (r) => <span className="text-muted-foreground">{r.dueDate ? formatDate(r.dueDate + "T00:00:00") : "—"}</span> },
+          { key: "status", header: "Status", cell: (r) => <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS_BADGE[r.status] ?? "bg-muted text-muted-foreground"}`}>{STATUS_LABELS[r.status] ?? r.status}</span> },
+          { key: "actions", header: "", card: "actions", cell: (r) => (
+            <div className="flex items-center justify-end gap-3">
+              <Link href={`/app/${slug}/finance/billing/invoice/${r.id}`} title="Detail" className="text-muted-foreground transition-colors hover:text-foreground"><Eye className="h-4 w-4" /></Link>
+              <Link href={`/${slug}/invoice/${r.id}`} target="_blank" rel="noopener noreferrer" title="Invoice Publik" className="text-muted-foreground transition-colors hover:text-foreground"><Link2 className="h-4 w-4" /></Link>
+            </div>
+          ) },
+        ]}
+      />
 
       {/* Pagination */}
       {totalPages > 1 && (

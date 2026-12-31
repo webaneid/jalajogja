@@ -1,3 +1,4 @@
+import { ListPage } from "@/components/dashboard/list-page";
 import { Can } from "@/components/dashboard/permission-context";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -20,15 +21,8 @@ export default async function CicilanListPage({
   const rows = result.success ? result.data : [];
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">Cicilan</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Program bayar bertahap terjadwal — saat ini untuk tiket event.
-          </p>
-        </div>
-        <Can action="write" module="keuangan">
+    <ListPage title="Cicilan" description="Program bayar bertahap terjadwal — saat ini untuk tiket event."
+      actions={<Can action="write" module="keuangan">
           <Link
             href={`/app/${slug}/finance/billing/cicilan/new`}
             className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
@@ -36,12 +30,11 @@ export default async function CicilanListPage({
             <Plus className="h-4 w-4" />
             Buat Program
           </Link>
-        </Can>
-      </div>
+        </Can>}>
 
       <BillingTabs slug={slug} active="cicilan" />
 
       <InstallmentPlanListClient slug={slug} rows={rows} />
-    </div>
+    </ListPage>
   );
 }

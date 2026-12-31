@@ -1,3 +1,5 @@
+import { ListPage } from "@/components/dashboard/list-page";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -66,15 +68,8 @@ export default async function JurnalPage({
   };
 
   return (
-    <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">Jurnal Akuntansi</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            Semua entri jurnal — otomatis dan manual
-          </p>
-        </div>
-        <Can action="write" module="keuangan">
+    <ListPage title="Jurnal Akuntansi" description="Semua entri jurnal — otomatis dan manual"
+      actions={<Can action="write" module="keuangan">
           <Link
             href={`/app/${slug}/finance/jurnal/new`}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
@@ -82,8 +77,7 @@ export default async function JurnalPage({
             <Plus className="h-4 w-4" />
             Jurnal Manual
           </Link>
-        </Can>
-      </div>
+        </Can>}>
 
       {/* Search */}
       <form method="GET" action={`/app/${slug}/finance/jurnal`}>
@@ -97,39 +91,14 @@ export default async function JurnalPage({
         </div>
       </form>
 
-      {/* Tabel */}
-      <div className="rounded-lg border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium">Tanggal</th>
-              <th className="px-4 py-3 text-left font-medium">No. Referensi</th>
-              <th className="px-4 py-3 text-left font-medium">Keterangan</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={3} className="px-4 py-10 text-center text-muted-foreground">
-                  Belum ada jurnal
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id} className="hover:bg-muted/20 transition-colors">
-                  <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
-                    {formatDate(row.date)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="font-mono text-xs">{row.referenceNumber ?? "—"}</span>
-                  </td>
-                  <td className="px-4 py-3">{row.description}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ResponsiveTable
+        rows={rows} rowKey={(r) => r.id} empty="Belum ada jurnal"
+        columns={[
+          { key: "description", header: "Keterangan", card: "title", className: "min-w-64", cell: (r) => r.description },
+          { key: "date", header: "Tanggal", cell: (r) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(r.date)}</span> },
+          { key: "ref", header: "No. Referensi", cell: (r) => <span className="font-mono text-xs">{r.referenceNumber ?? "—"}</span> },
+        ]}
+      />
 
       {/* Info immutable */}
       <p className="text-xs text-muted-foreground italic">
@@ -157,6 +126,6 @@ export default async function JurnalPage({
           </div>
         </div>
       )}
-    </div>
+    </ListPage>
   );
 }

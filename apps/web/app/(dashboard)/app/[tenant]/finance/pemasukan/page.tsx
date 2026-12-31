@@ -1,3 +1,5 @@
+import { ListPage } from "@/components/dashboard/list-page";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Can } from "@/components/dashboard/permission-context";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -120,13 +122,8 @@ export default async function PemasukanPage({
   const statuses = ["all", "submitted", "paid", "pending", "rejected", "cancelled"];
 
   return (
-    <div className="p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">Pemasukan</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Semua transaksi uang masuk</p>
-        </div>
-        <Can action="write" module="keuangan">
+    <ListPage title="Pemasukan" description="Semua transaksi uang masuk"
+      actions={<Can action="write" module="keuangan">
           <Link
             href={`/app/${slug}/finance/pemasukan/new`}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
@@ -134,8 +131,7 @@ export default async function PemasukanPage({
             <Plus className="h-4 w-4" />
             Catat Pemasukan
           </Link>
-        </Can>
-      </div>
+        </Can>}>
 
       {/* Filter status */}
       <div className="flex flex-wrap gap-2">
@@ -167,65 +163,17 @@ export default async function PemasukanPage({
         </div>
       </form>
 
-      {/* Tabel */}
-      <div className="rounded-lg border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium">Nomor</th>
-              <th className="px-4 py-3 text-left font-medium">Nama Pembayar</th>
-              <th className="px-4 py-3 text-left font-medium hidden sm:table-cell">Sumber</th>
-              <th className="px-4 py-3 text-left font-medium hidden md:table-cell">Metode</th>
-              <th className="px-4 py-3 text-right font-medium">Jumlah</th>
-              <th className="px-4 py-3 text-center font-medium">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                  Tidak ada data pemasukan
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id} className="hover:bg-muted/20 transition-colors">
-                  <td className="px-4 py-3">
-                    <Link href={`/app/${slug}/finance/pemasukan/${row.id}`} className="font-mono text-xs hover:underline text-primary">
-                      {row.number}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link href={`/app/${slug}/finance/pemasukan/${row.id}`} className="hover:underline">
-                      {row.payerName ?? "—"}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 hidden sm:table-cell capitalize text-muted-foreground">
-                    {row.sourceType}
-                  </td>
-                  <td className="px-4 py-3 hidden md:table-cell text-muted-foreground">
-                    {METHOD_LABEL[row.method] ?? row.method}
-                  </td>
-                  <td
-                    className={`px-4 py-3 text-right font-medium ${
-                      row.status === "rejected" || row.status === "cancelled"
-                        ? "text-muted-foreground line-through"
-                        : "text-green-600"
-                    }`}
-                  >
-                    {formatRupiah(row.amount)}
-                  </td>
-                  <td className="px-4 py-3 text-center">
-                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLOR[row.status] ?? "bg-zinc-100 text-zinc-600"}`}>
-                      {STATUS_LABEL[row.status] ?? row.status}
-                    </span>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ResponsiveTable
+        rows={rows} rowKey={(r) => r.id} href={(r) => `/app/${slug}/finance/pemasukan/${r.id}`} empty="Tidak ada data pemasukan"
+        columns={[
+          { key: "number", header: "Nomor", card: "title", cell: (r) => <span className="font-mono text-xs text-primary">{r.number}</span> },
+          { key: "payer", header: "Nama Pembayar", cell: (r) => r.payerName ?? "—" },
+          { key: "source", header: "Sumber", cell: (r) => <span className="capitalize text-muted-foreground">{r.sourceType}</span> },
+          { key: "method", header: "Metode", cell: (r) => <span className="text-muted-foreground">{METHOD_LABEL[r.method] ?? r.method}</span> },
+          { key: "amount", header: "Jumlah", cell: (r) => <span className={`whitespace-nowrap font-medium ${r.status === "rejected" || r.status === "cancelled" ? "text-muted-foreground line-through" : "text-green-600"}`}>{formatRupiah(r.amount)}</span> },
+          { key: "status", header: "Status", cell: (r) => <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${STATUS_COLOR[r.status] ?? "bg-zinc-100 text-zinc-600"}`}>{STATUS_LABEL[r.status] ?? r.status}</span> },
+        ]}
+      />
 
       {/* Pagination */}
       {totalPages > 1 && (
@@ -248,6 +196,6 @@ export default async function PemasukanPage({
           </div>
         </div>
       )}
-    </div>
+    </ListPage>
   );
 }
