@@ -11,12 +11,14 @@ import { PasswordInput }           from "@/components/ui/password-input";
 export function SignLoginForm({
   slug,
   redirectTo,
+  defaultEmail = "",
 }: {
   slug:       string;
   redirectTo: string;
+  defaultEmail?: string;
 }) {
   const router                  = useRouter();
-  const [email,    setEmail]    = useState("");
+  const [email,    setEmail]    = useState(defaultEmail);
   const [password, setPassword] = useState("");
   const [error,    setError]    = useState<string | null>(null);
   const [isPending, start]      = useTransition();

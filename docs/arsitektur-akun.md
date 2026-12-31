@@ -275,6 +275,26 @@ menampilkan `AccountExistsNotice`: "Nomor Anda sudah terdaftar sebagai anggota I
 tidak disebut (email/nomor bisa diketik siapa saja). Nomor yang baru tercatat di data anggota (belum punya akun)
 diarahkan ke klaim, bukan ke login.
 
+### Pesan pendaftaran: sinkron dan tidak sinkron (diminta 2027-01-01)
+Menggantikan "nama tenant asal tidak disebut" di atas, atas permintaan user.
+
+| Keadaan | Pesan |
+|---|---|
+| Email dan nomor menunjuk akun yang sama | "Email … sudah terdaftar di platform **{tenant}**. Anda tidak perlu mendaftar ulang…" + isian email dan password di tempat → lanjut ke `/{slug}/gabung` |
+| Hanya email yang cocok, atau hanya nomor | "… sudah terdaftar, tetapi tidak sinkron antara email dan nomor HP…" + isian login + tombol WhatsApp admin |
+| Ditolak karena data keanggotaan (nomor tanpa akun, nomor anggota belum ada, data pengurus) | pesan lama + tombol WhatsApp admin |
+
+- Tenant yang disebut: tempat akun **pertama** terdaftar (tidak bergantung tenant yang dibuka, supaya daftar komunitas
+  seseorang tidak bisa ditebak); tidak diketahui = tanpa nama.
+- Tombol WhatsApp: nomor `contact_whatsapp` tenant ini; pesan terisi nama dan email pendaftar. Tanpa nomor = tombol tidak ada.
+- Nama platform hanya disebut bila email DAN nomor cocok dengan akun yang sama; yang hanya tahu email orang lain
+  tidak mendapatkannya. Pendaftaran dibatasi 5/menit.
+- Form: email/nomor yang sudah berakun tetap bisa dikirim supaya server yang menjawab; pencarian nomor induk yang sudah
+  berakun tetap mengunci tombol Daftar. Uji: `scripts/smoke-register-messages.ts`.
+
+**Audit keamanan (2027-01-01, `security-auditor`):** 0 Critical/High/Medium, 3 Low, semua diperbaiki (penebakan
+keanggotaan lewat ganti slug; batas laju jalur konflik di `send-otp`; anggota ber-email kembar). `bun audit` tidak berubah.
+
 ### Jalur Anggota IKPM Gontor
 
 Tujuan utama aplikasi adalah **pendataan anggota IKPM**. Siapapun yang mengaku alumni Gontor

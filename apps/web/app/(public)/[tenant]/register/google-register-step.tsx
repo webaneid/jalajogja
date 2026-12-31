@@ -27,8 +27,8 @@ const ADA: Record<string, string> = {
 };
 const message = (status?: string) => ADA[status ?? ""] ?? MESSAGES[status ?? ""] ?? "Pendaftaran gagal. Coba lagi.";
 
-export function GoogleRegisterStep({ idToken, path, slug, onBack }: {
-  idToken: string; path: "member" | "public"; slug: string; onBack: () => void;
+export function GoogleRegisterStep({ idToken, path, slug, onBack, adminWa }: {
+  idToken: string; path: "member" | "public"; slug: string; onBack: () => void; adminWa: string | null;
 }) {
   const [check, setCheck] = useState<Check | null>(null);
   const [claim, setClaim] = useState<boolean | null>(null);
@@ -139,7 +139,7 @@ export function GoogleRegisterStep({ idToken, path, slug, onBack }: {
           </form>
         )}
 
-        {error && Object.values(ADA).includes(error) && <AccountExistsNotice slug={slug} message={error} />}
+        {error && Object.values(ADA).includes(error) && <AccountExistsNotice slug={slug} message={error} adminWa={adminWa} name={name} email={check?.email} />}
         {error && !Object.values(ADA).includes(error) && (
           <p className="text-sm text-destructive">
             {error}{" "}

@@ -8,7 +8,8 @@ import { Input }          from "@/components/ui/input";
 import { Label }          from "@/components/ui/label";
 import { PasswordInput }  from "@/components/ui/password-input";
 import { LegalModal }     from "@/components/akun/legal-modal";
-import { AccountExistsNotice } from "@/components/akun/account-exists-notice";
+import { AccountExistsNotice, AdminHelpButton } from "@/components/akun/account-exists-notice";
+import { SignLoginForm } from "../sign/[token]/sign-login-form";
 import { accountExistsMessage } from "@/lib/account-exists";
 import { GoogleLoginButton } from "@/components/auth/google-login-button";
 import { GoogleRegisterStep } from "./google-register-step";
@@ -153,7 +154,7 @@ export function OtpStep({
 }
 
 // ── Register Page ─────────────────────────────────────────────────────────────
-export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgName?: string; orgLabels: OrgLabels }) {
+export function RegisterForm({ slug, orgName, orgLabels, adminWa }: { slug: string; orgName?: string; orgLabels: OrgLabels; adminWa: string | null }) {
   const router = useRouter();
 
   const [step,        setStep]        = useState<Step>("path");
@@ -169,6 +170,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
   const [agreed,    setAgreed]    = useState(false);
   const [error,     setError]     = useState<string | null>(null);
   const [exists,    setExists]    = useState(""); // pesan "sudah terdaftar" → tampil bersama tombol Login
+  const [help,      setHelp]      = useState(false); // galat yang butuh bantuan admin → tombol WhatsApp
   const [lookupBy,  setLookupBy]  = useState("Nomor Anda");
   const [isPending, start]        = useTransition();
 
@@ -244,6 +246,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
     e.preventDefault();
     setError(null);
     setExists("");
+    setHelp(false);
 
     if (password !== confirm) { setError("Konfirmasi password tidak cocok."); return; }
     if (!agreed)              { setError("Anda harus menyetujui syarat dan ketentuan."); return; }
@@ -262,9 +265,10 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ type: "register", slug, claimMemberId: lookup.memberId }),
           });
-          const otpData = await otpRes.json() as { ok?: boolean; error?: string; code?: string; phoneMasked?: string };
+          const otpData = await otpRes.json() as { ok?: boolean; error?: string; code?: string; phoneMasked?: string; help?: boolean };
           if (otpData.code === "account_exists") { setExists(otpData.error ?? ""); return; }
           if (!otpRes.ok || !otpData.ok) {
+            setHelp(!!otpData.help);
             setError(otpData.error ?? "Gagal mengirim OTP verifikasi. Hubungi admin untuk klaim manual.");
             return;
           }
@@ -287,7 +291,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
         const otpRes  = await fetch("/api/akun/send-otp", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ phone, type: "register", slug }),
+          body: JSON.stringify({ phone, email, type: "register", slug }),
         });
         const otpData = await otpRes.json() as { ok?: boolean; error?: string; code?: string };
         if (otpData.code === "account_exists") { setExists(otpData.error ?? ""); return; }
@@ -338,8 +342,9 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify(body),
     });
-    const data = await res.json() as { error?: string; code?: string };
+    const data = await res.json() as { error?: string; code?: string; help?: boolean };
     if (!res.ok || data.error) {
+      setHelp(!!data.help);
       if (data.code === "account_exists") setExists(data.error ?? "");
       else setError(data.error ?? "Pendaftaran gagal.");
       setStep("form");
@@ -408,7 +413,7 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
   }
 
   if (googleToken) {
-    return <GoogleRegisterStep idToken={googleToken} path={accountPath} slug={slug} onBack={() => setGoogleToken("")} />;
+    return <GoogleRegisterStep adminWa={adminWa} idToken={googleToken} path={accountPath} slug={slug} onBack={() => setGoogleToken("")} />;
   }
 
   // ── Step: OTP verifikasi ──────────────────────────────────────────────────
@@ -479,8 +484,9 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
           </div>
         )}
 
-        {accountPath === "member" && lookup?.found && lookup.hasAccount && (
-          <AccountExistsNotice slug={slug} message={accountExistsMessage(lookup.type !== "profile", lookupBy)} />
+        {accountPath === "member" && lookup?.found && lookup.hasAccount && !exists && (
+          <AccountExistsNotice slug={slug} message={accountExistsMessage(lookup.type !== "profile", lookupBy)}
+            adminWa={adminWa} name={name} email={email} />
         )}
 
         {accountPath === "member" && lookupStatus === "done" && lookupBy === "Nomor induk Anda" && lookup && !lookup.found && (
@@ -603,18 +609,27 @@ export function RegisterForm({ slug, orgName, orgLabels }: { slug: string; orgNa
             </label>
           </div>
 
-          {exists && <AccountExistsNotice slug={slug} message={exists} />}
-
           {error && <p className="text-sm text-destructive">{error}</p>}
+          {help && <AdminHelpButton adminWa={adminWa} name={isClaiming ? claimedName ?? "" : name} email={email} />}
 
           <Button
             type="submit"
             className="w-full"
-            disabled={isPending || !agreed || (lookup?.found && lookup.hasAccount)}
+            // Email/nomor yang sudah berakun tetap boleh dikirim: server menjawab sinkron atau tidak.
+            // Nomor induk tidak — server tidak memeriksanya, bisa jadi anggota ganda.
+            disabled={isPending || !agreed || (lookup?.found && lookup.hasAccount && lookupBy === "Nomor induk Anda")}
           >
             {isPending ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Memproses...</> : "Daftar"}
           </Button>
         </form>
+
+        {/* Di luar <form>: isian login punya form sendiri */}
+        {exists && (
+          <AccountExistsNotice slug={slug} message={exists} adminWa={adminWa}
+            name={isClaiming ? claimedName ?? "" : name} email={email}>
+            <SignLoginForm slug={slug} redirectTo={`/${slug}/gabung`} defaultEmail={email} />
+          </AccountExistsNotice>
+        )}
 
         <p className="text-center text-sm text-muted-foreground">
           Sudah punya akun?{" "}

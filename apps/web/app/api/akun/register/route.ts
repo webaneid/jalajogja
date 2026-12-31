@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
-import { eq, or, and, gt, isNull }   from "drizzle-orm";
+import { eq, or, and, gt, isNull, isNotNull } from "drizzle-orm";
 import { db, profiles, tenants, contacts, members, user as authUser, verification } from "@jalajogja/db";
 import { auth }                      from "@/lib/auth";
 import { normalizePhone }            from "@/lib/phone";
@@ -8,7 +8,7 @@ import { rateLimitGuard }            from "@/lib/rate-limit";
 import { joinTenantOnRegister }      from "@/lib/register-join.server";
 import { accountsByPhone, phoneTaken } from "@/lib/find-user-by-phone";
 import { accountExists }             from "@/lib/account-exists";
-import { anyIsMember, emailIsMember } from "@/lib/account-exists.server";
+import { anyIsMember, emailIsMember, registrationConflict } from "@/lib/account-exists.server";
 import { holdsStaffRole }            from "@/lib/member-access.server";
 
 // Cleanup Better Auth account jika app-level insert gagal.
@@ -73,6 +73,10 @@ export async function POST(req: NextRequest) {
       return !!existing;
     }
 
+    const konflikAkun = async (phones: (string | null)[]) => {
+      const konflik = await registrationConflict(normalizedEmail, phones);
+      return konflik && NextResponse.json(konflik, { status: 409 });
+    };
     const sudahAda = (anggota: boolean, subjek?: string) => NextResponse.json(accountExists(anggota, subjek), { status: 409 });
     const emailSudahAda = async () => sudahAda(await emailIsMember(normalizedEmail), "Email Anda");
 
@@ -83,7 +87,7 @@ export async function POST(req: NextRequest) {
         if (!nomor || !(await phoneTaken(nomor))) continue;
         const akun = await accountsByPhone(nomor);
         if (akun.length) return sudahAda(await anyIsMember(akun));
-        return NextResponse.json({ error: "Nomor HP sudah tercatat di data anggota, belum punya akun. Pilih jalur Anggota IKPM dan cari data Anda untuk klaim akun." }, { status: 409 });
+        return NextResponse.json({ error: "Nomor HP sudah tercatat di data anggota, belum punya akun. Pilih jalur Anggota IKPM dan cari data Anda untuk klaim akun.", help: true }, { status: 409 });
       }
       return null;
     }
@@ -145,11 +149,13 @@ export async function POST(req: NextRequest) {
           return sudahAda(true, "Data Anda");
 
         if (await holdsStaffRole(claimMemberId))
-          return NextResponse.json({ error: "Data ini milik pengurus. Hubungi admin untuk menyambungkan akun." }, { status: 403 });
+          return NextResponse.json({ error: "Data ini milik pengurus. Hubungi admin untuk menyambungkan akun.", help: true }, { status: 403 });
 
-        // Cek email sudah dipakai di Better Auth
+        // Email sudah punya akun: nomor anggota yang diklaim dipakai untuk menilai sinkron atau tidak
+        const [kontak] = await db.select({ phone: contacts.phone, whatsapp: contacts.whatsapp }).from(members)
+          .innerJoin(contacts, eq(contacts.id, members.contactId)).where(eq(members.id, claimMemberId)).limit(1);
         if (await checkEmailTaken())
-          return emailSudahAda();
+          return (await konflikAkun([kontak?.phone ?? null, kontak?.whatsapp ?? null])) ?? emailSudahAda();
 
         const signUpResult = await auth.api.signUpEmail({
           body: { name: existingMember.name, email: normalizedEmail, password },
@@ -184,6 +190,9 @@ export async function POST(req: NextRequest) {
       }
 
       // ── Mode DAFTAR BARU: belum ada di public.members ───────────────────────
+      const konflik = await konflikAkun([normalizedPhone, normalizedWhatsapp]);
+      if (konflik) return konflik;
+
       // Cek duplikat email/phone — JOIN langsung ke members, JANGAN cari contact dulu.
       // Satu email/nomor bisa muncul di banyak baris contacts (member sendiri, usaha,
       // pesantren, profesional — masing-masing self-reported dengan contactId sendiri).
@@ -194,7 +203,8 @@ export async function POST(req: NextRequest) {
         .select({ id: members.id, betterAuthUserId: members.betterAuthUserId })
         .from(members)
         .innerJoin(contacts, eq(contacts.id, members.contactId))
-        .where(or(eq(contacts.email, normalizedEmail), eq(contacts.phone, normalizedPhone)))
+        // Hanya yang berakun: tanpa ini, baris kembar yang belum berakun bisa terpilih lebih dulu
+        .where(and(isNotNull(members.betterAuthUserId), or(eq(contacts.email, normalizedEmail), eq(contacts.phone, normalizedPhone))))
         .limit(1);
       if (linkedMember?.betterAuthUserId)
         return sudahAda(true, "Email atau nomor Anda");
@@ -241,6 +251,9 @@ export async function POST(req: NextRequest) {
     // ════════════════════════════════════════════════════════════════════════════
     // JALUR AKUN PUBLIK
     // ════════════════════════════════════════════════════════════════════════════
+    const konflik = await konflikAkun([normalizedPhone, normalizedWhatsapp]);
+    if (konflik) return konflik;
+
     const existing = await db.query.profiles.findFirst({
       where: or(eq(profiles.email, normalizedEmail), eq(profiles.phone, normalizedPhone)),
     });

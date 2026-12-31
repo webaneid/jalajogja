@@ -10,6 +10,7 @@ import { getPageSeoOverride } from "@/lib/get-page-seo-override";
 import { generateMetadata as buildMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { isActiveTenant } from "@/lib/tenant-active";
+import { adminWhatsapp } from "@/lib/account-exists.server";
 
 type Params = Promise<{ tenant: string }>;
 
@@ -62,5 +63,5 @@ export default async function RegisterPage({ params }: { params: Params }) {
     marhalahPeriod: (tenant?.marhalahPeriod as "awal" | "akhir" | null) ?? null,
   });
 
-  return <RegisterForm slug={slug} orgName={tenant?.name} orgLabels={orgLabels} />;
+  return <RegisterForm adminWa={await adminWhatsapp(slug)} slug={slug} orgName={tenant?.name} orgLabels={orgLabels} />;
 }

@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 // OTP berlaku 5 menit.
 
 import { accountExists } from "@/lib/account-exists";
-import { anyIsMember } from "@/lib/account-exists.server";
+import { anyIsMember, registrationConflict } from "@/lib/account-exists.server";
 import { NextRequest, NextResponse }  from "next/server";
 import { randomInt }                  from "crypto";
 import { db, otpTokens, verification, createTenantDb, getSettings, members, contacts, resolveCheckoutContact } from "@jalajogja/db";
@@ -48,8 +48,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Body tidak valid" }, { status: 400 });
   }
 
-  const { phone: rawPhone, type, slug, claimMemberId } = body as {
-    phone?: string; type?: string; slug?: string; claimMemberId?: string;
+  const { phone: rawPhone, type, slug, claimMemberId, email } = body as {
+    phone?: string; type?: string; slug?: string; claimMemberId?: string; email?: string;
   };
 
   if (!type || !slug) {
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
     const onFile = row?.whatsapp ?? row?.phone;
     if (!onFile) {
       return NextResponse.json(
-        { error: "Nomor WhatsApp anggota belum terdaftar di data keanggotaan. Hubungi admin untuk verifikasi manual." },
+        { error: "Nomor WhatsApp anggota belum terdaftar di data keanggotaan. Hubungi admin untuk verifikasi manual.", help: true },
         { status: 422 },
       );
     }
@@ -101,7 +101,14 @@ export async function POST(request: NextRequest) {
   // Daftar baru dengan nomor yang sudah punya akun: beri tahu sekarang, jangan kirim OTP yang ujungnya ditolak
   if (validType === "register" && !memberKlaim) {
     const akun = await accountsByPhone(phone);
-    if (akun.length) return NextResponse.json(accountExists(await anyIsMember(akun)), { status: 409 });
+    if (akun.length) {
+      // Jawaban ini tidak memakai jatah OTP: dibatasi sendiri, sama ketatnya dengan pendaftaran
+      const penuh = rateLimitGuard(request, "register-conflict", 5, 60_000);
+      if (penuh) return penuh;
+      const konflik = typeof email === "string" && email.trim()
+        ? await registrationConflict(email.toLowerCase().trim(), [phone]) : null;
+      return NextResponse.json(konflik ?? accountExists(await anyIsMember(akun)), { status: 409 });
+    }
   }
 
   // ── Login & reset password: tolak sebelum kirim OTP kalau nomor belum terdaftar di akun
