@@ -6,6 +6,7 @@ import { createTenantDb } from "@jalajogja/db";
 import { getProducerAccessUngated } from "@/lib/producer-access.server";
 import { getActiveProducerTerm, renderProducerTermHtml } from "@/lib/producer-terms.server";
 import { generateQrDataUrl, buildVerifyUrl } from "@/lib/qr-code";
+import { tenantQrColor } from "@/lib/qr-color.server";
 import { ProducerTermSign } from "@/components/producer/producer-term-sign";
 
 export default async function ProducerTermsPage({ params }: { params: Promise<{ tenant: string }> }) {
@@ -31,7 +32,7 @@ export default async function ProducerTermsPage({ params }: { params: Promise<{ 
     .limit(1);
 
   const verifyUrl = acc ? buildVerifyUrl(access.tenant.slug, acc.hash) : null;
-  const qrDataUrl = verifyUrl ? await generateQrDataUrl(verifyUrl) : null;
+  const qrDataUrl = verifyUrl ? await generateQrDataUrl(verifyUrl, await tenantQrColor(slug)) : null;
 
   return (
     <div className="mx-auto max-w-2xl">

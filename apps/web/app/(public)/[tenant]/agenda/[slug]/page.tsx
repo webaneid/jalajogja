@@ -20,6 +20,7 @@ import type { CustomFormField } from "@/lib/event-custom-form";
 import { EventDetailTabs, type TicketStat, type AttendeeStatsData } from "@/components/event/event-detail-tabs";
 import { demoteH1, renderBody } from "@/lib/letter-render";
 import { generateQrDataUrl } from "@/lib/qr-code";
+import { tenantQrColor } from "@/lib/qr-color.server";
 import type { Metadata } from "next";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { displayPhone } from "@/lib/phone";
@@ -638,7 +639,7 @@ export default async function PublicEventPage({
 
     // QR check-in (token asli) — `alreadyRegistered` hanya berisi pendaftaran milik akun ini
     if (alreadyRegistered.status !== "pending")
-      ticketQrDataUrl = await generateQrDataUrl(alreadyRegistered.checkinToken, "#111827");
+      ticketQrDataUrl = await generateQrDataUrl(alreadyRegistered.checkinToken, await tenantQrColor(tenantSlug));
   }
 
   // Donation prompt data

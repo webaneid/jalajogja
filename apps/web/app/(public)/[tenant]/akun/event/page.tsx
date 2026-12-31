@@ -5,6 +5,7 @@ import { eq, and, desc, inArray, sql } from "drizzle-orm";
 import { auth }         from "@/lib/auth";
 import { db, profiles, createTenantDb } from "@jalajogja/db";
 import { generateQrDataUrl } from "@/lib/qr-code";
+import { tenantQrColor } from "@/lib/qr-color.server";
 import { displayPhone }      from "@/lib/phone";
 import { getAkunIdentity }   from "@/lib/akun-identity";
 import { ownedRegistrationWhere } from "@/lib/event-ownership.server";
@@ -111,7 +112,7 @@ export default async function AkunEventPage({ params }: { params: Params }) {
     // teks biasa di kartu yang sama, jadi tidak ada info yang hilang buat peserta.
     let qrDataUrl: string | null = null;
     if (!isPending) {
-      qrDataUrl = await generateQrDataUrl(r.checkinToken, "#111827");
+      qrDataUrl = await generateQrDataUrl(r.checkinToken, await tenantQrColor(slug));
     }
 
     // Label status: jika menunggu verifikasi, tampilkan label berbeda

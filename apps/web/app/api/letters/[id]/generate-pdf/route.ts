@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import { recipientData } from "@/lib/letter-recipient.server";
 import { RECIPIENT_MARK } from "@/lib/letter-consent";
 import { buildVerifyUrl, generateQrDataUrl } from "@/lib/qr-code";
+import { tenantQrColor } from "@/lib/qr-color.server";
 import { canWrite, hasReadAccess } from "@/lib/permissions";
 import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, db, getSettings, members, tenants } from "@jalajogja/db";
@@ -241,7 +242,7 @@ export async function POST(
     const [c] = await tenantDb.select().from(schema.letterConsents).where(eq(schema.letterConsents.letterId, letterId)).limit(1);
     recipientSign = {
       name: recipient.name, answer: c?.answer ?? null, answeredAt: c?.answeredAt ?? null, signaturePng: c?.signaturePng ?? null,
-      qrDataUrl: c?.verificationHash ? await generateQrDataUrl(buildVerifyUrl(slug, c.verificationHash)) : null,
+      qrDataUrl: c?.verificationHash ? await generateQrDataUrl(buildVerifyUrl(slug, c.verificationHash), await tenantQrColor(slug)) : null,
     };
   }
 

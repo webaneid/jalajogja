@@ -7,6 +7,7 @@ import { isUuid } from "@/lib/address-book";
 import { signatureSourceId } from "@/lib/letter-content.server";
 import { CheckCircle2, XCircle, Shield } from "lucide-react";
 import { generateQrDataUrl, buildVerifyUrl } from "@/lib/qr-code";
+import { tenantQrColor } from "@/lib/qr-color.server";
 import { findMinutesSignature } from "@/lib/minutes-sign.server";
 import { findProducerTermAcceptance } from "@/lib/producer-terms.server";
 
@@ -46,7 +47,7 @@ export default async function VerifyPage({
     const term = await findProducerTermAcceptance(slug, hash);
     if (term) {
       const verifyUrl = buildVerifyUrl(slug, hash);
-      const qrDataUrl = await generateQrDataUrl(verifyUrl);
+      const qrDataUrl = await generateQrDataUrl(verifyUrl, await tenantQrColor(slug));
       return (
         <VerifyLayout orgName={tenant.name} valid>
           <div className="flex items-center gap-3 text-green-600">
@@ -202,7 +203,7 @@ export default async function VerifyPage({
 
   // Generate QR untuk ditampilkan ulang di halaman ini
   const verifyUrl = buildVerifyUrl(slug, hash);
-  const qrDataUrl = await generateQrDataUrl(verifyUrl);
+  const qrDataUrl = await generateQrDataUrl(verifyUrl, await tenantQrColor(slug));
 
   const ROLE_LABELS: Record<string, string> = {
     signer:   "Penandatangan",

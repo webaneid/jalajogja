@@ -13,6 +13,7 @@ import { renderBody } from "@/lib/letter-render";
 import { resolveMergeFields, buildMergeContext } from "@/lib/letter-merge";
 import { recipientDataFromMergeFields } from "@/lib/letter-content.server";
 import { generateQrDataUrl, buildVerifyUrl } from "@/lib/qr-code";
+import { tenantQrColor } from "@/lib/qr-color.server";
 import { SignatureSlotManager } from "@/components/letters/signature-slot-manager";
 import type { AvailableOfficer } from "@/components/letters/signature-slot-manager";
 import type { SignatureSlot } from "@/lib/letter-signature-layout";
@@ -152,7 +153,7 @@ export default async function NotaDinasDetailPage({
     rawSigs.map(async (s) => {
       const off       = officers.find((o) => o.id === s.officerId);
       const verifyUrl = s.verificationHash ? buildVerifyUrl(slug, s.verificationHash) : null;
-      const qrDataUrl = verifyUrl ? await generateQrDataUrl(verifyUrl) : null;
+      const qrDataUrl = verifyUrl ? await generateQrDataUrl(verifyUrl, await tenantQrColor(slug)) : null;
       return {
         id:           s.id,
         order:        s.slotOrder,

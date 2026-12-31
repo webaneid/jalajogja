@@ -9,6 +9,7 @@ import { ensureTerms } from "@/lib/term-sync.server";
 import { currentOfficer } from "@/lib/officer-term.server";
 import { isUuid } from "@/lib/activities";
 import { buildVerifyUrl, generateQrDataUrl } from "@/lib/qr-code";
+import { tenantQrColor } from "@/lib/qr-color.server";
 import type { MinutesSignatures } from "@/lib/minutes-doc";
 
 type Result<T = object> = ({ success: true } & T) | { success: false; error: string };
@@ -105,10 +106,11 @@ export async function signMinutes(slug: string, token: string, userId: string, v
 /** QR untuk peran yang sudah menandatangani (pratinjau dan PDF). */
 export async function signedQr(slug: string, minutesId: string): Promise<MinutesSignatures> {
   const out: MinutesSignatures = {};
+  const color = await tenantQrColor(slug);
   for (const s of await getSignatures(slug, minutesId)) {
     if (!s.signedAt || !s.verificationHash) continue;
     const verifyUrl = buildVerifyUrl(slug, s.verificationHash);
-    out[s.role] = { verifyUrl, qrDataUrl: await generateQrDataUrl(verifyUrl), signedAt: s.signedAt };
+    out[s.role] = { verifyUrl, qrDataUrl: await generateQrDataUrl(verifyUrl, color), signedAt: s.signedAt };
   }
   return out;
 }

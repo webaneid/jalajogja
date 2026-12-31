@@ -7,6 +7,7 @@ import { createTenantDb } from "@jalajogja/db";
 import { getSettings } from "@jalajogja/db";
 import { buildDynamicQris } from "@/lib/qris-emv";
 import { generateQrDataUrl } from "@/lib/qr-code";
+import { tenantQrColor } from "@/lib/qr-color.server";
 
 type QrisAccount = {
   id:          string;
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
     }
 
     const dynamicPayload = buildDynamicQris(qris.emvPayload, amount, ref);
-    const qrDataUrl      = await generateQrDataUrl(dynamicPayload);
+    const qrDataUrl      = await generateQrDataUrl(dynamicPayload, await tenantQrColor(slug));
 
     return NextResponse.json({ type: "dynamic", qrDataUrl });
   } catch (err) {
