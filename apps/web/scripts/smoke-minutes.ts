@@ -67,6 +67,10 @@ try {
   const bersih = await lib.saveMinutes(SLUG, acc(), null, { ...input, story: jahat });
   if (bersih.success) minutesIds.push(bersih.id);
   cek("tautan berbahaya di editor dibuang", bersih.success && !(await lib.getMinutes(SLUG, acc(), bersih.id))?.story?.includes("javascript:"));
+  const gambar = JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "ada" }] }, { type: "image", attrs: { src: "https://luar.test/x.png" } }] });
+  const tanpaGambar = await lib.saveMinutes(SLUG, acc(), null, { ...input, story: gambar });
+  if (tanpaGambar.success) minutesIds.push(tanpaGambar.id);
+  cek("gambar dari luar dibuang", tanpaGambar.success && !(await lib.getMinutes(SLUG, acc(), tanpaGambar.id))?.story?.includes("luar.test"));
   cek("tanpa hak tulis ditolak", !(await lib.saveMinutes(SLUG, acc({ canWrite: false }), null, input)).success);
 
   const res = await lib.saveMinutes(SLUG, acc(), null, input);

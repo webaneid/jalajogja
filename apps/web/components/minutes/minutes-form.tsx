@@ -84,6 +84,12 @@ export function MinutesForm({ slug, page, id, editable, deletable, leaders, notu
         <Link href={list} className="text-sm text-muted-foreground hover:underline">← Notulensi</Link>
         <h1 className="mt-1 text-2xl font-bold">{id ? (editable ? "Ubah" : "Detail") : "Buat"} Notulen</h1>
         {notulisName && <p className="text-sm text-muted-foreground">Notulis: {notulisName}</p>}
+        {id && (
+          <p className="mt-2 flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm"><Link href={`${list}/${id}/pratinjau`}>Pratinjau &amp; PDF</Link></Button>
+            {editable && <span className="text-xs text-muted-foreground">Menampilkan isi yang sudah disimpan.</span>}
+          </p>
+        )}
       </div>
 
       <fieldset disabled={!editable || pending} className="min-w-0 space-y-5">

@@ -28,6 +28,14 @@ function validDate(v: string) {
 }
 const time = (v: unknown) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : "");
 
+// Editor notulen tidak menyediakan node ini; bila dikirim paksa, dibuang (bisa memuat alamat luar)
+const FOREIGN = new Set(["image", "galleryBlock", "embedBlock", "relatedLinkBlock", "docPart"]);
+function withoutForeign(value: string) {
+  if (!isRichDoc(value)) return value;
+  const clean = (n: Node): Node => ({ ...n, ...(n.content ? { content: n.content.filter((c) => !FOREIGN.has(c?.type)).map(clean) } : {}) });
+  try { return JSON.stringify(clean(JSON.parse(value) as Node)); } catch { return ""; }
+}
+
 /** Periksa isian dari client. Nama peserta/pimpinan TIDAK dipercaya di sini — diambil ulang di server. */
 export function parseMinutes(input: MinutesInput) {
   const fail = (error: string) => ({ ok: false as const, error });
@@ -51,7 +59,7 @@ export function parseMinutes(input: MinutesInput) {
 
   // Isian editor: null = terlalu panjang (JSON tidak boleh dipotong)
   let tooLong = false;
-  const rich = (v: unknown) => { const c = cleanRich(v); if (c === null) tooLong = true; return c ?? ""; };
+  const rich = (v: unknown) => { const c = cleanRich(v); if (c === null) tooLong = true; return c ? withoutForeign(c) : ""; };
   const agendas: MinutesAgenda[] = list(input.agendas).slice(0, 30).map((a) => ({
     title: line(a.title, 200),
     discussion: rich(a.discussion),
@@ -88,11 +96,11 @@ export function parseMinutes(input: MinutesInput) {
   };
 }
 
-type Node = { type: string; text?: string; content?: Node[] };
+export type Node = { type: string; text?: string; content?: Node[]; attrs?: Record<string, unknown>; marks?: { type: string }[] };
 const filled = (n: Node): boolean => !!n.text || n.type === "table" || (n.content?.some(filled) ?? false);
 
 /** Isi editor (atau teks biasa lama) → daftar blok yang ada isinya. */
-function blocks(value: string): Node[] {
+export function blocks(value: string): Node[] {
   if (isRichDoc(value)) {
     try { return ((JSON.parse(value) as Node).content ?? []).filter(filled); } catch { /* jatuh ke teks biasa */ }
   }

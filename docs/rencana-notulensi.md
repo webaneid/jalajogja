@@ -1,6 +1,6 @@
 # Rencana Notulensi (Minutes of Meeting)
 
-Status 2026-12-31: **rancangan § 5 disetujui. Tahap 1 selesai kode (+ sambungan Laporan Tahunan); belum push/deploy, belum uji browser. Tahap 2–4 belum.**
+Status 2026-12-31: **rancangan § 5 disetujui. Tahap 1–2 selesai kode (+ sambungan Laporan Tahunan); belum push/deploy. Tahap 3–4 belum.**
 
 ## 1. Fakta dari pedoman PP IKPM (sudah dicek)
 - Rapat **tidak** dikelompokkan per Program Pokok Renstra. Kegiatan masuk BAB III (wajib Program Pokok); rapat masuk BAB IV
@@ -80,8 +80,15 @@ lewat mesin itu tanpa penyesuaian.
 - Permintaan user: pembahasan, keputusan, cerita memakai editor (`RichField`, sama dengan Laporan Tahunan), bukan textarea.
   Keputusan masuk kolom "Hasil Rapat" persis seperti diketik (penomoran mengikuti editor).
 
+### 5.9 Tahap 2 (2027-01-01)
+- Satu penyusun isi (`lib/minutes-doc.ts`) untuk pratinjau (`/notulensi/{id}/pratinjau`, editor Surat mode baca) dan PDF
+  (`/api/minutes/{id}/pdf`). Kertas, huruf, margin, kop, footer dari pengaturan Surat; tabel bergaya Laporan Tahunan.
+- Lebar kolom = atribut tabel `columnSize` (editor) dan `colgroup` (PDF).
+- Dua kotak tanda tangan masih kosong sampai tahap 3. Pratinjau menampilkan isi yang sudah disimpan.
+
 ## Audit Keamanan
 2027-01-01, tahap 1: 0 Critical/High, 1 Medium, 3 Low.
 - Diperbaiki: pimpinan rapat hanya pengurus periode berjalan; cerita kini memang isian editor dan dibersihkan `cleanRich`, sama seperti Laporan Tahunan; log hanya kode galat.
 - Diterima (sesuai rancangan): pemegang akses tulis notulensi bisa mencari nama anggota dan Kontak Surat serta menambah tamu,
   walau tanpa izin Anggota/Surat. Belum ada pembatas laju.
+- Tahap 2: 0 Critical/High/Medium, 1 Low (gambar luar lewat isian) — diperbaiki, node gambar/sematan dibuang saat simpan.

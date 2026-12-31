@@ -1222,8 +1222,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   (menunggu contoh), DOCX, tanda tangan digital. `docs/rencana-laporan-tahunan.md`.
   2026-12-30: lampiran keuangan (rincian + rekap bulanan) deployed; rincian berkategori IKPM mengisi tabel BAB IV otomatis
   (sudah push, deploy belum dikonfirmasi). Sinkron dengan jurnal dibahas awal 2027.
-- **2027-01-01 — Notulensi tahap 1 (form, daftar hadir, masuk tabel rapat Laporan Tahunan): commit lokal, BELUM push/deploy/uji
-  browser.** **Migration 0133 wajib sebelum kode.** Berikutnya: pratinjau + PDF, tanda tangan, tautan bagikan.
+- **2027-01-01 — Notulensi tahap 1–2 (form + editor, masuk tabel rapat Laporan Tahunan, pratinjau + PDF): commit lokal, BELUM
+  push/deploy.** **Migration 0133 wajib sebelum kode.** Berikutnya: tanda tangan, tautan bagikan.
   `docs/rencana-notulensi.md` § 5.
 - **2026-12-27 — Surat: editor berhalaman, tanda tangan penerima (`{{ttd.penerima}}`, verifikasi 6 digit nomor HP), Lampiran,
   Susunan nama, isian variabel. Sudah push + DEPLOYED.** Migration 0118 + 0119.
