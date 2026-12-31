@@ -568,6 +568,34 @@ export async function createTenantSchemaInDb(
     )
     `));
 
+    // Tanda tangan Laporan Tahunan (migration 0134)
+    await tx.execute(sql.raw(`
+    CREATE TABLE IF NOT EXISTS "${s}".report_finals (
+      report_id     uuid PRIMARY KEY REFERENCES "${s}".annual_reports(id) ON DELETE CASCADE,
+      html          text NOT NULL,
+      paper         text NOT NULL,
+      filename      text NOT NULL,
+      finalized_by  uuid REFERENCES "${s}".users(id) ON DELETE SET NULL,
+      finalized_at  timestamptz NOT NULL DEFAULT now()
+    )
+    `));
+    await tx.execute(sql.raw(`
+    CREATE TABLE IF NOT EXISTS "${s}".report_signatures (
+      id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      report_id         uuid NOT NULL REFERENCES "${s}".report_finals(report_id) ON DELETE CASCADE,
+      role              text NOT NULL CHECK (role IN ('ketua','sekretaris')),
+      member_id         uuid NOT NULL,
+      name              text NOT NULL,
+      position          text NOT NULL,
+      token             uuid NOT NULL UNIQUE,
+      token_expires_at  timestamptz NOT NULL,
+      signed_at         timestamptz,
+      verification_hash text UNIQUE,
+      drawing           text,
+      UNIQUE (report_id, role)
+    )
+    `));
+
     // Evaluasi program (migration 0131)
     await tx.execute(sql.raw(`ALTER TABLE "${s}".work_programs ADD COLUMN IF NOT EXISTS state_override text CHECK (state_override IN ('ditunda','dibatalkan'))`));
     await tx.execute(sql.raw(`

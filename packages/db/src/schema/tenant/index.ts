@@ -3,7 +3,7 @@ import { createUsersTable } from "./users";
 import { createCustomRolesTable } from "./custom-roles";
 import { createTenantInvitesTable } from "./tenant-invites";
 import { createPagesTable, createPostCategoriesTable, createPostsTable, createPostAuthorsTable, createPostTagsTable, createPostTagPivotTable, createMediaTable, createContactSubmissionsTable, createLegacyUrlRedirectsTable } from "./website";
-import { createActivitiesTable, createAnnualReportsTable } from "./activities";
+import { createActivitiesTable, createAnnualReportsTable, createReportFinalsTable, createReportSignaturesTable } from "./activities";
 import { createMeetingMinutesTable, createMinutesSignaturesTable } from "./minutes";
 import { createWorkProgramsTable, createWorkProgramLogsTable, createWorkProgramEvaluationsTable } from "./work-programs";
 import { createAnnouncementsTable, createAnnouncementReadsTable } from "./announcements";
@@ -64,6 +64,8 @@ function buildTenantSchema(slug: string) {
     customRoles:   createCustomRolesTable(s),
     activities:        createActivitiesTable(s),
     annualReports:     createAnnualReportsTable(s),
+    reportFinals:      createReportFinalsTable(s),
+    reportSignatures:  createReportSignaturesTable(s),
     meetingMinutes:    createMeetingMinutesTable(s),
     minutesSignatures: createMinutesSignaturesTable(s),
     workPrograms:      createWorkProgramsTable(s),

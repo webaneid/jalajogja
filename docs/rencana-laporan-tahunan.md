@@ -251,3 +251,63 @@ Keuangan laporan tetap **diisi manual**; sinkron dengan jurnal dibahas setelah a
 Pemeriksaan 2026-12-30: type-check + build bersih; `smoke-report-finance` lulus; `e2e-work-program` 51/0; form dilihat di
 1440px dan 390px, PDF dilihat. Keamanan (inline): izin simpan tidak berubah (Laporan `canEdit`), kategori disaring ke daftar
 pedoman di server dan baris tanpa kategori ditolak, keluaran PDF di-escape. Tidak menyentuh auth/upload.
+
+## Tanda tangan digital Ketua dan Sekretaris (diminta 2027-01-01)
+
+**Permintaan user:** laporan ditandatangani digital; boleh disertai coretan tanda tangan; di dokumen tampil QR saja.
+
+### Rancangan
+1. Data laporan selalu hidup (anggota, kegiatan), jadi tidak bisa ditandatangani apa adanya. **Finalkan** = dokumen
+   dibekukan (HTML PDF disimpan) dan dua penanda tangan dipilih dari pengurus periode laporan (bawaan: yang berjabatan
+   Ketua dan Sekretaris).
+2. **Salin tautan** per penanda → ia masuk dengan akunnya sendiri → melihat PDF → menggambar coretan (boleh dilewati) →
+   Tanda Tangani. Pola sama dengan Notulensi; tautan berlaku 30 hari, diperbarui saat disalin lagi.
+3. PDF: kolom tanda tangan berisi **QR saja** (warna primer) + nama dan jabatan penanda. Coretan TIDAK dicetak; tampil
+   di halaman verifikasi yang dibuka dari QR.
+4. **Buka kembali** = dokumen beku dan kedua tanda tangan dihapus; QR lama menjadi tidak valid.
+5. Selama final: isian dan sampul tidak bisa diubah, laporan tidak bisa dihapus. Perubahan kegiatan atau anggota di modul
+   lain tidak mengubah PDF final.
+
+Asumsi untuk dikonfirmasi user: coretan tampil di halaman verifikasi (publik bagi siapa pun yang memindai QR).
+
+### Data (migration 0134, schema tenant + `create-tenant-schema.ts`)
+- `report_finals`: `report_id` (PK, FK cascade), `html` (daftar surat ditandai; dibuang untuk pembaca tanpa akses semua
+  surat), `paper`, `filename`, `finalized_at`, `finalized_by`. Tabel terpisah supaya daftar laporan tidak memuat dokumen besar.
+- `report_signatures`: `report_id`, `role` (ketua|sekretaris), `member_id`, `name`, `position`, `token`, `token_expires_at`,
+  `signed_at`, `verification_hash`, `drawing` (PNG base64, diolah ulang server, maks. 200 KB). Unik `(report_id, role)`.
+  Coretan disimpan di DB, bukan bucket (bucket tenant bisa dibaca publik).
+
+### Hak akses
+| Aksi | Siapa |
+|---|---|
+| Finalkan, salin tautan, buka kembali | Laporan **ubah**; finalkan juga butuh akses semua surat (dokumen memuat daftar surat) |
+| Baca PDF lewat tautan dan tanda tangan | Hanya akun anggota yang ditunjuk (tidak perlu akses dashboard) |
+| Verifikasi QR | Publik: tahun laporan, nama, jabatan, waktu, coretan |
+
+### Risiko
+- Coretan di halaman verifikasi bisa disalin orang yang memegang laporan.
+- Dokumen beku tidak ikut perbaikan tampilan PDF sesudahnya (buka kembali lalu finalkan ulang).
+
+### Di luar cakupan
+Stempel, tanda tangan PP, tautan bagikan publik, DOCX.
+
+### Uji
+`scripts/smoke-report-sign.ts` (DB lokal): finalkan tanpa izin ditolak; pengurus tenant lain ditolak; akun lain tidak bisa
+menandatangani; tanda tangan ganda ditolak; isian tidak bisa disimpan saat final; coretan bukan PNG ditolak; buka kembali
+membuat hash tidak valid. Lalu uji browser dan audit keamanan.
+
+### Status (2027-01-01): selesai, commit lokal
+Migration **0134 wajib sebelum kode**. Logo dan gambar kop ikut dibekukan sebagai data di dalam dokumen.
+Diuji: `smoke-report-sign.ts` (29 pengecekan), DDL tenant baru, `type-check`, `build`; browser lokal: finalkan, salin
+tautan, coretan, tanda tangan, halaman verifikasi, PDF (QR saja), lebar HP, rute PDF tanpa login 403. **Belum diuji:**
+login lewat tautan dari HP asli, tanda tangan Ketua (akun lain), produksi.
+
+## Audit Keamanan (tanda tangan digital, 2027-01-01, `security-auditor`)
+0 Critical · 1 High · 0 Medium · 3 Low. `bun audit`: tidak berubah (1 moderate, 1 low).
+- **High, diperbaiki:** tabel "instansi yang berkomunikasi" di rekap surat ikut tersaji pada PDF final ke pembaca tanpa
+  akses semua surat. Kini ditandai dan dibuang; uji menambah surat contoh dan sempat gagal sebelum perbaikan.
+- Low, diperbaiki: gambar dokumen beku masih lewat URL; `signLink` bisa melempar error saat bersamaan.
+- **Low, terbuka:** QR tidak terikat pada isi dokumen (QR asli bisa ditempel ke PDF yang diubah). Bila perlu: tampilkan
+  ringkasan (mis. saldo akhir) atau sidik dokumen di halaman verifikasi.
+- Catatan desain: penanda membaca dokumen lengkap (termasuk daftar surat); "Buka kembali" boleh oleh siapa pun dengan
+  Laporan ubah (termasuk bendahara) dan tidak meninggalkan jejak.

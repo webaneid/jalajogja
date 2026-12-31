@@ -14,7 +14,7 @@ import { cleanFinance, financeAmounts, periodMonths } from "@/lib/report-finance
 import { displayOrder, divisionRows } from "@/lib/officer-board";
 
 /** Pengurus aktif dari periode yang menimpa masa laporan (yang sedang berjalan didahulukan). */
-async function loadReportOfficers(tdb: ReturnType<typeof createTenantDb>, from: string, to: string) {
+export async function loadReportOfficers(tdb: ReturnType<typeof createTenantDb>, from: string, to: string) {
   const { db: client, schema } = tdb;
   const terms = await client.select().from(schema.officerTerms).orderBy(desc(schema.officerTerms.startDate));
   const overlap = terms.filter((t) => t.status !== "draft" && t.startDate <= to && (!t.endDate || t.endDate >= from));

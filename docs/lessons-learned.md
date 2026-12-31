@@ -1204,3 +1204,9 @@ dan beri penjaga setara pemberian akses.
 ## [2027-01-01] File "use server" tidak boleh mengekspor ulang tipe
 `export type { X }` di file aksi membuat server dev (Turbopack) gagal: "Export X doesn't exist in target module" —
 muncul sebagai layar merah di halaman mana pun. `bun run build` dan type-check tetap lulus. Impor tipe langsung dari asalnya.
+
+## [2027-01-01] Menyembunyikan data di dokumen beku: tandai SEMUA tempatnya, uji dengan data nyata
+PDF laporan final membuang lampiran daftar surat untuk pembaca tanpa akses, tetapi tabel nama lawan surat di bab rekap
+tertinggal. Uji hanya mencari judul lampiran, jadi lolos. **Aturan:** uji penyembunyian data dengan nilai unik yang
+memang ada di data (nama contoh), lalu pastikan nilai itu tidak muncul di mana pun; jangan cukup memeriksa judul bagian.
+

@@ -14,6 +14,8 @@ import { ReportSectionForm } from "@/components/reports/report-section-form";
 import { CoverEditor } from "@/components/reports/cover-editor";
 import { PAPERS } from "@/lib/document-style";
 import { DeleteReportButton } from "@/components/reports/delete-report-button";
+import { ReportSignatures } from "@/components/reports/report-signatures";
+import { getFinal, getReportSignatures, signerOptions, SIGN_ROLES } from "@/lib/report-sign.server";
 
 export default async function LaporanDetailPage({ params, searchParams }: {
   params: Promise<{ tenant: string; reportId: string }>;
@@ -23,6 +25,11 @@ export default async function LaporanDetailPage({ params, searchParams }: {
   const { access, editable, deletable } = await reportPageAccess(slug);
   const report = await getReport(slug, reportId);
   const data = await loadReportData(slug, access.tenant, report);
+  const [final, signatures, people] = await Promise.all([
+    getFinal(slug, report.id), getReportSignatures(slug, report.id), signerOptions(slug, access.tenant, report),
+  ]);
+  const open = editable && !final;   // laporan final: isian dan sampul terkunci
+  const stamp = (d: Date) => d.toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" });
   const asked = (await searchParams).tab;
   const tab: ReportTab = REPORT_TABS.find((t) => t.id === asked)?.id ?? "kegiatan";
   const base = `/app/${slug}/laporan/${report.id}`;
@@ -63,7 +70,7 @@ export default async function LaporanDetailPage({ params, searchParams }: {
           <p className="text-sm text-muted-foreground">{formatDay(report.periodStart)} – {formatDay(report.periodEnd)}</p>
         </div>
         <div className="flex items-center gap-4">
-          {deletable && <DeleteReportButton slug={slug} id={report.id} />}
+          {deletable && !final && <DeleteReportButton slug={slug} id={report.id} />}
           <a href={`/api/reports/${report.id}/pdf?slug=${slug}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
             <FileDown className="size-4" /> Lihat PDF
@@ -71,7 +78,20 @@ export default async function LaporanDetailPage({ params, searchParams }: {
         </div>
       </div>
 
-      {data.missing.length > 0 ? (
+      <ReportSignatures
+        slug={slug}
+        id={report.id}
+        editable={editable}
+        finalizedAt={final ? stamp(final.finalizedAt) : null}
+        signers={SIGN_ROLES.flatMap((role) => signatures.filter((x) => x.role === role).map((x) => ({
+          role, name: x.name, position: x.position, signedAt: x.signedAt ? stamp(x.signedAt) : null,
+          hasAccount: people.options.some((o) => o.memberId === x.memberId && o.hasAccount),
+        })))}
+        options={people.options.map((o) => ({ value: o.id, label: `${o.name} — ${o.position}` }))}
+        defaults={{ ketua: people.ketua, sekretaris: people.sekretaris }}
+      />
+
+      {final ? null : data.missing.length > 0 ? (
         <details className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <summary className="cursor-pointer font-medium">{data.missing.length} hal belum lengkap</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">
@@ -97,7 +117,7 @@ export default async function LaporanDetailPage({ params, searchParams }: {
         <CoverEditor
           slug={slug}
           reportId={report.id}
-          editable={editable}
+          editable={open}
           fields={FIELDS.sampul}
           auto={Object.fromEntries(FIELDS.sampul.map((f) => [f.key, data.auto[f.key] ?? ""]))}
           saved={report.content.fields ?? {}}
@@ -184,7 +204,7 @@ export default async function LaporanDetailPage({ params, searchParams }: {
             page={pageSettings(data.settings.general)}
             slug={slug}
             reportId={report.id}
-            editable={editable}
+            editable={open}
             fields={FIELDS[tab]}
             auto={Object.fromEntries(FIELDS[tab].map((f) => [f.key, data.auto[f.key] ?? ""]))}
             saved={report.content.fields ?? {}}

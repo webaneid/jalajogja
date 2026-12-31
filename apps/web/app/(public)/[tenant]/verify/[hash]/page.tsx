@@ -9,6 +9,7 @@ import { CheckCircle2, XCircle, Shield } from "lucide-react";
 import { generateQrDataUrl, buildVerifyUrl } from "@/lib/qr-code";
 import { tenantQrColor } from "@/lib/qr-color.server";
 import { findMinutesSignature } from "@/lib/minutes-sign.server";
+import { findReportSignature } from "@/lib/report-sign.server";
 import { findProducerTermAcceptance } from "@/lib/producer-terms.server";
 
 export const metadata = { robots: { index: false, follow: false } };
@@ -80,6 +81,36 @@ export default async function VerifyPage({
               <p className="font-mono text-[11px] break-all text-muted-foreground bg-muted/30 rounded p-2">{hash}</p>
             </div>
           </div>
+        </VerifyLayout>
+      );
+    }
+    const signed = await findReportSignature(slug, hash);
+    if (signed) {
+      return (
+        <VerifyLayout orgName={tenant.name} valid>
+          <div className="flex items-center gap-3 text-green-600">
+            <CheckCircle2 className="h-7 w-7 shrink-0" />
+            <div>
+              <p className="font-semibold text-base">Tanda Tangan Valid</p>
+              <p className="text-sm text-muted-foreground">Laporan Tahunan {signed.year} {tenant.name}</p>
+            </div>
+          </div>
+          <div className="rounded-lg border border-border divide-y divide-border text-sm">
+            {[
+              ["Penandatangan", signed.name],
+              ["Jabatan", signed.position],
+              ["Waktu TTD", signed.signedAt!.toLocaleString("id-ID", { dateStyle: "full", timeStyle: "short", timeZone: "Asia/Jakarta" })],
+            ].map(([k, v]) => (
+              <div key={k} className="px-4 py-2.5 grid grid-cols-[140px_1fr]">
+                <span className="text-muted-foreground">{k}</span><span>{v}</span>
+              </div>
+            ))}
+          </div>
+          {signed.drawing && (
+            <div className="rounded-lg border border-border bg-white p-4 text-center">
+              <img src={`data:image/png;base64,${signed.drawing}`} alt={`Coretan tanda tangan ${signed.name}`} className="mx-auto max-h-40" />
+            </div>
+          )}
         </VerifyLayout>
       );
     }

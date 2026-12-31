@@ -3,11 +3,12 @@
 // Laporan Tahunan: laporan per tahun, kegiatan, rapat. Izin: modul "laporan" (edit = isi/ubah, full = hapus).
 import { eq, inArray, like, and, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { createTenantDb, type ReportCover, type ReportFinance, type ReportPlanRow } from "@jalajogja/db";
+import { createTenantDb, type ReportCover, type ReportFinance, type ReportPlanRow, type ReportSignRole } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canDelete, canEdit } from "@/lib/permissions";
 import { cleanPatch, isDate } from "@/lib/report-patch";
 import { hasReportModule, isUuid, parseActivity, type ActivityInput } from "@/lib/activities";
+import { finalizeReport, isFinal, reopenReport, signLink } from "@/lib/report-sign.server";
 
 const DENIED = { success: false as const, error: "Akses ditolak." };
 
@@ -99,6 +100,7 @@ export async function saveReportAction(
   const { db, schema } = createTenantDb(slug);
   const t = schema.annualReports;
   const found = await db.transaction(async (tx) => {
+    if (await isFinal(tx, createTenantDb(slug).schema, id)) return "final" as const;
     const [row] = await tx.select({ content: t.content }).from(t).where(eq(t.id, id)).for("update").limit(1);
     if (!row) return false;
     const fields = { ...(row.content.fields ?? {}) };
@@ -110,6 +112,7 @@ export async function saveReportAction(
     }).where(eq(t.id, id));
     return true;
   });
+  if (found === "final") return { success: false as const, error: "Laporan sudah final. Buka kembali dulu untuk mengubah." };
   if (!found) return { success: false as const, error: "Laporan tidak ditemukan." };
   revalidatePath(`/app/${slug}/laporan/${id}`);
   return { success: true as const };
@@ -119,7 +122,41 @@ export async function deleteReportAction(slug: string, id: string) {
   const access = await gate(slug, canDelete);
   if (!access || !isUuid(id)) return DENIED;
   const { db, schema } = createTenantDb(slug);
-  await db.delete(schema.annualReports).where(eq(schema.annualReports.id, id));
+  const removed = await db.transaction(async (tx) => {
+    if (await isFinal(tx, schema, id)) return false;
+    await tx.delete(schema.annualReports).where(eq(schema.annualReports.id, id));
+    return true;
+  });
+  if (!removed) return { success: false as const, error: "Laporan sudah final. Buka kembali dulu untuk menghapus." };
   revalidatePath(`/app/${slug}/laporan`);
   return { success: true as const };
+}
+
+// ── Tanda tangan digital (izin diperiksa lagi di lib) ────────────────────────
+
+export async function finalizeReportAction(slug: string, id: string, chosen: Record<ReportSignRole, string>) {
+  const access = await gate(slug, canEdit);
+  if (!access) return DENIED;
+  try {
+    const res = await finalizeReport(slug, access, id, chosen);
+    if (res.success) revalidatePath(`/app/${slug}/laporan/${id}`);
+    return res;
+  } catch (err) {
+    console.error("[finalizeReportAction]", (err as { code?: string })?.code ?? (err as Error)?.name);
+    return { success: false as const, error: "Gagal memfinalkan." };
+  }
+}
+
+export async function reopenReportAction(slug: string, id: string) {
+  const access = await gate(slug, canEdit);
+  if (!access) return DENIED;
+  const res = await reopenReport(slug, access, id);
+  if (res.success) revalidatePath(`/app/${slug}/laporan/${id}`);
+  return res;
+}
+
+export async function reportSignLinkAction(slug: string, id: string, role: ReportSignRole) {
+  const access = await gate(slug, canEdit);
+  if (!access) return DENIED;
+  return signLink(slug, access, id, role);
 }

@@ -63,3 +63,33 @@ export function createAnnualReportsTable(s: ReturnType<typeof pgSchema>) {
     updatedAt:   timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   });
 }
+
+// Tanda tangan digital Laporan Tahunan (migration 0134). Ada baris di report_finals = laporan final (terkunci).
+export type ReportSignRole = "ketua" | "sekretaris";
+
+export function createReportFinalsTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("report_finals", {
+    reportId:    uuid("report_id").primaryKey(),
+    html:        text("html").notNull(),        // dokumen beku; kolom QR diisi saat disajikan
+    paper:       text("paper").notNull(),
+    filename:    text("filename").notNull(),
+    finalizedBy: uuid("finalized_by"),
+    finalizedAt: timestamp("finalized_at", { withTimezone: true }).notNull().defaultNow(),
+  });
+}
+
+export function createReportSignaturesTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("report_signatures", {
+    id:               uuid("id").primaryKey().defaultRandom(),
+    reportId:         uuid("report_id").notNull(),
+    role:             text("role").$type<ReportSignRole>().notNull(),
+    memberId:         uuid("member_id").notNull(),
+    name:             text("name").notNull(),
+    position:         text("position").notNull(),
+    token:            uuid("token").notNull().unique(),
+    tokenExpiresAt:   timestamp("token_expires_at", { withTimezone: true }).notNull(),
+    signedAt:         timestamp("signed_at", { withTimezone: true }),
+    verificationHash: text("verification_hash").unique(),
+    drawing:          text("drawing"),          // coretan: PNG base64
+  });
+}

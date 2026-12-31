@@ -22,6 +22,8 @@ type Params = {
   logoUrl: string | null;
   cover: { photo: string | null; custom: string | null };   // data URL resolusi cetak
   showLetterList: boolean;          // nama lawan surat + daftar surat (izin melihat semua surat)
+  /** Diisi saat laporan difinalkan */
+  signers?: Record<"ketua" | "sekretaris", { name: string; position: string }>;
 };
 
 const e = (v: unknown) => escapeHtml(String(v ?? ""));
@@ -126,7 +128,11 @@ function graduationChart(points: { year: number; n: number }[], color: string) {
 /** Teks aman untuk CSS content: di dalam <style>, jadi karakter pemutus ditulis sebagai kode CSS. */
 const cssString = (t: string) => t.replace(/[\\"<>&\r\n\f]/g, (c) => `\\${c.charCodeAt(0).toString(16)} `);
 
-export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImages, showLetterList }: Params): string {
+// Penanda di dokumen beku. Teks isian selalu di-escape, jadi tidak bisa memalsukan komentar ini.
+export const LETTERS_START = "<!--surat-->", LETTERS_END = "<!--/surat-->";
+export const signatureSlot = (role: "ketua" | "sekretaris") => `<!--ttd:${role}-->`;
+
+export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImages, showLetterList, signers }: Params): string {
   const color = safeHexColor(typeof data.settings.display["primary_color"] === "string" ? data.settings.display["primary_color"] : "#166534");
   const v = data.value;
   const logo = safeImageUrl(logoUrl);
@@ -266,8 +272,8 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
       ? `<p>Selama periode pelaporan tercatat ${mail.total.in} surat masuk dan ${mail.total.out} surat keluar.</p>
          ${recapChartHtml(mail, color)}
          <p style="break-after:avoid"><b>Menurut jenis surat</b></p>${inOut("Jenis Surat", mail.types)}
-         ${showLetterList ? `<p style="break-after:avoid"><b>Menurut instansi atau orang yang berkomunikasi</b></p>${inOut("Instansi / Orang", topParties)}
-         <p>Daftar surat selengkapnya terlampir.</p>` : ""}`
+         ${showLetterList ? `${LETTERS_START}<p style="break-after:avoid"><b>Menurut instansi atau orang yang berkomunikasi</b></p>${inOut("Instansi / Orang", topParties)}
+         <p>Daftar surat selengkapnya terlampir.</p>${LETTERS_END}` : ""}`
       : "<p>Belum ada surat tercatat.</p>"}`;
   // Nama lawan surat dan perihal hanya untuk yang berhak melihat SEMUA surat (bendahara: hanya buatannya sendiri)
   const mailList = !showLetterList ? "" : mail.letters.length ? `<h2 class="page">LAMPIRAN DAFTAR SURAT</h2>
@@ -321,12 +327,18 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
     <h3>D. Rekomendasi kepada Pimpinan Pusat</h3>
     ${rich(v("rekomendasi") || "-")}`;
 
+  // Dokumen final: nama dan jabatan diambil dari penanda tangan; kolom QR diisi saat disajikan (report-sign.server)
+  const signRows = signers
+    ? `<tr><td>${e(signers.ketua.position)},</td><td>${e(signers.sekretaris.position)},</td></tr>
+      <tr class="space"><td>${signatureSlot("ketua")}</td><td>${signatureSlot("sekretaris")}</td></tr>
+      <tr><td><b><u>${e(signers.ketua.name)}</u></b></td><td><b><u>${e(signers.sekretaris.name)}</u></b></td></tr>`
+    : `<tr><td>Ketua,</td><td>Sekretaris,</td></tr>
+      <tr class="space"><td></td><td></td></tr>
+      <tr><td><b><u>${e(v("identity.ketua") || "................")}</u></b></td><td><b><u>${e(v("identity.sekretaris") || "................")}</u></b></td></tr>`;
   const bab6 = `<h2 class="page">BAB VI<br>PENUTUP</h2>${rich(v("penutup"))}
     <div class="sign">
       <p>${e(place || "................")}, ${e(date || "................")}<br>${e(name.toUpperCase())}</p>
-      <table><tr><td>Ketua,</td><td>Sekretaris,</td></tr>
-      <tr class="space"><td></td><td></td></tr>
-      <tr><td><b><u>${e(v("identity.ketua") || "................")}</u></b></td><td><b><u>${e(v("identity.sekretaris") || "................")}</u></b></td></tr></table>
+      <table>${signRows}</table>
     </div>`;
 
   return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
@@ -385,7 +397,8 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
   table.plain td { padding: 0 2mm 0.5mm 0; vertical-align: top; }
   .sign { margin-top: 12mm; text-align: center; break-inside: avoid; }
   .sign p { text-align: center; }
-  .sign table { width: 100%; } .sign tr.space td { height: 28mm; }
+  .sign .ttd-qr { width: 26mm; height: 26mm; vertical-align: middle; }
+  .sign table { width: 100%; table-layout: fixed; } .sign tr.space td { height: 28mm; }
   p.g-intro { text-align: center; font-family: Inter, Arial, sans-serif; font-size: 9pt; color: #555; margin: -3mm 0 7mm; }
   ${galleryCss(color)}
 </style></head><body>
@@ -393,7 +406,7 @@ ${cover}
 ${glance}
 <table class="layout">
   <thead><tr><td><div class="kop">${kop}</div></td></tr></thead>
-  <tbody><tr><td class="content">${bab1}${bab2}${bab3}${bab4}${mailRecap}${bab5}${bab6}${financeAppendix}${mailList}${appendix}</td></tr></tbody>
+  <tbody><tr><td class="content">${bab1}${bab2}${bab3}${bab4}${mailRecap}${bab5}${bab6}${financeAppendix}${LETTERS_START}${mailList}${LETTERS_END}${appendix}</td></tr></tbody>
 </table>
 </body></html>`;
 }

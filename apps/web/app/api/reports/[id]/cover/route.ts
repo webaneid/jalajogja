@@ -9,6 +9,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { canEdit } from "@/lib/permissions";
 import { hasReportModule, isUuid } from "@/lib/activities";
 import { ensureBucket, publicUrl, uploadFile } from "@/lib/minio";
+import { getFinal } from "@/lib/report-sign.server";
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -21,6 +22,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { db, schema } = createTenantDb(slug);
   const [report] = await db.select({ year: schema.annualReports.year }).from(schema.annualReports).where(eq(schema.annualReports.id, id)).limit(1);
   if (!report) return fail("Laporan tidak ditemukan.", 404);
+  if (await getFinal(slug, id)) return fail("Laporan sudah final. Buka kembali dulu untuk mengubah.", 409);
 
   const file = (await req.formData()).get("file");
   if (!(file instanceof File)) return fail("Berkas tidak ada.", 400);
