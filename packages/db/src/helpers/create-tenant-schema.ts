@@ -554,6 +554,19 @@ export async function createTenantSchemaInDb(
     await tx.execute(sql.raw(`ALTER TABLE "${s}".activities ADD COLUMN IF NOT EXISTS minutes_id uuid REFERENCES "${s}".meeting_minutes(id) ON DELETE CASCADE`));
     await tx.execute(sql.raw(`CREATE UNIQUE INDEX IF NOT EXISTS activities_minutes_idx ON "${s}".activities (minutes_id)`));
 
+    await tx.execute(sql.raw(`
+    CREATE TABLE IF NOT EXISTS "${s}".minutes_signatures (
+      id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      minutes_id        uuid NOT NULL REFERENCES "${s}".meeting_minutes(id) ON DELETE CASCADE,
+      role              text NOT NULL CHECK (role IN ('leader','notulis')),
+      token             uuid NOT NULL UNIQUE,
+      token_expires_at  timestamptz NOT NULL,
+      signed_at         timestamptz,
+      verification_hash text UNIQUE,
+      UNIQUE (minutes_id, role)
+    )
+    `));
+
     // Evaluasi program (migration 0131)
     await tx.execute(sql.raw(`ALTER TABLE "${s}".work_programs ADD COLUMN IF NOT EXISTS state_override text CHECK (state_override IN ('ditunda','dibatalkan'))`));
     await tx.execute(sql.raw(`

@@ -71,6 +71,22 @@ try {
   const tanpaGambar = await lib.saveMinutes(SLUG, acc(), null, { ...input, story: gambar });
   if (tanpaGambar.success) minutesIds.push(tanpaGambar.id);
   cek("gambar dari luar dibuang", tanpaGambar.success && !(await lib.getMinutes(SLUG, acc(), tanpaGambar.id))?.story?.includes("luar.test"));
+  const sign = await import("@/lib/minutes-sign.server");
+  const ttdId = tanpaGambar.success ? tanpaGambar.id : "";
+  const link = await sign.signLink(SLUG, acc(), ttdId, "notulis");
+  const token = link.success ? link.path.split("/").pop()! : "";
+  cek("tautan tanda tangan notulis", !!token);
+  const baris = await lib.getMinutes(SLUG, acc(), ttdId);
+  const akun = await sign.signerUserId(SLUG, baris!, "notulis");
+  const versi = baris!.updatedAt.toISOString();
+  cek("orang lain ditolak", !(await sign.signMinutes(SLUG, token, "orang-lain", versi)).success);
+  cek("versi lama ditolak", !(await sign.signMinutes(SLUG, token, akun!, "2000-01-01T00:00:00.000Z")).success);
+  cek("notulis menandatangani", (await sign.signMinutes(SLUG, token, akun!, versi)).success);
+  cek("tidak bisa dua kali", !(await sign.signMinutes(SLUG, token, akun!, versi)).success);
+  cek("isi terkunci setelah ditandatangani", !(await lib.saveMinutes(SLUG, acc(), ttdId, input)).success);
+  cek("QR tersedia", !!(await sign.signedQr(SLUG, ttdId)).notulis?.qrDataUrl);
+  cek("batalkan lalu bisa diubah", (await sign.cancelSignatures(SLUG, acc(), ttdId)).success && (await lib.saveMinutes(SLUG, acc(), ttdId, input)).success);
+  cek("tautan lama mati", !(await sign.signContext(SLUG, token)));
   cek("tanpa hak tulis ditolak", !(await lib.saveMinutes(SLUG, acc({ canWrite: false }), null, input)).success);
 
   const res = await lib.saveMinutes(SLUG, acc(), null, input);

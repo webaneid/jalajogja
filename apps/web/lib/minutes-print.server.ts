@@ -10,7 +10,7 @@ import { imageRatio } from "@/lib/letter-pdf.server";
 import { escapeHtml } from "@/lib/letter-parts";
 import { renderBody } from "@/lib/letter-render";
 import type { Node } from "@/lib/minutes";
-import { minutesBodyCss, minutesDoc, minutesSignatureHtml, textKopHtml, type MinutesView } from "@/lib/minutes-doc";
+import { minutesBodyCss, minutesDoc, minutesSignatureHtml, textKopHtml, type MinutesView, type MinutesSignatures } from "@/lib/minutes-doc";
 
 export const KOP_CSS = `
   .kop-text { text-align: center; }
@@ -38,7 +38,7 @@ export const googleFontUrl = (font: string) => ["Lora", "Philosopher", "Open San
   ? `https://fonts.googleapis.com/css2?family=${font.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400;1,700&display=swap` : null;
 
 /** Isi notulen untuk PDF: perender bersama tidak membaca lebar kolom, jadi ditambahkan di sini. */
-function notulenBodyHtml(doc: string) {
+export function notulenBodyHtml(doc: string) {
   const nodes = (JSON.parse(doc) as Node).content ?? [];
   return nodes.map((node) => {
     const html = renderBody(JSON.stringify({ type: "doc", content: [node] }), { document: true });
@@ -51,7 +51,7 @@ function notulenBodyHtml(doc: string) {
   }).join("");
 }
 
-export async function minutesPrintHtml(slug: string, tenantName: string, row: MinutesView) {
+export async function minutesPrintHtml(slug: string, tenantName: string, row: MinutesView, signed: MinutesSignatures = {}) {
   const s = await minutesPageSettings(slug, tenantName);
   const fontUrl = googleFontUrl(s.font);
   return {
@@ -66,7 +66,7 @@ export async function minutesPrintHtml(slug: string, tenantName: string, row: Mi
         .body-notulen { margin-top: 20px; }${minutesBodyCss(".body-notulen", s.color)}${SIGNATURE_CSS}`,
       header: { html: s.headerUrl ? `<img src="${s.headerUrl}" alt="">` : textKopHtml(s.org), bleed: !!s.headerUrl, gap: s.headerGap },
       footer: s.footerUrl ? { src: s.footerUrl, gap: s.footerGap, ratio: (await imageRatio(s.footerUrl)) || 0.1 } : null,
-      content: `<div class="body-notulen">${notulenBodyHtml(minutesDoc(row, s.org.name))}</div>${minutesSignatureHtml(row)}`,
+      content: `<div class="body-notulen">${notulenBodyHtml(minutesDoc(row, s.org.name))}</div>${minutesSignatureHtml(row, signed)}`,
     }),
   };
 }

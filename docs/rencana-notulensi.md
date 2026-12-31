@@ -1,6 +1,6 @@
 # Rencana Notulensi (Minutes of Meeting)
 
-Status 2026-12-31: **rancangan § 5 disetujui. Tahap 1–2 selesai kode (+ sambungan Laporan Tahunan); belum push/deploy. Tahap 3–4 belum.**
+Status 2026-12-31: **rancangan § 5 disetujui. Tahap 1–3 selesai kode (+ sambungan Laporan Tahunan); belum push/deploy. Tahap 4 belum.**
 
 ## 1. Fakta dari pedoman PP IKPM (sudah dicek)
 - Rapat **tidak** dikelompokkan per Program Pokok Renstra. Kegiatan masuk BAB III (wajib Program Pokok); rapat masuk BAB IV
@@ -86,9 +86,16 @@ lewat mesin itu tanpa penyesuaian.
 - Lebar kolom = atribut tabel `columnSize` (editor) dan `colgroup` (PDF).
 - Dua kotak tanda tangan masih kosong sampai tahap 3. Pratinjau menampilkan isi yang sudah disimpan.
 
+### 5.10 Tahap 3 (2027-01-01)
+- Tabel `minutes_signatures` (ditambahkan ke migration 0133 yang belum pernah di-deploy; di lokal jalankan ulang).
+- Dua peran: `leader` (pengurus periode berjalan, tidak wajib `can_sign`) dan `notulis` (akun pencatat yang aksesnya masih berlaku).
+- Tautan `/{slug}/ttd-notulen/{token}` (30 hari), wajib masuk. QR membuka `/{slug}/verify/{hash}`.
+- Satu tanda tangan saja sudah mengunci isi. Pemegang hak tulis bisa membatalkan semua tanda tangan.
+
 ## Audit Keamanan
 2027-01-01, tahap 1: 0 Critical/High, 1 Medium, 3 Low.
 - Diperbaiki: pimpinan rapat hanya pengurus periode berjalan; cerita kini memang isian editor dan dibersihkan `cleanRich`, sama seperti Laporan Tahunan; log hanya kode galat.
 - Diterima (sesuai rancangan): pemegang akses tulis notulensi bisa mencari nama anggota dan Kontak Surat serta menambah tamu,
   walau tanpa izin Anggota/Surat. Belum ada pembatas laju.
 - Tahap 2: 0 Critical/High/Medium, 1 Low (gambar luar lewat isian) — diperbaiki, node gambar/sematan dibuang saat simpan.
+- Tahap 3: 0 Critical/High/Medium, 1 Low (notulis yang aksesnya dicabut masih bisa tanda tangan) — diperbaiki. Belum ada jejak siapa yang membatalkan tanda tangan (keputusan user).

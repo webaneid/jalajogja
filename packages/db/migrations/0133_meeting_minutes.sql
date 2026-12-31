@@ -32,5 +32,15 @@ BEGIN
     EXECUTE format('CREATE INDEX IF NOT EXISTS meeting_minutes_date_idx ON %I.meeting_minutes (meeting_date)', s);
     EXECUTE format('ALTER TABLE %I.activities ADD COLUMN IF NOT EXISTS minutes_id uuid REFERENCES %I.meeting_minutes(id) ON DELETE CASCADE', s, s);
     EXECUTE format('CREATE UNIQUE INDEX IF NOT EXISTS activities_minutes_idx ON %I.activities (minutes_id)', s);
+    EXECUTE format('CREATE TABLE IF NOT EXISTS %I.minutes_signatures (
+      id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+      minutes_id        uuid NOT NULL REFERENCES %I.meeting_minutes(id) ON DELETE CASCADE,
+      role              text NOT NULL CHECK (role IN (''leader'',''notulis'')),
+      token             uuid NOT NULL UNIQUE,
+      token_expires_at  timestamptz NOT NULL,
+      signed_at         timestamptz,
+      verification_hash text UNIQUE,
+      UNIQUE (minutes_id, role)
+    )', s, s);
   END LOOP;
 END $$;

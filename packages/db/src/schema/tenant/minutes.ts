@@ -34,3 +34,18 @@ export function createMeetingMinutesTable(s: ReturnType<typeof pgSchema>) {
     updatedAt:       timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   });
 }
+
+export type MinutesSignRole = "leader" | "notulis";
+
+// Tanda tangan digital notulen: satu baris per peran; tautan = token, verifikasi = hash
+export function createMinutesSignaturesTable(s: ReturnType<typeof pgSchema>) {
+  return s.table("minutes_signatures", {
+    id:               uuid("id").primaryKey().defaultRandom(),
+    minutesId:        uuid("minutes_id").notNull(),
+    role:             text("role").$type<MinutesSignRole>().notNull(),
+    token:            uuid("token").notNull().unique(),
+    tokenExpiresAt:   timestamp("token_expires_at", { withTimezone: true }).notNull(),
+    signedAt:         timestamp("signed_at", { withTimezone: true }),
+    verificationHash: text("verification_hash").unique(),
+  });
+}

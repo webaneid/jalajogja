@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { signedQr } from "@/lib/minutes-sign.server";
 import { MinutesPreview } from "@/components/minutes/minutes-preview";
 import { getMinutes, minutesAccess } from "@/lib/minutes.server";
 import { googleFontUrl, KOP_CSS, minutesPageSettings } from "@/lib/minutes-print.server";
@@ -25,7 +26,7 @@ export default async function MinutesPreviewPage({ params }: { params: Promise<{
       <MinutesPreview content={minutesDoc(row, s.org.name)} paper={s.paper} margins={s.margins} font={s.font}
         header={s.headerUrl ? { src: s.headerUrl, gap: s.headerGap } : null}
         footer={s.footerUrl ? { src: s.footerUrl, gap: s.footerGap } : null}
-        before={s.headerUrl ? "" : textKopHtml(s.org)} after={minutesSignatureHtml(row)}
+        before={s.headerUrl ? "" : textKopHtml(s.org)} after={minutesSignatureHtml(row, await signedQr(slug, row.id))}
         kopCss={KOP_CSS} color={s.color} fontUrl={googleFontUrl(s.font)} />
     </div>
   );

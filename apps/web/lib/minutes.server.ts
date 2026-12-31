@@ -1,6 +1,6 @@
 import "server-only";
 // Notulensi: izin, pencarian orang, simpan + salin ke data rapat Laporan Tahunan.
-import { and, asc, eq, ilike, inArray, like } from "drizzle-orm";
+import { and, asc, eq, ilike, inArray, isNotNull, like } from "drizzle-orm";
 import { db, members, tenantMemberships, user, createTenantDb, type MinutesAttendee } from "@jalajogja/db";
 import { getTenantAccess, type TenantAccessResult } from "@/lib/tenant";
 import { tenantMembershipConditions } from "@/lib/tenant-membership.server";
@@ -161,6 +161,13 @@ export async function saveMinutes(slug: string, access: MinutesAccess, id: strin
   const savedId = await tdb.transaction(async (tx) => {
     const t = schema.meetingMinutes;
     let minutesId = existing?.id ?? "";
+    if (existing) {
+      // Sudah ditandatangani = isi terkunci. Baris notulen dikunci agar tidak berpapasan dengan penandatanganan.
+      await tx.select({ id: t.id }).from(t).where(eq(t.id, existing.id)).for("update");
+      const s = schema.minutesSignatures;
+      const [signed] = await tx.select({ id: s.id }).from(s).where(and(eq(s.minutesId, existing.id), isNotNull(s.signedAt))).limit(1);
+      if (signed) return null;
+    }
     if (existing) await tx.update(t).set({ ...row, updatedAt: new Date() }).where(eq(t.id, existing.id));
     else minutesId = (await tx.insert(t).values(row).returning({ id: t.id }))[0]!.id;
 
@@ -178,6 +185,7 @@ export async function saveMinutes(slug: string, access: MinutesAccess, id: strin
     }
     return minutesId;
   });
+  if (!savedId) return fail("Notulen sudah ditandatangani. Batalkan tanda tangan dulu untuk mengubah.");
   return { success: true, id: savedId };
 }
 

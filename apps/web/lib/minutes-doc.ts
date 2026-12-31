@@ -79,14 +79,16 @@ export function minutesDoc(m: MinutesView, orgName: string): string {
   return JSON.stringify({ type: "doc", content });
 }
 
-/** Kolom tanda tangan (blok TTD surat). QR diisi setelah ditandatangani. */
-export function minutesSignatureHtml(m: MinutesView): string {
-  const slot = (order: number, position: string, officerName: string) => ({
+export type MinutesSignatures = Partial<Record<"leader" | "notulis", { qrDataUrl: string; verifyUrl: string; signedAt: Date }>>;
+
+/** Kolom tanda tangan (blok TTD surat). QR muncul setelah ditandatangani. */
+export function minutesSignatureHtml(m: MinutesView, signed: MinutesSignatures = {}): string {
+  const slot = (order: number, position: string, officerName: string, s: MinutesSignatures["leader"]) => ({
     id: null, order, section: "main" as const, officerId: null, officerName, position, division: null,
-    role: "signer" as const, signedAt: null, qrDataUrl: null, verifyUrl: null, signingToken: null,
+    role: "signer" as const, signedAt: s?.signedAt ?? null, qrDataUrl: s?.qrDataUrl ?? null, verifyUrl: s?.verifyUrl ?? null, signingToken: null,
   } satisfies SignatureSlot);
   return renderSignatureBlockHtml("double",
-    [slot(1, "Pimpinan Rapat", m.leaderName), slot(2, "Notulis", m.notulisName)],
+    [slot(1, "Pimpinan Rapat", m.leaderName, signed.leader), slot(2, "Notulis", m.notulisName, signed.notulis)],
     { showDate: false, dateFormat: "masehi", hijriOffset: 0 });
 }
 
