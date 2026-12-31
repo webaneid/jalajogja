@@ -1,3 +1,5 @@
+import { ListPage } from "@/components/dashboard/list-page";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { HistoryEntries } from "@/components/pengurus/history-entries";
 import { listHistory } from "@/lib/officer-history.server";
 import { divisionRows } from "@/lib/officer-board";
@@ -124,16 +126,8 @@ export default async function PengurusPage({
   const totalInactive = officers.length - totalActive;
 
   return (
-    <div className="p-6 space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">Daftar Pengurus</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">
-            {totalActive} aktif · {totalInactive} non-aktif
-          </p>
-        </div>
-        {open && <Can action="write" module="pengurus">
+    <ListPage title="Daftar Pengurus" description={`${totalActive} aktif · ${totalInactive} non-aktif`}
+      actions={<>{open && <Can action="write" module="pengurus">
           <Link
             href={`/app/${slug}/pengurus/new?term=${term.id}`}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
@@ -141,9 +135,7 @@ export default async function PengurusPage({
             <Plus className="h-4 w-4" />
             Tambah Pengurus
           </Link>
-        </Can>}
-      </div>
-
+        </Can>}</>}>
       <TermPicker slug={slug} path="pengurus" terms={terms} value={term.id} />
       {term.status === "draft" && <p className="text-sm text-amber-700">Periode ini belum mulai — berlaku otomatis pada tanggal mulainya.</p>}
       {term.status === "closed" && <p className="text-sm text-muted-foreground">Arsip: untuk dokumentasi, tidak memberi akses.</p>}
@@ -172,56 +164,33 @@ export default async function PengurusPage({
                   )}
                 </div>
 
-                <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
-                  {group.officers.map((officer) => {
-                    const member = memberMap.get(officer.memberId);
-                    return (
-                      <div key={officer.id} className="flex items-center gap-4 px-4 py-3 hover:bg-muted/20">
-                        {/* Avatar */}
-                        <div className="w-9 h-9 rounded-full bg-muted shrink-0 overflow-hidden flex items-center justify-center text-sm font-medium text-muted-foreground">
-                          {member?.photoUrl
-                            ? <img src={member.photoUrl} alt={member.name} className="w-full h-full object-cover" />
-                            : (member?.name?.[0] ?? "?")}
-                        </div>
-
-                        {/* Info */}
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{member?.name ?? "—"}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {officer.position}
-                            {member?.memberNumber && (
-                              <span className="ml-2 font-mono">#{member.memberNumber}</span>
-                            )}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            {formatDate(officer.periodStart)} — {formatDate(officer.periodEnd)}
-                          </p>
-                        </div>
-
-                        {/* Badge */}
-                        <div className="flex items-center gap-2 shrink-0">
-                          {officer.canSign && (
-                            <span className="rounded-full bg-blue-100 text-blue-700 px-2 py-0.5 text-xs font-medium">
-                              Penandatangan
-                            </span>
-                          )}
-                          {officer.isActive
-                            ? <UserCheck className="h-4 w-4 text-green-600" />
-                            : <UserX    className="h-4 w-4 text-zinc-400" />
-                          }
-                        </div>
-
-                        {/* Edit */}
-                        <Link
-                          href={`/app/${slug}/pengurus/${officer.id}/edit`}
-                          className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-                        >
-                          <PenLine className="h-4 w-4" />
-                        </Link>
-                      </div>
-                    );
-                  })}
-                </div>
+                <ResponsiveTable
+                  rows={group.officers} rowKey={(o) => o.id}
+                  columns={[
+                    { key: "name", header: "Nama", card: "title", className: "min-w-56", cell: (o) => {
+                      const member = memberMap.get(o.memberId);
+                      return (
+                        <span className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm font-medium text-muted-foreground">
+                            {member?.photoUrl
+                              // eslint-disable-next-line @next/next/no-img-element
+                              ? <img src={member.photoUrl} alt={member.name} className="h-full w-full object-cover" />
+                              : (member?.name?.[0] ?? "?")}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block font-medium">{member?.name ?? "—"}</span>
+                            {member?.memberNumber && <span className="block font-mono text-xs font-normal text-muted-foreground">#{member.memberNumber}</span>}
+                          </span>
+                        </span>
+                      );
+                    } },
+                    { key: "position", header: "Jabatan", cell: (o) => <span className="text-muted-foreground">{o.position}</span> },
+                    { key: "period", header: "Masa", cell: (o) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(o.periodStart)} — {formatDate(o.periodEnd)}</span> },
+                    { key: "sign", header: "Tanda Tangan", cell: (o) => o.canSign ? <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">Penandatangan</span> : <span className="text-muted-foreground">—</span> },
+                    { key: "active", header: "Aktif", cell: (o) => o.isActive ? <UserCheck className="h-4 w-4 text-green-600" /> : <UserX className="h-4 w-4 text-zinc-400" /> },
+                    { key: "actions", header: "", card: "actions", cell: (o) => <Link href={`/app/${slug}/pengurus/${o.id}/edit`} title="Edit" className="block text-muted-foreground transition-colors hover:text-foreground"><PenLine className="h-4 w-4" /></Link> },
+                  ]}
+                />
               </div>
             )
           ))}
@@ -232,6 +201,6 @@ export default async function PengurusPage({
         <HistoryEntries slug={slug} termId={term.id} entries={history}
           canManage={canManageMembership(access.tenantUser)} canAdd={term.status === "closed"} />
       )}
-    </div>
+    </ListPage>
   );
 }

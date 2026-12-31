@@ -45,7 +45,7 @@ export default async function VoucherDetailPage({
           >
             ← Kembali ke Voucher
           </Link>
-          <h1 className="text-xl font-semibold mt-1 font-mono">{v.code}</h1>
+          <h1 className="text-2xl font-bold mt-1 font-mono">{v.code}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">{v.name}</p>
           {v.description && <p className="text-sm text-muted-foreground mt-0.5">{v.description}</p>}
         </div>

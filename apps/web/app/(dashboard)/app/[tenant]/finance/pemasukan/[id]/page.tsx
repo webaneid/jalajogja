@@ -113,7 +113,7 @@ export default async function PemasukanDetailPage({
       {/* Header */}
       <div>
         <p className="font-mono text-xs text-muted-foreground">{payment.number}</p>
-        <h1 className="text-xl font-semibold mt-1">{formatRupiah(payment.amount)}</h1>
+        <h1 className="text-2xl font-bold mt-1">{formatRupiah(payment.amount)}</h1>
         <p className="text-sm text-muted-foreground">dari {payment.payerName ?? "—"}</p>
       </div>
 

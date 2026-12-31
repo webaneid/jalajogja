@@ -1,3 +1,4 @@
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { redirect } from "next/navigation";
 import { getTenantAccess } from "@/lib/tenant";
 import { hasReadAccess } from "@/lib/permissions";
@@ -21,43 +22,33 @@ export default async function SinergiRingkasanPage({ params }: { params: Promise
   const [summary, needs] = await Promise.all([getNeedSummary(access.tenant.id), getTenantNeeds(access.tenant.id, null, modules)]);
 
   return (
-    <div className="max-w-3xl space-y-8 p-6">
+    <div className="space-y-8 p-4 md:p-6">
       <section className="space-y-3">
         <div>
-          <h1 className="text-lg font-semibold">Ringkasan Sinergi</h1>
+          <h1 className="text-2xl font-bold">Ringkasan Sinergi</h1>
           <p className="text-sm text-muted-foreground">Yang paling banyak dicari anggota, dan berapa anggota di organisasi ini yang menyediakannya.</p>
         </div>
-        {summary.length === 0 ? (
-          <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">Belum ada anggota yang mengisi kebutuhan.</p>
-        ) : (
-          <table className="w-full overflow-hidden rounded-lg border border-border text-sm">
-            <thead className="bg-muted/40 text-left">
-              <tr><th className="p-2 font-medium">Dicari</th><th className="p-2 text-right font-medium">Pencari</th><th className="p-2 text-right font-medium">Penyedia</th></tr>
-            </thead>
-            <tbody>
-              {summary.map((r) => (
-                <tr key={r.term} className="border-t border-border">
-                  <td className="p-2">{r.term}{r.providers === 0 && <span className="ml-2 text-xs text-amber-700">belum ada penyedia</span>}</td>
-                  <td className="p-2 text-right">{r.seekers}</td>
-                  <td className="p-2 text-right">{r.providers}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+        <ResponsiveTable
+          rows={summary} rowKey={(r) => r.term} empty="Belum ada anggota yang mengisi kebutuhan."
+          columns={[
+            { key: "term", header: "Dicari", card: "title", className: "min-w-44", cell: (r) => <>{r.term}{r.providers === 0 && <span className="ml-2 text-xs font-normal text-amber-700">belum ada penyedia</span>}</> },
+            { key: "seekers", header: "Pencari", cell: (r) => r.seekers },
+            { key: "providers", header: "Penyedia", cell: (r) => r.providers },
+          ]}
+        />
       </section>
 
       <section className="space-y-3">
         <h2 className="font-semibold">Siapa mencari apa ({needs.length})</h2>
-        {needs.map((n) => (
-          <div key={n.key} className="rounded-lg border border-border p-3 text-sm">
-            <p className="font-medium">{n.title}</p>
-            <p className="text-xs text-muted-foreground">
-              {n.source === "pribadi" ? "Anggota" : resolveEkosistemModuleLabel(n.source, labels)} · {n.ownerName}
-            </p>
-            <p>Mencari: <span className="font-medium">{n.terms.join(", ")}</span></p>
-          </div>
-        ))}
+        <ResponsiveTable
+          rows={needs} rowKey={(n) => n.key} empty="Belum ada anggota yang mengisi kebutuhan."
+          columns={[
+            { key: "title", header: "Judul", card: "title", className: "min-w-44", cell: (n) => <span className="font-medium">{n.title}</span> },
+            { key: "source", header: "Sumber", cell: (n) => <span className="text-muted-foreground">{n.source === "pribadi" ? "Anggota" : resolveEkosistemModuleLabel(n.source, labels)}</span> },
+            { key: "owner", header: "Pemilik", cell: (n) => <span className="text-muted-foreground">{n.ownerName}</span> },
+            { key: "terms", header: "Mencari", cell: (n) => <span className="font-medium">{n.terms.join(", ")}</span> },
+          ]}
+        />
       </section>
     </div>
   );

@@ -19,7 +19,7 @@ export default async function PencairanAdminPage({ params, searchParams }: { par
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
   if (!canEdit(access.tenantUser, "keuangan")) {
-    return <div className="p-6"><h1 className="text-xl font-semibold">Pencairan Produsen</h1><p className="mt-2 text-sm text-muted-foreground">Halaman ini hanya untuk Bendahara/Ketua (akses penuh Keuangan).</p></div>;
+    return <div className="p-6"><h1 className="text-2xl font-bold">Pencairan Produsen</h1><p className="mt-2 text-sm text-muted-foreground">Halaman ini hanya untuk Bendahara/Ketua (akses penuh Keuangan).</p></div>;
   }
 
   const tc = createTenantDb(slug);

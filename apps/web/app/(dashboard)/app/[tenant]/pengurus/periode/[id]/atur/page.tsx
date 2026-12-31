@@ -21,7 +21,7 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
   return (
     <div className="space-y-5 p-6">
       <Link href={`/app/${slug}/pengurus/periode/${term.id}`} className="text-sm text-muted-foreground hover:text-foreground">← {term.name}</Link>
-      <h1 className="text-xl font-semibold">Atur Periode</h1>
+      <h1 className="text-2xl font-bold">Atur Periode</h1>
       <TermForm slug={slug} term={term} years={years} />
     </div>
   );

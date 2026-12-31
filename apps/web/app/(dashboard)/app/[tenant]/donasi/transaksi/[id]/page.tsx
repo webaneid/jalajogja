@@ -109,7 +109,7 @@ export default async function TransaksiDetailPage({
 
       <div>
         <p className="font-mono text-xs text-muted-foreground">{donation.donationNumber}</p>
-        <h1 className="text-xl font-semibold mt-0.5">
+        <h1 className="text-2xl font-bold mt-0.5">
           {donation.isAnonymous ? "Donatur Anonim" : donation.donorName}
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">{formatDate(donation.createdAt)}</p>

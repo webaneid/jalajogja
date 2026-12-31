@@ -30,7 +30,7 @@ export default async function LaporanPage({
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Laporan Keuangan</h1>
+        <h1 className="text-2xl font-bold">Laporan Keuangan</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Generate laporan keuangan berdasarkan periode dan jenis laporan yang dipilih.
         </p>

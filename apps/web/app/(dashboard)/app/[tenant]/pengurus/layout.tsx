@@ -16,7 +16,7 @@ export default async function PengurusLayout({
   if (!access) redirect("/app/login");
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col md:flex-row">
       <PengurusNav slug={slug} showSettings={canManageMembership(access.tenantUser) || canManageUsers(access.tenantUser)} />
       <main className="flex-1 min-w-0"><ReadOnlyNotice module="pengurus" />{children}</main>
     </div>

@@ -23,7 +23,7 @@ export default async function PengajuanProdusenPage({
   if (!hasReadAccess(access.tenantUser, "anggota")) {
     return (
       <div className="p-6">
-        <h1 className="text-xl font-semibold">Pengajuan Produsen</h1>
+        <h1 className="text-2xl font-bold">Pengajuan Produsen</h1>
         <p className="mt-2 text-sm text-muted-foreground">Anda tidak punya akses ke data anggota, jadi pengajuan produsen tidak ditampilkan.</p>
       </div>
     );

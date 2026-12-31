@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { Plus, Pencil, Trash2, X, Check } from "lucide-react";
@@ -265,73 +267,11 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
 
       {error && !showForm && <p className="text-sm text-destructive">{error}</p>}
 
-      {divisions.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
-          Belum ada divisi / bidang
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
-          {treeOrder(sorted).map((div) => (
-              <div key={div.id}>
-              <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 hover:bg-muted/20">
-                <div className="flex items-center gap-3 min-w-0" style={{ paddingLeft: Math.min(div.depth, 4) * 20 }}>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-medium truncate">{div.name}</p>
-                      {div.code && (
-                        <span className="rounded bg-muted px-1.5 py-0.5 text-xs font-mono text-muted-foreground shrink-0">
-                          {div.code}
-                        </span>
-                      )}
-                      {!div.isActive && (
-                        <span className="rounded-full bg-zinc-100 text-zinc-500 px-2 py-0.5 text-xs shrink-0">
-                          Non-aktif
-                        </span>
-                      )}
-                    </div>
-                    {div.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5 truncate">{div.description}</p>
-                    )}
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      Akses: {MODULE_OPTIONS.filter((m) => div.permissions[m.value])
-                        .map((m) => `${m.label} (${LEVEL_OPTIONS.find((l) => l.value === div.permissions[m.value])?.label})`)
-                        .join(", ") || "belum diatur"}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="ml-auto flex flex-wrap items-center justify-end gap-3">
-                  <span className="text-xs text-muted-foreground">{div.officerCount} pengurus</span>
-                  {!readOnly && canSetPermissions && (
-                    <button
-                      type="button"
-                      onClick={() => { setDraft({ ...div.permissions } as Record<string, string>); setAccessId(accessId === div.id ? null : div.id); }}
-                      className="text-xs font-medium text-primary hover:underline"
-                    >
-                      Hak akses
-                    </button>
-                  )}
-                  {!readOnly && <><button
-                    type="button"
-                    onClick={() => openEdit(div)}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <Pencil className="h-4 w-4" />
-                  </button>
-                  <Can action="delete" module="pengurus">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(div.id)}
-                      disabled={pending}
-                      className="text-muted-foreground hover:text-destructive disabled:opacity-40"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </Can></>}
-                </div>
-              </div>
-              {accessId === div.id && (
-                <div className="space-y-3 border-t border-border bg-muted/20 px-4 py-3">
+      <ResponsiveTable
+        rows={treeOrder(sorted)} rowKey={(d) => d.id} empty="Belum ada divisi / bidang"
+        replace={(div) => accessId === div.id ? (
+                <div className="space-y-3">
+                  <p className="text-sm font-medium">Hak akses: {div.name}</p>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {MODULE_OPTIONS.map((m) => (
                       <div key={m.value} className="flex items-center justify-between gap-2">
@@ -352,11 +292,38 @@ export function DivisionManageClient({ slug, initialDivisions, termId, readOnly 
                       className="rounded-md border border-border px-3 py-1.5 text-sm font-medium hover:bg-muted/40">Batal</button>
                   </div>
                 </div>
+        ) : null}
+        columns={[
+          { key: "name", header: "Divisi", card: "title", className: "min-w-56", cell: (div) => (
+            <span className="block" style={{ paddingLeft: Math.min(div.depth, 4) * 20 }}>
+              <span className="font-medium">{div.name}</span>
+              {!div.isActive && <span className="ml-2 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-normal text-zinc-500">Non-aktif</span>}
+              {div.description && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{div.description}</span>}
+            </span>
+          ) },
+          { key: "code", header: "Kode", cell: (div) => <span className="font-mono text-xs text-muted-foreground">{div.code || "—"}</span> },
+          { key: "access", header: "Akses", className: "min-w-44", cell: (div) => (
+            <span className="text-xs text-muted-foreground">
+              {MODULE_OPTIONS.filter((m) => div.permissions[m.value])
+                .map((m) => `${m.label} (${LEVEL_OPTIONS.find((l) => l.value === div.permissions[m.value])?.label})`)
+                .join(", ") || "belum diatur"}
+            </span>
+          ) },
+          { key: "officers", header: "Pengurus", cell: (div) => <span className="text-muted-foreground">{div.officerCount}</span> },
+          ...(readOnly ? [] : [{ key: "actions", header: "", card: "actions" as const, cell: (div: Division) => (
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              {canSetPermissions && (
+                <button type="button" onClick={() => { setDraft({ ...div.permissions } as Record<string, string>); setAccessId(div.id); }}
+                  className="whitespace-nowrap text-xs font-medium text-primary hover:underline">Hak akses</button>
               )}
-              </div>
-            ))}
-        </div>
-      )}
+              <button type="button" onClick={() => openEdit(div)} title="Edit" className="text-muted-foreground hover:text-foreground"><Pencil className="h-4 w-4" /></button>
+              <Can action="delete" module="pengurus">
+                <button type="button" onClick={() => handleDelete(div.id)} disabled={pending} title="Hapus" className="text-muted-foreground hover:text-destructive disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>
+              </Can>
+            </div>
+          ) }]),
+        ]}
+      />
     </div>
   );
 }

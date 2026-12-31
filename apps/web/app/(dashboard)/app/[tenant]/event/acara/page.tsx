@@ -40,7 +40,7 @@ export default async function AcaraListPage({
     <div className="p-6 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Acara & Event</h1>
+          <h1 className="text-2xl font-bold">Acara & Event</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             Kelola kegiatan dan pendaftaran peserta
           </p>

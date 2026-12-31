@@ -47,7 +47,7 @@ export default async function PengeluaranNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Ajukan Pengeluaran</h1>
+        <h1 className="text-2xl font-bold">Ajukan Pengeluaran</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Pengajuan pengeluaran perlu disetujui bendahara sebelum bisa dicairkan.
         </p>

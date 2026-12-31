@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Combobox } from "@/components/ui/combobox";
@@ -41,43 +43,35 @@ export function StaffPanel({ slug, termId, status, staff, customRoles, members }
 
   return (
     <div className="space-y-5">
-      {staff.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border py-8 text-center text-sm text-muted-foreground">Belum ada staf di periode ini.</p>
-      ) : (
-        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
-          {staff.map((s) => (
-            <div key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-              <div>
-                <p className="text-sm font-medium">{s.name} <span className="text-muted-foreground">· {s.position}</span></p>
-                <p className="text-xs text-muted-foreground">
-                  {s.email} · {ROLE_LABEL[s.accessRole]} · {!s.isActive ? "Nonaktif" : s.accepted ? "Sudah punya akun" : "Belum menerima undangan"}
-                </p>
-              </div>
-              {!closed && (
-                <div className="flex items-center gap-3">
-                  {deleting === s.id ? (
-                    <>
-                      <span className="text-sm">Hapus permanen?</span>
-                      <button type="button" className={link} disabled={pending} onClick={() => run(() => deleteStaffAction(slug, s.id), () => setDeleting(null))}>Ya, hapus</button>
-                      <button type="button" className={link} onClick={() => setDeleting(null)}>Batal</button>
-                    </>
-                  ) : (
-                    <>
-                      {status === "active" && s.isActive && !s.accepted && (
-                        <button type="button" className={link} disabled={pending} onClick={() => run(() => resendStaffInviteAction(slug, s.id))}>Kirim ulang</button>
-                      )}
-                      <button type="button" className={link} disabled={pending} onClick={() => run(() => setStaffActiveAction(slug, s.id, !s.isActive))}>
-                        {s.isActive ? "Nonaktifkan" : "Aktifkan"}
-                      </button>
-                      <button type="button" className="text-sm text-destructive hover:underline" onClick={() => setDeleting(s.id)}>Hapus</button>
-                    </>
+      <ResponsiveTable
+        rows={staff} rowKey={(s) => s.id} empty="Belum ada staf di periode ini."
+        columns={[
+          { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (s) => <span className="font-medium">{s.name}</span> },
+          { key: "position", header: "Jabatan", cell: (s) => <span className="text-muted-foreground">{s.position}</span> },
+          { key: "email", header: "Email", cell: (s) => <span className="break-all text-muted-foreground">{s.email}</span> },
+          { key: "role", header: "Peran", cell: (s) => <span className="text-muted-foreground">{ROLE_LABEL[s.accessRole]}</span> },
+          { key: "status", header: "Status", cell: (s) => <span className="text-muted-foreground">{!s.isActive ? "Nonaktif" : s.accepted ? "Sudah punya akun" : "Belum menerima undangan"}</span> },
+          ...(closed ? [] : [{ key: "actions", header: "", card: "actions" as const, cell: (s: Staff) => (
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              {deleting === s.id ? (
+                <>
+                  <span className="text-sm">Hapus permanen?</span>
+                  <button type="button" className={link} disabled={pending} onClick={() => run(() => deleteStaffAction(slug, s.id), () => setDeleting(null))}>Ya, hapus</button>
+                  <button type="button" className={link} onClick={() => setDeleting(null)}>Batal</button>
+                </>
+              ) : (
+                <>
+                  {status === "active" && s.isActive && !s.accepted && (
+                    <button type="button" className={link} disabled={pending} onClick={() => run(() => resendStaffInviteAction(slug, s.id))}>Kirim ulang</button>
                   )}
-                </div>
+                  <button type="button" className={link} disabled={pending} onClick={() => run(() => setStaffActiveAction(slug, s.id, !s.isActive))}>{s.isActive ? "Nonaktifkan" : "Aktifkan"}</button>
+                  <button type="button" className="text-sm text-destructive hover:underline" onClick={() => setDeleting(s.id)}>Hapus</button>
+                </>
               )}
             </div>
-          ))}
-        </div>
-      )}
+          ) }]),
+        ]}
+      />
 
       {message && <p className={`text-sm ${message.error ? "text-destructive" : "text-green-700"}`}>{message.text}</p>}
 

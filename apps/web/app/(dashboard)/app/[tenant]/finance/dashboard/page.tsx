@@ -128,7 +128,7 @@ export default async function FinanceDashboardPage({
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Dashboard Keuangan</h1>
+        <h1 className="text-2xl font-bold">Dashboard Keuangan</h1>
         <p className="text-sm text-muted-foreground mt-0.5">{bulanIndo}</p>
       </div>
 

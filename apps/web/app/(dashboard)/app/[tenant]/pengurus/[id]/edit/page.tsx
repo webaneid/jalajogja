@@ -66,7 +66,7 @@ export default async function PengurusEditPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Edit Pengurus</h1>
+        <h1 className="text-2xl font-bold">Edit Pengurus</h1>
         <p className="text-sm text-muted-foreground mt-0.5">{memberData?.name ?? "—"}{term ? ` · ${term.name}` : ""}</p>
         {closed && <p className="mt-1 text-sm text-amber-700">Periode ini sudah selesai — hanya bisa dilihat.</p>}
       </div>

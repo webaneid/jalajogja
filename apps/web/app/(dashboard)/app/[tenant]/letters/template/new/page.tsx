@@ -28,7 +28,7 @@ export default async function TemplateNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Template Baru</h1>
+        <h1 className="text-2xl font-bold">Template Baru</h1>
         <p className="text-sm text-muted-foreground mt-0.5">Buat template konten surat (perihal + isi) untuk dipilih saat buat surat</p>
       </div>
 

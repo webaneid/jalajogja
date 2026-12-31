@@ -86,7 +86,7 @@ export default async function LetterPengaturanPage({
   return (
     <div className="p-6 space-y-6 max-w-2xl">
       <div>
-        <h1 className="text-xl font-semibold">Pengaturan Surat</h1>
+        <h1 className="text-2xl font-bold">Pengaturan Surat</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Kop surat, format nomor, dan tampilan PDF
         </p>

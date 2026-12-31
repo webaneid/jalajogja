@@ -19,7 +19,7 @@ export default async function ProdusenPage({ params }: { params: Promise<{ tenan
   if (!canEdit(access.tenantUser, "toko")) {
     return (
       <div className="p-6">
-        <h1 className="text-xl font-semibold">Produsen</h1>
+        <h1 className="text-2xl font-bold">Produsen</h1>
         <p className="text-sm text-muted-foreground mt-2">Anda tidak punya akses penuh ke modul Toko, jadi data produsen tidak ditampilkan.</p>
       </div>
     );

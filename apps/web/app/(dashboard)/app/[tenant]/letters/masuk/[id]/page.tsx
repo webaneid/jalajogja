@@ -72,7 +72,7 @@ export default async function SuratMasukDetailPage({
       {/* Header */}
       <div className="space-y-1">
         <div className="flex items-start gap-3">
-          <h1 className="text-xl font-semibold flex-1">{letter.subject || "Tanpa Perihal"}</h1>
+          <h1 className="text-2xl font-bold flex-1">{letter.subject || "Tanpa Perihal"}</h1>
           {letter.isArchive && <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium">Data Lama</span>}
           <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${STATUS_COLORS[letter.status] ?? "bg-muted text-muted-foreground"}`}>
             {STATUS_LABELS[letter.status] ?? letter.status}

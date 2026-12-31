@@ -30,7 +30,7 @@ export default async function AkunNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Tambah Akun Publik</h1>
+        <h1 className="text-2xl font-bold">Tambah Akun Publik</h1>
         <p className="text-sm text-muted-foreground mt-1">
           Daftarkan pengguna baru secara manual. Email dan nomor HP harus unik.
         </p>

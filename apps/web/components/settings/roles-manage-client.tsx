@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { useState, useTransition } from "react";
 import { Plus, Pencil, Trash2, Shield, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -156,37 +158,25 @@ export function RolesManageClient({ slug, customRoles: initialRoles }: Props) {
         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
           Role Bawaan (Tidak bisa diubah)
         </h3>
-        <div className="rounded-lg border border-border divide-y divide-border">
-          {SYSTEM_ROLES.map((r) => {
-            const isExpanded = expandedSystemRole === r.name;
-            return (
-              <div key={r.name}>
-                <button
-                  type="button"
-                  onClick={() => setExpandedSystemRole(isExpanded ? null : r.name)}
-                  className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-muted/30
-                             transition-colors"
-                >
-                  <Shield className="h-4 w-4 text-muted-foreground shrink-0" />
-                  <div className="flex-1 min-w-0">
-                    <span className="text-sm font-medium">{r.name}</span>
-                    <p className="text-xs text-muted-foreground">{r.description}</p>
-                  </div>
-                  {isExpanded
-                    ? <ChevronUp className="h-4 w-4 text-muted-foreground shrink-0" />
-                    : <ChevronDown className="h-4 w-4 text-muted-foreground shrink-0" />
-                  }
-                </button>
-
-                {isExpanded && (
-                  <div className="px-4 pb-4">
-                    <PermissionMatrix permissions={r.permissions} readonly />
-                  </div>
-                )}
+        <ResponsiveTable
+          rows={SYSTEM_ROLES} rowKey={(r) => r.name}
+          replace={(r) => expandedSystemRole === r.name ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium">{r.name}</p>
+                <button type="button" onClick={() => setExpandedSystemRole(null)} className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">Tutup <ChevronUp className="h-4 w-4" /></button>
               </div>
-            );
-          })}
-        </div>
+              <PermissionMatrix permissions={r.permissions} readonly />
+            </div>
+          ) : null}
+          columns={[
+            { key: "name", header: "Peran", card: "title", className: "min-w-44", cell: (r) => <span className="flex items-center gap-2 font-medium"><Shield className="h-4 w-4 shrink-0 text-muted-foreground" />{r.name}</span> },
+            { key: "desc", header: "Keterangan", cell: (r) => <span className="text-muted-foreground">{r.description}</span> },
+            { key: "actions", header: "", card: "actions", cell: (r) => (
+              <button type="button" onClick={() => setExpandedSystemRole(r.name)} className="flex items-center gap-1 whitespace-nowrap text-xs font-medium text-primary hover:underline">Lihat akses <ChevronDown className="h-4 w-4" /></button>
+            ) },
+          ]}
+        />
       </section>
 
       {/* ── Custom Roles ─────────────────────────────────────────────────── */}
@@ -203,64 +193,28 @@ export function RolesManageClient({ slug, customRoles: initialRoles }: Props) {
           </Button>
         </div>
 
-        {editableRoles.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-border py-10 text-center
-                          text-sm text-muted-foreground">
-            Belum ada role kustom. Buat untuk memberikan hak akses yang disesuaikan.
-          </div>
-        ) : (
-          <div className="rounded-lg border border-border divide-y divide-border">
-            {editableRoles.map((r) => (
-              <div key={r.id} className="px-4 py-3 text-sm">
-                <div className="flex items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium">{r.name}</p>
-                    {r.description && (
-                      <p className="text-xs text-muted-foreground mt-0.5">{r.description}</p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      onClick={() => handleEdit(r)}
-                      className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      onClick={() => handleDelete(r.id, r.name)}
-                      disabled={isPending}
-                      className="p-1.5 text-muted-foreground hover:text-destructive transition-colors"
-                      title="Hapus"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Ringkasan permissions */}
-                <div className="mt-2 flex flex-wrap gap-1">
-                  {MODULES.map((m) => {
-                    const level = (r.permissions[m.value] ?? "none") as Level;
-                    if (level === "none") return null;
-                    return (
-                      <span
-                        key={m.value}
-                        className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs
-                                    ${LEVEL_COLORS[level]}`}
-                      >
-                        {m.label}: {LEVELS.find((l) => l.value === level)?.label}
-                      </span>
-                    );
-                  })}
-                  {Object.values(r.permissions).every((v) => v === "none" || !v) && (
-                    <span className="text-xs text-muted-foreground">Semua akses: tidak ada</span>
-                  )}
-                </div>
+        <ResponsiveTable
+          rows={editableRoles} rowKey={(r) => r.id} empty="Belum ada role kustom. Buat untuk memberikan hak akses yang disesuaikan."
+          columns={[
+            { key: "name", header: "Role", card: "title", className: "min-w-44", cell: (r) => <><span className="font-medium">{r.name}</span>{r.description && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{r.description}</span>}</> },
+            { key: "access", header: "Akses", className: "min-w-64", cell: (r) => (
+              <span className="flex flex-wrap gap-1">
+                {MODULES.map((m) => {
+                  const level = (r.permissions[m.value] ?? "none") as Level;
+                  if (level === "none") return null;
+                  return <span key={m.value} className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs ${LEVEL_COLORS[level]}`}>{m.label}: {LEVELS.find((l) => l.value === level)?.label}</span>;
+                })}
+                {Object.values(r.permissions).every((v) => v === "none" || !v) && <span className="text-xs text-muted-foreground">Semua akses: tidak ada</span>}
+              </span>
+            ) },
+            { key: "actions", header: "", card: "actions", cell: (r) => (
+              <div className="flex justify-end gap-1">
+                <button onClick={() => handleEdit(r)} className="p-1.5 text-muted-foreground transition-colors hover:text-foreground" title="Edit"><Pencil className="h-4 w-4" /></button>
+                <button onClick={() => handleDelete(r.id, r.name)} disabled={isPending} className="p-1.5 text-muted-foreground transition-colors hover:text-destructive" title="Hapus"><Trash2 className="h-4 w-4" /></button>
               </div>
-            ))}
-          </div>
-        )}
+            ) },
+          ]}
+        />
       </section>
 
       {/* key force re-mount saat editingRole berubah → state form selalu reset */}

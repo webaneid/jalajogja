@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -82,53 +84,47 @@ export function AdminListings({ slug, programId, categories, listings, editable 
         <Button type="button" size="sm" onClick={() => setAdding(true)}>Isikan keikutsertaan anggota</Button>
       ))}
 
-      {listings.length === 0 ? (
-        <p className="rounded-lg border border-border p-4 text-sm text-muted-foreground">Belum ada peserta.</p>
-      ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border">
-          {listings.map((l) => (
-            <li key={l.id} className="space-y-2 p-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="font-medium">{l.business}</span>
-                <span className="text-muted-foreground">· {l.member}</span>
-                <Badge variant="outline">{l.category}</Badge>
-                <Badge variant={l.status === "approved" ? "default" : "secondary"}>{STATUS[l.status]}</Badge>
-              </div>
-              <p>{l.offer}</p>
-              <p className="text-xs text-muted-foreground">
-                Klik WhatsApp: {l.clicks} · {l.numberShown ? "tombol WhatsApp aktif" : "tanpa tombol WhatsApp (belum disetujui pemilik)"}
-                {l.filledBy === "admin" ? " · diisikan pengurus" : ""}
-              </p>
-              {editable && editing !== l.id && (
-                <div className="flex flex-wrap items-center gap-3 text-xs">
-                  {l.status !== "approved" && <button type="button" disabled={pending} className="font-semibold underline" onClick={() => act(() => moderateListingAction(slug, l.id, "approved"))}>Setujui</button>}
-                  {l.status !== "hidden" && <button type="button" disabled={pending} className="underline" onClick={() => act(() => moderateListingAction(slug, l.id, "hidden"))}>Sembunyikan</button>}
-                  <button type="button" className="underline" onClick={() => setEditing(l.id)}>Ubah</button>
-                  {removing === l.id ? (
-                    <>
-                      <span>Keluarkan dari program?</span>
-                      <button type="button" disabled={pending} className="font-semibold text-destructive underline" onClick={() => act(() => removeListingAsAdminAction(slug, l.id))}>Ya</button>
-                      <button type="button" className="underline" onClick={() => setRemoving(null)}>Batal</button>
-                    </>
-                  ) : (
-                    <button type="button" className="text-destructive underline" onClick={() => setRemoving(l.id)}>Keluarkan</button>
-                  )}
-                </div>
+      <ResponsiveTable
+        rows={listings} rowKey={(l) => l.id} empty="Belum ada peserta."
+        replace={(l) => editing === l.id ? (
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{l.business} <span className="font-normal text-muted-foreground">· {l.member}</span></p>
+            <ListingForm categories={categories} businesses={[{ id: l.businessId, name: l.business, missing: [] }]} lockBusiness
+              initial={{ businessId: l.businessId, categoryId: l.categoryId, offer: l.offer, consent: false }}
+              askConsent={false} submitLabel="Simpan" onCancel={() => setEditing(null)}
+              onSubmit={async (v) => {
+                const res = await saveListingAsAdminAction(slug, l.id, { programId, ...v });
+                if (res.ok) { setEditing(null); router.refresh(); }
+                return res;
+              }} />
+          </div>
+        ) : null}
+        columns={[
+          { key: "business", header: "Usaha", card: "title", className: "min-w-44", cell: (l) => <><span className="font-medium">{l.business}</span><span className="block text-xs font-normal text-muted-foreground">{l.member}</span></> },
+          { key: "category", header: "Kategori", cell: (l) => <Badge variant="outline">{l.category}</Badge> },
+          { key: "offer", header: "Tawaran", className: "min-w-56", cell: (l) => l.offer },
+          { key: "whatsapp", header: "WhatsApp", cell: (l) => (
+            <span className="text-xs text-muted-foreground">Klik: {l.clicks} · {l.numberShown ? "tombol aktif" : "tanpa tombol (belum disetujui pemilik)"}{l.filledBy === "admin" ? " · diisikan pengurus" : ""}</span>
+          ) },
+          { key: "status", header: "Status", cell: (l) => <Badge variant={l.status === "approved" ? "default" : "secondary"}>{STATUS[l.status]}</Badge> },
+          ...(editable ? [{ key: "actions", header: "", card: "actions" as const, cell: (l: Listing) => (
+            <div className="flex flex-wrap items-center justify-end gap-3 text-xs">
+              {l.status !== "approved" && <button type="button" disabled={pending} className="font-semibold underline" onClick={() => act(() => moderateListingAction(slug, l.id, "approved"))}>Setujui</button>}
+              {l.status !== "hidden" && <button type="button" disabled={pending} className="underline" onClick={() => act(() => moderateListingAction(slug, l.id, "hidden"))}>Sembunyikan</button>}
+              <button type="button" className="underline" onClick={() => setEditing(l.id)}>Ubah</button>
+              {removing === l.id ? (
+                <>
+                  <span>Keluarkan dari program?</span>
+                  <button type="button" disabled={pending} className="font-semibold text-destructive underline" onClick={() => act(() => removeListingAsAdminAction(slug, l.id))}>Ya</button>
+                  <button type="button" className="underline" onClick={() => setRemoving(null)}>Batal</button>
+                </>
+              ) : (
+                <button type="button" className="text-destructive underline" onClick={() => setRemoving(l.id)}>Keluarkan</button>
               )}
-              {editing === l.id && (
-                <ListingForm categories={categories} businesses={[{ id: l.businessId, name: l.business, missing: [] }]} lockBusiness
-                  initial={{ businessId: l.businessId, categoryId: l.categoryId, offer: l.offer, consent: false }}
-                  askConsent={false} submitLabel="Simpan" onCancel={() => setEditing(null)}
-                  onSubmit={async (v) => {
-                    const res = await saveListingAsAdminAction(slug, l.id, { programId, ...v });
-                    if (res.ok) { setEditing(null); router.refresh(); }
-                    return res;
-                  }} />
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+            </div>
+          ) }] : []),
+        ]}
+      />
     </div>
   );
 }

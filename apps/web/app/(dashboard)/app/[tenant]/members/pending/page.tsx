@@ -1,3 +1,5 @@
+import { ListPage } from "@/components/dashboard/list-page";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { and, desc, eq, inArray } from "drizzle-orm";
@@ -37,61 +39,22 @@ export default async function AnggotaPendingPage({ params }: { params: Promise<{
     .orderBy(desc(tenantMemberships.createdAt));
 
   return (
-    <div className="p-6">
-      <h1 className="text-2xl font-bold">Anggota Pending</h1>
-      <p className="mt-0.5 mb-6 text-sm text-muted-foreground">
-        Mendaftar sendiri lewat {access.tenant.name} dan belum resmi menjadi anggota
-        {isForum ? " (menunggu persetujuan atau ditolak)." : " (data belum lengkap)."} {rows.length} orang.
-      </p>
-
-      <div className="rounded-xl border border-border bg-card overflow-x-auto">
-        {rows.length === 0 ? (
-          <div className="py-16 text-center text-sm text-muted-foreground">Tidak ada pendaftar yang menunggu.</div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="border-b border-border bg-muted/40">
-              <tr className="text-left text-muted-foreground">
-                <th className="px-4 py-3 font-medium">Nama</th>
-                <th className="px-4 py-3 font-medium">Kontak</th>
-                <th className="px-4 py-3 font-medium">Daftar</th>
-                <th className="px-4 py-3 font-medium">{isForum ? "Status" : "Yang belum diisi"}</th>
-                {isForum && canManage && <th className="px-4 py-3 font-medium">Aksi</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((m) => {
-                const badge = isForum ? resolveForumStatusBadge(m.forumStatus as ForumStatus | null, !!m.hasAccount) : null;
-                return (
-                  <tr key={m.id} className="hover:bg-muted/30 align-top">
-                    <td className="px-4 py-3">
-                      <Link href={`/app/${slug}/members/${m.id}`} className="font-medium hover:text-primary hover:underline">{m.name}</Link>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      <div>{displayPhone(m.phone) || "—"}</div>
-                      <div className="text-xs">{m.email}</div>
-                    </td>
-                    <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
-                      {m.registeredAt?.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }) ?? "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      {badge ? (
-                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.colorClass}`}>{badge.label}</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground">{missingById.get(m.id)?.join(", ")}</span>
-                      )}
-                    </td>
-                    {isForum && canManage && (
-                      <td className="px-4 py-3">
-                        <ForumStatusActions slug={slug} memberId={m.id} forumStatus={m.forumStatus as ForumStatus | null} />
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
-    </div>
+    <ListPage title="Anggota Pending" description={<>Mendaftar sendiri lewat {access.tenant.name} dan belum resmi menjadi anggota{isForum ? " (menunggu persetujuan atau ditolak)." : " (data belum lengkap)."} {rows.length} orang.</>}>
+      <ResponsiveTable
+        rows={rows} rowKey={(m) => m.id} href={(m) => `/app/${slug}/members/${m.id}`} empty="Tidak ada pendaftar yang menunggu."
+        columns={[
+          { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (m) => <span className="font-medium">{m.name}</span> },
+          { key: "contact", header: "Kontak", cell: (m) => <span className="text-muted-foreground"><span className="block">{displayPhone(m.phone) || "—"}</span><span className="block break-all text-xs">{m.email}</span></span> },
+          { key: "date", header: "Daftar", cell: (m) => <span className="whitespace-nowrap text-muted-foreground">{m.registeredAt?.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }) ?? "—"}</span> },
+          { key: "status", header: isForum ? "Status" : "Yang belum diisi", cell: (m) => {
+            const badge = isForum ? resolveForumStatusBadge(m.forumStatus as ForumStatus | null, !!m.hasAccount) : null;
+            return badge
+              ? <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.colorClass}`}>{badge.label}</span>
+              : <span className="text-xs text-muted-foreground">{missingById.get(m.id)?.join(", ")}</span>;
+          } },
+          ...(isForum && canManage ? [{ key: "actions", header: "Aksi", card: "actions" as const, cell: (m: (typeof rows)[number]) => <ForumStatusActions slug={slug} memberId={m.id} forumStatus={m.forumStatus as ForumStatus | null} /> }] : []),
+        ]}
+      />
+    </ListPage>
   );
 }

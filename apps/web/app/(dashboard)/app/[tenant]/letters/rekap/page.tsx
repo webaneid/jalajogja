@@ -1,4 +1,5 @@
 // Rekap surat masuk & keluar per tahun. Hitungannya sama dengan Laporan Tahunan (lib/letter-recap.ts).
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { redirect } from "next/navigation";
 import { sql } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
@@ -41,7 +42,7 @@ export default async function RekapSuratPage({ params, searchParams }: {
     <div className="p-6 space-y-6 max-w-3xl">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">Rekap Surat</h1>
+          <h1 className="text-2xl font-bold">Rekap Surat</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Surat masuk dan keluar menurut tanggal surat. Nota dinas tidak dihitung.</p>
         </div>
         <RecapYearFilter years={years} year={year} />
@@ -68,27 +69,14 @@ export default async function RekapSuratPage({ params, searchParams }: {
       {tables.map((t) => (
         <section key={t.title}>
           <h2 className="text-sm font-medium mb-2">{t.title}</h2>
-          <div className="rounded-lg border border-border overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/30 text-muted-foreground">
-                <tr>
-                  <th className="text-left px-4 py-2 font-medium">{t.head}</th>
-                  <th className="text-right px-4 py-2 font-medium w-24">Masuk</th>
-                  <th className="text-right px-4 py-2 font-medium w-24">Keluar</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {t.rows.map((r) => (
-                  <tr key={r.name}>
-                    <td className="px-4 py-2">{r.name}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{r.in}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{r.out}</td>
-                  </tr>
-                ))}
-                {!t.rows.length && <tr><td colSpan={3} className="px-4 py-4 text-center text-muted-foreground">Belum ada surat.</td></tr>}
-              </tbody>
-            </table>
-          </div>
+          <ResponsiveTable
+            rows={t.rows} rowKey={(r) => r.name} empty="Belum ada surat."
+            columns={[
+              { key: "name", header: t.head, card: "title", className: "min-w-44", cell: (r) => r.name },
+              { key: "in", header: "Masuk", className: "w-24", cell: (r) => <span className="tabular-nums">{r.in}</span> },
+              { key: "out", header: "Keluar", className: "w-24", cell: (r) => <span className="tabular-nums">{r.out}</span> },
+            ]}
+          />
         </section>
       ))}
     </div>

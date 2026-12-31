@@ -52,7 +52,7 @@ export default async function PengajuanDetailPage({ params }: { params: Promise<
       <div>
         <Link href={`/app/${slug}/toko/produsen/pengajuan`} className="text-xs text-muted-foreground hover:underline">← Semua pengajuan</Link>
         <div className="mt-1 flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-semibold">{v.brandName || "(tanpa brand)"}</h1>
+          <h1 className="text-2xl font-bold">{v.brandName || "(tanpa brand)"}</h1>
           <span className="rounded-full border border-border px-2.5 py-0.5 text-xs">{STATUS_LABEL[d.app.status]}</span>
         </div>
         <p className="mt-0.5 text-sm text-muted-foreground">Dikirim {fmt(v.submittedAt)}</p>

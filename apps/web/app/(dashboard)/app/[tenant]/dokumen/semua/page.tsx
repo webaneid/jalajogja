@@ -64,7 +64,7 @@ export default async function DokumenSemua({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <FileText className="h-5 w-5 text-primary" />
-          <h1 className="text-lg font-semibold">Semua Dokumen</h1>
+          <h1 className="text-2xl font-bold">Semua Dokumen</h1>
           <span className="text-sm text-muted-foreground">({documents.length})</span>
         </div>
         <CreateDocumentButton slug={slug} />

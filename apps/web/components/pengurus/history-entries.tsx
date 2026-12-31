@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { useState, useTransition } from "react";
 import { DisplayOrderField } from "./display-order-field";
 import { displayOrder } from "@/lib/officer-board";
@@ -71,34 +73,32 @@ export function HistoryEntries({ slug, termId, entries, canManage, canAdd }: {
         </form>
       )}
 
-      {entries.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-border py-6 text-center text-sm text-muted-foreground">Belum ada nama tercatat.</p>
-      ) : (
-        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
-          {entries.map((e) => (
-            <li key={e.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm text-muted-foreground">
+      <ResponsiveTable
+        rows={entries} rowKey={(e) => e.id} empty="Belum ada nama tercatat."
+        columns={[
+          { key: "name", header: "Nama", card: "title", className: "min-w-56", cell: (e) => (
+            <span className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-sm text-muted-foreground">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 {e.photoUrl ? <img src={e.photoUrl} alt={e.name} className="h-full w-full object-cover" /> : e.name.charAt(0)}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium">{e.name}</p>
-                <p className="text-xs text-muted-foreground">{e.position}</p>
-              </div>
-              {canManage && (removing === e.id ? (
-                <span className="flex items-center gap-2 text-sm">Hapus?
-                  <Button type="button" variant="destructive" size="sm" disabled={pending} onClick={() => remove(e.id)}>Ya, hapus</Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving(null)}>Batal</Button>
-                </span>
-              ) : (
-                <span className="flex gap-1">
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(e)}>Ubah</Button>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving(e.id)}>Hapus</Button>
-                </span>
-              ))}
-            </li>
-          ))}
-        </ul>
-      )}
+              </span>
+              <span className="font-medium">{e.name}</span>
+            </span>
+          ) },
+          { key: "position", header: "Jabatan", cell: (e) => <span className="text-muted-foreground">{e.position}</span> },
+          ...(canManage ? [{ key: "actions", header: "", card: "actions" as const, cell: (e: Entry) => removing === e.id ? (
+            <span className="flex flex-wrap items-center justify-end gap-2 text-sm">Hapus?
+              <Button type="button" variant="destructive" size="sm" disabled={pending} onClick={() => remove(e.id)}>Ya, hapus</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving(null)}>Batal</Button>
+            </span>
+          ) : (
+            <span className="flex justify-end gap-1">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setDraft(e)}>Ubah</Button>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setRemoving(e.id)}>Hapus</Button>
+            </span>
+          ) }] : []),
+        ]}
+      />
 
       <MediaPicker slug={slug} open={picking} onClose={() => setPicking(false)} module="general" accept={["image/"]}
         onSelect={(media) => { setDraft((d) => d && { ...d, photoUrl: media.variants?.square ?? media.url }); setPicking(false); }} />

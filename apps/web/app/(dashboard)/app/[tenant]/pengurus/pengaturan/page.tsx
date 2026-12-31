@@ -29,7 +29,7 @@ export default async function PengaturanPengurusPage({ params }: { params: Promi
   return (
     <div className="max-w-xl space-y-4 p-6">
       <div>
-        <h1 className="text-xl font-semibold">Masa Kepengurusan</h1>
+        <h1 className="text-2xl font-bold">Masa Kepengurusan</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
           Lama satu periode, dipakai untuk mengisi tanggal selesai saat membuat periode baru.
         </p>

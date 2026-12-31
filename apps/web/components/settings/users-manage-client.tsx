@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { useState, useTransition } from "react";
 import {
   UserPlus, Trash2, Clock,
@@ -187,55 +189,22 @@ export function UsersManageClient({
           </Button>
         </div>
 
-        <div className="rounded-lg border border-border divide-y divide-border">
-          {users.map((u) => (
-            <div key={u.id} className="flex items-center gap-3 px-4 py-3 text-sm">
-              {/* Avatar inisial */}
-              <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center
-                              text-xs font-semibold text-muted-foreground shrink-0">
-                {u.name.charAt(0).toUpperCase()}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="font-medium truncate">{u.name}</span>
-                  {u.isCurrentUser && (
-                    <span className="text-xs text-muted-foreground">(Anda)</span>
-                  )}
-                </div>
-                {u.email && (
-                  <span className="text-xs text-muted-foreground">{u.email}</span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0">
-                <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium
-                                  ${ROLE_COLORS[u.role] ?? "bg-gray-100 text-gray-800"}`}>
-                  {u.role === "custom" && u.customRoleName
-                    ? u.customRoleName
-                    : (ROLE_LABELS[u.role] ?? u.role)}
-                </span>
-
-                {u.role !== "owner" && !u.isCurrentUser && (
-                  <button
-                    onClick={() => handleRemoveUser(u.id)}
-                    disabled={isPending}
-                    className="text-muted-foreground hover:text-destructive transition-colors p-1"
-                    title="Hapus akses"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
-          ))}
-
-          {users.length === 0 && (
-            <div className="px-4 py-6 text-center text-sm text-muted-foreground">
-              Belum ada pengguna.
-            </div>
-          )}
-        </div>
+        <ResponsiveTable
+          rows={users} rowKey={(u) => u.id} empty="Belum ada pengguna."
+          columns={[
+            { key: "name", header: "Nama", card: "title", className: "min-w-56", cell: (u) => (
+              <span className="flex items-center gap-3">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">{u.name.charAt(0).toUpperCase()}</span>
+                <span className="font-medium">{u.name}{u.isCurrentUser && <span className="ml-2 text-xs font-normal text-muted-foreground">(Anda)</span>}</span>
+              </span>
+            ) },
+            { key: "email", header: "Email", cell: (u) => <span className="break-all text-muted-foreground">{u.email || "—"}</span> },
+            { key: "role", header: "Peran", cell: (u) => <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${ROLE_COLORS[u.role] ?? "bg-gray-100 text-gray-800"}`}>{u.role === "custom" && u.customRoleName ? u.customRoleName : (ROLE_LABELS[u.role] ?? u.role)}</span> },
+            { key: "actions", header: "", card: "actions", cell: (u) => u.role !== "owner" && !u.isCurrentUser ? (
+              <button onClick={() => handleRemoveUser(u.id)} disabled={isPending} className="p-1 text-muted-foreground transition-colors hover:text-destructive" title="Hapus akses"><Trash2 className="h-4 w-4" /></button>
+            ) : null },
+          ]}
+        />
       </section>
 
       {/* ── Undangan ─────────────────────────────────────────────────────── */}
@@ -243,59 +212,30 @@ export function UsersManageClient({
         <section className="space-y-3">
           <h3 className="text-sm font-semibold">Undangan Tertunda ({pendingInvites.length})</h3>
 
-          <div className="rounded-lg border border-border divide-y divide-border">
-            {pendingInvites.map((invite) => {
-              const link = buildInviteLink(invite.token);
-              const expDate = new Date(invite.expiresAt).toLocaleDateString("id-ID", {
-                day: "numeric", month: "short", year: "numeric",
-              });
-
-              return (
-                <div key={invite.id} className="px-4 py-3 space-y-2 text-sm">
-                  <div className="flex items-center gap-3">
-                    <div className="flex-1 min-w-0">
-                      <span className="font-medium">{invite.memberName}</span>
-                      {invite.email && (
-                        <span className="ml-2 text-muted-foreground text-xs">{invite.email}</span>
-                      )}
-                    </div>
-                    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium
-                                      ${ROLE_COLORS[invite.role] ?? "bg-gray-100 text-gray-800"}`}>
-                      {invite.role === "custom" && invite.customRoleName
-                        ? invite.customRoleName
-                        : (ROLE_LABELS[invite.role] ?? invite.role)}
-                    </span>
-                  </div>
-
+          <ResponsiveTable
+            rows={pendingInvites} rowKey={(i) => i.id}
+            columns={[
+              { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (invite) => (
+                <><span className="font-medium">{invite.memberName}</span>{invite.email && <span className="block break-all text-xs font-normal text-muted-foreground">{invite.email}</span>}</>
+              ) },
+              { key: "role", header: "Peran", cell: (invite) => <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${ROLE_COLORS[invite.role] ?? "bg-gray-100 text-gray-800"}`}>{invite.role === "custom" && invite.customRoleName ? invite.customRoleName : (ROLE_LABELS[invite.role] ?? invite.role)}</span> },
+              { key: "expires", header: "Berlaku sampai", cell: (invite) => <span className="flex items-center gap-1 whitespace-nowrap text-xs text-muted-foreground"><Clock className="h-3 w-3" />{new Date(invite.expiresAt).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}</span> },
+              { key: "link", header: "Tautan", className: "min-w-64", cell: (invite) => (
+                <div className="space-y-2">
                   {invite.newEmail && (
                     <div className="flex flex-wrap items-center gap-2 text-xs text-amber-700">
                       <span>Email anggota sekarang {invite.newEmail}, berbeda dari saat undangan dibuat.</span>
-                      <button onClick={() => handleResend(invite.id)} disabled={isPending} className="font-medium underline">
-                        Kirim ulang (link lama tidak berlaku)
-                      </button>
+                      <button onClick={() => handleResend(invite.id)} disabled={isPending} className="font-medium underline">Kirim ulang (link lama tidak berlaku)</button>
                     </div>
                   )}
-
-                  <div className="flex items-end gap-2">
-                    <div className="flex-1 min-w-0"><InviteShare url={link} phone={invite.phone} /></div>
-                    <button
-                      onClick={() => handleRevoke(invite.id)}
-                      disabled={isPending}
-                      className="text-muted-foreground hover:text-destructive transition-colors p-1"
-                      title="Batalkan undangan"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  <p className="text-xs text-muted-foreground flex items-center gap-1">
-                    <Clock className="h-3 w-3" />
-                    Berlaku sampai {expDate}
-                  </p>
+                  <InviteShare url={buildInviteLink(invite.token)} phone={invite.phone} />
                 </div>
-              );
-            })}
-          </div>
+              ) },
+              { key: "actions", header: "", card: "actions", cell: (invite) => (
+                <button onClick={() => handleRevoke(invite.id)} disabled={isPending} className="p-1 text-muted-foreground transition-colors hover:text-destructive" title="Batalkan undangan"><Trash2 className="h-4 w-4" /></button>
+              ) },
+            ]}
+          />
         </section>
       )}
 
@@ -305,28 +245,17 @@ export function UsersManageClient({
           <h3 className="text-sm font-semibold text-muted-foreground">
             Riwayat Undangan ({resolvedInvites.length})
           </h3>
-          <div className="rounded-lg border border-border divide-y divide-border text-sm">
-            {resolvedInvites.map((invite) => {
-              const status = inviteStatus(invite);
-              return (
-                <div key={invite.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="flex-1 text-muted-foreground">
-                    {invite.memberName}
-                    {invite.email && (
-                      <span className="ml-1.5 text-xs">({invite.email})</span>
-                    )}
-                  </div>
-                  <Badge variant={status === "accepted" ? "default" : "secondary"} className="text-xs">
-                    {status === "accepted" ? (
-                      <><UserCheck className="h-3 w-3 mr-1" />Diterima</>
-                    ) : (
-                      "Kadaluarsa"
-                    )}
-                  </Badge>
-                </div>
-              );
-            })}
-          </div>
+          <ResponsiveTable
+            rows={resolvedInvites} rowKey={(i) => i.id}
+            columns={[
+              { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (invite) => invite.memberName },
+              { key: "email", header: "Email", cell: (invite) => <span className="break-all text-muted-foreground">{invite.email || "—"}</span> },
+              { key: "status", header: "Status", cell: (invite) => {
+                const status = inviteStatus(invite);
+                return <Badge variant={status === "accepted" ? "default" : "secondary"} className="text-xs">{status === "accepted" ? <><UserCheck className="mr-1 h-3 w-3" />Diterima</> : "Kadaluarsa"}</Badge>;
+              } },
+            ]}
+          />
         </section>
       )}
 

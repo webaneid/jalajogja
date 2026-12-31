@@ -115,7 +115,7 @@ export default async function NotaDinasNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Nota Dinas Baru</h1>
+        <h1 className="text-2xl font-bold">Nota Dinas Baru</h1>
       </div>
 
       <LetterForm

@@ -61,7 +61,7 @@ export default async function KontakPage({
   return (
     <div className="p-6 space-y-6">
       <div>
-        <h1 className="text-xl font-semibold">Kontak Surat</h1>
+        <h1 className="text-2xl font-bold">Kontak Surat</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Kontak pihak luar — instansi, pejabat, atau perorangan — yang sering menjadi penerima surat.
         </p>

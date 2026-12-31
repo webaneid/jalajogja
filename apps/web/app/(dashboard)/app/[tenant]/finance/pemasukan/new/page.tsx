@@ -28,7 +28,7 @@ export default async function PemasukanNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Catat Pemasukan</h1>
+        <h1 className="text-2xl font-bold">Catat Pemasukan</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Catat pembayaran dari berbagai sumber: manual, pesanan toko, donasi, atau tiket event.
         </p>

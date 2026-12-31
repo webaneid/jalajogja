@@ -16,7 +16,7 @@ export default async function AsalKirimPage({ params }: { params: Promise<{ tena
   if (!canEdit(access.tenantUser, "toko")) {
     return (
       <div className="p-6">
-        <h1 className="text-xl font-semibold">Asal Kirim</h1>
+        <h1 className="text-2xl font-bold">Asal Kirim</h1>
         <p className="text-sm text-muted-foreground mt-2">Anda tidak punya akses penuh ke modul Toko, jadi asal kirim tidak ditampilkan.</p>
       </div>
     );

@@ -1222,6 +1222,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   (menunggu contoh), DOCX, tanda tangan digital. `docs/rencana-laporan-tahunan.md`.
   2026-12-30: lampiran keuangan (rincian + rekap bulanan) deployed; rincian berkategori IKPM mengisi tabel BAB IV otomatis
   (sudah push, deploy belum dikonfirmasi). Sinkron dengan jurnal dibahas awal 2027.
+- **2027-01-01 — Tabel daftar dashboard diseragamkan** (`ResponsiveTable` + `ListPage`, kartu di HP): commit lokal, BELUM
+  push/deploy, tanpa migration. Daftar baru WAJIB pakai komponen itu. `docs/rencana-tabel-seragam.md`.
 - **2027-01-01 — Notulensi tahap 1–4 (form + editor, masuk tabel rapat Laporan Tahunan, pratinjau + PDF, tanda tangan + verifikasi, tautan bagikan): commit lokal, BELUM
   push/deploy.** **Migration 0133 wajib sebelum kode.** Semua kode QR berwarna primer tenant.
   `docs/rencana-notulensi.md` § 5.

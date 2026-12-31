@@ -13,8 +13,8 @@ export function PengurusNav({ slug, showSettings }: { slug: string; showSettings
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-col gap-0.5 px-2 py-3 border-r border-border h-full min-h-screen w-48 shrink-0">
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-2">
+    <nav className="flex flex-row gap-1 overflow-x-auto border-b border-border px-3 py-2 md:min-h-screen md:w-48 md:shrink-0 md:flex-col md:gap-0.5 md:overflow-visible md:border-b-0 md:border-r md:px-2 md:py-3">
+      <p className="hidden text-xs font-semibold text-muted-foreground uppercase tracking-wider px-2 mb-2 md:block">
         Pengurus
       </p>
       {[...navItems, ...(showSettings ? [{ label: "Staf", icon: UserCog, path: "pengurus/staf" }, { label: "Pengaturan", icon: SlidersHorizontal, path: "pengurus/pengaturan" }] : [])].map(({ label, icon: Icon, path }) => {
@@ -28,7 +28,7 @@ export function PengurusNav({ slug, showSettings }: { slug: string; showSettings
           <Link
             key={path}
             href={href}
-            className={`flex items-center gap-2.5 rounded-md px-2 py-2 text-sm font-medium transition-colors ${
+            className={`flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-md px-2 py-2 text-sm font-medium transition-colors ${
               isActive
                 ? "bg-primary/10 text-primary"
                 : "text-muted-foreground hover:bg-muted/40 hover:text-foreground"

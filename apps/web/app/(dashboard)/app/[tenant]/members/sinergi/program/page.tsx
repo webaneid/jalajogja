@@ -1,3 +1,5 @@
+import { ListPage } from "@/components/dashboard/list-page";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTenantAccess } from "@/lib/tenant";
@@ -16,38 +18,21 @@ export default async function ProgramListPage({ params }: { params: Promise<{ te
   const [programs, baseUrl] = await Promise.all([listPrograms(access.tenant.id), resolveBaseUrl(slug)]);
 
   return (
-    <div className="p-4 md:p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">Program Sinergi</h1>
-          <p className="text-sm text-muted-foreground mt-1">Halaman pasar terarah: publik menemukan usaha anggota sesuai kebutuhannya.</p>
-        </div>
-        {canEdit(access.tenantUser, "anggota") && (
+    <ListPage title="Program Sinergi" description="Halaman pasar terarah: publik menemukan usaha anggota sesuai kebutuhannya."
+      actions={<>{canEdit(access.tenantUser, "anggota") && (
           <Link href={`/app/${slug}/members/sinergi/program/new`} className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
             Program Baru
           </Link>
-        )}
-      </div>
-      {programs.length === 0 ? (
-        <p className="rounded-lg border border-border p-6 text-sm text-muted-foreground">Belum ada program.</p>
-      ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border">
-          {programs.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-3 p-3">
-              <div className="min-w-0 flex-1">
-                <Link href={`/app/${slug}/members/sinergi/program/${p.id}`} className="font-medium hover:underline">{p.title}</Link>
-                <p className="text-xs text-muted-foreground">
-                  {p.total} peserta tampil{p.pending > 0 ? ` · ${p.pending} menunggu persetujuan` : ""}
-                </p>
-              </div>
-              {p.status === "published" && (
-                <a href={`${baseUrl}/${p.slug}`} target="_blank" rel="noreferrer" className="text-xs underline">Buka halaman</a>
-              )}
-              <Badge variant={p.status === "published" ? "default" : "secondary"}>{STATUS[p.status]}</Badge>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+        )}</>}>
+      <ResponsiveTable
+        rows={programs} rowKey={(p) => p.id} href={(p) => `/app/${slug}/members/sinergi/program/${p.id}`} empty="Belum ada program."
+        columns={[
+          { key: "title", header: "Program", card: "title", className: "min-w-64", cell: (p) => <span className="font-medium">{p.title}</span> },
+          { key: "people", header: "Peserta", cell: (p) => <span className="text-muted-foreground">{p.total} tampil{p.pending > 0 ? ` · ${p.pending} menunggu persetujuan` : ""}</span> },
+          { key: "status", header: "Status", cell: (p) => <Badge variant={p.status === "published" ? "default" : "secondary"}>{STATUS[p.status]}</Badge> },
+          { key: "actions", header: "", card: "actions", cell: (p) => p.status === "published" ? <a href={`${baseUrl}/${p.slug}`} target="_blank" rel="noreferrer" className="whitespace-nowrap text-xs underline">Buka halaman</a> : null },
+        ]}
+      />
+    </ListPage>
   );
 }

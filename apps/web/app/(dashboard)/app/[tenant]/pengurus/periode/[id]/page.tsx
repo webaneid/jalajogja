@@ -52,7 +52,7 @@ export default async function Page({ params }: { params: Promise<{ tenant: strin
         <Link href={`/app/${slug}/pengurus/periode`} className="text-sm text-muted-foreground hover:text-foreground">← Periode</Link>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold">{term.name}</h1>
+            <h1 className="text-2xl font-bold">{term.name}</h1>
             <p className="text-sm text-muted-foreground">{date(term.startDate)} — {date(term.endDate)} · {TERM_STATUS_LABEL[term.status]}</p>
           </div>
           <div className="flex flex-wrap gap-2">

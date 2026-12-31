@@ -36,7 +36,7 @@ export default async function CicilanDetailPage({
           >
             ← Kembali ke Cicilan
           </Link>
-          <h1 className="text-xl font-semibold mt-1">{plan.name}</h1>
+          <h1 className="text-2xl font-bold mt-1">{plan.name}</h1>
           {plan.description && <p className="text-sm text-muted-foreground mt-0.5">{plan.description}</p>}
         </div>
         <Link

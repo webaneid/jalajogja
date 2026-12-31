@@ -102,7 +102,7 @@ export default async function DokumenDetail({
             <ChevronLeft className="h-4 w-4" />
             Semua Dokumen
           </Link>
-          <h1 className="text-xl font-semibold leading-tight">{doc.title}</h1>
+          <h1 className="text-2xl font-bold leading-tight">{doc.title}</h1>
           <div className="flex items-center gap-2">
             {doc.visibility === "public" ? (
               <Badge variant="outline" className="gap-1">

@@ -211,7 +211,7 @@ export default async function SuratKeluarEditPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">
+        <h1 className="text-2xl font-bold">
           {letter.subject?.trim() ? letter.subject : "Surat Baru"}
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">

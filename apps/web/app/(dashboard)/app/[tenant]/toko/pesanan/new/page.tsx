@@ -209,7 +209,7 @@ export default async function PesananNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Buat Pesanan</h1>
+        <h1 className="text-2xl font-bold">Buat Pesanan</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Buat pesanan manual untuk pelanggan
         </p>

@@ -1,3 +1,4 @@
+import { ListPage } from "@/components/dashboard/list-page";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
@@ -33,14 +34,7 @@ export default async function StafPage({ params, searchParams }: {
   ]);
 
   return (
-    <div className="max-w-3xl space-y-5 p-6">
-      <div>
-        <h1 className="text-xl font-semibold">Staf</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          Admin atau pegawai di luar susunan pengurus. Pengurus ditambahkan lewat{" "}
-          <Link href={`/app/${slug}/pengurus`} className="text-primary hover:underline">Daftar Pengurus</Link>.
-        </p>
-      </div>
+    <ListPage title="Staf" description={<>Admin atau pegawai di luar susunan pengurus. Pengurus ditambahkan lewat <Link href={`/app/${slug}/pengurus`} className="text-primary hover:underline">Daftar Pengurus</Link>.</>}>
       <TermPicker slug={slug} path="pengurus/staf" terms={terms} value={term.id} />
       <StaffPanel
         key={term.id}
@@ -54,6 +48,6 @@ export default async function StafPage({ params, searchParams }: {
           accessRole: r.accessRole, accepted: !!r.authUserId,
         }))}
       />
-    </div>
+    </ListPage>
   );
 }

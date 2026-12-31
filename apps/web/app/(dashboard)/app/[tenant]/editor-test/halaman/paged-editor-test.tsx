@@ -33,7 +33,7 @@ export function PagedEditorTest({ margins: initial, kopUrl, footerUrl }: { margi
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6">
-      <h1 className="text-xl font-semibold">Uji Editor Berhalaman</h1>
+      <h1 className="text-2xl font-bold">Uji Editor Berhalaman</h1>
       <div className="space-y-2 rounded-lg border border-border p-3">
         <div className="flex flex-wrap items-center gap-3">
           <select className="rounded-md border border-input bg-background px-2 py-1 text-sm" value={paper} onChange={(e) => setPaper(e.target.value as Paper)}>

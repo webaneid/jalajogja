@@ -45,7 +45,7 @@ export default async function TemplateEditPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Edit Template</h1>
+        <h1 className="text-2xl font-bold">Edit Template</h1>
         <p className="text-sm text-muted-foreground mt-0.5">{template.name}</p>
       </div>
 

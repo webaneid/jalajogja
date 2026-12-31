@@ -53,7 +53,7 @@ export default async function PencairanDetailPage({ params }: { params: Promise<
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="font-mono text-xl font-semibold">{p.number}</h1>
+          <h1 className="font-mono text-2xl font-bold">{p.number}</h1>
           <p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground"><User className="h-3.5 w-3.5" /> {producerName} · diajukan {fmtDateTime(p.requestedAt)}</p>
         </div>
         <PayoutStatusBadge status={p.status} />

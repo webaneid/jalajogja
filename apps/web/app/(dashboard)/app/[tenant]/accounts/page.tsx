@@ -1,3 +1,5 @@
+import { ListPage } from "@/components/dashboard/list-page";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -81,16 +83,8 @@ export default async function AkunPage({
   const totalPages = Math.ceil(total / PAGE_SIZE);
 
   return (
-    <div className="p-6 space-y-5">
-      {/* Header */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">Akun Publik</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Pengguna umum yang pernah bertransaksi atau didaftarkan di cabang ini.
-          </p>
-        </div>
-        <Can action="write" module="anggota">
+    <ListPage title="Akun Publik" description="Pengguna umum yang pernah bertransaksi atau didaftarkan di cabang ini."
+      actions={<Can action="write" module="anggota">
           <Link
             href={`/app/${slug}/accounts/new`}
             className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
@@ -98,8 +92,7 @@ export default async function AkunPage({
             <Plus className="h-4 w-4" />
             Tambah Akun
           </Link>
-        </Can>
-      </div>
+        </Can>}>
 
       {/* Search */}
       <form method="GET" className="flex gap-2 max-w-sm">
@@ -126,49 +119,17 @@ export default async function AkunPage({
         )}
       </form>
 
-      {/* Tabel */}
-      <div className="rounded-lg border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/40 text-xs text-muted-foreground">
-            <tr>
-              <th className="text-left px-4 py-2.5 font-medium">Nama</th>
-              <th className="text-left px-4 py-2.5 font-medium">Email</th>
-              <th className="text-left px-4 py-2.5 font-medium">Nomor HP</th>
-              <th className="text-left px-4 py-2.5 font-medium">Terdaftar</th>
-              <th className="px-4 py-2.5" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-sm text-muted-foreground">
-                  {q ? "Tidak ada hasil untuk pencarian ini." : "Belum ada akun publik. Klik \"Tambah Akun\" untuk menambahkan."}
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id} className="hover:bg-muted/20 transition-colors">
-                  <td className="px-4 py-3 font-medium">{row.name}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{row.email}</td>
-                  <td className="px-4 py-3 text-muted-foreground">{displayPhone(row.phone)}</td>
-                  <td className="px-4 py-3 text-muted-foreground text-xs">
-                    {new Intl.DateTimeFormat("id-ID", { day:"2-digit", month:"short", year:"numeric" }).format(new Date(row.createdAt))}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/app/${slug}/accounts/${row.id}`}
-                      className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Detail
-                    </Link>
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ResponsiveTable
+        rows={rows} rowKey={(r) => r.id} href={(r) => `/app/${slug}/accounts/${r.id}`}
+        empty={q ? "Tidak ada hasil untuk pencarian ini." : "Belum ada akun publik. Klik \"Tambah Akun\" untuk menambahkan."}
+        columns={[
+          { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (r) => <span className="font-medium">{r.name}</span> },
+          { key: "email", header: "Email", cell: (r) => <span className="break-all text-muted-foreground">{r.email}</span> },
+          { key: "phone", header: "Nomor HP", cell: (r) => <span className="text-muted-foreground">{displayPhone(r.phone)}</span> },
+          { key: "date", header: "Terdaftar", cell: (r) => <span className="text-muted-foreground">{new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(r.createdAt))}</span> },
+          { key: "actions", header: "", card: "actions", cell: (r) => <Link href={`/app/${slug}/accounts/${r.id}`} className="flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"><Eye className="h-3.5 w-3.5" />Detail</Link> },
+        ]}
+      />
 
       {/* Pagination + total */}
       <div className="flex items-center justify-between text-sm text-muted-foreground">
@@ -196,6 +157,6 @@ export default async function AkunPage({
           </div>
         )}
       </div>
-    </div>
+    </ListPage>
   );
 }

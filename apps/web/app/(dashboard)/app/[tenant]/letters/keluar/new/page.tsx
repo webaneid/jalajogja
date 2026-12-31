@@ -116,7 +116,7 @@ export default async function SuratKeluarNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Surat Keluar Baru</h1>
+        <h1 className="text-2xl font-bold">Surat Keluar Baru</h1>
       </div>
 
       <LetterForm

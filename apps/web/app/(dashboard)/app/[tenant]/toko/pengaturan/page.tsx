@@ -84,7 +84,7 @@ export default async function TokoSettingsPage({
   return (
     <div className="p-6 max-w-2xl space-y-10">
       <div>
-        <h1 className="text-xl font-semibold">Pengaturan Toko</h1>
+        <h1 className="text-2xl font-bold">Pengaturan Toko</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Konfigurasi sistem mitra dan informasi toko.
         </p>

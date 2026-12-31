@@ -28,7 +28,7 @@ export default async function BillingInvoiceNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Buat Invoice Manual</h1>
+        <h1 className="text-2xl font-bold">Buat Invoice Manual</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Tagihan langsung tanpa melalui keranjang — untuk transaksi offline atau custom.
         </p>

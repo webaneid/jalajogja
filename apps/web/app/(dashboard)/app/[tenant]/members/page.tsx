@@ -1,3 +1,5 @@
+import { ListPage } from "@/components/dashboard/list-page";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Can } from "@/components/dashboard/permission-context";
 import Link from "next/link";
 import { eq, and, ilike, or, isNull, isNotNull, inArray, notInArray, sql } from "drizzle-orm";
@@ -134,16 +136,8 @@ export default async function MembersPage({
     : ["", "active", "inactive", "alumni"].map((s) => ({ value: s, label: s === "" ? "Semua" : STATUS_LABEL[s] }));
 
   return (
-    <div className="p-6">
-      {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold">Data Anggota</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            Data anggota {access.tenant.name}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <ListPage title="Data Anggota" description={`Data anggota ${access.tenant.name}`}
+      actions={<>
           {canManageMembership(access.tenantUser) && (
             <Link
               href={`/app/${slug}/members/export`}
@@ -173,11 +167,9 @@ export default async function MembersPage({
               Tambah Anggota
             </Link>
           </Can>
-        </div>
-      </div>
-
+      </>}>
       {/* Filter & Search */}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <form className="flex items-center gap-2">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -251,100 +243,35 @@ export default async function MembersPage({
         )}
       </div>
 
-      {/* Tabel */}
-      <div className="rounded-xl border bg-card overflow-hidden">
-        {rows.length === 0 ? (
-          <div className="py-16 text-center text-sm text-muted-foreground">
-            {q || status || unclaimedOnly || incompleteOnly ? "Tidak ada anggota yang cocok." : "Belum ada anggota. Tambah yang pertama!"}
-          </div>
-        ) : (
-          <table className="w-full text-sm">
-            <thead className="border-b bg-muted/40">
-              <tr>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Nama</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Stambuk</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">No. Anggota</th>
-                {isForumTenant && (
-                  <th className="px-4 py-3 text-left font-medium text-muted-foreground">No. ID Forum</th>
-                )}
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">L/P</th>
-                <th className="px-4 py-3 text-left font-medium text-muted-foreground">Status</th>
-                {isForumTenant && (
-                  <th className="px-4 py-3 text-left font-medium text-muted-foreground">Aksi</th>
-                )}
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {rows.map((m) => {
-                const hasAccount = !!m.betterAuthUserId;
-                const forumStatus = m.forumStatus as ForumStatus | null;
-                const showAccountBadge = shouldShowAccountBadge(isForumTenant, forumStatus, hasAccount);
-                const showIncompleteBadge = m.status === "active" && incompleteSet.has(m.id);
-
-                let badgeLabel: string;
-                let badgeColor: string;
-                if (isForumTenant) {
-                  const badge = resolveForumStatusBadge(forumStatus, hasAccount);
-                  badgeLabel = badge.label;
-                  badgeColor = badge.colorClass;
-                } else if (showIncompleteBadge) {
-                  badgeLabel = "Data Belum Lengkap";
-                  badgeColor = "bg-amber-100 text-amber-700";
-                } else {
-                  badgeLabel = STATUS_LABEL[m.status ?? "active"];
-                  badgeColor = STATUS_COLOR[m.status ?? "active"];
-                }
-
-                return (
-                  <tr key={m.id} className="hover:bg-muted/30 transition-colors">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/app/${slug}/members/${m.id}`}
-                        className="font-medium text-foreground hover:text-primary hover:underline"
-                      >
-                        {m.name}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">{m.stambukNumber ?? "—"}</td>
-                    <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                      {m.memberNumber ?? "—"}
-                    </td>
-                    {isForumTenant && (
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                        {m.membershipNumber ?? "—"}
-                      </td>
-                    )}
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {m.gender ? GENDER_LABEL[m.gender] : "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col items-start gap-1">
-                        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${badgeColor}`}>
-                          {badgeLabel}
-                        </span>
-                        {showAccountBadge && (
-                          <span className="inline-block rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                            Belum Klaim Akun
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    {isForumTenant && (
-                      <td className="px-4 py-3">
-                        <ForumStatusActions slug={slug} memberId={m.id} forumStatus={forumStatus} />
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        )}
-      </div>
+      <ResponsiveTable
+        rows={rows} rowKey={(m) => m.id} href={(m) => `/app/${slug}/members/${m.id}`}
+        empty={q || status || unclaimedOnly || incompleteOnly ? "Tidak ada anggota yang cocok." : "Belum ada anggota. Tambah yang pertama!"}
+        columns={[
+          { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (m) => <span className="font-medium">{m.name}</span> },
+          { key: "stambuk", header: "Stambuk", cell: (m) => <span className="text-muted-foreground">{m.stambukNumber ?? "—"}</span> },
+          { key: "number", header: "No. Anggota", cell: (m) => <span className="font-mono text-xs text-muted-foreground">{m.memberNumber ?? "—"}</span> },
+          ...(isForumTenant ? [{ key: "forumNumber", header: "No. ID Forum", cell: (m: (typeof rows)[number]) => <span className="font-mono text-xs text-muted-foreground">{m.membershipNumber ?? "—"}</span> }] : []),
+          { key: "gender", header: "L/P", cell: (m) => <span className="text-muted-foreground">{m.gender ? GENDER_LABEL[m.gender] : "—"}</span> },
+          { key: "status", header: "Status", cell: (m) => {
+            const hasAccount = !!m.betterAuthUserId;
+            const forumStatus = m.forumStatus as ForumStatus | null;
+            const badge = isForumTenant ? resolveForumStatusBadge(forumStatus, hasAccount)
+              : m.status === "active" && incompleteSet.has(m.id) ? { label: "Data Belum Lengkap", colorClass: "bg-amber-100 text-amber-700" }
+              : { label: STATUS_LABEL[m.status ?? "active"], colorClass: STATUS_COLOR[m.status ?? "active"] };
+            return (
+              <span className="flex flex-col items-start gap-1">
+                <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${badge.colorClass}`}>{badge.label}</span>
+                {shouldShowAccountBadge(isForumTenant, forumStatus, hasAccount) && <span className="inline-block rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">Belum Klaim Akun</span>}
+              </span>
+            );
+          } },
+          ...(isForumTenant ? [{ key: "actions", header: "Aksi", card: "actions" as const, cell: (m: (typeof rows)[number]) => <ForumStatusActions slug={slug} memberId={m.id} forumStatus={m.forumStatus as ForumStatus | null} /> }] : []),
+        ]}
+      />
 
       {/* Pagination */}
       {(currentPage > 1 || hasNext) && (
-        <div className="mt-4 flex justify-end gap-2">
+        <div className="flex justify-end gap-2">
           {currentPage > 1 && (
             <Link
               href={membersHref(slug, { ...filter, page: currentPage - 1 })}
@@ -363,6 +290,6 @@ export default async function MembersPage({
           )}
         </div>
       )}
-    </div>
+    </ListPage>
   );
 }

@@ -53,7 +53,7 @@ export default async function PeriodeDivisiPage({
     <div className="max-w-3xl space-y-5 p-6">
       <Link href={`/app/${slug}/pengurus/periode`} className="text-sm text-muted-foreground hover:text-foreground">← Periode</Link>
       <div>
-        <h1 className="text-xl font-semibold">Divisi — {term.name}</h1>
+        <h1 className="text-2xl font-bold">Divisi — {term.name}</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">
           {divisions.length} divisi. Hak akses divisi berlaku bagi pengurusnya yang diberi peran &quot;Ikut Divisi&quot;.
         </p>

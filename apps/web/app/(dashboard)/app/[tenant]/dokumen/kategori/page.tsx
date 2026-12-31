@@ -50,7 +50,7 @@ export default async function DokumenKategori({
     <div className="p-6 space-y-5">
       <div className="flex items-center gap-2">
         <FolderOpen className="h-5 w-5 text-primary" />
-        <h1 className="text-lg font-semibold">Kategori Dokumen</h1>
+        <h1 className="text-2xl font-bold">Kategori Dokumen</h1>
         <span className="text-sm text-muted-foreground">({categories.length})</span>
       </div>
 

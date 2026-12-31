@@ -115,7 +115,7 @@ export default async function AkunDetailPage({
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold">{profile.name}</h1>
+          <h1 className="text-2xl font-bold">{profile.name}</h1>
           <div className="mt-1 flex items-center gap-2">
             <span className="inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
               Akun Publik

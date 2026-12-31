@@ -1,3 +1,4 @@
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { eq, sql, gte } from "drizzle-orm";
@@ -161,63 +162,19 @@ export default async function RingkasanTenantPage({
       {/* Tabel utama */}
       <div>
         <p className="text-sm font-semibold mb-3">Daftar Tenant</p>
-        <div className="rounded-xl border border-border bg-background overflow-hidden">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/30 text-xs text-muted-foreground">
-              <tr>
-                <th className="text-left px-5 py-2.5 font-medium">Nama</th>
-                <th className="text-left px-5 py-2.5 font-medium">Tipe</th>
-                <th className="text-left px-5 py-2.5 font-medium">Total Anggota</th>
-                <th className="text-left px-5 py-2.5 font-medium">Aktif</th>
-                <th className="text-left px-5 py-2.5 font-medium">Alumni</th>
-                <th className="text-left px-5 py-2.5 font-medium">Non-aktif</th>
-                <th className="text-left px-5 py-2.5 font-medium">Status</th>
-                <th className="px-5 py-2.5"></th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {tenantRows.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="px-5 py-10 text-center text-muted-foreground">
-                    Belum ada tenant.
-                  </td>
-                </tr>
-              ) : tenantRows.map((t) => {
-                const badge = TYPE_LABEL[t.tenantType] ?? TYPE_LABEL.cabang;
-                return (
-                  <tr key={t.id} className="hover:bg-muted/20">
-                    <td className="px-5 py-3">
-                      <p className="font-medium">{t.name}</p>
-                      <p className="font-mono text-xs text-muted-foreground">{t.slug}</p>
-                    </td>
-                    <td className="px-5 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.cls}`}>{badge.label}</span>
-                    </td>
-                    <td className="px-5 py-3 tabular-nums font-semibold">{Number(t.totalMembers).toLocaleString("id-ID")}</td>
-                    <td className="px-5 py-3 tabular-nums text-muted-foreground">{Number(t.activeMembers).toLocaleString("id-ID")}</td>
-                    <td className="px-5 py-3 tabular-nums text-muted-foreground">{Number(t.alumniMembers).toLocaleString("id-ID")}</td>
-                    <td className="px-5 py-3 tabular-nums text-muted-foreground">{Number(t.inactiveMembers).toLocaleString("id-ID")}</td>
-                    <td className="px-5 py-3">
-                      <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${
-                        t.isActive ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"
-                      }`}>
-                        {t.isActive ? "Aktif" : "Non-aktif"}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 text-right">
-                      <Link
-                        href={`/app/${slug}/ringkasan-tenant/${t.slug}`}
-                        className="text-xs font-medium text-primary hover:underline"
-                      >
-                        Lihat Statistik →
-                      </Link>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <ResponsiveTable
+          rows={tenantRows} rowKey={(t) => t.id} href={(t) => `/app/${slug}/ringkasan-tenant/${t.slug}`} empty="Belum ada tenant."
+          columns={[
+            { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (t) => <><span className="font-medium">{t.name}</span><span className="block font-mono text-xs font-normal text-muted-foreground">{t.slug}</span></> },
+            { key: "type", header: "Tipe", cell: (t) => { const badge = TYPE_LABEL[t.tenantType] ?? TYPE_LABEL.cabang; return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${badge.cls}`}>{badge.label}</span>; } },
+            { key: "total", header: "Total Anggota", cell: (t) => <span className="font-semibold tabular-nums">{Number(t.totalMembers).toLocaleString("id-ID")}</span> },
+            { key: "active", header: "Aktif", cell: (t) => <span className="tabular-nums text-muted-foreground">{Number(t.activeMembers).toLocaleString("id-ID")}</span> },
+            { key: "alumni", header: "Alumni", cell: (t) => <span className="tabular-nums text-muted-foreground">{Number(t.alumniMembers).toLocaleString("id-ID")}</span> },
+            { key: "inactive", header: "Non-aktif", cell: (t) => <span className="tabular-nums text-muted-foreground">{Number(t.inactiveMembers).toLocaleString("id-ID")}</span> },
+            { key: "status", header: "Status", cell: (t) => <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${t.isActive ? "bg-green-100 text-green-700" : "bg-muted text-muted-foreground"}`}>{t.isActive ? "Aktif" : "Non-aktif"}</span> },
+            { key: "actions", header: "", card: "actions", cell: (t) => <Link href={`/app/${slug}/ringkasan-tenant/${t.slug}`} className="whitespace-nowrap text-xs font-medium text-primary hover:underline">Lihat Statistik →</Link> },
+          ]}
+        />
       </div>
 
       {/* Total Statistik Pusat — sama dengan /{slug}/statistik publik, dipanggil dengan ID

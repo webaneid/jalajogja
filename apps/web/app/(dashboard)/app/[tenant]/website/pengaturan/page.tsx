@@ -48,7 +48,7 @@ export default async function WebsitePengaturanPage({
 
   return (
     <div className="p-6 max-w-2xl">
-      <h1 className="text-xl font-semibold mb-1">Pengaturan Website</h1>
+      <h1 className="text-2xl font-bold mb-1">Pengaturan Website</h1>
       <p className="text-sm text-muted-foreground mb-6">
         Kelola widget yang tampil di sidebar halaman publik.
       </p>

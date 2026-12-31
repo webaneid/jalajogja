@@ -27,7 +27,7 @@ export default async function EventSettingsPage({
   return (
     <div className="p-6 space-y-10">
       <div>
-        <h1 className="text-xl font-semibold">Pengaturan Event</h1>
+        <h1 className="text-2xl font-bold">Pengaturan Event</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Konfigurasi tampilan modul event.
         </p>

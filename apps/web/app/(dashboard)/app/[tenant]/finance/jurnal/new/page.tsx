@@ -43,7 +43,7 @@ export default async function JurnalNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">Buat Jurnal Manual</h1>
+        <h1 className="text-2xl font-bold">Buat Jurnal Manual</h1>
         <p className="text-sm text-muted-foreground mt-0.5">
           Jurnal harus balance (total debit = total kredit). Setelah disimpan tidak bisa diubah.
         </p>

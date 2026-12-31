@@ -17,3 +17,14 @@ Permintaan user 2027-01-01: semua daftar modul berbentuk sama seperti Surat Kelu
 2. Toko, Donasi, Event.
 3. Keuangan.
 4. Anggota, Akun, Pengurus, Ringkasan Tenant.
+
+## Status (2027-01-01): SELESAI, commit lokal
+Tahap 1–4 selesai. Tambahan di luar daftar tahap: Sinergi, Program Sinergi, Staf, Divisi, sejarah pengurus, Pengguna dan
+Role (Pengaturan), kategori Dokumen/Donasi/Event/Toko, Mitra, Produsen. Judul halaman disamakan (`text-2xl font-bold`).
+Menu samping Pengurus, Surat, Keuangan, dan Dokumen kini pindah ke atas di HP (sebelumnya menjepit isi).
+Perbaikan ikutan: input edit kategori dokumen kehilangan fokus tiap ketikan (komponen didefinisikan di dalam komponen).
+
+Tidak diubah: tabel di halaman detail, pohon Akun Keuangan, grid Media, kartu alamat Asal Kirim, dashboard ringkasan.
+
+Uji: `type-check` + `build`; dicek di browser (lebar dan 380px) pada sebagian halaman — halaman yang datanya kosong atau
+tidak bisa diakses akun uji (Produsen, Pencairan) belum dilihat. UI saja: tanpa perubahan query, izin, atau aksi.

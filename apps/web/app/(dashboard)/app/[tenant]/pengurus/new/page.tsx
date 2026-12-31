@@ -94,7 +94,7 @@ export default async function PengurusNewPage({
       </div>
 
       <div>
-        <h1 className="text-xl font-semibold">{replaced ? `Ganti ${replacedMember?.name ?? "Pengurus"}` : "Tambah Pengurus"}</h1>
+        <h1 className="text-2xl font-bold">{replaced ? `Ganti ${replacedMember?.name ?? "Pengurus"}` : "Tambah Pengurus"}</h1>
         <p className="text-sm text-muted-foreground">{term.name}</p>
         <p className="text-sm text-muted-foreground mt-0.5">
           Pilih anggota yang sudah punya nomor keanggotaan, isi jabatan, dan opsional aktifkan akses dashboard.

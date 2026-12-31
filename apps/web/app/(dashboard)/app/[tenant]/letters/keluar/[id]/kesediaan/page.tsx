@@ -55,7 +55,7 @@ export default async function ConsentAdminPage({ params }: { params: Promise<{ t
     <div className="p-6 space-y-5 max-w-3xl">
       <div>
         <Link href={`/app/${slug}/letters/keluar/${id}`} className="text-sm text-muted-foreground hover:underline">← Kembali ke surat</Link>
-        <h1 className="text-lg font-semibold mt-1">Tanda Tangan Penerima — {parent.subject}</h1>
+        <h1 className="text-2xl font-bold mt-1">Tanda Tangan Penerima — {parent.subject}</h1>
       </div>
       <ol className="space-y-1.5 rounded-lg border border-border p-4 text-sm">
         {steps.map((s, i) => (

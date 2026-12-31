@@ -88,7 +88,7 @@ export default async function BulkLetterPage({
 
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-xl font-semibold">Kirim Massal</h1>
+        <h1 className="text-2xl font-bold">Kirim Massal</h1>
         <p className="text-sm text-muted-foreground">
           Buat salinan surat untuk setiap penerima yang dipilih. Penerima yang sudah punya salinan dilewati.
         </p>
