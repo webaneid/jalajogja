@@ -1,8 +1,10 @@
 // Pencairan produsen — sisi BENDAHARA/KETUA (canEdit keuangan). Daftar pengajuan, ringkasan, pengaturan. docs/arsitektur-pencairan-produsen.md § 13.
+import { ListPage } from "@/components/dashboard/list-page";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { sql } from "drizzle-orm";
-import { Banknote, Clock, CheckCircle2, Scale, ChevronRight, Truck } from "lucide-react";
+import { Banknote, Clock, CheckCircle2, Scale, Truck } from "lucide-react";
 import { createTenantDb, getPayoutSettings, listPayouts } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit } from "@/lib/permissions";
@@ -43,15 +45,8 @@ export default async function PencairanAdminPage({ params, searchParams }: { par
   const chips: [string, string][] = [["", "Semua"], ["requested", "Menunggu persetujuan"], ["approved", "Menunggu transfer"], ["paid", "Sudah ditransfer"], ["rejected", "Ditolak"], ["cancelled", "Dibatalkan"]];
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Pencairan Produsen</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">Proses pengajuan pencairan dana produsen. Wajib melampirkan bukti transfer; jurnal Keuangan dibuat otomatis.</p>
-        </div>
-        <Link href={`${base}/pengiriman`} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium hover:bg-muted/50"><Truck className="h-4 w-4" /> Pengiriman, refund & hutang</Link>
-      </div>
-
+    <ListPage title="Pencairan Produsen" description="Proses pengajuan pencairan dana produsen. Wajib melampirkan bukti transfer; jurnal Keuangan dibuat otomatis."
+      actions={<Link href={`${base}/pengiriman`} className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-sm font-medium hover:bg-muted/50"><Truck className="h-4 w-4" /> Pengiriman, refund & hutang</Link>}>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4"><div className="flex items-center gap-2 text-xs font-medium text-amber-800"><Clock className="h-4 w-4" /> Menunggu persetujuan</div><p className="mt-2 text-2xl font-semibold tabular-nums">{waiting.length}</p><p className="text-xs text-amber-900/70">{rupiah(sum(waiting))}</p></div>
         <div className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4"><div className="flex items-center gap-2 text-xs font-medium text-sky-800"><Banknote className="h-4 w-4" /> Disetujui, menunggu transfer</div><p className="mt-2 text-2xl font-semibold tabular-nums">{approved.length}</p><p className="text-xs text-sky-900/70">{rupiah(sum(approved))}</p></div>
@@ -65,31 +60,23 @@ export default async function PencairanAdminPage({ params, searchParams }: { par
         ))}
       </div>
 
-      {rows.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border p-10 text-center text-sm text-muted-foreground">Belum ada pengajuan{filter ? " dengan status ini" : ""}.</p>
-      ) : (
-        <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-          {rows.map((p) => (
-            <Link key={p.id} href={`${base}/${p.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-muted/40">
-              <div className="min-w-0">
-                <p className="font-mono text-sm font-medium">{p.number}</p>
-                <p className="truncate text-sm">{names.get(p.producerId)?.name ?? "Produsen"}</p>
-                <p className="text-xs text-muted-foreground">Diajukan {fmtDate(p.requestedAt)} · {p.bankName} ••••{p.accountLast4}</p>
-              </div>
-              <div className="flex items-center gap-4">
-                <PayoutStatusBadge status={p.status} />
-                <div className="text-right"><p className="text-sm font-semibold tabular-nums">{rupiah(Number(p.subtotal))}</p>{p.status === "paid" && <p className="text-[11px] text-muted-foreground">transfer {rupiah(Number(p.netAmount))}</p>}</div>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </Link>
-          ))}
-        </div>
-      )}
+      <ResponsiveTable
+        rows={rows} rowKey={(p) => p.id} href={(p) => `${base}/${p.id}`} empty={`Belum ada pengajuan${filter ? " dengan status ini" : ""}.`}
+        columns={[
+          { key: "number", header: "Nomor", card: "title", cell: (p) => <span className="font-mono text-sm font-medium">{p.number}</span> },
+          { key: "producer", header: "Produsen", cell: (p) => names.get(p.producerId)?.name ?? "Produsen" },
+          { key: "date", header: "Diajukan", cell: (p) => <span className="text-muted-foreground">{fmtDate(p.requestedAt)}</span> },
+          { key: "bank", header: "Rekening", cell: (p) => <span className="text-muted-foreground">{p.bankName} ••••{p.accountLast4}</span> },
+          { key: "status", header: "Status", cell: (p) => <PayoutStatusBadge status={p.status} /> },
+          { key: "amount", header: "Jumlah", cell: (p) => <><span className="font-semibold tabular-nums">{rupiah(Number(p.subtotal))}</span>{p.status === "paid" && <span className="block text-[11px] text-muted-foreground">transfer {rupiah(Number(p.netAmount))}</span>}</> },
+          { key: "actions", header: "", card: "actions", cell: (p) => <Link href={`${base}/${p.id}`} className="text-primary hover:underline">Buka</Link> },
+        ]}
+      />
 
       <details className="rounded-xl border border-border bg-card">
         <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold">Pengaturan pencairan</summary>
         <div className="border-t border-border p-4"><PayoutSettingsForm slug={slug} initial={settings} /></div>
       </details>
-    </div>
+    </ListPage>
   );
 }

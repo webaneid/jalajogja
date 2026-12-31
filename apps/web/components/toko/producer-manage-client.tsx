@@ -17,7 +17,8 @@ import type { ProducerSourceKind } from "@/lib/producer-resolve";
 import { ProductLimitForm } from "@/components/toko/product-limit-form";
 import { SharePercentForm } from "@/components/toko/share-percent-form";
 import { CourierForm } from "@/components/producer/courier-form";
-import { ProducerCard } from "@/components/toko/producer-card";
+import { ProducerName, ProducerContact, ProducerAddressText } from "@/components/toko/producer-card";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import type { ProducerView } from "@/lib/producer.server";
 import {
   createMemberProducerAction, createCustomProducerAction, updateProducerAction,
@@ -125,20 +126,25 @@ export function ProducerManageClient({ slug, internal, internalProductCount, ite
 
   return (
     <div className="space-y-4">
-      <ProducerCard v={internal} productCount={internalProductCount} />
-      <p className="text-xs text-muted-foreground -mt-2">
+      <p className="text-xs text-muted-foreground">
         Produk yang tidak diberi produsen khusus otomatis memakai produsen <b>internal</b> di atas (tenant sendiri).
       </p>
 
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold">Produsen lain ({items.length})</h2>
+        <h2 className="text-sm font-semibold">Produsen ({items.length + 1})</h2>
         <Button size="sm" onClick={openAdd}><Plus className="h-4 w-4 mr-1" /> Tambah Produsen</Button>
       </div>
 
-      {items.length === 0 && <p className="text-sm text-muted-foreground">Belum ada produsen anggota atau custom.</p>}
-      {items.map((it) => (
-        <ProducerCard key={it.view.id} v={it.view} productCount={it.productCount} actions={
-          <div className="flex gap-2 pt-1 flex-wrap">
+      <ResponsiveTable
+        rows={[{ view: internal, productCount: internalProductCount } as ProducerItem, ...items]}
+        rowKey={(it) => it.view.id ?? "internal"}
+        columns={[
+          { key: "name", header: "Produsen", card: "title", className: "min-w-44", cell: (it) => <ProducerName v={it.view} /> },
+          { key: "contact", header: "Kontak", cell: (it) => <ProducerContact v={it.view} /> },
+          { key: "address", header: "Alamat", className: "min-w-44", cell: (it) => <ProducerAddressText v={it.view} /> },
+          { key: "count", header: "Produk", cell: (it) => <span className="whitespace-nowrap text-muted-foreground">{it.productCount} produk</span> },
+          { key: "actions", header: "", card: "actions", cell: (it) => it.view.kind === "internal" ? null : (
+          <div className="flex min-w-64 flex-wrap justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => { setError(""); setEditing(it); }}>Ubah</Button>
             <Button size="sm" variant="outline" onClick={() => setCourierFor(it)}>
               Kurir{it.couriers ? ` (${it.couriers.length})` : ""}
@@ -179,8 +185,9 @@ export function ProducerManageClient({ slug, internal, internalProductCount, ite
             {it.portal?.granted && <span className="self-center text-xs text-green-700">Akses portal aktif</span>}
             {it.portal && !it.portal.granted && !it.portal.ownerHasAccount && <span className="self-center text-xs text-muted-foreground">Belum klaim akun (Pending Claim)</span>}
           </div>
-        } />
-      ))}
+          ) },
+        ]}
+      />
       {error && !addOpen && !editing && <p className="text-sm text-destructive">{error}</p>}
 
       {/* Tambah */}

@@ -1,5 +1,7 @@
 // Antrean Pengajuan Produsen (pengurus) — docs/arsitektur-pengajuan-produsen.md § 10.
 // Lihat = hasReadAccess(anggota); tombol aksi ada di halaman detail (canEdit(anggota)). Data pribadi pemohon → tidak ada versi publik.
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ListPage } from "@/components/dashboard/list-page";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getTenantAccess } from "@/lib/tenant";
@@ -39,11 +41,7 @@ export default async function PengajuanProdusenPage({
   };
 
   return (
-    <div className="p-4 md:p-6 space-y-5 max-w-5xl">
-      <div>
-        <h1 className="text-xl font-semibold">Pengajuan Produsen</h1>
-        <p className="mt-0.5 text-sm text-muted-foreground">Kurasi anggota yang mengajukan diri menjadi produsen.</p>
-      </div>
+    <ListPage title="Pengajuan Produsen" description={"Kurasi anggota yang mengajukan diri menjadi produsen."}>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
@@ -62,31 +60,18 @@ export default async function PengajuanProdusenPage({
         </form>
       </div>
 
-      {rows.length === 0 ? (
-        <div className="rounded-xl border border-border bg-muted/30 p-8 text-center text-sm text-muted-foreground">
-          {q ? "Tidak ada pengajuan yang cocok." : `Belum ada pengajuan berstatus ${LABEL[status].toLowerCase()}.`}
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
-              <tr><th className="px-3 py-2">Brand</th><th className="px-3 py-2">Pemohon</th><th className="px-3 py-2">Tawaran</th><th className="px-3 py-2">Dikirim</th>{status !== "pending" && <th className="px-3 py-2">Diputuskan</th>}<th className="px-3 py-2" /></tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {rows.map((r) => (
-                <tr key={r.id} className="hover:bg-muted/20">
-                  <td className="px-3 py-2 font-medium">{r.brandName}</td>
-                  <td className="px-3 py-2">{r.memberName}{r.memberNumber && <span className="block text-xs text-muted-foreground">{r.memberNumber}</span>}</td>
-                  <td className="px-3 py-2">{r.offeredSharePercent ? `${r.offeredSharePercent}%` : "—"}</td>
-                  <td className="px-3 py-2">{fmt(r.submittedAt)}</td>
-                  {status !== "pending" && <td className="px-3 py-2">{fmt(r.reviewedAt)}</td>}
-                  <td className="px-3 py-2 text-right"><Link href={`${base}/${r.id}`} className="text-primary hover:underline">{status === "pending" ? "Tinjau" : "Lihat"}</Link></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ResponsiveTable
+        rows={rows} rowKey={(r) => r.id} href={(r) => `${base}/${r.id}`}
+        empty={q ? "Tidak ada pengajuan yang cocok." : `Belum ada pengajuan berstatus ${LABEL[status].toLowerCase()}.`}
+        columns={[
+          { key: "brand", header: "Brand", card: "title", cell: (r) => <span className="font-medium">{r.brandName}</span> },
+          { key: "member", header: "Pemohon", cell: (r) => <>{r.memberName}{r.memberNumber && <span className="block text-xs text-muted-foreground">{r.memberNumber}</span>}</> },
+          { key: "offer", header: "Tawaran", cell: (r) => (r.offeredSharePercent ? `${r.offeredSharePercent}%` : "—") },
+          { key: "sent", header: "Dikirim", cell: (r) => fmt(r.submittedAt) },
+          ...(status !== "pending" ? [{ key: "reviewed", header: "Diputuskan", cell: (r: (typeof rows)[number]) => fmt(r.reviewedAt) }] : []),
+          { key: "actions", header: "", card: "actions", cell: (r) => <Link href={`${base}/${r.id}`} className="text-primary hover:underline">{status === "pending" ? "Tinjau" : "Lihat"}</Link> },
+        ]}
+      />
 
       {pages > 1 && (
         <div className="flex items-center justify-between text-xs text-muted-foreground">
@@ -97,6 +82,6 @@ export default async function PengajuanProdusenPage({
           </div>
         </div>
       )}
-    </div>
+    </ListPage>
   );
 }

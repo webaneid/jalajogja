@@ -1,3 +1,4 @@
+import { ListPage } from "@/components/dashboard/list-page";
 import { hasReadAccess } from "@/lib/permissions";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -41,18 +42,12 @@ export default async function KategoriDonasiPage({
     .orderBy(schema.campaignCategories.sortOrder, schema.campaignCategories.name);
 
   return (
-    <div className="p-6 space-y-6 max-w-2xl">
-      <div>
-        <h1 className="text-xl font-semibold">Kategori Campaign</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          {categories.length} kategori
-        </p>
-      </div>
+    <ListPage title="Kategori Campaign" description={`${categories.length} kategori`}>
 
       <CampaignCategoryManageClient
         slug={slug}
         initialCategories={categories as { id: string; name: string; slug: string; campaignCount: number; metaTitle: string | null; metaDesc: string | null }[]}
       />
-    </div>
+    </ListPage>
   );
 }

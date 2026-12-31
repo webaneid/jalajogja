@@ -1,4 +1,5 @@
 // Asal Kirim (admin): asal kirim toko/internal + kelola atas nama produsen. Doc: docs/arsitektur-alamat.md § 20.
+import { ListPage } from "@/components/dashboard/list-page";
 import { redirect } from "next/navigation";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
@@ -29,15 +30,8 @@ export default async function AsalKirimPage({ params }: { params: Promise<{ tena
   ];
 
   return (
-    <div className="p-6 space-y-6 max-w-4xl">
-      <div>
-        <h1 className="text-xl font-semibold">Asal Kirim</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Alamat gudang / pabrik / toko tempat barang dikirim. Kota asal ongkir diambil dari sini: asal yang dipilih pada produk, lalu asal <b>Utama</b> produsen,
-          lalu asal <b>Utama</b> toko. Produsen juga bisa mengelola asalnya sendiri di portalnya.
-        </p>
-      </div>
+    <ListPage title="Asal Kirim" description={<>Alamat gudang / pabrik / toko tempat barang dikirim. Kota asal ongkir diambil dari sini: asal yang dipilih pada produk, lalu asal <b>Utama</b> produsen, lalu asal <b>Utama</b> toko. Produsen juga bisa mengelola asalnya sendiri di portalnya.</>}>
       <AsalKirimClient slug={slug} sections={sections} />
-    </div>
+    </ListPage>
   );
 }

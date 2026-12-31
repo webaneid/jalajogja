@@ -1,3 +1,4 @@
+import { ListPage } from "@/components/dashboard/list-page";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
@@ -35,15 +36,9 @@ export default async function KategoriPage({
     .orderBy(schema.productCategories.name);
 
   return (
-    <div className="p-6 space-y-6 max-w-2xl">
-      <div>
-        <h1 className="text-xl font-semibold">Kategori Produk</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          {categories.length} kategori
-        </p>
-      </div>
+    <ListPage title="Kategori Produk" description={`${categories.length} kategori`}>
 
       <CategoryManageClient slug={slug} initialCategories={categories as { id: string; name: string; slug: string; productCount: number }[]} />
-    </div>
+    </ListPage>
   );
 }

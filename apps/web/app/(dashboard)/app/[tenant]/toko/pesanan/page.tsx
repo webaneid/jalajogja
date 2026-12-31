@@ -1,3 +1,5 @@
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+import { ListPage } from "@/components/dashboard/list-page";
 import { Can } from "@/components/dashboard/permission-context";
 import { PrintLabelsButton } from "@/components/orders/print-label-dialog";
 import { createTenantDb } from "@jalajogja/db";
@@ -146,14 +148,8 @@ export default async function PesananPage({
   const statuses = ["all", "pending", "waiting_verification", "partial", "paid", "cancelled"];
 
   return (
-    <div className="p-6 space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-semibold">Pesanan</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">{total} pesanan</p>
-        </div>
-        <Can action="write" module="toko">
+    <ListPage title="Pesanan" description={`${total} pesanan`}
+      actions={<Can action="write" module="toko">
           <Link
             href={`/app/${slug}/toko/pesanan/new`}
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
@@ -161,8 +157,7 @@ export default async function PesananPage({
             <Plus className="h-4 w-4" />
             Buat Pesanan
           </Link>
-        </Can>
-      </div>
+        </Can>}>
 
       {/* Filter status */}
       <div className="flex flex-wrap gap-2">
@@ -197,65 +192,24 @@ export default async function PesananPage({
         </div>
       </form>
 
-      {/* Tabel */}
-      <div className="rounded-lg border border-border overflow-x-auto">
-        <table className="w-full text-sm min-w-[600px]">
-          <thead className="bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
-            <tr>
-              <th className="px-4 py-3 text-left font-medium">Nomor Invoice</th>
-              <th className="px-4 py-3 text-left font-medium">Pelanggan</th>
-              <th className="px-4 py-3 text-left font-medium hidden md:table-cell">Tanggal</th>
-              <th className="px-4 py-3 text-right font-medium">Total Produk</th>
-              <th className="px-4 py-3 text-center font-medium">Status</th>
-              <th className="px-2 py-3 text-right font-medium">Label</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {rows.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="px-4 py-10 text-center text-muted-foreground">
-                  {q || status ? "Tidak ada pesanan yang cocok." : "Belum ada pesanan."}
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => {
-                const st = INV_STATUS[row.status] ?? { label: row.status, cls: "bg-zinc-100 text-zinc-500" };
-                const detailHref = `/app/${slug}/toko/pesanan/invoice/${row.id}`;
-                const orderAmount = (productAmountMap.get(row.id) ?? 0) + (shippingAmountMap.get(row.id) ?? 0);
-                return (
-                  <tr key={row.id} className="hover:bg-muted/20 transition-colors">
-                    <td className="px-4 py-3">
-                      <Link href={detailHref} className="font-mono text-xs text-primary hover:underline">
-                        {row.invoiceNumber}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3">
-                      <Link href={detailHref} className="hover:underline">
-                        {row.customerName}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground hidden md:table-cell">
-                      {fmtDate(row.createdAt)}
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium tabular-nums">
-                      {fmt(orderAmount)}
-                    </td>
-                    <td className="px-4 py-3 text-center">
-                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${st.cls}`}>
-                        {st.label}
-                      </span>
-                    </td>
-                    <td className="px-2 py-3 text-right">
-                      <PrintLabelsButton slug={slug} shipmentIds={lineIdsOf.get(row.id) ?? []} iconOnly disabled={row.status !== "paid" || !(lineIdsOf.get(row.id)?.length)}
-                        title={row.status !== "paid" ? "Label hanya untuk pesanan yang sudah lunas" : (lineIdsOf.get(row.id)?.length ? "Cetak label" : "Tidak ada pengiriman kurir")} />
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+      <ResponsiveTable
+        rows={rows} rowKey={(r) => r.id} href={(r) => `/app/${slug}/toko/pesanan/invoice/${r.id}`}
+        empty={q || status ? "Tidak ada pesanan yang cocok." : "Belum ada pesanan."}
+        columns={[
+          { key: "number", header: "Nomor Invoice", card: "title", cell: (r) => <span className="font-mono text-xs text-primary">{r.invoiceNumber}</span> },
+          { key: "customer", header: "Pelanggan", cell: (r) => r.customerName },
+          { key: "date", header: "Tanggal", cell: (r) => <span className="text-muted-foreground">{fmtDate(r.createdAt)}</span> },
+          { key: "total", header: "Total Produk", cell: (r) => <span className="font-medium tabular-nums">{fmt((productAmountMap.get(r.id) ?? 0) + (shippingAmountMap.get(r.id) ?? 0))}</span> },
+          { key: "status", header: "Status", cell: (r) => {
+            const st = INV_STATUS[r.status] ?? { label: r.status, cls: "bg-zinc-100 text-zinc-500" };
+            return <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${st.cls}`}>{st.label}</span>;
+          } },
+          { key: "actions", header: "Label", card: "actions", cell: (r) => (
+            <PrintLabelsButton slug={slug} shipmentIds={lineIdsOf.get(r.id) ?? []} iconOnly disabled={r.status !== "paid" || !(lineIdsOf.get(r.id)?.length)}
+              title={r.status !== "paid" ? "Label hanya untuk pesanan yang sudah lunas" : (lineIdsOf.get(r.id)?.length ? "Cetak label" : "Tidak ada pengiriman kurir")} />
+          ) },
+        ]}
+      />
 
       {/* Pagination */}
       {totalPages > 1 && (
@@ -272,6 +226,6 @@ export default async function PesananPage({
           </div>
         </div>
       )}
-    </div>
+    </ListPage>
   );
 }

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 export type Column<T> = {
   key: string;
-  header: string;
+  header: React.ReactNode;
   /** Kolom berurutan dengan group sama digabung di bawah satu judul. */
   group?: string;
   cell: (row: T, index: number) => React.ReactNode;

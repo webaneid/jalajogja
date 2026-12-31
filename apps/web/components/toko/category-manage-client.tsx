@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { useState, useTransition } from "react";
 import { Plus, X, Check } from "lucide-react";
 import { createProductCategoryAction } from "@/app/(dashboard)/app/[tenant]/toko/actions";
@@ -156,25 +158,14 @@ export function CategoryManageClient({ slug, initialCategories }: Props) {
       )}
 
       {/* Daftar kategori */}
-      {categories.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
-          Belum ada kategori
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
-          {categories.map((cat) => (
-            <div key={cat.id} className="flex items-center justify-between px-4 py-3 hover:bg-muted/20">
-              <div>
-                <p className="text-sm font-medium">{cat.name}</p>
-                <p className="text-xs text-muted-foreground font-mono">{cat.slug}</p>
-              </div>
-              <span className="text-xs text-muted-foreground shrink-0 ml-4">
-                {cat.productCount} produk
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      <ResponsiveTable
+        rows={categories} rowKey={(cat) => cat.id} empty="Belum ada kategori."
+        columns={[
+          { key: "name", header: "Kategori", card: "title", cell: (cat) => <span className="font-medium">{cat.name}</span> },
+          { key: "slug", header: "Slug", cell: (cat) => <span className="font-mono text-xs text-muted-foreground">{cat.slug}</span> },
+          { key: "count", header: "Produk", cell: (cat) => <span className="text-muted-foreground">{cat.productCount}</span> },
+        ]}
+      />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 // Halaman Produsen — ADMIN-ONLY (canEdit toko). Data berisi WhatsApp pribadi anggota → tidak ada
 // versi publik. Doc: docs/arsitektur-produsen.md.
+import { ListPage } from "@/components/dashboard/list-page";
 import { redirect } from "next/navigation";
 import { desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db as publicDb, createTenantDb, members, producerLogins } from "@jalajogja/db";
@@ -104,14 +105,8 @@ export default async function ProdusenPage({ params }: { params: Promise<{ tenan
     .then((r) => r[0]?.n ?? 0);
 
   return (
-    <div className="p-6 space-y-6 max-w-4xl">
-      <div>
-        <h1 className="text-xl font-semibold">Produsen</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Siapa yang memproduksi/memasok barang. Hanya terlihat oleh admin — tidak pernah tampil di halaman publik.
-        </p>
-      </div>
+    <ListPage title="Produsen" description="Siapa yang memproduksi/memasok barang. Hanya terlihat oleh admin — tidak pernah tampil di halaman publik.">
       <ProducerManageClient slug={slug} internal={internal} internalProductCount={internalProductCount} items={items} />
-    </div>
+    </ListPage>
   );
 }

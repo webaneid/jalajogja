@@ -3,6 +3,7 @@
 // (tanpa uang, tanpa email). Doc: docs/arsitektur-portal-produsen.md § 19.1 & 19.14.
 import Link from "next/link";
 import { Eye } from "lucide-react";
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { displayPhone } from "@/lib/phone";
 import { OrderStatusBadge } from "@/components/producer/order-status-badge";
 import type { BatchConfig } from "@/components/orders/create-batch-dialog";
@@ -34,73 +35,52 @@ export function OrdersTable({ rows, viewHref, showMixed, emptyText, print, batch
   const batchable = rows.filter((o) => !reasonOf(o) && o.status === "pending" && o.deliveryMethod === "courier").map((o) => o.lineId);
 
   const table = (
-    <div className="overflow-x-auto rounded-lg border border-border bg-card">
-      <table className="w-full min-w-[900px] text-sm">
-        <thead className="border-b border-border bg-muted/50 text-left text-xs text-muted-foreground">
-          <tr>
-            {print && <th className="w-8 px-3 py-2"><HeaderCheckbox ids={printable} /></th>}
-            <th className="px-3 py-2 font-medium">Tgl Pesan</th>
-            <th className="px-3 py-2 font-medium">Invoice</th>
-            <th className="px-3 py-2 font-medium">Pemesan</th>
-            <th className="px-3 py-2 font-medium">Pesanan</th>
-            <th className="px-3 py-2 text-right font-medium">Jml</th>
-            <th className="px-3 py-2 font-medium">Kurir</th>
-            <th className="px-3 py-2 font-medium">Status</th>
-            <th className="px-3 py-2 text-right font-medium">Aksi</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {rows.length === 0 && (
-            <tr><td colSpan={print ? 9 : 8} className="px-3 py-10 text-center text-muted-foreground">{emptyText}</td></tr>
-          )}
-          {rows.map((o) => (
-            <tr key={o.lineId} className="align-top">
-              {print && <td className="px-3 py-2"><RowCheckbox shipmentId={o.lineId} disabled={!!reasonOf(o)} /></td>}
-              <td className="whitespace-nowrap px-3 py-2">{fmtDate(o.createdAt)}</td>
-              <td className="px-3 py-2">
+    <ResponsiveTable
+      rows={rows} rowKey={(o) => o.lineId} empty={emptyText}
+      columns={[
+        { key: "invoice", card: "title", className: "min-w-40",
+          header: <span className="inline-flex items-center gap-2">{print && <HeaderCheckbox ids={printable} />}Invoice</span>,
+          cell: (o) => (
+            <div className="flex items-start gap-2">
+              {print && <RowCheckbox shipmentId={o.lineId} disabled={!!reasonOf(o)} />}
+              <div>
                 <span className="font-mono text-xs">{o.invoiceNumber}</span>
                 {showMixed && o.isMixed && (
                   <span title="Invoice ini juga memuat barang dari penjual lain — ditangani admin, tidak bisa dimasukkan ke batch pengiriman."
                     className="mt-1 block w-fit rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">Campuran</span>
                 )}
-              </td>
-              <td className="px-3 py-2">
-                <div className="font-medium">{o.customerName}</div>
-                <div className="text-xs text-muted-foreground">{o.customerPhone ? displayPhone(o.customerPhone) : "—"}</div>
-              </td>
-              <td className="px-3 py-2">
-                <ul className="space-y-0.5">
-                  {o.items.map((it, i) => (
-                    <li key={i}>
-                      {it.name}
-                      {it.variantLabel && <span className="block text-xs text-muted-foreground">{it.variantLabel}</span>}
-                    </li>
-                  ))}
-                </ul>
-              </td>
-              <td className="px-3 py-2 text-right tabular-nums">{o.totalQty}</td>
-              <td className="whitespace-nowrap px-3 py-2">{o.courierLabel}</td>
-              <td className="px-3 py-2"><OrderStatusBadge status={o.status} /></td>
-              <td className="px-3 py-2">
-                <div className="flex items-center justify-end gap-1">
-                  <Link href={viewHref(o.invoiceId)} title="Lihat pesanan" aria-label="Lihat pesanan" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted">
-                    <Eye className="h-4 w-4" />
-                  </Link>
-                  {print
-                    ? <RowPrintButton shipmentId={o.lineId} disabledReason={reasonOf(o) ?? undefined} />
-                    : <span className="inline-flex h-8 w-8" />}
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+              </div>
+            </div>
+          ) },
+        { key: "date", header: "Tgl Pesan", cell: (o) => <span className="whitespace-nowrap">{fmtDate(o.createdAt)}</span> },
+        { key: "customer", header: "Pemesan", cell: (o) => (
+          <><div className="font-medium">{o.customerName}</div><div className="text-xs text-muted-foreground">{o.customerPhone ? displayPhone(o.customerPhone) : "—"}</div></>
+        ) },
+        { key: "items", header: "Pesanan", cell: (o) => (
+          <ul className="space-y-0.5">
+            {o.items.map((it, i) => (
+              <li key={i}>{it.name}{it.variantLabel && <span className="block text-xs text-muted-foreground">{it.variantLabel}</span>}</li>
+            ))}
+          </ul>
+        ) },
+        { key: "qty", header: "Jml", cell: (o) => <span className="tabular-nums">{o.totalQty}</span> },
+        { key: "courier", header: "Kurir", cell: (o) => o.courierLabel },
+        { key: "status", header: "Status", cell: (o) => <OrderStatusBadge status={o.status} /> },
+        { key: "actions", header: "", card: "actions", cell: (o) => (
+          <div className="flex items-center justify-end gap-1">
+            <Link href={viewHref(o.invoiceId)} title="Lihat pesanan" aria-label="Lihat pesanan" className="inline-flex h-8 w-8 items-center justify-center rounded-md hover:bg-muted"><Eye className="h-4 w-4" /></Link>
+            {print && <RowPrintButton shipmentId={o.lineId} disabledReason={reasonOf(o) ?? undefined} />}
+          </div>
+        ) },
+      ]}
+    />
   );
 
   return print ? (
     <PrintProvider slug={print.slug} batch={batch} batchableIds={batchable}>
       <div className="space-y-2">
+        {/* Layar sempit tidak punya judul kolom: pilih semua ada di sini */}
+        {rows.length > 0 && <label className="flex w-fit items-center gap-2 text-sm text-muted-foreground lg:hidden"><HeaderCheckbox ids={printable} />Pilih semua</label>}
         <BulkPrintBar />
         {table}
       </div>

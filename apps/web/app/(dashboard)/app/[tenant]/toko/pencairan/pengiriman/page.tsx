@@ -1,4 +1,5 @@
 // Pengiriman produsen yang sudah SELESAI + refund/tahan, dan hutang produsen (BENDAHARA/KETUA). docs/arsitektur-pencairan-produsen.md § 13.
+import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -54,57 +55,48 @@ export default async function PencairanPengirimanPage({ params }: { params: Prom
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 p-6">
+    <div className="space-y-8 p-4 md:p-6">
       <div>
         <Link href={base} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Pencairan produsen</Link>
-        <h1 className="mt-2 text-xl font-semibold">Pengiriman, refund & hutang</h1>
+        <h1 className="mt-2 text-2xl font-bold">Pengiriman, refund & hutang</h1>
         <p className="mt-0.5 text-sm text-muted-foreground">Tahan pencairan pengiriman yang bermasalah, bebankan refund ke produsen, dan catat pelunasan hutang.</p>
       </div>
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Hutang produsen</h2>
-        {debts.length === 0 ? <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">Tidak ada produsen yang berhutang.</p> : (
-          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-            {debts.map((d) => (
-              <div key={d.producerId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                <div><p className="text-sm font-medium">{names.get(d.producerId)?.name ?? "Produsen"}</p><p className="text-xs text-muted-foreground">Dipotong otomatis dari pencairan berikutnya, atau dilunasi lewat transfer.</p></div>
-                <div className="flex items-center gap-3"><p className="text-sm font-semibold tabular-nums text-rose-600">{rupiah(d.debt)}</p><RepaymentButton slug={slug} producerId={d.producerId} debt={d.debt} producerName={names.get(d.producerId)?.name ?? "Produsen"} /></div>
-              </div>
-            ))}
-          </div>
-        )}
+        <ResponsiveTable
+          rows={debts} rowKey={(d) => d.producerId!} empty="Tidak ada produsen yang berhutang."
+          columns={[
+            { key: "producer", header: "Produsen", card: "title", cell: (d) => <span className="font-medium">{names.get(d.producerId)?.name ?? "Produsen"}</span> },
+            { key: "note", header: "Keterangan", cell: () => <span className="text-muted-foreground">Dipotong otomatis dari pencairan berikutnya, atau dilunasi lewat transfer.</span> },
+            { key: "debt", header: "Hutang", cell: (d) => <span className="font-semibold tabular-nums text-rose-600">{rupiah(d.debt)}</span> },
+            { key: "actions", header: "", card: "actions", cell: (d) => <RepaymentButton slug={slug} producerId={d.producerId} debt={d.debt} producerName={names.get(d.producerId)?.name ?? "Produsen"} /> },
+          ]}
+        />
       </section>
 
       <section className="space-y-3">
         <h2 className="text-sm font-semibold">Pengiriman yang sudah selesai (100 terbaru)</h2>
-        {ships.length === 0 ? <p className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-muted-foreground">Belum ada pengiriman produsen yang selesai.</p> : (
-          <div className="overflow-hidden rounded-xl border border-border bg-card">
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-sm">
-                <thead className="border-b border-border bg-muted/40 text-left text-xs text-muted-foreground">
-                  <tr><th className="px-4 py-2.5 font-medium">Pesanan</th><th className="px-2 py-2.5 font-medium">Produsen</th><th className="px-2 py-2.5 font-medium">Selesai</th><th className="px-2 py-2.5 text-right font-medium">Hak produsen</th><th className="px-2 py-2.5 font-medium">Status</th><th className="px-4 py-2.5 text-right font-medium">Aksi</th></tr>
-                </thead>
-                <tbody className="divide-y divide-border">
-                  {ships.map((sh) => {
-                    const a = agg.get(sh.id); const st = state(sh);
-                    const total = a?.total ?? 0; const remaining = Math.max(0, total - (a?.refunded ?? 0));
-                    const locked = !!(a?.statuses.has("reserved") || a?.statuses.has("paid"));
-                    return (
-                      <tr key={sh.id}>
-                        <td className="px-4 py-3"><p className="font-mono text-xs">{sh.invoiceNumber}</p>{sh.holdReason && <p className="mt-0.5 max-w-xs truncate text-[11px] text-amber-700" title={sh.holdReason}>Ditahan: {sh.holdReason}</p>}</td>
-                        <td className="px-2 py-3">{names.get(sh.producerId!)?.name ?? "Produsen"}</td>
-                        <td className="px-2 py-3 text-xs text-muted-foreground">{fmtDate(sh.completedAt)} · {sh.source === "buyer" ? "pembeli" : "otomatis"}</td>
-                        <td className="px-2 py-3 text-right tabular-nums">{rupiah(total)}{(a?.refunded ?? 0) > 0 && <p className="text-[11px] text-rose-600">refund −{rupiah(a!.refunded)}</p>}</td>
-                        <td className="px-2 py-3"><span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.cls}`}>{st.label}</span></td>
-                        <td className="px-4 py-3"><ShipmentRowActions slug={slug} shippingLineId={sh.id} held={!!sh.holdAt} canHold={!locked} remaining={remaining} /></td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
+        <ResponsiveTable
+          rows={ships} rowKey={(sh) => sh.id} empty="Belum ada pengiriman produsen yang selesai."
+          columns={[
+            { key: "order", header: "Pesanan", card: "title", cell: (sh) => (
+              <><span className="font-mono text-xs">{sh.invoiceNumber}</span>{sh.holdReason && <span className="mt-0.5 block text-[11px] font-normal text-amber-700">Ditahan: {sh.holdReason}</span>}</>
+            ) },
+            { key: "producer", header: "Produsen", cell: (sh) => names.get(sh.producerId!)?.name ?? "Produsen" },
+            { key: "done", header: "Selesai", cell: (sh) => <span className="text-muted-foreground">{fmtDate(sh.completedAt)} · {sh.source === "buyer" ? "pembeli" : "otomatis"}</span> },
+            { key: "share", header: "Hak produsen", cell: (sh) => {
+              const a = agg.get(sh.id);
+              return <><span className="tabular-nums">{rupiah(a?.total ?? 0)}</span>{(a?.refunded ?? 0) > 0 && <span className="block text-[11px] text-rose-600">refund −{rupiah(a!.refunded)}</span>}</>;
+            } },
+            { key: "status", header: "Status", cell: (sh) => { const st = state(sh); return <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${st.cls}`}>{st.label}</span>; } },
+            { key: "actions", header: "Aksi", card: "actions", cell: (sh) => {
+              const a = agg.get(sh.id);
+              const locked = !!(a?.statuses.has("reserved") || a?.statuses.has("paid"));
+              return <ShipmentRowActions slug={slug} shippingLineId={sh.id} held={!!sh.holdAt} canHold={!locked} remaining={Math.max(0, (a?.total ?? 0) - (a?.refunded ?? 0))} />;
+            } },
+          ]}
+        />
       </section>
     </div>
   );

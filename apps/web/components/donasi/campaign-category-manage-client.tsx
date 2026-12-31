@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { Pencil, Plus, Trash2, Check, X } from "lucide-react";
@@ -214,19 +216,12 @@ export function CampaignCategoryManageClient({ slug, initialCategories }: Props)
         </form>
       )}
 
-      {/* Daftar kategori */}
-      {categories.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border py-10 text-center text-sm text-muted-foreground">
-          Belum ada kategori. Tambahkan kategori seperti Sosial, Kesehatan, Pendidikan, dll.
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border divide-y divide-border overflow-hidden">
-          {categories.map((cat) => (
-            <div key={cat.id} className="hover:bg-muted/20">
-              {editingId === cat.id ? (
-                <form
+      <ResponsiveTable
+        rows={categories} rowKey={(cat) => cat.id} empty="Belum ada kategori. Tambahkan kategori seperti Sosial, Kesehatan, Pendidikan, dll."
+        replace={(cat) => editingId === cat.id ? (
+          <form
                   onSubmit={(e) => handleUpdate(e, cat.id)}
-                  className="px-4 py-2 space-y-2"
+                  className="space-y-2"
                 >
                   <div className="flex items-center gap-2">
                     <input
@@ -271,42 +266,21 @@ export function CampaignCategoryManageClient({ slug, initialCategories }: Props)
                     />
                   </div>
                 </form>
-              ) : (
-                <div className="flex items-center justify-between px-4 py-3">
-                  <div>
-                    <p className="text-sm font-medium">{cat.name}</p>
-                    <p className="text-xs text-muted-foreground font-mono">{cat.slug}</p>
-                  </div>
-                  <div className="flex items-center gap-3 ml-4 shrink-0">
-                    <span className="text-xs text-muted-foreground">
-                      {cat.campaignCount} campaign
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => startEdit(cat)}
-                      className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted/40"
-                      title="Edit"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <Can action="delete" module="donasi">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(cat)}
-                        disabled={pending}
-                        className="p-1 rounded text-muted-foreground hover:text-destructive hover:bg-destructive/10 disabled:opacity-50"
-                        title="Hapus"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </Can>
-                  </div>
-                </div>
-              )}
+        ) : null}
+        columns={[
+          { key: "name", header: "Kategori", card: "title", cell: (cat) => <span className="font-medium">{cat.name}</span> },
+          { key: "slug", header: "Slug", cell: (cat) => <span className="font-mono text-xs text-muted-foreground">{cat.slug}</span> },
+          { key: "count", header: "Campaign", cell: (cat) => <span className="text-muted-foreground">{cat.campaignCount}</span> },
+          { key: "actions", header: "", card: "actions", cell: (cat) => (
+            <div className="flex justify-end gap-1">
+              <button type="button" onClick={() => startEdit(cat)} className="rounded p-1 text-muted-foreground hover:bg-muted/40 hover:text-foreground" title="Edit"><Pencil className="h-4 w-4" /></button>
+              <Can action="delete" module="donasi">
+                <button type="button" onClick={() => handleDelete(cat)} disabled={pending} className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50" title="Hapus"><Trash2 className="h-4 w-4" /></button>
+              </Can>
             </div>
-          ))}
-        </div>
-      )}
+          ) },
+        ]}
+      />
     </div>
   );
 }

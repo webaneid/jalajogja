@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -135,110 +137,54 @@ export function MitraAdminClient({ slug, applications, mitras, pendingCount }: P
 
       {/* Tab: Pengajuan */}
       {tab === "applications" && (
-        <div className="space-y-2">
-          {localApps.length === 0 && (
-            <p className="text-sm text-muted-foreground py-8 text-center">Belum ada pengajuan.</p>
-          )}
-          {localApps.map(app => (
-            <div key={app.id} className="rounded-lg border border-border bg-card p-4 space-y-2">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-medium text-sm">{app.memberName}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {app.memberNumber ? `ID: ${app.memberNumber} · ` : ""}
-                    Usaha: <span className="font-medium">{app.businessName}</span> · {app.businessSector}
-                  </p>
-                  {app.motivation && (
-                    <p className="text-xs text-muted-foreground mt-1 italic">"{app.motivation}"</p>
-                  )}
-                  {app.rejectionReason && (
-                    <p className="text-xs text-destructive mt-1">Alasan tolak: {app.rejectionReason}</p>
-                  )}
-                  <p className="text-xs text-muted-foreground mt-1">Diajukan {fmt(app.appliedAt)}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Badge variant={STATUS_BADGE[app.status]?.variant ?? "outline"}>
-                    {STATUS_BADGE[app.status]?.label ?? app.status}
-                  </Badge>
-                  {app.status === "pending" && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="default"
-                        disabled={pending === app.id}
-                        onClick={() => handleApprove(app.id)}
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5 mr-1" />
-                        Setujui
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={pending === app.id}
-                        onClick={() => { setRejectId(app.id); setRejectReason(""); }}
-                      >
-                        <XCircle className="h-3.5 w-3.5 mr-1" />
-                        Tolak
-                      </Button>
-                    </>
-                  )}
-                </div>
+        <ResponsiveTable
+          rows={localApps} rowKey={(app) => app.id} empty="Belum ada pengajuan."
+          columns={[
+            { key: "name", header: "Pemohon", card: "title", className: "min-w-40", cell: (app) => (
+              <><span className="font-medium">{app.memberName}</span>{app.memberNumber && <span className="block text-xs font-normal text-muted-foreground">ID: {app.memberNumber}</span>}</>
+            ) },
+            { key: "business", header: "Usaha", cell: (app) => <><span className="font-medium">{app.businessName}</span><span className="block text-xs text-muted-foreground">{app.businessSector}</span></> },
+            { key: "motivation", header: "Catatan", className: "min-w-40", cell: (app) => (
+              <span className="text-xs text-muted-foreground">
+                {app.motivation && <span className="block italic">&quot;{app.motivation}&quot;</span>}
+                {app.rejectionReason && <span className="block text-destructive">Alasan tolak: {app.rejectionReason}</span>}
+                {!app.motivation && !app.rejectionReason && "—"}
+              </span>
+            ) },
+            { key: "date", header: "Diajukan", cell: (app) => <span className="whitespace-nowrap text-muted-foreground">{fmt(app.appliedAt)}</span> },
+            { key: "status", header: "Status", cell: (app) => <Badge variant={STATUS_BADGE[app.status]?.variant ?? "outline"}>{STATUS_BADGE[app.status]?.label ?? app.status}</Badge> },
+            { key: "actions", header: "", card: "actions", cell: (app) => app.status === "pending" ? (
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="default" disabled={pending === app.id} onClick={() => handleApprove(app.id)}><CheckCircle2 className="h-3.5 w-3.5 mr-1" />Setujui</Button>
+                <Button size="sm" variant="outline" disabled={pending === app.id} onClick={() => { setRejectId(app.id); setRejectReason(""); }}><XCircle className="h-3.5 w-3.5 mr-1" />Tolak</Button>
               </div>
-            </div>
-          ))}
-        </div>
+            ) : null },
+          ]}
+        />
       )}
 
       {/* Tab: Mitra Aktif */}
       {tab === "active" && (
-        <div className="space-y-2">
-          {localMitras.length === 0 && (
-            <p className="text-sm text-muted-foreground py-8 text-center">Belum ada mitra aktif.</p>
-          )}
-          {localMitras.map(m => (
-            <div key={m.id} className="rounded-lg border border-border bg-card p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-medium text-sm">{m.memberName}</p>
-                  <p className="text-xs text-muted-foreground">
-                    Usaha: <span className="font-medium">{m.businessBrand ?? m.businessName}</span>
-                    {m.businessBrand && m.businessBrand !== m.businessName && ` (${m.businessName})`}
-                  </p>
-                  {m.suspensionReason && (
-                    <p className="text-xs text-destructive mt-1">Alasan suspend: {m.suspensionReason}</p>
-                  )}
-                  <p className="text-xs text-muted-foreground mt-1">Bergabung {fmt(m.approvedAt)}</p>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Badge variant={STATUS_BADGE[m.status]?.variant ?? "outline"}>
-                    {STATUS_BADGE[m.status]?.label ?? m.status}
-                  </Badge>
-                  {m.status === "active" ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={pending === m.id}
-                      onClick={() => { setSuspendId(m.id); setSuspendReason(""); }}
-                    >
-                      <PauseCircle className="h-3.5 w-3.5 mr-1" />
-                      Suspend
-                    </Button>
-                  ) : (
-                    <Button
-                      size="sm"
-                      variant="default"
-                      disabled={pending === m.id}
-                      onClick={() => handleReactivate(m.id)}
-                    >
-                      <PlayCircle className="h-3.5 w-3.5 mr-1" />
-                      Aktifkan
-                    </Button>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+        <ResponsiveTable
+          rows={localMitras} rowKey={(m) => m.id} empty="Belum ada mitra aktif."
+          columns={[
+            { key: "name", header: "Mitra", card: "title", className: "min-w-40", cell: (m) => <span className="font-medium">{m.memberName}</span> },
+            { key: "business", header: "Usaha", cell: (m) => (
+              <>
+                <span className="font-medium">{m.businessBrand ?? m.businessName}</span>
+                {m.businessBrand && m.businessBrand !== m.businessName && ` (${m.businessName})`}
+                {m.suspensionReason && <span className="block text-xs text-destructive">Alasan suspend: {m.suspensionReason}</span>}
+              </>
+            ) },
+            { key: "date", header: "Bergabung", cell: (m) => <span className="whitespace-nowrap text-muted-foreground">{fmt(m.approvedAt)}</span> },
+            { key: "status", header: "Status", cell: (m) => <Badge variant={STATUS_BADGE[m.status]?.variant ?? "outline"}>{STATUS_BADGE[m.status]?.label ?? m.status}</Badge> },
+            { key: "actions", header: "", card: "actions", cell: (m) => m.status === "active" ? (
+              <Button size="sm" variant="outline" disabled={pending === m.id} onClick={() => { setSuspendId(m.id); setSuspendReason(""); }}><PauseCircle className="h-3.5 w-3.5 mr-1" />Suspend</Button>
+            ) : (
+              <Button size="sm" variant="default" disabled={pending === m.id} onClick={() => handleReactivate(m.id)}><PlayCircle className="h-3.5 w-3.5 mr-1" />Aktifkan</Button>
+            ) },
+          ]}
+        />
       )}
 
       {/* Modal Tolak */}

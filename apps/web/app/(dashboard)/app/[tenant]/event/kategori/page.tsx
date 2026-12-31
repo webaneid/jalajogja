@@ -1,3 +1,4 @@
+import { ListPage } from "@/components/dashboard/list-page";
 import { createTenantDb } from "@jalajogja/db";
 import { hasReadAccess } from "@/lib/permissions";
 import { getTenantAccess } from "@/lib/tenant";
@@ -42,18 +43,12 @@ export default async function KategoriEventPage({
     .orderBy(schema.eventCategories.sortOrder, schema.eventCategories.name);
 
   return (
-    <div className="p-6 space-y-6 max-w-2xl">
-      <div>
-        <h1 className="text-xl font-semibold">Kategori Event</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          {categories.length} kategori
-        </p>
-      </div>
+    <ListPage title="Kategori Event" description={`${categories.length} kategori`}>
 
       <EventCategoryManageClient
         slug={slug}
         initialCategories={categories as { id: string; name: string; slug: string; eventCount: number; metaTitle: string | null; metaDesc: string | null }[]}
       />
-    </div>
+    </ListPage>
   );
 }

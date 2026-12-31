@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -98,80 +100,29 @@ export function EventTable({ slug, events: initialEvents, timezone }: { slug: st
         />
       </div>
 
-      {/* Table */}
-      {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 gap-3 text-muted-foreground border-2 border-dashed rounded-lg">
-          <CalendarDays className="h-8 w-8" />
-          <p className="text-sm">
-            {search ? "Tidak ada event yang sesuai pencarian." : "Belum ada event. Buat event pertama!"}
-          </p>
-        </div>
-      ) : (
-        <div className="border border-border rounded-lg overflow-x-auto">
-          <table className="w-full text-sm min-w-[640px]">
-            <thead>
-              <tr className="border-b border-border bg-muted/40">
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Judul</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Jenis</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Tanggal</th>
-                <th className="text-left px-4 py-3 font-medium text-muted-foreground">Status</th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((event) => {
-                const st = STATUS_MAP[event.status] ?? { label: event.status, variant: "outline" as const };
-                return (
-                  <tr key={event.id} className="hover:bg-muted/20 transition-colors">
-                    <td className="px-4 py-3">
-                      <div className="font-medium">{event.title}</div>
-                      {event.location && (
-                        <div className="text-xs text-muted-foreground mt-0.5 truncate max-w-[240px]">
-                          {event.location}
-                        </div>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {TYPE_MAP[event.eventType] ?? event.eventType}
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
-                      {formatDate(event.startsAt, timezone)}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge variant={st.variant}>{st.label}</Badge>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-1 justify-end">
-                        <Link href={`/app/${slug}/event/acara/${event.id}`}>
-                          <Button variant="ghost" size="icon" className="h-8 w-8" title="Lihat pendaftaran">
-                            <Eye className="h-3.5 w-3.5" />
-                          </Button>
-                        </Link>
-                        <Link href={`/app/${slug}/event/acara/${event.id}/edit`}>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                        </Link>
-                        <Can action="delete" module="event">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => handleDelete(event.id)}
-                            disabled={isPending && delId === event.id}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </Can>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ResponsiveTable
+        rows={filtered} rowKey={(e) => e.id} href={(e) => `/app/${slug}/event/acara/${e.id}`}
+        empty={<><CalendarDays className="mx-auto mb-3 h-8 w-8" />{search ? "Tidak ada event yang sesuai pencarian." : "Belum ada event. Buat event pertama!"}</>}
+        columns={[
+          { key: "title", header: "Judul", card: "title", className: "min-w-64", cell: (e) => (
+            <><span className="font-medium">{e.title}</span>{e.location && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{e.location}</span>}</>
+          ) },
+          { key: "type", header: "Jenis", cell: (e) => <span className="text-muted-foreground">{TYPE_MAP[e.eventType] ?? e.eventType}</span> },
+          { key: "date", header: "Tanggal", cell: (e) => <span className="whitespace-nowrap text-muted-foreground">{formatDate(e.startsAt, timezone)}</span> },
+          { key: "status", header: "Status", cell: (e) => { const st = STATUS_MAP[e.status] ?? { label: e.status, variant: "outline" as const }; return <Badge variant={st.variant}>{st.label}</Badge>; } },
+          { key: "actions", header: "", card: "actions", cell: (e) => (
+            <div className="flex items-center justify-end gap-1">
+              <Link href={`/app/${slug}/event/acara/${e.id}`}><Button variant="ghost" size="icon" className="h-8 w-8" title="Lihat pendaftaran"><Eye className="h-3.5 w-3.5" /></Button></Link>
+              <Link href={`/app/${slug}/event/acara/${e.id}/edit`}><Button variant="ghost" size="icon" className="h-8 w-8" title="Edit"><Pencil className="h-3.5 w-3.5" /></Button></Link>
+              <Can action="delete" module="event">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" title="Hapus" onClick={() => handleDelete(e.id)} disabled={isPending && delId === e.id}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </Can>
+            </div>
+          ) },
+        ]}
+      />
     </div>
   );
 }

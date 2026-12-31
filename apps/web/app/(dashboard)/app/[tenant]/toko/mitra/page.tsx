@@ -1,3 +1,4 @@
+import { ListPage } from "@/components/dashboard/list-page";
 import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { getMitraApplications, getActiveMitras } from "./actions";
@@ -21,19 +22,13 @@ export default async function MitraPage({
   const pendingCount = applications.filter(a => a.status === "pending").length;
 
   return (
-    <div className="p-6 space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold">Mitra Toko</h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          Kelola pengajuan dan mitra aktif yang berjualan di toko ini.
-        </p>
-      </div>
+    <ListPage title="Mitra Toko" description="Kelola pengajuan dan mitra aktif yang berjualan di toko ini.">
       <MitraAdminClient
         slug={slug}
         applications={applications}
         mitras={mitras}
         pendingCount={pendingCount}
       />
-    </div>
+    </ListPage>
   );
 }

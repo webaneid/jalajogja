@@ -1,5 +1,7 @@
 "use client";
 
+import { ResponsiveTable } from "@/components/ui/responsive-table";
+
 import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -106,80 +108,29 @@ export function CampaignTable({
         />
       </div>
 
-      {/* Table */}
-      {filtered.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-border p-12 text-center">
-          <HeartHandshake className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-          <p className="text-sm text-muted-foreground">
-            {search ? "Tidak ada campaign yang cocok" : "Belum ada campaign"}
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-lg border border-border overflow-x-auto">
-          <table className="w-full text-sm min-w-[720px]">
-            <thead className="bg-muted/40 text-muted-foreground text-xs uppercase tracking-wide">
-              <tr>
-                <th className="px-4 py-2.5 text-left font-medium">Campaign</th>
-                <th className="px-4 py-2.5 text-left font-medium">Jenis</th>
-                <th className="px-4 py-2.5 text-left font-medium">Status</th>
-                <th className="px-4 py-2.5 text-right font-medium">Terkumpul</th>
-                <th className="px-4 py-2.5 text-right font-medium">Target</th>
-                <th className="px-4 py-2.5 text-right font-medium">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {filtered.map((c) => {
-                const st = STATUS_MAP[c.status] ?? { label: c.status, variant: "outline" as const };
-                return (
-                  <tr key={c.id} className="hover:bg-muted/20 transition-colors">
-                    <td className="px-4 py-3">
-                      <Link
-                        href={`/app/${slug}/donasi/campaign/${c.id}`}
-                        className="font-medium hover:underline"
-                      >
-                        {c.title}
-                      </Link>
-                      <p className="text-xs text-muted-foreground font-mono">{c.slug}</p>
-                    </td>
-                    <td className="px-4 py-3 text-muted-foreground">
-                      {TYPE_MAP[c.campaignType] ?? c.campaignType}
-                    </td>
-                    <td className="px-4 py-3">
-                      <Badge variant={st.variant}>{st.label}</Badge>
-                    </td>
-                    <td className="px-4 py-3 text-right font-medium text-green-700">
-                      {formatRupiah(c.collectedAmount) ?? "Rp 0"}
-                    </td>
-                    <td className="px-4 py-3 text-right text-muted-foreground">
-                      {c.targetAmount ? formatRupiah(c.targetAmount) : "—"}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-1">
-                        <Link href={`/app/${slug}/donasi/campaign/${c.id}/edit`}>
-                          <Button variant="ghost" size="icon" className="h-7 w-7">
-                            <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                        </Link>
-                        <Can action="delete" module="donasi">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-destructive hover:text-destructive"
-                            disabled={deleting === c.id}
-                            onClick={() => handleDelete(c.id)}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </Can>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <ResponsiveTable
+        rows={filtered} rowKey={(c) => c.id} href={(c) => `/app/${slug}/donasi/campaign/${c.id}`}
+        empty={<><HeartHandshake className="mx-auto mb-3 h-8 w-8" />{search ? "Tidak ada campaign yang cocok" : "Belum ada campaign"}</>}
+        columns={[
+          { key: "title", header: "Campaign", card: "title", className: "min-w-64", cell: (c) => (
+            <><span className="font-medium">{c.title}</span><span className="block font-mono text-xs font-normal text-muted-foreground">{c.slug}</span></>
+          ) },
+          { key: "type", header: "Jenis", cell: (c) => <span className="text-muted-foreground">{TYPE_MAP[c.campaignType] ?? c.campaignType}</span> },
+          { key: "status", header: "Status", cell: (c) => { const st = STATUS_MAP[c.status] ?? { label: c.status, variant: "outline" as const }; return <Badge variant={st.variant}>{st.label}</Badge>; } },
+          { key: "collected", header: "Terkumpul", cell: (c) => <span className="font-medium text-green-700">{formatRupiah(c.collectedAmount) ?? "Rp 0"}</span> },
+          { key: "target", header: "Target", cell: (c) => <span className="text-muted-foreground">{c.targetAmount ? formatRupiah(c.targetAmount) : "—"}</span> },
+          { key: "actions", header: "", card: "actions", cell: (c) => (
+            <div className="flex items-center justify-end gap-1">
+              <Link href={`/app/${slug}/donasi/campaign/${c.id}/edit`}><Button variant="ghost" size="icon" className="h-8 w-8" title="Edit"><Pencil className="h-3.5 w-3.5" /></Button></Link>
+              <Can action="delete" module="donasi">
+                <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive" title="Hapus" disabled={deleting === c.id} onClick={() => handleDelete(c.id)}>
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </Can>
+            </div>
+          ) },
+        ]}
+      />
     </div>
   );
 }

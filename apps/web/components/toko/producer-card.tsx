@@ -6,13 +6,9 @@ import { displayPhone, toWaDigits } from "@/lib/phone";
 import { PHONE_SOURCE_LABEL, PHONE_SOURCE_LABEL_NONWA, ADDRESS_SOURCE_LABEL } from "@/lib/producer-resolve";
 import type { ProducerView } from "@/lib/producer.server";
 
-export function ProducerCard({ v, productCount, actions, showCount = true }: { v: ProducerView; productCount: number; actions?: React.ReactNode; showCount?: boolean }) {
-  // Hanya digit untuk tautan wa.me — nilai kontak anggota berasal dari input bebas di alur lain.
-  const waDigits = v.phone?.isWhatsapp ? toWaDigits(v.phone.value).replace(/\D/g, "") : "";
+export function ProducerName({ v }: { v: ProducerView }) {
   return (
-    <div className={`rounded-xl border border-border bg-card p-4 space-y-2 ${v.isActive ? "" : "opacity-60"}`}>
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="min-w-0">
+    <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
             {v.kind === "internal" ? <Store className="h-4 w-4 text-muted-foreground" /> : <Building2 className="h-4 w-4 text-muted-foreground" />}
             <h3 className="font-semibold truncate">{v.name}</h3>
@@ -22,11 +18,14 @@ export function ProducerCard({ v, productCount, actions, showCount = true }: { v
             {v.sourceMissing && <Badge variant="outline">Data sumber dihapus</Badge>}
           </div>
           {v.subtitle && <p className="text-xs text-muted-foreground mt-0.5">{v.subtitle}</p>}
-        </div>
-        {showCount && <p className="text-xs text-muted-foreground shrink-0">{productCount} produk</p>}
-      </div>
+    </div>
+  );
+}
 
-      <div className="grid sm:grid-cols-2 gap-2 text-sm">
+export function ProducerContact({ v }: { v: ProducerView }) {
+  // Hanya digit untuk tautan wa.me — nilai kontak anggota berasal dari input bebas di alur lain.
+  const waDigits = v.phone?.isWhatsapp ? toWaDigits(v.phone.value).replace(/\D/g, "") : "";
+  return (
         <div className="flex items-start gap-2">
           {v.phone?.isWhatsapp ? <MessageCircle className="h-4 w-4 mt-0.5 text-green-600" /> : <Phone className="h-4 w-4 mt-0.5 text-muted-foreground" />}
           {v.phone ? (
@@ -40,6 +39,11 @@ export function ProducerCard({ v, productCount, actions, showCount = true }: { v
             </div>
           ) : <span className="text-muted-foreground">Belum ada nomor</span>}
         </div>
+  );
+}
+
+export function ProducerAddressText({ v }: { v: ProducerView }) {
+  return (
         <div className="flex items-start gap-2">
           <MapPin className="h-4 w-4 mt-0.5 text-muted-foreground" />
           {v.address ? (
@@ -49,6 +53,22 @@ export function ProducerCard({ v, productCount, actions, showCount = true }: { v
             </div>
           ) : <span className="text-muted-foreground">Belum ada alamat</span>}
         </div>
+  );
+}
+
+export function ProducerCard({ v, productCount, actions, showCount = true }: { v: ProducerView; productCount: number; actions?: React.ReactNode; showCount?: boolean }) {
+  return (
+    <div className={`rounded-xl border border-border bg-card p-4 space-y-2 ${v.isActive ? "" : "opacity-60"}`}>
+      <div className="flex items-start justify-between gap-3 flex-wrap">
+        <div className="min-w-0">
+          <ProducerName v={v} />
+        </div>
+        {showCount && <p className="text-xs text-muted-foreground shrink-0">{productCount} produk</p>}
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-2 text-sm">
+        <ProducerContact v={v} />
+        <ProducerAddressText v={v} />
       </div>
       {actions}
     </div>
