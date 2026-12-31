@@ -63,7 +63,10 @@ try {
   cek("peserta tenant lain ditolak", !(await lib.saveMinutes(SLUG, acc(), null, { ...input, attendees: [{ ...input.attendees[0]!, id: luar }] })).success);
   cek("pimpinan bukan pengurus ditolak", !(await lib.saveMinutes(SLUG, acc(), null, { ...input, leaderOfficerId: crypto.randomUUID() })).success);
   cek("pengurus periode draf ditolak", !(await lib.saveMinutes(SLUG, acc(), null, { ...input, leaderOfficerId: draf.id })).success);
-  cek("cerita berupa dokumen mentah ditolak", !(await lib.saveMinutes(SLUG, acc(), null, { ...input, story: '{"type":"doc","content":[]}' })).success);
+  const jahat = JSON.stringify({ type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "x", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] }] }] });
+  const bersih = await lib.saveMinutes(SLUG, acc(), null, { ...input, story: jahat });
+  if (bersih.success) minutesIds.push(bersih.id);
+  cek("tautan berbahaya di editor dibuang", bersih.success && !(await lib.getMinutes(SLUG, acc(), bersih.id))?.story?.includes("javascript:"));
   cek("tanpa hak tulis ditolak", !(await lib.saveMinutes(SLUG, acc({ canWrite: false }), null, input)).success);
 
   const res = await lib.saveMinutes(SLUG, acc(), null, input);
@@ -76,7 +79,7 @@ try {
     const rapat = () => tdb.select().from(schema.activities).where(eq(schema.activities.minutesId, res.id));
     const [a] = await rapat();
     cek("rapat masuk laporan", a?.kind === "rapat" && a.detail.meetingType === "Rapat Pengurus" && a.participants === 1);
-    cek("keputusan bernomor", a?.result === "1. Setuju\n2. Lanjut");
+    cek("keputusan masuk laporan", !!a?.result?.startsWith('{"type":"doc"') && a.result.includes("Setuju") && a.result.includes("Lanjut"));
     cek("ubah tersimpan", (await lib.saveMinutes(SLUG, acc(), res.id, { ...input, title: "TES-NOTULEN Ubah" })).success);
     const sesudah = await rapat();
     cek("laporan ikut berubah, tidak dobel", sesudah.length === 1 && sesudah[0]!.title === "TES-NOTULEN Ubah");

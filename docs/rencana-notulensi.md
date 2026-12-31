@@ -77,9 +77,11 @@ lewat mesin itu tanpa penyesuaian.
 - Migration `0133_meeting_minutes.sql` WAJIB sebelum kode (Laporan Tahunan membaca kolom `activities.minutes_id`).
 - Sambungan Laporan Tahunan (§ 5.6) dikerjakan lebih awal, bersama tahap 1.
 - Uji: `apps/web/scripts/smoke-minutes.ts` (DB lokal).
+- Permintaan user: pembahasan, keputusan, cerita memakai editor (`RichField`, sama dengan Laporan Tahunan), bukan textarea.
+  Keputusan masuk kolom "Hasil Rapat" persis seperti diketik (penomoran mengikuti editor).
 
 ## Audit Keamanan
 2027-01-01, tahap 1: 0 Critical/High, 1 Medium, 3 Low.
-- Diperbaiki: pimpinan rapat hanya pengurus periode berjalan; cerita ditolak bila berupa dokumen editor mentah; log hanya kode galat.
+- Diperbaiki: pimpinan rapat hanya pengurus periode berjalan; cerita kini memang isian editor dan dibersihkan `cleanRich`, sama seperti Laporan Tahunan; log hanya kode galat.
 - Diterima (sesuai rancangan): pemegang akses tulis notulensi bisa mencari nama anggota dan Kontak Surat serta menambah tamu,
   walau tanpa izin Anggota/Surat. Belum ada pembatas laju.

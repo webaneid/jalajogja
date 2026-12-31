@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { ImagePlus, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { RichField } from "@/components/reports/rich-field";
+import type { PageSettings } from "@/lib/page-settings";
 import { Combobox } from "@/components/ui/combobox";
 import { MediaPicker } from "@/components/media/media-picker";
 import { PeoplePicker } from "@/components/minutes/people-picker";
@@ -33,8 +34,8 @@ function Field({ label, required, hint, children }: { label: string; required?: 
   );
 }
 
-export function MinutesForm({ slug, id, editable, deletable, leaders, notulisName, initial, initialPhotos }: {
-  slug: string; id: string | null; editable: boolean; deletable: boolean;
+export function MinutesForm({ slug, page, id, editable, deletable, leaders, notulisName, initial, initialPhotos }: {
+  slug: string; page: PageSettings; id: string | null; editable: boolean; deletable: boolean;
   leaders: { value: string; label: string }[];
   /** null = notulen baru; notulisnya akun yang menyimpan */
   notulisName: string | null;
@@ -42,6 +43,8 @@ export function MinutesForm({ slug, id, editable, deletable, leaders, notulisNam
 }) {
   const router = useRouter();
   const [data, setData] = useState<MinutesInput>(initial ?? EMPTY);
+  // Editor hanya membaca nilai awal sekali: kunci tetap supaya isi tidak tertukar saat agenda dihapus
+  const [keys, setKeys] = useState(() => (initial ?? EMPTY).agendas.map((_, i) => i));
   const [photos, setPhotos] = useState<Photo[]>(initialPhotos);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -125,21 +128,25 @@ export function MinutesForm({ slug, id, editable, deletable, leaders, notulisNam
         <div className="space-y-3">
           <h2 className="font-semibold">Agenda <span className="text-destructive">*</span></h2>
           {data.agendas.map((a, i) => (
-            <div key={i} className="space-y-3 rounded-lg border border-border p-3">
+            <div key={keys[i]} className="space-y-3 rounded-lg border border-border p-3">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold">{i + 1}.</span>
                 <Input placeholder="Judul agenda" value={a.title} maxLength={200} onChange={(e) => setAgenda(i, { title: e.target.value })} />
                 {editable && data.agendas.length > 1 && (
-                  <button type="button" aria-label={`Hapus agenda ${i + 1}`} onClick={() => set("agendas", data.agendas.filter((_, n) => n !== i))}
+                  <button type="button" aria-label={`Hapus agenda ${i + 1}`} onClick={() => { set("agendas", data.agendas.filter((_, n) => n !== i)); setKeys((k) => k.filter((_, n) => n !== i)); }}
                     className="rounded p-1 text-muted-foreground hover:text-destructive"><Trash2 className="size-4" /></button>
                 )}
               </div>
-              <Field label="Pembahasan">
-                <Textarea rows={3} value={a.discussion} maxLength={10_000} onChange={(e) => setAgenda(i, { discussion: e.target.value })} />
-              </Field>
-              <Field label="Keputusan" hint="Satu keputusan per baris.">
-                <Textarea rows={2} value={a.decisions} maxLength={5_000} onChange={(e) => setAgenda(i, { decisions: e.target.value })} />
-              </Field>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">Pembahasan</span>
+                <RichField label={`Pembahasan agenda ${i + 1}`} page={page} editable={editable} value={a.discussion}
+                  onChange={(v) => setAgenda(i, { discussion: v })} />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium">Keputusan</span>
+                <RichField label={`Keputusan agenda ${i + 1}`} page={page} editable={editable} value={a.decisions}
+                  onChange={(v) => setAgenda(i, { decisions: v })} />
+              </div>
               <div className="space-y-2">
                 <span className="text-sm font-medium">Tugas</span>
                 {a.tasks.map((t, j) => (
@@ -163,7 +170,7 @@ export function MinutesForm({ slug, id, editable, deletable, leaders, notulisNam
             </div>
           ))}
           {editable && (
-            <Button type="button" variant="outline" size="sm" onClick={() => set("agendas", [...data.agendas, EMPTY_AGENDA])}>
+            <Button type="button" variant="outline" size="sm" onClick={() => { set("agendas", [...data.agendas, EMPTY_AGENDA]); setKeys((k) => [...k, Math.max(-1, ...k) + 1]); }}>
               <Plus className="mr-1 size-4" /> Tambah agenda
             </Button>
           )}
@@ -172,9 +179,11 @@ export function MinutesForm({ slug, id, editable, deletable, leaders, notulisNam
         <Field label="Rapat berikutnya">
           <Input value={data.nextMeeting} maxLength={300} onChange={(e) => set("nextMeeting", e.target.value)} />
         </Field>
-        <Field label="Cerita singkat" hint="Opsional. Dipakai untuk halaman foto dan cerita di Laporan Tahunan.">
-          <Textarea rows={3} value={data.story} maxLength={5_000} onChange={(e) => set("story", e.target.value)} />
-        </Field>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium">Cerita singkat</span>
+          <RichField label="Cerita singkat" page={page} editable={editable} value={initial?.story ?? ""} onChange={(v) => set("story", v)} />
+          <span className="text-xs text-muted-foreground">Opsional. Dipakai untuk halaman foto dan cerita di Laporan Tahunan.</span>
+        </div>
 
         <div className="space-y-2">
           <span className="text-sm font-medium">Foto dokumentasi ({photos.length}/{MAX_PHOTOS})</span>

@@ -2,7 +2,7 @@
 import type { MinutesAgenda, MinutesAttendee, Attendance } from "@jalajogja/db";
 import { MAX_PHOTOS, MEETING_TYPES, isUuid } from "@/lib/activities";
 import { safeHref } from "@/lib/safe-url";
-import { isRichDoc } from "@/lib/rich-text";
+import { cleanRich, isRichDoc } from "@/lib/rich-text";
 
 export const ATTENDANCE_OPTIONS: { value: Attendance; label: string }[] = [
   { value: "hadir", label: "Hadir" }, { value: "izin", label: "Izin" }, { value: "absen", label: "Tidak hadir" },
@@ -18,7 +18,6 @@ export type MinutesInput = {
 export const EMPTY_AGENDA: MinutesAgenda = { title: "", discussion: "", decisions: "", tasks: [] };
 
 const line = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
-const block = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const list = (v: unknown): Record<string, unknown>[] =>
   Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === "object") : [];
 
@@ -50,10 +49,13 @@ export function parseMinutes(input: MinutesInput) {
   }).slice(0, 500);
   if (!attendees.length) return fail("Daftar hadir masih kosong.");
 
+  // Isian editor: null = terlalu panjang (JSON tidak boleh dipotong)
+  let tooLong = false;
+  const rich = (v: unknown) => { const c = cleanRich(v); if (c === null) tooLong = true; return c ?? ""; };
   const agendas: MinutesAgenda[] = list(input.agendas).slice(0, 30).map((a) => ({
     title: line(a.title, 200),
-    discussion: block(a.discussion, 10_000),
-    decisions: block(a.decisions, 5_000),
+    discussion: rich(a.discussion),
+    decisions: rich(a.decisions),
     tasks: list(a.tasks).slice(0, 30).map((t) => ({
       task: line(t.task, 300), pic: line(t.pic, 150), due: validDate(String(t.due ?? "")) ? String(t.due) : "",
     })).filter((t) => t.task),
@@ -61,8 +63,8 @@ export function parseMinutes(input: MinutesInput) {
   if (!agendas.length) return fail("Isi minimal satu agenda.");
   if (agendas.some((a) => !a.title)) return fail("Setiap agenda wajib punya judul.");
 
-  // Cerita hanya teks biasa: dokumen editor mentah tidak boleh menyusup ke PDF laporan
-  if (isRichDoc(block(input.story, 5_000))) return fail("Cerita harus berupa teks biasa.");
+  const story = rich(input.story);
+  if (tooLong || cleanRich(decisionsDoc(agendas)) === null) return fail("Isian terlalu panjang.");
 
   const docRaw = String(input.docUrl ?? "").trim();
   const docUrl = docRaw ? safeHref(docRaw.slice(0, 500)) : null;
@@ -79,15 +81,27 @@ export function parseMinutes(input: MinutesInput) {
       audience: line(input.audience, 300) || null,
       agendas,
       nextMeeting: line(input.nextMeeting, 300) || null,
-      story: block(input.story, 5_000) || null,
+      story: story || null,
       photoIds: Array.isArray(input.photoIds) ? [...new Set(input.photoIds.filter(isUuid))].slice(0, MAX_PHOTOS) : [],
       docUrl,
     },
   };
 }
 
-/** Kolom "Hasil Rapat" di Laporan Tahunan: semua keputusan, bernomor, teks biasa. */
-export function decisionsText(agendas: MinutesAgenda[]) {
-  return agendas.flatMap((a) => a.decisions.split("\n").map((d) => d.replace(/^\s*(?:[-*•]|\d+[.)])\s*/, "").trim()))
-    .filter(Boolean).map((d, i) => `${i + 1}. ${d}`).join("\n");
+type Node = { type: string; text?: string; content?: Node[] };
+const filled = (n: Node): boolean => !!n.text || n.type === "table" || (n.content?.some(filled) ?? false);
+
+/** Isi editor (atau teks biasa lama) → daftar blok yang ada isinya. */
+function blocks(value: string): Node[] {
+  if (isRichDoc(value)) {
+    try { return ((JSON.parse(value) as Node).content ?? []).filter(filled); } catch { /* jatuh ke teks biasa */ }
+  }
+  return value.split("\n").map((t) => t.trim()).filter(Boolean)
+    .map((text) => ({ type: "paragraph", content: [{ type: "text", text }] }));
+}
+
+/** Kolom "Hasil Rapat" di Laporan Tahunan: keputusan semua agenda, persis seperti diketik. "" bila kosong. */
+export function decisionsDoc(agendas: MinutesAgenda[]) {
+  const content = agendas.flatMap((a) => blocks(a.decisions));
+  return content.length ? JSON.stringify({ type: "doc", content }) : "";
 }

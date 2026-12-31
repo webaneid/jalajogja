@@ -7,8 +7,7 @@ import { tenantMembershipConditions } from "@/lib/tenant-membership.server";
 import { canDelete, canWrite, getPermission } from "@/lib/permissions";
 import { hasReportModule, isUuid } from "@/lib/activities";
 import { currentOfficer } from "@/lib/officer-term.server";
-import { cleanRich } from "@/lib/rich-text";
-import { decisionsText, parseMinutes, type MinutesInput } from "@/lib/minutes";
+import { decisionsDoc, parseMinutes, type MinutesInput } from "@/lib/minutes";
 
 export type MinutesAccess = TenantAccessResult & {
   canWrite: boolean; canDelete: boolean;
@@ -170,8 +169,8 @@ export async function saveMinutes(slug: string, access: MinutesAccess, id: strin
         kind: "rapat" as const, program: null, title: row.title, startDate: row.meetingDate, endDate: null,
         location: row.location, audience: row.audience,
         participants: attendees.filter((a) => a.status === "hadir").length || null,
-        result: cleanRich(decisionsText(row.agendas).slice(0, 20_000)) || null,
-        story: row.story ? cleanRich(row.story) : null,
+        result: decisionsDoc(row.agendas) || null,
+        story: row.story,
         detail: { meetingType: row.meetingType }, photoIds: row.photoIds, docUrl: row.docUrl,
       };
       await tx.insert(schema.activities).values({ ...report, minutesId, createdBy: access.tenantUser.id })
