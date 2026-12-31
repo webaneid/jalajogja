@@ -1200,3 +1200,7 @@ dan beri penjaga setara pemberian akses.
    formulir bisa digeser menyamping di HP. Pencegahan: `fieldset` pembungkus selalu `min-w-0`.
 3. **Mode dev menyertakan hasil query mentah di payload halaman** (data debug React), termasuk baris yang kemudian
    ditolak izinnya. Di build produksi tidak ada. Pencegahan: uji kebocoran data hanya sahih di build produksi.
+
+## [2027-01-01] File "use server" tidak boleh mengekspor ulang tipe
+`export type { X }` di file aksi membuat server dev (Turbopack) gagal: "Export X doesn't exist in target module" —
+muncul sebagai layar merah di halaman mana pun. `bun run build` dan type-check tetap lulus. Impor tipe langsung dari asalnya.

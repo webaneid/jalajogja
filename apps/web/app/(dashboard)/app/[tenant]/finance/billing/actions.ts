@@ -43,9 +43,8 @@ type ActionResult<T = void> =
 // createEventRegistrationsFromInvoiceTickets() + EventTicketBackfillResult sekarang hidup di
 // lib/event-registration-sync.server.ts (diimpor di atas) — SATU-SATUNYA implementasi, dipakai
 // bersama oleh cart/actions.ts (checkout instan lunas) dan file ini (confirmInvoicePaymentAction,
-// verifySubmittedPaymentAction, backfillEventRegistrationsAction di bawah). Re-export tipe ini
-// murni untuk kompatibilitas — tidak ada consumer yang mengimpor by-name dari sini saat ini.
-export type { EventTicketBackfillResult };
+// verifySubmittedPaymentAction, backfillEventRegistrationsAction di bawah). Tipenya JANGAN diekspor ulang dari sini:
+// file "use server" hanya boleh mengekspor fungsi async (server dev Turbopack gagal build).
 
 // Sama dengan formatEventDateWib di event/actions.ts — di-duplikasi agar billing
 // tidak bergantung ke modul event (pola sama dengan generateEventRegNumber di atas).
