@@ -1,4 +1,4 @@
-// Halaman verifikasi tanda tangan digital — PUBLIC, tanpa auth
+// Halaman verifikasi tanda tangan digital — PUBLIC, tanpa auth (kecuali coretan: hanya pengurus)
 // Siapapun bisa scan QR Code dan melihat validitas TTD
 import { createTenantDb, db, members, tenants } from "@jalajogja/db";
 import { eq, sql } from "drizzle-orm";
@@ -11,6 +11,7 @@ import { tenantQrColor } from "@/lib/qr-color.server";
 import { findMinutesSignature } from "@/lib/minutes-sign.server";
 import { findReportSignature } from "@/lib/report-sign.server";
 import { findProducerTermAcceptance } from "@/lib/producer-terms.server";
+import { getTenantAccess } from "@/lib/tenant";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -86,6 +87,8 @@ export default async function VerifyPage({
     }
     const signed = await findReportSignature(slug, hash);
     if (signed) {
+      // Coretan hanya untuk pengurus tenant ini yang sedang login
+      const showDrawing = !!signed.drawing && !!(await getTenantAccess(slug));
       return (
         <VerifyLayout orgName={tenant.name} valid>
           <div className="flex items-center gap-3 text-green-600">
@@ -106,7 +109,7 @@ export default async function VerifyPage({
               </div>
             ))}
           </div>
-          {signed.drawing && (
+          {showDrawing && (
             <div className="rounded-lg border border-border bg-white p-4 text-center">
               <img src={`data:image/png;base64,${signed.drawing}`} alt={`Coretan tanda tangan ${signed.name}`} className="mx-auto max-h-40" />
             </div>

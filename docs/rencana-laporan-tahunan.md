@@ -263,12 +263,13 @@ pedoman di server dan baris tanpa kategori ditolak, keluaran PDF di-escape. Tida
 2. **Salin tautan** per penanda → ia masuk dengan akunnya sendiri → melihat PDF → menggambar coretan (boleh dilewati) →
    Tanda Tangani. Pola sama dengan Notulensi; tautan berlaku 30 hari, diperbarui saat disalin lagi.
 3. PDF: kolom tanda tangan berisi **QR saja** (warna primer) + nama dan jabatan penanda. Coretan TIDAK dicetak; tampil
-   di halaman verifikasi yang dibuka dari QR.
+   di halaman verifikasi **hanya untuk pengurus tenant yang login**.
 4. **Buka kembali** = dokumen beku dan kedua tanda tangan dihapus; QR lama menjadi tidak valid.
 5. Selama final: isian dan sampul tidak bisa diubah, laporan tidak bisa dihapus. Perubahan kegiatan atau anggota di modul
    lain tidak mengubah PDF final.
 
-Asumsi untuk dikonfirmasi user: coretan tampil di halaman verifikasi (publik bagi siapa pun yang memindai QR).
+Keputusan user 2027-01-01: coretan hanya untuk pengurus yang login; tanpa login atau bukan pengurus tidak ditampilkan
+(`getTenantAccess`, jadi mencakup semua akun berakses dashboard, termasuk staf).
 
 ### Data (migration 0134, schema tenant + `create-tenant-schema.ts`)
 - `report_finals`: `report_id` (PK, FK cascade), `html` (daftar surat ditandai; dibuang untuk pembaca tanpa akses semua
@@ -282,10 +283,10 @@ Asumsi untuk dikonfirmasi user: coretan tampil di halaman verifikasi (publik bag
 |---|---|
 | Finalkan, salin tautan, buka kembali | Laporan **ubah**; finalkan juga butuh akses semua surat (dokumen memuat daftar surat) |
 | Baca PDF lewat tautan dan tanda tangan | Hanya akun anggota yang ditunjuk (tidak perlu akses dashboard) |
-| Verifikasi QR | Publik: tahun laporan, nama, jabatan, waktu, coretan |
+| Verifikasi QR | Publik: tahun laporan, nama, jabatan, waktu. Coretan: hanya pengurus yang login |
 
 ### Risiko
-- Coretan di halaman verifikasi bisa disalin orang yang memegang laporan.
+- Coretan di halaman verifikasi masih bisa disalin oleh pengurus yang login.
 - Dokumen beku tidak ikut perbaikan tampilan PDF sesudahnya (buka kembali lalu finalkan ulang).
 
 ### Di luar cakupan

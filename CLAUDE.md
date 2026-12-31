@@ -1222,15 +1222,12 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   (menunggu contoh), DOCX, tanda tangan digital. `docs/rencana-laporan-tahunan.md`.
   2026-12-30: lampiran keuangan (rincian + rekap bulanan) deployed; rincian berkategori IKPM mengisi tabel BAB IV otomatis
   (sudah push, deploy belum dikonfirmasi). Sinkron dengan jurnal dibahas awal 2027.
-- **2027-01-01 — Tanda tangan digital Laporan Tahunan** (finalkan → QR di PDF, coretan di halaman verifikasi): commit lokal,
-  BELUM push/deploy. **Migration 0134 wajib sebelum kode.** `docs/rencana-laporan-tahunan.md`.
-- **2027-01-01 — Pesan pendaftaran sinkron/tidak sinkron + tombol WhatsApp admin**: commit lokal, tanpa migration. Tombol
-  hanya muncul bila tenant mengisi WhatsApp di Pengaturan → Kontak. `docs/arsitektur-akun.md`.
-- **2027-01-01 — Tabel daftar dashboard diseragamkan** (`ResponsiveTable` + `ListPage`, kartu di HP): commit lokal, BELUM
-  push/deploy, tanpa migration. Daftar baru WAJIB pakai komponen itu. `docs/rencana-tabel-seragam.md`.
-- **2027-01-01 — Notulensi tahap 1–4 (form + editor, masuk tabel rapat Laporan Tahunan, pratinjau + PDF, tanda tangan + verifikasi, tautan bagikan): commit lokal, BELUM
-  push/deploy.** **Migration 0133 wajib sebelum kode.** Semua kode QR berwarna primer tenant.
-  `docs/rencana-notulensi.md` § 5.
+- **2027-01-01 — DEPLOYED, dikonfirmasi user "aman"** (sampai `3f4a5380`; migration 0133 + 0134): Notulensi tahap 1–4
+  (`docs/rencana-notulensi.md` § 5), tanda tangan digital Laporan Tahunan (`docs/rencana-laporan-tahunan.md`), tabel daftar
+  dashboard seragam, pesan pendaftaran sinkron + tombol WhatsApp admin (`docs/arsitektur-akun.md`).
+  Aturan: daftar baru WAJIB pakai `ResponsiveTable` + `ListPage` (`docs/rencana-tabel-seragam.md`).
+  Coretan di halaman verifikasi hanya untuk pengurus yang login (keputusan user; commit lokal, belum push/deploy).
+  Terbuka: QR tanda tangan laporan belum terikat isi dokumen.
 - **2026-12-27 — Surat: editor berhalaman, tanda tangan penerima (`{{ttd.penerima}}`, verifikasi 6 digit nomor HP), Lampiran,
   Susunan nama, isian variabel. Sudah push + DEPLOYED.** Migration 0118 + 0119.
   **MoU BELUM dibuat dan belum dicoba** (rencana: dua pihak + NIK kontak + verifikasi KETAT pakai kode).
