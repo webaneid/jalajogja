@@ -6,6 +6,7 @@ import { createTenantDb } from "@jalajogja/db";
 import { uploadFile, deleteFile, ensureBucket, buildPath, publicUrl } from "@/lib/minio";
 import { shouldBypass, processImage, getVariantsForModule, type VariantKey } from "@/lib/image-processor";
 import { randomUUID } from "crypto";
+import { DOC_MIME, DOCX_MIME, isDocumentMime, matchesDocumentSignature } from "@/lib/document-file";
 import path from "path";
 
 const ALLOWED_TYPES: Record<string, string> = {
@@ -15,6 +16,8 @@ const ALLOWED_TYPES: Record<string, string> = {
   "image/webp":       "webp",
   "image/svg+xml":    "svg",
   "application/pdf":  "pdf",
+  [DOC_MIME]:         "doc",
+  [DOCX_MIME]:        "docx",
   "video/mp4":        "mp4",
 };
 
@@ -52,6 +55,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "tenant required" }, { status: 400 });
   }
 
+  // Dipakai sebagai awalan kunci penyimpanan; daftarnya sama dengan CHECK di tabel media
+  if (!["website", "members", "letters", "shop", "general", "akun"].includes(module)) {
+    return NextResponse.json({ error: "module tidak valid" }, { status: 400 });
+  }
+
   const access = await getTenantAccess(slug);
   if (!access) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -68,27 +76,34 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Ukuran file maksimal 20 MB" }, { status: 400 });
   }
 
-  const ext = ALLOWED_TYPES[file.type];
+  // Sebagian perangkat mengirim .doc/.docx tanpa jenis — tebak dari akhiran, isinya tetap diperiksa di bawah
+  const mime = file.type && file.type !== "application/octet-stream" ? file.type
+    : /\.docx$/i.test(file.name) ? DOCX_MIME : /\.doc$/i.test(file.name) ? DOC_MIME : file.type;
+
+  const ext = ALLOWED_TYPES[mime];
   if (!ext) {
     return NextResponse.json({ error: "Tipe file tidak didukung" }, { status: 400 });
   }
 
   const buffer = Buffer.from(await file.arrayBuffer());
+  if (isDocumentMime(mime) && !matchesDocumentSignature(mime, buffer)) {
+    return NextResponse.json({ error: "Isi file tidak sesuai dengan jenisnya" }, { status: 400 });
+  }
   const uuid   = randomUUID();
   await ensureBucket(slug);
 
   const { db: tenantDb, schema } = createTenantDb(slug);
 
   // ── Bypass: SVG dan non-gambar ─────────────────────────────────────────────
-  if (shouldBypass(file.type) || !file.type.startsWith("image/")) {
+  if (shouldBypass(mime) || !mime.startsWith("image/")) {
     const filename = `${uuid}.${ext}`;
     const filePath = buildPath(module, filename);
-    await uploadFile(slug, filePath, buffer, file.type);
+    await uploadFile(slug, filePath, buffer, mime);
 
     const [media] = await tenantDb.insert(schema.media).values({
       filename,
       originalName:     file.name,
-      mimeType:         file.type,
+      mimeType:         mime,
       size:             file.size,
       path:             filePath,
       module:           module as "general" | "website" | "members" | "letters" | "shop",
@@ -102,7 +117,7 @@ export async function POST(req: NextRequest) {
       path:         filePath,
       filename,
       originalName: file.name,
-      mimeType:     file.type,
+      mimeType:     mime,
       size:         file.size,
       variants:     null,
     });

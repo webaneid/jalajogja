@@ -16,7 +16,9 @@ export type PublicLinkType =
   | "document-category"
   | "pesantren"
   | "usaha"
-  | "profesional";
+  | "profesional"
+  | "announcement"
+  | "sinergi-program";
 
 export type PublicLink = {
   label: string;
@@ -33,6 +35,7 @@ type StaticRoute = {
   path:  (slug: string) => string;
   group: string;
   icon:  string;  // nama ikon lucide (untuk referensi komponen)
+  forumOnly?: boolean;  // halamannya hanya ada di tenant forum
 };
 
 export const STATIC_ROUTES: StaticRoute[] = [
@@ -43,6 +46,7 @@ export const STATIC_ROUTES: StaticRoute[] = [
   { label: "Direktori Produk",    path: s => `/${s}/produk`,        group: "Halaman Utama", icon: "ShoppingBag" },
   { label: "Donasi & Campaign",   path: s => `/${s}/campaign`,      group: "Halaman Utama", icon: "Heart" },
   { label: "Arsip Dokumen",       path: s => `/${s}/dokumen`,       group: "Halaman Utama", icon: "FolderOpen" },
+  { label: "Arsip Pengumuman",    path: s => `/${s}/pengumuman`,    group: "Halaman Utama", icon: "Megaphone" },
   // Direktori
   { label: "Direktori Anggota",   path: s => `/${s}/anggota`,       group: "Direktori",     icon: "Users" },
   { label: "Direktori Pesantren", path: s => `/${s}/pesantren`,     group: "Direktori",     icon: "School" },
@@ -56,14 +60,16 @@ export const STATIC_ROUTES: StaticRoute[] = [
   // Akun
   { label: "Login",               path: s => `/${s}/login`,         group: "Akun",          icon: "LogIn" },
   { label: "Register",            path: s => `/${s}/register`,      group: "Akun",          icon: "UserPlus" },
+  { label: "Gabung Forum",        path: s => `/${s}/gabung`,        group: "Akun",          icon: "UserPlus", forumOnly: true },
   { label: "Dashboard Akun",      path: s => `/${s}/akun`,          group: "Akun",          icon: "LayoutDashboard" },
   { label: "Riwayat Transaksi",   path: s => `/${s}/akun/transaksi`,group: "Akun",          icon: "Receipt" },
 ];
 
 // Resolve rute statis ke PublicLink[] dengan tenant slug
-export function getStaticLinks(slug: string, q?: string): PublicLink[] {
+export function getStaticLinks(slug: string, q?: string, isForum = false): PublicLink[] {
   const query = q?.toLowerCase().trim() ?? "";
   return STATIC_ROUTES
+    .filter(r => isForum || !r.forumOnly)
     .filter(r => !query || r.label.toLowerCase().includes(query))
     .map(r => ({
       label: r.label,
@@ -111,6 +117,12 @@ export function buildDocumentUrl(slug: string, id: string) {
 export function buildDocumentCategoryUrl(slug: string, categoryId: string) {
   return `/${slug}/dokumen?category=${categoryId}`;
 }
+export function buildAnnouncementUrl(slug: string, announcementSlug: string) {
+  return `/${slug}/pengumuman/${announcementSlug}`;
+}
+export function buildSinergiProgramUrl(slug: string, programSlug: string) {
+  return `/${slug}/${programSlug}`;
+}
 export function buildPesantrenUrl(slug: string, id: string) {
   return `/${slug}/pesantren/${id}`;
 }
@@ -140,4 +152,6 @@ export const LINK_GROUP_LABELS: Record<string, string> = {
   "Kategori Donasi":  "Kategori Donasi",
   "Dokumen":          "Dokumen",
   "Kategori Dokumen": "Kategori Dokumen",
+  "Pengumuman":       "Pengumuman",
+  "Program Sinergi":  "Program Sinergi",
 };

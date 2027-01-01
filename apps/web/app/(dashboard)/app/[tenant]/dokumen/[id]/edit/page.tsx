@@ -1,5 +1,7 @@
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { isValidUuid } from "@/lib/is-uuid";
+import { canEdit } from "@/lib/permissions";
 import { redirect, notFound } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { DokumenForm } from "@/components/dokumen/dokumen-form";
@@ -12,6 +14,9 @@ export default async function DokumenEdit({
   const { tenant: slug, id: docId } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!canEdit(access.tenantUser, "dokumen")) redirect(`/app/${slug}/dashboard`);
+
+  if (!isValidUuid(docId)) notFound();
 
   const { db, schema } = createTenantDb(slug);
 

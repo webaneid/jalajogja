@@ -4,7 +4,7 @@ export const dynamic = "force-dynamic";
 // Dipakai oleh PublicLinkPicker di admin dashboard
 
 import { NextRequest, NextResponse } from "next/server";
-import { eq, ilike, and } from "drizzle-orm";
+import { eq, ilike, and, or, isNull, gt, lte, sql } from "drizzle-orm";
 import {
   createTenantDb,
   db,
@@ -13,6 +13,7 @@ import {
   memberOwnedPesantren,
   memberBusinesses,
   memberProfessionals,
+  sinergiPrograms,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { resolvePostHrefs } from "@/lib/post-permalink.server";
@@ -32,6 +33,8 @@ import {
   buildPesantrenUrl,
   buildUsahaUrl,
   buildProfesionalUrl,
+  buildAnnouncementUrl,
+  buildSinergiProgramUrl,
   type PublicLink,
 } from "@/lib/public-url-registry";
 import { publicProfessional } from "@/lib/professional-visibility.server";
@@ -51,7 +54,7 @@ export async function GET(req: NextRequest) {
   const tenantId = access.tenant.id;
 
   // Rute statis — selalu tampil (filter by q jika ada)
-  const staticLinks = getStaticLinks(slug, q || undefined);
+  const staticLinks = getStaticLinks(slug, q || undefined, access.tenant.tenantType === "forum");
 
   const qLike         = q ? `%${q}%` : null;
   const tenantClient  = createTenantDb(slug);
@@ -78,6 +81,8 @@ export async function GET(req: NextRequest) {
     pesantrenList,
     usahaList,
     profesionalList,
+    announcements,
+    programs,
   ] = await Promise.all([
     // Halaman CMS
     tdb.select({ slug: schema.pages.slug, title: schema.pages.title })
@@ -118,7 +123,11 @@ export async function GET(req: NextRequest) {
     // Kategori dokumen (URL builder pakai id, bukan slug — lihat § 2d dokumen arsitektur)
     tdb.select({ id: schema.documentCategories.id, name: schema.documentCategories.name })
       .from(schema.documentCategories)
-      .where(qLike ? ilike(schema.documentCategories.name, qLike) : undefined)
+      // Hanya kategori yang punya dokumen publik — nama kategori internal tidak ikut tampil
+      .where(and(
+        qLike ? ilike(schema.documentCategories.name, qLike) : undefined,
+        sql`exists (select 1 from ${schema.documents} where ${schema.documents.categoryId} = ${schema.documentCategories.id} and ${schema.documents.visibility} = 'public')`,
+      ))
       .limit(BROWSE_LIMIT),
 
     // Post individual — hanya kalau ada query
@@ -189,11 +198,37 @@ export async function GET(req: NextRequest) {
       ))
       .where(and(publicProfessional(), ilike(memberProfessionals.professionType, qLike)))
       .limit(LIMIT),
+
+    // Pengumuman — hanya yang terbit untuk umum dan belum lewat, hanya kalau ada query
+    !qLike ? Promise.resolve([]) : tdb.select({ slug: schema.announcements.slug, title: schema.announcements.title })
+      .from(schema.announcements)
+      .where(and(
+        eq(schema.announcements.status, "published"),
+        eq(schema.announcements.audience, "public"),
+        lte(schema.announcements.publishedAt, new Date()),
+        or(isNull(schema.announcements.expiresAt), gt(schema.announcements.expiresAt, new Date())),
+        ilike(schema.announcements.title, qLike),
+      ))
+      .limit(LIMIT)
+      .catch(() => []),
+
+    // Program Sinergi terbit milik tenant ini (public schema)
+    db.select({ slug: sinergiPrograms.slug, title: sinergiPrograms.title })
+      .from(sinergiPrograms)
+      .where(and(
+        eq(sinergiPrograms.tenantId, tenantId),
+        eq(sinergiPrograms.status, "published"),
+        qLike ? ilike(sinergiPrograms.title, qLike) : undefined,
+      ))
+      .limit(BROWSE_LIMIT)
+      .catch(() => []),
   ]);
 
   const postsWithHref = await resolvePostHrefs(tenantClient, posts);
 
   const dynamicLinks: PublicLink[] = [
+    ...announcements.map(a => ({ label: a.title, url: buildAnnouncementUrl(slug, a.slug), group: "Pengumuman", type: "announcement" as const })),
+    ...programs.map(p => ({ label: p.title, url: buildSinergiProgramUrl(slug, p.slug), group: "Program Sinergi", type: "sinergi-program" as const })),
     ...pages.map(p => ({ label: p.title,  url: buildPageUrl(slug, p.slug),             group: "Halaman",         type: "page"             as const })),
     ...postsWithHref.map(p => ({ label: p.title, url: `/${slug}${p.href}`,             group: "Postingan",       type: "post"             as const })),
     ...postCats.map(c => ({ label: c.name, url: buildPostCategoryUrl(slug, c.slug),    group: "Kategori Post",   type: "post-category"    as const })),

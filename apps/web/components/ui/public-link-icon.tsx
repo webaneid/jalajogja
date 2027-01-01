@@ -8,7 +8,7 @@ import {
   Home, Newspaper, Calendar, ShoppingBag, Heart, Users,
   School, Briefcase, BarChart2, ShoppingCart, LogIn, UserPlus,
   LayoutDashboard, Receipt, FileText, Hash, Tag, Layers, Globe,
-  FileDown, FolderOpen, Link2,
+  FileDown, FolderOpen, Link2, Megaphone, Handshake,
 } from "lucide-react";
 import type { PublicLinkType } from "@/lib/public-url-registry";
 
@@ -32,6 +32,8 @@ export const LINK_TYPE_ICONS: Record<PublicLinkType, LucideIconType> = {
   "pesantren":         School,
   "usaha":             Briefcase,
   "profesional":       Briefcase,
+  "announcement":      Megaphone,
+  "sinergi-program":   Handshake,
 };
 
 // Ikon per label rute statis — dipakai saat type === "static" (label lebih spesifik dari group).
@@ -42,6 +44,8 @@ export const STATIC_LABEL_ICONS: Record<string, LucideIconType> = {
   "Direktori Produk":      ShoppingBag,
   "Donasi & Campaign":     Heart,
   "Arsip Dokumen":         FolderOpen,
+  "Arsip Pengumuman":      Megaphone,
+  "Gabung Forum":          UserPlus,
   "Direktori Anggota":     Users,
   "Direktori Pesantren":   School,
   "Direktori Usaha":       Briefcase,
@@ -90,6 +94,8 @@ const SEGMENT_STATIC_ICON: Record<string, LucideIconType> = {
   login:     LogIn,
   register:  UserPlus,
   akun:      LayoutDashboard,
+  pengumuman: Megaphone,
+  gabung:     UserPlus,
 };
 
 // Infer ikon dari href mentah — dipakai BottomNav untuk nav item apa pun (dipilih via picker

@@ -1,12 +1,15 @@
 export const dynamic = "force-dynamic";
 // GET /api/documents/[id]/file?slug={slug}&version={versionId}
-// Stream file dokumen dari MinIO. Internal → wajib login + akses tenant. Public → bebas.
+// Stream file dokumen dari MinIO. Publik → hanya versi aktif yang bebas.
+// Internal atau versi lama → wajib login + akses Dokumen.
 
 import { hasReadAccess } from "@/lib/permissions";
 import { NextRequest } from "next/server";
 import { createTenantDb } from "@jalajogja/db";
 import { eq, and } from "drizzle-orm";
-import { auth } from "@/lib/auth";
+import { isActiveTenant } from "@/lib/tenant-active";
+import { isValidUuid } from "@/lib/is-uuid";
+import { documentFileName, isDocumentMime } from "@/lib/document-file";
 import { getTenantAccess } from "@/lib/tenant";
 import { s3, tenantBucket } from "@/lib/minio";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
@@ -21,6 +24,10 @@ export async function GET(
 
   if (!slug) {
     return Response.json({ error: "slug diperlukan" }, { status: 400 });
+  }
+
+  if (!isValidUuid(docId) || (versionId && !isValidUuid(versionId)) || !(await isActiveTenant(slug))) {
+    return Response.json({ error: "Dokumen tidak ditemukan" }, { status: 404 });
   }
 
   const { db, schema } = createTenantDb(slug);
@@ -40,17 +47,12 @@ export async function GET(
     return Response.json({ error: "Dokumen tidak ditemukan" }, { status: 404 });
   }
 
-  // Cek auth untuk dokumen internal
-  if (doc.visibility === "internal") {
-    const session = await auth.api.getSession({ headers: req.headers });
-    if (!session) {
-      return Response.json({ error: "Login diperlukan" }, { status: 401 });
-    }
+  // Selain "versi aktif dokumen publik" → wajib akses
+  const isOpen = doc.visibility === "public" && (!versionId || versionId === doc.currentVersionId);
+  if (!isOpen) {
     const access = await getTenantAccess(slug);
-    if (!access) {
-      return Response.json({ error: "Tidak punya akses ke tenant ini" }, { status: 403 });
-    }
-    if (!(hasReadAccess(access.tenantUser, "dokumen"))) return Response.json({ error: "Akses ditolak." }, { status: 403 });
+    if (!access) return Response.json({ error: "Login diperlukan" }, { status: 401 });
+    if (!hasReadAccess(access.tenantUser, "dokumen")) return Response.json({ error: "Akses ditolak." }, { status: 403 });
   }
 
   // Tentukan versi yang akan diambil
@@ -64,7 +66,6 @@ export async function GET(
     .select({
       fileId:   schema.documentVersions.fileId,
       fileName: schema.documentVersions.fileName,
-      mimeType: schema.documentVersions.mimeType,
     })
     .from(schema.documentVersions)
     .where(and(eq(schema.documentVersions.id, targetVersionId), eq(schema.documentVersions.documentId, docId)))
@@ -76,7 +77,7 @@ export async function GET(
 
   // Fetch path dari media table
   const [media] = await db
-    .select({ path: schema.media.path })
+    .select({ path: schema.media.path, mimeType: schema.media.mimeType })
     .from(schema.media)
     .where(eq(schema.media.id, version.fileId))
     .limit(1);
@@ -97,15 +98,18 @@ export async function GET(
       return Response.json({ error: "File kosong" }, { status: 500 });
     }
 
-    const contentType = version.mimeType ?? "application/octet-stream";
-    const fileName    = encodeURIComponent(version.fileName);
+    // Jenis dari media (diisi server), dibatasi daftar; hanya PDF yang dibuka di peramban
+    const contentType = isDocumentMime(media.mimeType) ? media.mimeType : "application/octet-stream";
+    const disposition = contentType === "application/pdf" ? "inline" : "attachment";
+    const fileName    = encodeURIComponent(documentFileName(version.fileName, contentType));
 
     return new Response(s3Res.Body as ReadableStream, {
       headers: {
         "Content-Type":        contentType,
-        "Content-Disposition": `inline; filename="${fileName}"`,
-        "Cache-Control":       doc.visibility === "public"
-          ? "public, max-age=3600"
+        "Content-Disposition": `${disposition}; filename="${fileName}"; filename*=UTF-8''${fileName}`,
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control":       isOpen
+          ? "public, max-age=60"
           : "private, no-cache",
       },
     });

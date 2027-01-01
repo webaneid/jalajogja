@@ -1210,3 +1210,10 @@ PDF laporan final membuang lampiran daftar surat untuk pembaca tanpa akses, teta
 tertinggal. Uji hanya mencari judul lampiran, jadi lolos. **Aturan:** uji penyembunyian data dengan nilai unik yang
 memang ada di data (nama contoh), lalu pastikan nilai itu tidak muncul di mana pun; jangan cukup memeriksa judul bagian.
 
+## [2027-01-01] Jenis file kiriman browser dipakai sebagai `Content-Type` saat menyajikan
+
+Aksi simpan Dokumen menerima `mimeType` dari browser dan rute file mengirimnya apa adanya, `inline`, di domain aplikasi:
+pengurus bisa menyimpan halaman berskrip. **Aturan:** jenis, ukuran, dan nama file diambil server dari `media`; rute
+penyaji memakai daftar putih jenis + `nosniff`, selain PDF diunduh; isi file dicocokkan dengan tanda awalnya saat unggah.
+Catatan: file "internal" di bucket publik tidak benar-benar privat (rencana di `docs/arsitektur-document.md`).
+

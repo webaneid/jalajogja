@@ -1,5 +1,6 @@
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { hasReadAccess } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { DokumenListClient, CreateDocumentButton } from "@/components/dokumen/dokumen-list-client";
@@ -13,6 +14,7 @@ export default async function DokumenSemua({
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!hasReadAccess(access.tenantUser, "dokumen")) redirect(`/app/${slug}/dashboard`);
 
   const { db, schema } = createTenantDb(slug);
 

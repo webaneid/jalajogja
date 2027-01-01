@@ -5,6 +5,8 @@ import { getTenantAccess } from "@/lib/tenant";
 import { canEdit, canDelete } from "@/lib/permissions";
 import { eq, and, count, max, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { isValidUuid } from "@/lib/is-uuid";
+import { documentFileName, isDocumentMime } from "@/lib/document-file";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -33,6 +35,19 @@ export type DocumentData = {
   schemaType?:    string;
 };
 
+// Jenis, ukuran, dan nama file diambil dari baris media — tidak dari kiriman browser.
+async function documentFile(slug: string, fileId: string) {
+  if (!isValidUuid(fileId)) return null;
+  const { db, schema } = createTenantDb(slug);
+  const [m] = await db
+    .select({ id: schema.media.id, name: schema.media.originalName, size: schema.media.size, mime: schema.media.mimeType })
+    .from(schema.media).where(eq(schema.media.id, fileId)).limit(1);
+  return m && isDocumentMime(m.mime) ? { ...m, name: documentFileName(m.name, m.mime) } : null;
+}
+
+const BAD_FILE = "File harus PDF, DOC, atau DOCX.";
+const toVisibility = (v: unknown) => (v === "public" ? "public" as const : "internal" as const);
+
 // ─── createDocumentAction ─────────────────────────────────────────────────────
 // Buat dokumen baru sekaligus versi pertama.
 
@@ -45,7 +60,9 @@ export async function createDocumentAction(
   if (!canEdit(access.tenantUser, "dokumen")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.title?.trim()) return { success: false as const, error: "Judul wajib diisi." };
-  if (!data.fileId || !data.fileName) return { success: false as const, error: "File wajib diunggah." };
+  if (!data.fileId) return { success: false as const, error: "File wajib diunggah." };
+  const file = await documentFile(slug, data.fileId);
+  if (!file) return { success: false as const, error: BAD_FILE };
 
   const { db, schema } = createTenantDb(slug);
 
@@ -57,7 +74,7 @@ export async function createDocumentAction(
         title:       data.title.trim(),
         description: data.description?.trim() || null,
         categoryId:  data.categoryId || null,
-        visibility:  data.visibility,
+        visibility:  toVisibility(data.visibility),
         tags:        data.tags ?? [],
         createdBy:   access.tenantUser.id,
         metaTitle:      data.metaTitle      || null,
@@ -79,10 +96,10 @@ export async function createDocumentAction(
       .values({
         documentId:    doc.id,
         versionNumber: 1,
-        fileId:        data.fileId,
-        fileName:      data.fileName,
-        fileSize:      data.fileSize ?? null,
-        mimeType:      data.mimeType ?? null,
+        fileId:        file.id,
+        fileName:      file.name,
+        fileSize:      file.size,
+        mimeType:      file.mime,
         notes:         data.versionNotes?.trim() || null,
         uploadedBy:    access.tenantUser.id,
       })
@@ -124,7 +141,7 @@ export async function updateDocumentAction(
         title:       data.title.trim(),
         description: data.description?.trim() || null,
         categoryId:  data.categoryId || null,
-        visibility:  data.visibility,
+        visibility:  toVisibility(data.visibility),
         tags:        data.tags ?? [],
         updatedAt:   new Date(),
         metaTitle:      data.metaTitle      || null,
@@ -167,6 +184,10 @@ export async function uploadNewVersionAction(
   if (!access) return { success: false as const, error: "Unauthorized" };
   if (!canEdit(access.tenantUser, "dokumen")) return { success: false as const, error: "Akses ditolak." };
 
+  const file = await documentFile(slug, fileData.fileId);
+  if (!file) return { success: false as const, error: BAD_FILE };
+  if (!isValidUuid(docId)) return { success: false as const, error: "Dokumen tidak ditemukan." };
+
   const { db, schema } = createTenantDb(slug);
 
   try {
@@ -183,10 +204,10 @@ export async function uploadNewVersionAction(
       .values({
         documentId:    docId,
         versionNumber: nextVersion,
-        fileId:        fileData.fileId,
-        fileName:      fileData.fileName,
-        fileSize:      fileData.fileSize ?? null,
-        mimeType:      fileData.mimeType ?? null,
+        fileId:        file.id,
+        fileName:      file.name,
+        fileSize:      file.size,
+        mimeType:      file.mime,
         notes:         fileData.notes?.trim() || null,
         uploadedBy:    access.tenantUser.id,
       })
@@ -220,19 +241,15 @@ export async function restoreVersionAction(
   const { db, schema } = createTenantDb(slug);
 
   try {
-    // Pastikan version milik dokumen ini
-    const [ver] = await db
-      .select({ id: schema.documentVersions.id })
-      .from(schema.documentVersions)
-      .where(and(
-        eq(schema.documentVersions.id, docId),
-        eq(schema.documentVersions.documentId, docId),
-      ))
-      .limit(1);
-
-    if (!ver) {
-      // version bisa jadi bukan milik docId — skip guard, langsung update
-    }
+    // Versi wajib milik dokumen ini
+    const [ver] = isValidUuid(docId) && isValidUuid(versionId)
+      ? await db
+          .select({ id: schema.documentVersions.id })
+          .from(schema.documentVersions)
+          .where(and(eq(schema.documentVersions.id, versionId), eq(schema.documentVersions.documentId, docId)))
+          .limit(1)
+      : [];
+    if (!ver) return { success: false as const, error: "Versi tidak ditemukan." };
 
     await db
       .update(schema.documents)

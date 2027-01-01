@@ -41,6 +41,12 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "File ini adalah bukti transfer pencairan produsen dan tidak bisa dihapus." }, { status: 409 });
   }
 
+  // File yang dipakai Dokumen dihapus lewat modul Dokumen — izin Media saja tidak cukup
+  const [docUse] = await tenantDb.select({ id: schema.documentVersions.id }).from(schema.documentVersions).where(eq(schema.documentVersions.fileId, mediaId)).limit(1);
+  if (docUse) {
+    return NextResponse.json({ error: "File ini dipakai di modul Dokumen. Hapus dokumennya lebih dulu." }, { status: 409 });
+  }
+
   const [media] = await tenantDb
     .select({ path: schema.media.path, variants: schema.media.variants })
     .from(schema.media)

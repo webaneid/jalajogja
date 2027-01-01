@@ -201,7 +201,7 @@ export function MediaShell({
               type="file"
               multiple
               className="hidden"
-              accept="image/*,application/pdf,video/mp4"
+              accept="image/*,application/pdf,video/mp4,.doc,.docx"
               onChange={(e) => e.target.files && uploadFiles(e.target.files)}
             />
           </div>

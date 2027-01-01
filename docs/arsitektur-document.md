@@ -342,3 +342,60 @@ Jangan pakai `sql.raw` dengan spread args — TypeScript tidak bisa inferensikan
 ### File proxy: Content-Disposition inline vs attachment
 `inline` → browser coba render (PDF terbuka di tab). `attachment` → browser download langsung.
 Untuk dokumen, gunakan `inline` agar PDF viewer di browser berfungsi. Download tetap bisa via `<a download>` di HTML.
+
+---
+
+## Pengerasan Keamanan (2027-01-01)
+
+| Temuan | Perbaikan |
+|---|---|
+| `mimeType` kiriman browser dipakai sebagai `Content-Type` saat file disajikan (skrip tersimpan) | Server mengambil jenis, ukuran, dan nama dari baris `media`; hanya PDF/DOC/DOCX. Rute file hanya menyajikan jenis dalam daftar itu, selain PDF selalu diunduh, plus `nosniff` |
+| Isi file tidak diperiksa saat unggah | PDF/DOC/DOCX wajib cocok dengan tanda awal filenya (`lib/document-file.ts`) |
+| Visibilitas selain `"internal"` dianggap publik | Rute file hanya menganggap `"public"` sebagai publik; aksi simpan memaksa nilai `public`/`internal` |
+| Pulihkan versi tidak memeriksa pemilik versi | Versi wajib milik dokumen itu; halaman publik juga menyaring `document_id` |
+| Versi lama dokumen publik bisa diunduh tanpa login | Selain versi aktif wajib login + akses Dokumen |
+| Halaman dashboard hanya dijaga layout | Tiap halaman memeriksa hak akses sendiri |
+| DOCX ditawarkan tetapi ditolak server | DOC/DOCX diterima (DOCX wajib berisi struktur Word) |
+| Nama unduhan bisa disamarkan (`.msi`, `.apk`) | Akhiran nama mengikuti jenis yang diakui |
+| Hak hapus Media bisa menghapus file dokumen | Ditolak selama dipakai versi dokumen |
+| `module` unggah bebas; cache publik 1 jam; nama kategori internal di pemilih tautan | Daftar putih; 60 detik; hanya kategori berdokumen publik |
+
+Audit `security-auditor` 2027-01-01: 0 Critical/High. **Terbuka (di luar modul):** SVG unggahan disimpan apa adanya di
+bucket publik (skrip berjalan di domain MinIO, bukan domain aplikasi).
+
+## Rencana: Penyimpanan Privat Dokumen (belum dikerjakan)
+
+**Masalah:** file dokumen berada di bucket `tenant-{slug}` yang bisa dibaca siapa pun yang tahu tautannya, termasuk dokumen
+internal. Tautannya terlihat di Media Library oleh pengurus tanpa akses Dokumen, dan file tetap ada setelah dokumen dihapus.
+
+**Rancangan:** SEMUA file dokumen (publik maupun internal) disimpan di `private-{slug}` (`uploadPrivate`/`getPrivate`/
+`deletePrivate` sudah ada di `lib/minio.ts`). Satu-satunya pintu baca = `/api/documents/[id]/file`. Satu tempat untuk
+semua visibilitas berarti mengubah publik/internal tidak perlu memindahkan file.
+
+1. Migration: `document_versions` + kolom `private_key TEXT`; `file_id` boleh NULL (cek batasan yang ada).
+2. Unggah lewat rute baru `/api/documents/upload` (izin `canEdit(dokumen)`, maks. 20 MB, periksa tanda awal file).
+   Tidak membuat baris `media`, jadi tidak muncul di Media Library. Kunci: `documents/{tahun}/{bulan}/{uuid}.{ext}`.
+   Server mengembalikan kunci; aksi simpan wajib memvalidasi bentuk kunci itu, bukan menerima path bebas.
+3. Rute file: `private_key` ada → `getPrivate`; tidak ada → jalur lama (sementara, selama pemindahan).
+4. Skrip pemindahan per tenant, aman dijalankan ulang: salin ke bucket privat → verifikasi ukuran → isi `private_key` →
+   baru hapus file publik dan baris `media`, **hanya bila** file itu tidak dipakai di tempat lain (cover, editor, OG image,
+   lampiran). Mode uji (tanpa menghapus) dijalankan lebih dulu.
+5. Hapus dokumen ikut menghapus file privat semua versinya.
+6. Setelah semua pindah: buang jalur lama.
+
+**Syarat keamanan dari audit (wajib dipenuhi saat dikerjakan):**
+- Bucket privat juga berisi berkas pengajuan produsen: kunci yang diterima aksi simpan wajib bertanda tangan (HMAC: slug,
+  pengguna, kunci, nama, ukuran, jenis, kedaluwarsa), bukan teks bebas. Sekaligus menjaga nama/jenis tetap dari server.
+- Panggil `ensurePrivateBucket(slug)` sebelum unggah dan pemindahan; rute file tetap streaming (`getPrivate` memuat ke memori).
+- Satu file bisa dipakai banyak versi: isi `private_key` semua versi sebelum menghapus baris `media`.
+- "Dipakai di tempat lain" mencakup cover, OG image, galeri, bukti pencairan (termasuk JSON ledger), konten, lampiran;
+  file yang dipertahankan dilaporkan karena tetap terbuka.
+- Cron pembersih unggahan batal (hanya awalan `documents/`); purge cache Cloudflare bila domain MinIO diproxy; cek
+  `MINIO_BUCKETS` di VPS agar bucket privat ikut cadangan.
+
+**Urutan VPS:** cadangan → migration → deploy → skrip mode uji → skrip sungguhan.
+
+**Risiko:** tautan MinIO lama yang sudah dibagikan akan mati (memang tujuannya); tautan yang sempat disalin orang tidak bisa
+ditarik sebelum filenya dihapus. Bucket privat harus ikut cadangan.
+
+**Perlu keputusan user:** dokumen dan file yang sudah ada dipindahkan dan dihapus dari Media Library (usulan: ya).

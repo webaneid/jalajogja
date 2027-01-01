@@ -8,6 +8,7 @@ import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { getPageSeoOverride } from "@/lib/get-page-seo-override";
 import { isActiveTenant } from "@/lib/tenant-active";
 import { isUuid } from "@/lib/address-book";
+import { documentKindLabel } from "@/lib/document-file";
 
 export const revalidate = 60;
 
@@ -121,7 +122,7 @@ export default async function DokumenArchivePage({
     .from(schema.documents)
     .leftJoin(
       schema.documentVersions,
-      eq(schema.documentVersions.id, schema.documents.currentVersionId),
+      and(eq(schema.documentVersions.id, schema.documents.currentVersionId), eq(schema.documentVersions.documentId, schema.documents.id)),
     )
     .leftJoin(
       schema.documentCategories,
@@ -309,7 +310,7 @@ function DokumenGrid({ docs, slug }: { docs: DocRow[]; slug: string }) {
 
             {/* Meta */}
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span className="bg-red-50 text-red-600 px-1.5 py-0.5 rounded font-medium">PDF</span>
+              <span className="bg-red-50 text-red-600 px-1.5 py-0.5 rounded font-medium">{documentKindLabel(doc.mimeType)}</span>
               {sizeStr && <span>{sizeStr}</span>}
               {doc.versionNumber && doc.versionNumber > 1 && (
                 <span>v{doc.versionNumber}</span>
@@ -339,7 +340,7 @@ function DokumenGrid({ docs, slug }: { docs: DocRow[]; slug: string }) {
                            hover:bg-muted/50 transition-colors"
               >
                 <Eye className="h-3.5 w-3.5" />
-                Buka PDF
+                {doc.mimeType === "application/pdf" ? "Buka PDF" : "Unduh"}
               </a>
               <a
                 href={`${detailUrl}`}

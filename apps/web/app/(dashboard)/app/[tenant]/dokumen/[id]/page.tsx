@@ -1,5 +1,7 @@
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { isValidUuid } from "@/lib/is-uuid";
+import { hasReadAccess } from "@/lib/permissions";
 import { redirect, notFound } from "next/navigation";
 import { eq, desc } from "drizzle-orm";
 import Link from "next/link";
@@ -40,6 +42,9 @@ export default async function DokumenDetail({
   const { tenant: slug, id: docId } = await params;
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
+  if (!hasReadAccess(access.tenantUser, "dokumen")) redirect(`/app/${slug}/dashboard`);
+
+  if (!isValidUuid(docId)) notFound();
 
   const { db, schema } = createTenantDb(slug);
 

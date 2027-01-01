@@ -1,6 +1,6 @@
 // Halaman publik dokumen — tanpa auth, hanya untuk visibility=public
 import { createTenantDb, db, tenants } from "@jalajogja/db";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { FileText, FolderOpen, Tag, Globe, FileDown } from "lucide-react";
 import type { Metadata } from "next";
@@ -115,7 +115,7 @@ export default async function PublicDokumenPage({
   // Dokumen tidak ditemukan → 404
   if (!doc) notFound();
 
-  if (doc.visibility === "internal") {
+  if (doc.visibility !== "public") {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center p-4">
         <div className="max-w-md text-center space-y-3">
@@ -134,7 +134,7 @@ export default async function PublicDokumenPage({
     ? await tenantDb
         .select()
         .from(schema.documentVersions)
-        .where(eq(schema.documentVersions.id, doc.currentVersionId))
+        .where(and(eq(schema.documentVersions.id, doc.currentVersionId), eq(schema.documentVersions.documentId, doc.id)))
         .limit(1)
     : [null];
 
