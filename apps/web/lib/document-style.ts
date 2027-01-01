@@ -1,4 +1,5 @@
 import { FIELD_STYLE } from "./document-fields";
+import { fontFaceCss, fontStack, fontVars, type FontPair } from "./fonts";
 // Satu sumber ukuran kertas dan gaya isi dokumen — dipakai editor di layar DAN HTML untuk PDF.
 export const PAPERS = { A4: { w: 210, h: 297 }, F4: { w: 215, h: 330 }, Letter: { w: 215.9, h: 279.4 } } as const;
 export type Paper = keyof typeof PAPERS;
@@ -15,13 +16,15 @@ export const EDITOR_ONLY_CSS = `.doc-body .doc-break::before { content: "— gan
 .doc-body .doc-field-label { display: block !important; width: var(--doc-label, 35mm) !important; }
 .doc-body .doc-field-value { display: block !important; width: auto !important; }`;
 
-export function documentBodyCss(scope: string, font: string): string {
+export function documentBodyCss(scope: string, fonts: FontPair): string {
   return `
-${scope} { font-family: "${font}", "Times New Roman", serif; font-size: 11pt; line-height: 13.5pt; color: #000; text-align: justify; }
+${fontFaceCss([fonts.heading, fonts.body])}
+${fontVars(fonts)}
+${scope} { font-family: ${fontStack(fonts.body)}; font-size: 11pt; line-height: 13.5pt; color: #000; text-align: justify; }
 /* Aturan spasi & ligatur HARUS sama dengan editor (ProseMirror), kalau tidak pemenggalan baris berbeda */
 ${scope} p, ${scope} li, ${scope} th, ${scope} td, ${scope} h1, ${scope} h2, ${scope} h3 { white-space: break-spaces; overflow-wrap: break-word; font-variant-ligatures: none; font-feature-settings: "liga" 0; }
 ${scope} p { margin: 0 0 8px; min-height: 13.5pt; orphans: 1; widows: 1; }
-${scope} h1, ${scope} h2, ${scope} h3 { font-weight: bold; margin: 0 0 8px; line-height: 1.3; }
+${scope} h1, ${scope} h2, ${scope} h3 { font-family: ${fontStack(fonts.heading)}; font-weight: bold; margin: 0 0 8px; line-height: 1.3; }
 ${scope} h1 { font-size: 16pt; } ${scope} h2 { font-size: 14pt; } ${scope} h3 { font-size: 11pt; }
 ${scope} ul { list-style: disc; } ${scope} ol { list-style: decimal; }
 ${scope} ul, ${scope} ol { margin: 0 0 8px 24px; padding: 0; }

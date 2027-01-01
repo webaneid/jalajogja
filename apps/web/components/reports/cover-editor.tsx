@@ -9,16 +9,16 @@ import { Input } from "@/components/ui/input";
 import { MediaPicker } from "@/components/media/media-picker";
 import { COVER_DESIGNS, COVER_TEXT_KEYS, coverCss, coverHtml, type CoverDesign, type CoverProps } from "@/lib/report-cover";
 import type { ReportField } from "@/lib/report-fields";
+import { fontFaceCss, fontVars, type FontPair } from "@/lib/fonts";
 import { saveReportAction } from "@/app/(dashboard)/app/[tenant]/laporan/actions";
 
 type Image = { id: string; url: string } | null;
 
 /** Halaman sampul yang diperkecil; isinya sama dengan yang dicetak. */
-function Preview({ props, paper, color, width }: { props: CoverProps; paper: { w: number; h: number }; color: string; width: number }) {
+function Preview({ props, paper, color, width, fonts }: { props: CoverProps; paper: { w: number; h: number }; color: string; width: number; fonts: FontPair }) {
   const full = (paper.w * 96) / 25.4;
   const scale = width / full;
-  const html = `<!DOCTYPE html><html><head><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
-<style>*{box-sizing:border-box;margin:0;padding:0}body{overflow:hidden}${coverCss(paper.w, paper.h, color)}</style></head><body>${coverHtml(props)}</body></html>`;
+  const html = `<!DOCTYPE html><html><head><style>${fontFaceCss([fonts.heading, fonts.body])}${fontVars(fonts)}*{box-sizing:border-box;margin:0;padding:0}body{overflow:hidden}${coverCss(paper.w, paper.h, color)}</style></head><body>${coverHtml(props)}</body></html>`;
   return (
     <div style={{ width, height: ((paper.h * 96) / 25.4) * scale }} className="relative overflow-hidden rounded border border-border bg-white">
       <iframe title="Pratinjau sampul" sandbox="" srcDoc={html} tabIndex={-1}
@@ -28,10 +28,10 @@ function Preview({ props, paper, color, width }: { props: CoverProps; paper: { w
   );
 }
 
-export function CoverEditor({ slug, reportId, editable, fields, auto, saved, cover, paper, color, logo, defaultPhoto, initialPhoto, initialCustom }: {
+export function CoverEditor({ slug, reportId, editable, fields, auto, saved, cover, paper, color, fonts, logo, defaultPhoto, initialPhoto, initialCustom }: {
   slug: string; reportId: string; editable: boolean; fields: ReportField[];
   auto: Record<string, string>; saved: Record<string, string>; cover: ReportCover | null;
-  paper: { w: number; h: number }; color: string; logo: string | null;
+  paper: { w: number; h: number }; color: string; fonts: FontPair; logo: string | null;
   defaultPhoto: string | null; initialPhoto: Image; initialCustom: Image;
 }) {
   const router = useRouter();
@@ -87,7 +87,7 @@ export function CoverEditor({ slug, reportId, editable, fields, auto, saved, cov
               className={`flex flex-col items-center gap-1.5 rounded-lg border-2 p-2 ${design === d.id ? "border-primary" : "border-transparent hover:border-border"}`}>
               {d.id === "custom" && !custom
                 ? <span style={{ width: 150, height: (150 * paper.h) / paper.w }} className="flex items-center justify-center rounded border border-dashed border-border text-2xl text-muted-foreground">+</span>
-                : <Preview props={props(d.id)} paper={paper} color={color} width={150} />}
+                : <Preview fonts={fonts} props={props(d.id)} paper={paper} color={color} width={150} />}
               <span className="text-sm font-medium">{d.label}</span>
               <span className="text-center text-xs text-muted-foreground">{d.hint}</span>
             </button>
@@ -136,7 +136,7 @@ export function CoverEditor({ slug, reportId, editable, fields, auto, saved, cov
 
       <div className="space-y-2 lg:sticky lg:top-4">
         <p className="text-sm font-medium">Pratinjau</p>
-        <Preview props={props(design)} paper={paper} color={color} width={420} />
+        <Preview fonts={fonts} props={props(design)} paper={paper} color={color} width={420} />
       </div>
 
       <MediaPicker slug={slug} open={picking} onClose={() => setPicking(false)} accept={["image/"]}

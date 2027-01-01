@@ -31,6 +31,7 @@ export function createMeetingMinutesTable(s: ReturnType<typeof pgSchema>) {
     photoIds:        jsonb("photo_ids").$type<string[]>().notNull().default([]),
     docUrl:          text("doc_url"),
     shareToken:      uuid("share_token").unique(),       // tautan baca tanpa masuk
+    docFonts:        jsonb("doc_fonts"),                 // font saat ditandatangani {heading, body}
     createdAt:       timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt:       timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   });

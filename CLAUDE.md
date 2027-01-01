@@ -1193,6 +1193,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2027-01-01 — Satu font brand untuk website dan dokumen: commit lokal, BELUM push/deploy. Migration 0137 wajib sebelum kode.**
+  Daftar font HANYA di `apps/web/lib/fonts.ts`; berkas di `public/fonts`. `docs/rencana-font-brand.md` § 8.
+  Pengaturan Website + SEO pindah ke Website → Pengaturan (`/website/pengaturan/*`), alamat lama dialihkan.
 - **2027-01-01 — Menu navigasi dengan submenu (dua tingkat) + perbaikan SVG unggahan: commit lokal, BELUM push/deploy.**
   Menu publik WAJIB dirender lewat `components/website/public/nav/`.
   Sekalian: QR Laporan Tahunan menampilkan ringkasan keuangan beku — **migration 0136 wajib sebelum kode**.

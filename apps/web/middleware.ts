@@ -241,6 +241,6 @@ export async function middleware(request: NextRequest) {
 // me-rewrite-nya jadi /{slug}/pilih-tujuan → 404 (bug nyata saat uji akun ganda-peran). Halaman-halaman itu memeriksa sesi sendiri.
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|icon\\.svg|apple-icon\\.png|api/auth|api/documents/upload|dashboard-redirect|pilih-tujuan|no-tenant-access).*)",
+    "/((?!_next/static|_next/image|icon\\.svg|apple-icon\\.png|fonts/|api/auth|api/documents/upload|dashboard-redirect|pilih-tujuan|no-tenant-access).*)",
   ],
 };

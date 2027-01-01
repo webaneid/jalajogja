@@ -57,7 +57,7 @@ export function RichField({ value, onChange, page, editable = true, label, plain
 
   return (
     <div className={plain ? "" : "group rounded-md border border-border bg-white text-black focus-within:ring-1 focus-within:ring-ring"}>
-      <style>{documentBodyCss(".doc-body", page.font) + EDITOR_ONLY_CSS}</style>
+      <style>{documentBodyCss(".doc-body", page.fonts) + EDITOR_ONLY_CSS}</style>
       {/* Menutup belakangan: kalau langsung hilang, isi di bawahnya melompat dan klik pertama meleset */}
       {editable && editor && (
         <div className="invisible max-h-0 overflow-hidden transition-[max-height,visibility] delay-500 duration-0 group-focus-within:visible group-focus-within:max-h-96 group-focus-within:overflow-visible group-focus-within:delay-0">

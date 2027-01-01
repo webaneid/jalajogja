@@ -8,24 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import { saveDisplaySettingsAction } from "@/app/(dashboard)/app/[tenant]/settings/actions";
-import { getGoogleFontsUrl, fontStack } from "@/lib/theme-palette";
-
-const BODY_FONT_OPTIONS = [
-  { value: "Inter",             label: "Inter (default)"   },
-  { value: "Plus Jakarta Sans", label: "Plus Jakarta Sans" },
-  { value: "Albert Sans",       label: "Albert Sans"       },
-  { value: "Geist",             label: "Geist"             },
-  { value: "DM Sans",           label: "DM Sans"           },
-  { value: "Nunito",            label: "Nunito"            },
-  { value: "Poppins",           label: "Poppins"           },
-];
-
-const HEADING_FONT_OPTIONS = [
-  { value: "Inter",       label: "Inter (default)" },
-  { value: "Albert Sans", label: "Albert Sans"     },
-  { value: "Poppins",     label: "Poppins"         },
-  { value: "Philosopher", label: "Philosopher"      },
-];
+import { FONT_OPTIONS, fontFaceCss, fontStack } from "@/lib/fonts";
 
 function ColorField({
   id,
@@ -94,20 +77,6 @@ export function DisplaySettingsForm({
   const [headingFont,    setHeadingFont]    = React.useState(defaultValues.headingFont);
   const [footerText,     setFooterText]     = React.useState(defaultValues.footerText);
 
-  // Load Google Fonts untuk preview di form ini
-  React.useEffect(() => {
-    const allFonts = [
-      ...BODY_FONT_OPTIONS.map((o) => o.value),
-      ...HEADING_FONT_OPTIONS.map((o) => o.value),
-    ];
-    const href = getGoogleFontsUrl(allFonts);
-    if (!href || document.querySelector(`link[href="${href}"]`)) return;
-    const link = document.createElement("link");
-    link.rel  = "stylesheet";
-    link.href = href;
-    document.head.appendChild(link);
-  }, []);
-
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setPending(true);
@@ -147,13 +116,15 @@ export function DisplaySettingsForm({
       {/* ── Font ── */}
       <div className="space-y-5">
         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">Font</h3>
+        <style>{fontFaceCss([font, headingFont])}</style>
+        <p className="text-xs text-muted-foreground">Font organisasi: dipakai website dan semua dokumen (surat, laporan, notulen, program kerja, sertifikat).</p>
 
         {/* Body font */}
         <div className="space-y-2">
           <Label>Font Teks (Body)</Label>
           <div className="max-w-xs">
             <Combobox
-              options={BODY_FONT_OPTIONS}
+              options={FONT_OPTIONS}
               value={font}
               onValueChange={setFont}
               placeholder="Pilih font..."
@@ -176,7 +147,7 @@ export function DisplaySettingsForm({
           <Label>Font Judul (Heading)</Label>
           <div className="max-w-xs">
             <Combobox
-              options={HEADING_FONT_OPTIONS}
+              options={FONT_OPTIONS}
               value={headingFont}
               onValueChange={setHeadingFont}
               placeholder="Pilih font judul..."

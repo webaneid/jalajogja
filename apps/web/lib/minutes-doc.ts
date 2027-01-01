@@ -22,6 +22,7 @@ export type MinutesView = {
   title: string; meetingType: string; meetingDate: string; startTime: string | null; endTime: string | null;
   location: string | null; audience: string | null; leaderName: string; leaderPosition: string; notulisName: string;
   attendees: MinutesAttendee[]; agendas: MinutesAgenda[]; nextMeeting: string | null;
+  docFonts?: unknown;
 };
 
 const text = (value: string, bold = false): Node[] =>

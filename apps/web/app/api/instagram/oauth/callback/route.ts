@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
   const error  = params.get("error_description") ?? params.get("error");
 
   const fail = (slug: string | null, message: string) => {
-    const target = slug ? `/app/${slug}/settings/website` : "/app/login";
+    const target = slug ? `/app/${slug}/website/pengaturan` : "/app/login";
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? request.url;
     return NextResponse.redirect(
       new URL(`${target}?instagram=error&msg=${encodeURIComponent(message)}`, baseUrl),
@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL ?? request.url;
     return NextResponse.redirect(
-      new URL(`/app/${slug}/settings/website?instagram=connected`, baseUrl),
+      new URL(`/app/${slug}/website/pengaturan?instagram=connected`, baseUrl),
     );
   } catch (err) {
     console.error("[instagram/oauth/callback] Gagal menghubungkan Instagram:", err);

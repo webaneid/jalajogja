@@ -1,4 +1,5 @@
 // HTML cetak program kerja (A4 melintang). Semua isian di-escape.
+import { fontFaceCss, fontStack, type FontPair } from "@/lib/fonts";
 import { PROGRAMS } from "@/lib/activities";
 import { BUDGET_SOURCES, budgetTotal, rupiah, scheduleLabel, STATE_LABEL, STATUS_LABEL, type ProgramState } from "@/lib/work-program";
 
@@ -14,8 +15,8 @@ const e = (v: unknown) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.char
 const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "UTC" });
 const money = (n: number | undefined) => (n ? e(rupiah(n)) : "-");
 
-export function buildWorkProgramHtml({ kind, orgName, termName, filterText, rows }: {
-  kind: "matriks" | "evaluasi"; orgName: string; termName: string; filterText: string; rows: PrintRow[];
+export function buildWorkProgramHtml({ kind, orgName, termName, filterText, rows, fonts }: {
+  kind: "matriks" | "evaluasi"; orgName: string; termName: string; filterText: string; rows: PrintRow[]; fonts: FontPair;
 }) {
   const evaluation = kind === "evaluasi";
   const head = evaluation
@@ -44,8 +45,9 @@ export function buildWorkProgramHtml({ kind, orgName, termName, filterText, rows
   return `<!doctype html><html lang="id"><head><meta charset="utf-8"><style>
     @page { margin: 12mm 10mm; }
     * { box-sizing: border-box; }
-    body { font-family: Arial, Helvetica, sans-serif; font-size: 8pt; color: #111; margin: 0; }
-    h1 { font-size: 13pt; margin: 0; text-align: center; }
+    ${fontFaceCss([fonts.heading, fonts.body])}
+    body { font-family: ${fontStack(fonts.body)}; font-size: 8pt; color: #111; margin: 0; }
+    h1 { font-family: ${fontStack(fonts.heading)}; font-size: 13pt; margin: 0; text-align: center; }
     p.sub { text-align: center; margin: 2px 0 10px; font-size: 9pt; }
     table { width: 100%; border-collapse: collapse; }
     thead { display: table-header-group; }

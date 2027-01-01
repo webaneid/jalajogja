@@ -88,10 +88,6 @@ export function LetterPageEditor({ slug, content, onChange, data, editable = tru
 
   return (
     <>
-      {["Lora", "Philosopher", "Open Sans"].includes(settings.font) && (
-        // eslint-disable-next-line @next/next/no-page-custom-font
-        <link rel="stylesheet" href={`https://fonts.googleapis.com/css2?family=${settings.font.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400;1,700&display=swap`} />
-      )}
       <DocumentEditor
         content={content}
         tools={(editor) => <SusunanButton editor={editor} slug={slug} contacts={contacts} />}
@@ -99,7 +95,7 @@ export function LetterPageEditor({ slug, content, onChange, data, editable = tru
         editable={editable}
         paper={settings.paper ?? data?.paperSize ?? "A4"}
         margins={settings.margins}
-        font={settings.font}
+        fonts={settings.fonts}
         header={settings.headerUrl ? { src: settings.headerUrl, gap: settings.headerGap } : null}
         footer={settings.footerUrl ? { src: settings.footerUrl, gap: settings.footerGap } : null}
         before={head}

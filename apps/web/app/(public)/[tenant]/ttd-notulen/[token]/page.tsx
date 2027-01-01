@@ -3,8 +3,8 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { isActiveTenant } from "@/lib/tenant-active";
-import { signContext, signerUserId } from "@/lib/minutes-sign.server";
-import { minutesPageSettings, notulenBodyHtml } from "@/lib/minutes-print.server";
+import { signContext, signedQr, signerUserId } from "@/lib/minutes-sign.server";
+import { minutesPageSettings, notulenBodyHtml, signedFonts } from "@/lib/minutes-print.server";
 import { minutesBodyCss, minutesDoc } from "@/lib/minutes-doc";
 import { documentBodyCss } from "@/lib/document-style";
 import { SignLoginForm } from "../../sign/[token]/sign-login-form";
@@ -43,12 +43,13 @@ export default async function SignMinutesPage({ params }: { params: Promise<{ te
   }
 
   const s = await minutesPageSettings(slug, "");
+  const fonts = signedFonts(row.docFonts, await signedQr(slug, row.id)) ?? s.fonts;
   const role = sig.role === "leader" ? "Pimpinan Rapat" : "Notulis";
   return (
     <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8">
       <p className="text-sm text-muted-foreground">Anda menandatangani sebagai <strong>{role}</strong>. Baca dulu isinya.</p>
       <div className="overflow-x-auto rounded-xl border border-border bg-white p-4 text-black">
-        <style>{documentBodyCss(".body-notulen", s.font) + minutesBodyCss(".body-notulen", s.color)}</style>
+        <style>{documentBodyCss(".body-notulen", fonts) + minutesBodyCss(".body-notulen", s.color)}</style>
         <div className="body-notulen" dangerouslySetInnerHTML={{ __html: notulenBodyHtml(minutesDoc(row, s.org.name)) }} />
       </div>
       {sig.signedAt

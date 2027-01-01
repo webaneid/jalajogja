@@ -7,7 +7,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { createTenantDb, db, getSettings, tenants } from "@jalajogja/db";
 import { eq } from "drizzle-orm";
 import { randomUUID } from "crypto";
-import { chromium } from "playwright";
+import { renderLetterPdf, PdfBusyError } from "@/lib/letter-pdf.server";
+import { brandFonts, fontFaceCss, fontStack, type FontPair } from "@/lib/fonts";
 import { allowedLogoUrl, escapeHtml } from "@/lib/certificate-safety";
 import { getTenantAccess } from "@/lib/tenant";
 import { uploadFile, publicUrl, buildPath, ensureBucket } from "@/lib/minio";
@@ -25,7 +26,9 @@ function buildCertificateHtml({
   attendeeName,
   ticketName,
   registrationNumber,
+  fonts,
 }: {
+  fonts:              FontPair;
   orgName:            string;
   orgLogo:            string | null;
   eventTitle:         string;
@@ -54,12 +57,13 @@ function buildCertificateHtml({
 <head>
 <meta charset="UTF-8" />
 <style>
+  ${fontFaceCss([fonts.heading, fonts.body])}
   @page { size: A4 landscape; margin: 0; }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    font-family: "Georgia", serif;
+    font-family: ${fontStack(fonts.body)};
     background: #fff;
     color: #1a1a2e;
     width: 297mm;
@@ -275,7 +279,9 @@ export async function POST(
     ? formatInTz(event.startsAt, tenantTimezone, { day: "numeric", month: "long", year: "numeric" })
     : "";
 
+  const fonts = brandFonts(await getSettings(tenantClient, "display"));
   const html = buildCertificateHtml({
+    fonts,
     orgName,
     orgLogo,
     eventTitle:         event.title,
@@ -286,23 +292,13 @@ export async function POST(
     registrationNumber: reg.registrationNumber,
   });
 
-  // Playwright → PDF
   let pdfBuffer: Buffer;
-  let browser;
   try {
-    browser = await chromium.launch({ args: ["--no-sandbox", "--disable-setuid-sandbox"] });
-    // Tanpa JavaScript, dan tanpa akses jaringan selain logo
-    const page = await browser.newPage({ javaScriptEnabled: false });
-    await page.route("**/*", (route) => (orgLogo && route.request().url() === orgLogo ? route.continue() : route.abort()));
-    await page.setContent(html, { waitUntil: "networkidle" });
-    const rawPdf = await page.pdf({
-      width:  "297mm",
-      height: "210mm",
-      printBackground: true,
-    });
-    pdfBuffer = Buffer.from(rawPdf);
-  } finally {
-    await browser?.close();
+    pdfBuffer = await renderLetterPdf(html, "A4", { landscape: true });
+  } catch (err) {
+    console.error("[certificate pdf]", err);
+    return NextResponse.json({ error: err instanceof PdfBusyError ? "Server sedang sibuk, coba lagi sebentar." : "Gagal membuat sertifikat." },
+      { status: err instanceof PdfBusyError ? 503 : 500 });
   }
 
   // Upload ke MinIO

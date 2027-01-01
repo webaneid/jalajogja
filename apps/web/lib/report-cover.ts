@@ -55,7 +55,7 @@ export function coverHtml(p: CoverProps): string {
 }
 
 export const coverCss = (w: number, h: number, color: string) => `
-.cv { page: cover; position: relative; z-index: 5; width: ${w}mm; height: ${h}mm; margin-bottom: -1mm; overflow: hidden; break-after: page; font-family: Inter, Arial, sans-serif; background: #fff; }
+.cv { page: cover; position: relative; z-index: 5; width: ${w}mm; height: ${h}mm; margin-bottom: -1mm; overflow: hidden; break-after: page; font-family: var(--doc-heading, Arial); background: #fff; }
 .cv p { margin: 0; padding: 0; text-align: left; line-height: 1.2; overflow-wrap: anywhere; }
 .cv-full { position: absolute; inset: 0; background-size: cover; background-position: center; }
 .cv-pattern { background-color: ${color}; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.09) 0 6mm, transparent 6mm 14mm) !important; }

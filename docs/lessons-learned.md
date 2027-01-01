@@ -1217,3 +1217,14 @@ pengurus bisa menyimpan halaman berskrip. **Aturan:** jenis, ukuran, dan nama fi
 penyaji memakai daftar putih jenis + `nosniff`, selain PDF diunduh; isi file dicocokkan dengan tanda awalnya saat unggah.
 Catatan: file "internal" di bucket publik tidak benar-benar privat (rencana di `docs/arsitektur-document.md`).
 
+## [2027-01-01] PDF berfont web macet bila dijalankan dengan Bun
+
+**Gejala:** skrip uji yang memanggil Playwright `page.pdf()` berturut-turut dengan font web berhenti selamanya pada
+putaran ketiga. Dengan Node lancar; tanpa font web, Bun juga lancar.
+**Aturan:** kode yang membuat PDF diuji dengan Node (bundel `Bun.build --target=node`). Produksi aman karena `next start`
+berjalan dengan Node; jangan menjalankannya dengan `bun --bun`.
+
+## [2027-01-01] Daftar pilihan yang ditulis ulang di banyak tempat
+
+Font punya 7 daftar terpisah; akibatnya pilihan di satu layar tidak termuat di layar lain (Geist tidak pernah dimuat).
+**Aturan:** satu katalog (`lib/fonts.ts`); form, website, editor, dan PDF membaca dari sana.

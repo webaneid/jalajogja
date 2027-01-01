@@ -13,6 +13,7 @@ import { refRegencies } from "@jalajogja/db";
 import { eq, inArray } from "drizzle-orm"; // inArray masih dipakai untuk officer/member lookups
 import { getTenantAccess } from "@/lib/tenant";
 import { buildLetterHtml } from "@/lib/letter-html";
+import { documentFonts, frozenFonts } from "@/lib/fonts";
 import { renderLetterPdf, imageRatio, PdfBusyError } from "@/lib/letter-pdf.server";
 import { canSeeLetter } from "@/lib/letter-access.server";
 import { letterPdfKey, signatureSourceId, assignedSigners } from "@/lib/letter-content.server";
@@ -20,7 +21,6 @@ import { uploadPrivate, ensurePrivateBucket, deleteLegacyLetterPdf } from "@/lib
 
 // Default styling untuk PDF jika letter_config belum diatur
 const DEFAULT_LETTER_CONFIG_FULL = {
-  body_font:     "Times New Roman",
   margin_top:    20,
   margin_right:  20,
   margin_bottom: 20,
@@ -83,7 +83,6 @@ export async function POST(
     header_gap?:       number;
     footer_gap?:       number;
     paper_size?:       string;
-    body_font?:        string;
     margin_top?:       number;
     margin_right?:     number;
     margin_bottom?:    number;
@@ -92,7 +91,7 @@ export async function POST(
   } | undefined) ?? {};
 
   const template = {
-    bodyFont:       rawLetterConfig.body_font      ?? DEFAULT_LETTER_CONFIG_FULL.body_font,
+    fonts:          documentFonts(generalSettingsRaw, displaySettings),
     marginTop:      rawLetterConfig.margin_top     ?? DEFAULT_LETTER_CONFIG_FULL.margin_top,
     marginRight:    rawLetterConfig.margin_right   ?? DEFAULT_LETTER_CONFIG_FULL.margin_right,
     marginBottom:   rawLetterConfig.margin_bottom  ?? DEFAULT_LETTER_CONFIG_FULL.margin_bottom,
@@ -244,6 +243,11 @@ export async function POST(
       name: recipient.name, answer: c?.answer ?? null, answeredAt: c?.answeredAt ?? null, signaturePng: c?.signaturePng ?? null,
       qrDataUrl: c?.verificationHash ? await generateQrDataUrl(buildVerifyUrl(slug, c.verificationHash), await tenantQrColor(slug)) : null,
     };
+  }
+
+  // Surat yang sudah ditandatangani tetap memakai font saat ditandatangani
+  if (signers.length || recipientSign?.answeredAt) {
+    template.fonts = frozenFonts((source ?? letter).docFonts) ?? template.fonts;
   }
 
   // Build HTML

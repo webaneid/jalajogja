@@ -138,6 +138,7 @@ export function createLettersTable(s: ReturnType<typeof pgSchema>) {
     interTenantStatus: text("inter_tenant_status", { enum: INTER_TENANT_STATUSES }),
     // Tanda tangan — layout blok TTD + toggle tanggal
     signatureLayout:   text("signature_layout", { enum: SIGNATURE_LAYOUTS }).notNull().default("double"),
+    docFonts:          jsonb("doc_fonts"),   // font saat ditandatangani {heading, body}
     signatureShowDate: boolean("signature_show_date").notNull().default(true),
     // Data Lama: surat di luar aplikasi yang hanya didokumentasikan (tanpa nomor otomatis, PDF, TTD)
     isArchive:      boolean("is_archive").notNull().default(false),

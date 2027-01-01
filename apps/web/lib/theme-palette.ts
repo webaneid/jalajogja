@@ -1,3 +1,4 @@
+import { fontStack } from "@/lib/fonts";
 // Konversi hex → RGB
 function hexToRgb(hex: string): [number, number, number] | null {
   const clean = hex.replace("#", "").trim();
@@ -41,28 +42,6 @@ function shade(hex: string, ratio: number): string {
   if (!rgb) return hex;
   const mix = (c: number) => Math.round(c * (1 - ratio));
   return "#" + rgb.map(mix).map(n => n.toString(16).padStart(2, "0")).join("");
-}
-
-// Font families yang perlu Google Fonts
-const GOOGLE_FONT_SPEC: Record<string, string> = {
-  "Poppins":           "Poppins:wght@400;500;600;700",
-  "Philosopher":       "Philosopher:ital,wght@0,400;0,700;1,400",
-  "Plus Jakarta Sans": "Plus+Jakarta+Sans:wght@400;500;600;700",
-  "DM Sans":           "DM+Sans:wght@400;500;600",
-  "Nunito":            "Nunito:wght@400;600;700",
-  "Albert Sans":       "Albert+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400",
-};
-
-export function getGoogleFontsUrl(fonts: string[]): string | null {
-  const specs = [...new Set(fonts)]
-    .filter(f => GOOGLE_FONT_SPEC[f])
-    .map(f => GOOGLE_FONT_SPEC[f]);
-  if (specs.length === 0) return null;
-  return `https://fonts.googleapis.com/css2?family=${specs.join("&family=")}&display=swap`;
-}
-
-export function fontStack(name: string): string {
-  return `"${name}", system-ui, sans-serif`;
 }
 
 // CSS string yang di-inject ke <style> di PublicLayout

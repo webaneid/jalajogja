@@ -71,7 +71,7 @@ export function galleryHtml(items: GalleryItem[], width: number): string {
 export const galleryCss = (color: string) => `
 .g-card { break-inside: avoid; margin-bottom: 7mm; padding-bottom: 6mm; border-bottom: 1px solid #e2e2e2; }
 .g-card:last-child { border-bottom: 0; }
-.g-head { display: flex; gap: 3.5mm; align-items: flex-start; margin-bottom: 3mm; font-family: Inter, Arial, sans-serif; }
+.g-head { display: flex; gap: 3.5mm; align-items: flex-start; margin-bottom: 3mm; font-family: var(--doc-heading, Arial); }
 .g-head p { text-align: left; margin: 0; }
 .g-no { flex: none; font-size: 26pt; font-weight: 800; line-height: 1; color: ${color}; letter-spacing: -.02em; }
 .g-tag { font-size: 7.5pt; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: ${color}; line-height: 1.3; }
@@ -87,10 +87,10 @@ export const galleryCss = (color: string) => `
 .g-foot { display: flex; gap: 4mm; align-items: flex-start; margin-top: 3mm; }
 .g-foot > .g-text { flex: 1; min-width: 0; }
 .g-text .rich p, .g-text .rich li { font-size: 10pt; line-height: 1.4; text-align: left; }
-.g-result { font-family: Inter, Arial, sans-serif; background: ${color}12; border-left: 3px solid ${color}; border-radius: 0 2mm 2mm 0; padding: 2.5mm 3mm; }
+.g-result { font-family: var(--doc-body, Arial); background: ${color}12; border-left: 3px solid ${color}; border-radius: 0 2mm 2mm 0; padding: 2.5mm 3mm; }
 .g-foot > .g-result { width: 34%; flex: none; }
 .g-foot > .g-result:only-child { width: 100%; }
 .g-side .g-result { margin-top: 2mm; }
 .g-result span { display: block; font-size: 7pt; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: ${color}; margin-bottom: 1mm; }
-.g-result .rich p, .g-result .rich li { font-family: Inter, Arial, sans-serif; font-size: 9pt; font-weight: 600; line-height: 1.35; text-align: left; margin: 0; min-height: 0; }
+.g-result .rich p, .g-result .rich li { font-family: var(--doc-body, Arial); font-size: 9pt; font-weight: 600; line-height: 1.35; text-align: left; margin: 0; min-height: 0; }
 `;

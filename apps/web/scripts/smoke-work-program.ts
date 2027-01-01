@@ -232,7 +232,7 @@ try {
   const item = { ...base, divisionName: "A", program: 1 };
   check("saringan bulan/tahun", matchProgram(item, { month: "2026-04" }) && !matchProgram(item, { month: "2026-06" })
     && matchProgram(item, { year: "2026" }) && !matchProgram(item, { year: "2027" }));
-  const html = buildWorkProgramHtml({ kind: "evaluasi", orgName: "<img src=x>", termName: "T", filterText: "<script>",
+  const html = buildWorkProgramHtml({ kind: "evaluasi", orgName: "<img src=x>", termName: "T", filterText: "<script>", fonts: { heading: "Inter", body: "Inter" },
     rows: [{ ...summary, title: "<b onload=1>", lastNote: { date: "2026-12-01", note: "<script>y</script>", followUp: null } }] });
   check("PDF: isian di-escape", !/<script|<img|<b onload/i.test(html));
 

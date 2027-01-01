@@ -1,5 +1,7 @@
 "use server";
 
+import { documentFontChoice, documentFonts } from "@/lib/fonts";
+import { freezeSignedFonts } from "@/lib/document-fonts.server";
 import { currentOfficer } from "@/lib/officer-term.server";
 import type { TenantUserForPermission } from "@/lib/permissions";
 import { createTenantDb, getSettings, upsertSetting, db, members, contacts, refRegencies } from "@jalajogja/db";
@@ -12,7 +14,7 @@ import { eq, sql, and, isNull, inArray } from "drizzle-orm";
 import { encryptPii } from "@jalajogja/db";
 import { assignedSigners, signatureSourceId, withUnsignedLetter, letterContentHash, letterPdfKey, SIGNED_LOCK_MESSAGE } from "@/lib/letter-content.server";
 import { deletePrivate, deleteLegacyLetterPdf } from "@/lib/minio";
-import { safeFont, safeMargin, safeImageUrl } from "@/lib/letter-safety";
+import { safeMargin, safeImageUrl } from "@/lib/letter-safety";
 import { actorName, dropLetterPdf, logLetter, nextSequence, nextUnusedNumber } from "@/lib/letter-access.server";
 import { scanList } from "@/lib/letter-scan";
 import { sendMailForTenant } from "@/lib/mail-dispatch.server";
@@ -1535,7 +1537,8 @@ export type LetterConfig = {
   header_gap?:      number;          // mm, jarak kop ke isi
   footer_gap?:      number;          // mm, jarak isi ke footer
   paper_size:       "A4" | "F4" | "Letter";
-  body_font:       string;
+  doc_heading_font: string;         // "" = ikuti brand
+  doc_body_font:    string;
   margin_top:      number;
   margin_right:    number;
   margin_bottom:   number;
@@ -1565,10 +1568,13 @@ export async function saveLetterConfigAction(
   const tenantClient = createTenantDb(slug);
 
   try {
+    await freezeSignedFonts(slug);
+    const choice = documentFontChoice(config as unknown as Record<string, unknown>);
     await upsertSetting(tenantClient, "letter_config", "general", {
       ...config,
       paper_size:       ["A4", "F4", "Letter"].includes(config.paper_size) ? config.paper_size : "A4",
-      body_font:        safeFont(config.body_font),
+      doc_heading_font: choice.heading,
+      doc_body_font:    choice.body,
       margin_top:       safeMargin(config.margin_top, 20),
       margin_right:     safeMargin(config.margin_right, 20),
       margin_bottom:    safeMargin(config.margin_bottom, 20),
@@ -1689,8 +1695,9 @@ export async function getLetterPageSettingsAction(slug: string) {
   if (!access || !(canWrite(access.tenantUser, "surat") || getPermission(access.tenantUser, "surat") === "read")) return null;
 
   const tenantClient = createTenantDb(slug);
-  const [general, contact, types] = await Promise.all([
+  const [general, display, contact, types] = await Promise.all([
     getSettings(tenantClient, "general"),
+    getSettings(tenantClient, "display"),
     getSettings(tenantClient, "contact"),
     tenantClient.db.select().from(tenantClient.schema.letterTypes),
   ]);
@@ -1704,7 +1711,7 @@ export async function getLetterPageSettingsAction(slug: string) {
 
   return {
     paper: (["A4", "F4", "Letter"].includes(c.paper_size ?? "") ? c.paper_size : null) as "A4" | "F4" | "Letter" | null,
-    font: safeFont(c.body_font),
+    fonts: documentFonts(general, display),
     margins: {
       top: safeMargin(c.margin_top, 20), right: safeMargin(c.margin_right, 20),
       bottom: safeMargin(c.margin_bottom, 20), left: safeMargin(c.margin_left, 25),

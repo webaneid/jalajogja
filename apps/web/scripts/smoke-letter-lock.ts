@@ -30,7 +30,7 @@ const html = await buildLetterHtml({
   letterNumber: "1", letterDate: "2026-12-27", subject: "s", sender: "a", recipient: "b", body: "", signers: [],
   orgName: "o", orgAddress: "", orgPhone: "", orgEmail: "", identitasLayout: "layout1", dateFormat: "masehi",
   attachmentLabel: null, showLampiran: true, letterTypeName: "", orgCity: "", hijriOffset: 0, signatureLayout: "double",
-  primaryColor: "red;}<script>", template: { bodyFont: 'x"}</style><script>1</script>', marginTop: 20, marginRight: 20,
+  primaryColor: "red;}<script>", template: { fonts: { heading: 'x"}</style><script>1</script>', body: 'x"}</style><script>1</script>' }, marginTop: 20, marginRight: 20,
     marginBottom: 20, marginLeft: 25, headerImageUrl: 'x" onerror="1', footerImageUrl: null, paperSize: "A4" },
 });
 check("html tanpa sisipan", !html.includes("<script") && !html.includes("onerror"));
@@ -44,7 +44,7 @@ const city = await buildLetterHtml({
   letterNumber: "1", letterDate: "2026-12-27", subject: "s", sender: "a", recipient: "b", body: "", signers: [],
   orgName: "o", orgAddress: "", orgPhone: "", orgEmail: "", identitasLayout: "layout1", dateFormat: "masehi",
   attachmentLabel: null, showLampiran: true, letterTypeName: "", orgCity: "<style>x</style>", hijriOffset: 0, signatureLayout: "double",
-  template: { bodyFont: "Lora", marginTop: 20, marginRight: 20, marginBottom: 20, marginLeft: 25, headerImageUrl: null, footerImageUrl: null, paperSize: "A4" },
+  template: { fonts: { heading: "Lora", body: "Lora" }, marginTop: 20, marginRight: 20, marginBottom: 20, marginLeft: 25, headerImageUrl: null, footerImageUrl: null, paperSize: "A4" },
 });
 check("kota surat di-escape", !city.includes("<style>x"));
 

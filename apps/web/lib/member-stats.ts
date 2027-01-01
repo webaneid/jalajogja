@@ -117,7 +117,7 @@ export function memberChartsHtml(s: MemberStats): string {
 }
 
 export const memberChartsCss = (color: string) => `
-.mc { font-family: Inter, Arial, sans-serif; font-size: 9pt; line-height: 1.35; color: #111; text-align: left; }
+.mc { font-family: var(--doc-body, Arial); font-size: 9pt; line-height: 1.35; color: #111; text-align: left; }
 .mc h4 { font-size: 10.5pt; font-weight: 700; margin: 0 0 1mm; }
 .mc p.mc-note { color: #555; font-size: 8.5pt; margin: 0 0 2mm; text-align: left; }
 .mc-block { margin-top: 6mm; }

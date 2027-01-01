@@ -8,7 +8,8 @@ import { HeaderVisibility } from "@/components/website/public/layout/header-visi
 import { PublicFooter } from "@/components/website/public/layout/public-footer";
 import { FooterBottomNav } from "@/components/website/public/layout/footer-bottom-nav";
 import { parseNavMenu } from "@/lib/nav-menu";
-import { buildTenantThemeCss, getGoogleFontsUrl } from "@/lib/theme-palette";
+import { buildTenantThemeCss } from "@/lib/theme-palette";
+import { brandFonts, fontFaceCss } from "@/lib/fonts";
 import { resolveBaseUrl } from "@/lib/resolve-base-url";
 import { stripTenantPrefix } from "@/lib/strip-tenant-prefix";
 import { TrackingScripts } from "@/components/website/public/tracking-scripts";
@@ -102,8 +103,7 @@ export default async function PublicLayout({
   const footerLogoUrl  = (generalSettings.footer_logo_url   as string | undefined) ?? null;
   const primaryColor   = (displaySettings.primary_color     as string | undefined) ?? "#2563eb";
   const secondaryColor = (displaySettings.secondary_color   as string | undefined) ?? "#64748b";
-  const bodyFont       = (displaySettings.font              as string | undefined) ?? "Inter";
-  const headingFont    = (displaySettings.heading_font      as string | undefined) ?? "Inter";
+  const { body: bodyFont, heading: headingFont } = brandFonts(displaySettings);
   // Jika custom domain: strip slug prefix dari semua nav href agar link tampil clean
   const rawNavMenu = parseNavMenu(websiteSettings.nav_menu, slug);
   const navMenu    = isCustomDomain
@@ -136,7 +136,6 @@ export default async function PublicLayout({
   }
 
   const themeCss      = buildTenantThemeCss({ primaryColor, secondaryColor, bodyFont, headingFont });
-  const googleFontUrl = getGoogleFontsUrl([bodyFont, headingFont]);
 
   // Resolve nama wilayah dari IDs (selalu — agar data lama tetap tampil)
   type StoredAddress = {
@@ -182,20 +181,9 @@ export default async function PublicLayout({
 
   return (
     <>
-      {/* Google Fonts — di-hoist Next.js ke <head> otomatis */}
-      {googleFontUrl && (
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-      )}
-      {googleFontUrl && (
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      )}
-      {googleFontUrl && (
-        <link rel="stylesheet" href={googleFontUrl} />
-      )}
-
       {/* CSS variables tema tenant — override Tailwind di scope .public-layout */}
       {/* eslint-disable-next-line react/no-danger */}
-      <style dangerouslySetInnerHTML={{ __html: themeCss }} />
+      <style dangerouslySetInnerHTML={{ __html: fontFaceCss([bodyFont, headingFont]) + themeCss }} />
 
       {/* GTM / GA4 / Meta Pixel — ID divalidasi, hanya front-end publik */}
       {/* GTM = JavaScript bebas → hanya di domain milik tenant, tidak pernah di domain bersama */}

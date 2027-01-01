@@ -108,7 +108,7 @@ async function HomeContent({ params }: { params: Params }) {
         <h1 className="text-3xl font-bold">{tenant.name}</h1>
         <p className="text-muted-foreground">
           Website sedang dipersiapkan. Silakan atur halaman beranda di{" "}
-          <strong>Pengaturan → Website</strong>.
+          <strong>Website → Pengaturan</strong>.
         </p>
       </div>
     );
