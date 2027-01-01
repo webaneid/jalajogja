@@ -4,6 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { createTenantDb, db, reportSubmissions, tenants, user, type SubmissionSigner } from "@jalajogja/db";
 import { canEdit, getSuratScope, hasReadAccess } from "@/lib/permissions";
 import { hasReportModule, isUuid } from "@/lib/activities";
+import { notifyPusat } from "@/lib/notices.server";
 import { finalDocument, getReportSignatures, SIGN_ROLES, type ReportSignAccess } from "@/lib/report-sign.server";
 
 const fail = (error: string) => ({ success: false as const, error });
@@ -60,5 +61,11 @@ export async function submitReport(slug: string, access: ReportSignAccess & { us
   };
   await db.insert(reportSubmissions).values({ tenantId: access.tenant.id, year: report.year, ...values })
     .onConflictDoUpdate({ target: [reportSubmissions.tenantId, reportSubmissions.year], set: values });
+  // Kabar ke Pusat; laporan sudah terkirim, jadi kegagalan di sini tidak membatalkannya
+  await notifyPusat({
+    source: `laporan:${access.tenant.id}:${report.year}`, senderTenantId: access.tenant.id, senderName: access.tenant.name,
+    title: `${access.tenant.name} mengirim Laporan Tahunan ${report.year}`, body: `Dikirim oleh ${values.sentBy}.`,
+    link: `laporan-diterima/${slug}`, module: "laporan",
+  }).catch((err) => console.error("[notifyPusat]", (err as { code?: string })?.code));
   return { success: true as const };
 }

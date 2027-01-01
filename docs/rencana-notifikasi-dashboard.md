@@ -1,6 +1,6 @@
 # Rencana: Lonceng di dashboard pengurus
 
-Status: **rencana** (2027-01-02), belum ada kode. Menunggu keputusan user (§ 6).
+Status: **tahap 1–3 selesai kode** (2027-01-02), belum di-push. Migration **0143 wajib sebelum kode**.
 
 ## 1. Masalah
 Modul Pengumuman (`rencana-pengumuman.md`) hanya untuk pengunjung dan anggota tenant. Pengurus di dashboard tidak
@@ -19,7 +19,7 @@ Modul Pengumuman yang ada **tidak diubah** (sasarannya lain).
 
 ## 3. Data (schema public, bukan per tenant)
 - `notices`: pengirim (platform | tenant), sasaran (semua | jenis organisasi | daftar organisasi), judul, isi teks,
-  tautan dalam dashboard, modul (untuk izin), penting, berlaku sampai, dibuat.
+  tautan dalam dashboard (hanya kabar otomatis), modul (untuk izin), penting, berlaku sampai, dibuat.
 - `notice_reads`: notice + akun.
 
 Satu pengumuman ke semua organisasi = satu baris. Tenant baru tidak butuh langkah tambahan.
@@ -34,7 +34,6 @@ Satu pengumuman ke semua organisasi = satu baris. Tenant baru tidak butuh langka
 2. Kirim dari IKPM Pusat.
 3. Kejadian otomatis: Laporan Tahunan terkirim (pertama). Surat antar-organisasi menyusul bila fiturnya sudah ada.
 
-## 6. Keputusan user
-1. Penerima hanya pengurus di dashboard (usul), atau anggota juga?
-2. Cukup lonceng (usul), atau pengumuman penting juga dikirim lewat email/WhatsApp?
-3. Pengurus organisasi boleh membalas? (usul: tidak, satu arah)
+## 6. Keputusan user (2027-01-02)
+Komunikasi antar-organisasi di dashboard: platform ke organisasi, IKPM Pusat ke organisasi, dan kabar otomatis ke Pusat
+saat laporan dikirim. Satu arah, hanya lonceng (tanpa email/WhatsApp).
