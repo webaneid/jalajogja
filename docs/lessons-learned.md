@@ -8,6 +8,12 @@
 
 ---
 
+## [2027-01-02] Build di VPS mati: "JavaScript heap out of memory"
+**Root cause:** Node membatasi memori sekitar 2 GB; pemeriksaan tipe melewatinya sesudah proyek membesar. Laptop tidak
+memperlihatkannya.
+**Fix:** batas 4 GB di skrip `build` (`apps/web/package.json`).
+**Pencegahan:** bila build di server gagal, jangan `pm2 restart` — folder `.next` sudah tidak lengkap.
+
 ## [2027-01-01] Tombol berhasil di layar, tetapi tidak tersimpan
 **Gejala:** "Kirim Surat" tampak berhasil, status di database tetap draf. Menyetujui mitra gagal tanpa pesan.
 **Root cause:** (1) layar mengubah state sendiri sesudah memanggil action yang tidak menulis kolom `status`
