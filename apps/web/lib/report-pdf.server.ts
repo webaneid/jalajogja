@@ -50,5 +50,7 @@ export async function buildReportDocument(
   // Kata "Forum"/"PC" tidak diulang bila sudah ada di nama organisasi
   const prefix = data.forum ? "FORUM" : "PC";
   const filename = `LAPORAN TAHUNAN_${prefix}_${clean.toUpperCase().replace(new RegExp(`^${prefix}[ _]+`), "")}_${report.year}.pdf`;
-  return { html, paper: pageSettings(data.settings.general).paper, filename };
+  const { filled, income, expense, closing } = data.finance;
+  const summary = { filled: !!filled, income, expense, closing };
+  return { html, paper: pageSettings(data.settings.general).paper, filename, summary };
 }

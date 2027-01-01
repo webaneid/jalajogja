@@ -54,7 +54,7 @@ try {
   lainOfficerId = ol!.id;
 
   const [report] = await tdb.insert(schema.annualReports)
-    .values({ year: YEAR, periodStart: `${YEAR}-01-01`, periodEnd: `${YEAR}-12-31` }).returning();
+    .values({ year: YEAR, periodStart: `${YEAR}-01-01`, periodEnd: `${YEAR}-12-31`, content: { fields: { "fin.saldoAwal": "5000000" } } }).returning();
   reportId = report!.id;
 
   const [surat] = await tdb.insert(schema.letters).values({
@@ -99,6 +99,8 @@ try {
   cek("coretan diolah ulang dan kecil", !!sig?.drawing && sig.drawing.length < 280_000);
   const found = await lib.findReportSignature(SLUG, sig!.verificationHash!);
   cek("verifikasi menemukan", found?.year === YEAR && found.name === "TES-TTD Ketua");
+  cek("ringkasan keuangan dibekukan", !!found?.summary?.filled && found.summary.closing === 5_000_000 && found.reportId === reportId);
+  cek("angka ringkasan sama dengan di dokumen", !!sebelum?.html.includes("Saldo akhir periode pelaporan sebesar Rp"));
   cek("hash tidak berlaku di tenant lain", !(await lib.findReportSignature(LAIN, sig!.verificationHash!)));
   const sesudah = await lib.finalDocument(SLUG, reportId, { letters: true });
   cek("QR tercetak, coretan tidak", !!sesudah?.html.includes('class="ttd-qr"') && !sesudah.html.includes(sig!.drawing!.slice(0, 80)));

@@ -66,6 +66,8 @@ export function createAnnualReportsTable(s: ReturnType<typeof pgSchema>) {
 
 // Tanda tangan digital Laporan Tahunan (migration 0134). Ada baris di report_finals = laporan final (terkunci).
 export type ReportSignRole = "ketua" | "sekretaris";
+/** Angka yang dibekukan untuk halaman verifikasi. filled=false: keuangan tidak diisi. */
+export type ReportSummary = { filled: boolean; income: number; expense: number; closing: number };
 
 export function createReportFinalsTable(s: ReturnType<typeof pgSchema>) {
   return s.table("report_finals", {
@@ -73,6 +75,7 @@ export function createReportFinalsTable(s: ReturnType<typeof pgSchema>) {
     html:        text("html").notNull(),        // dokumen beku; kolom QR diisi saat disajikan
     paper:       text("paper").notNull(),
     filename:    text("filename").notNull(),
+    summary:     jsonb("summary").$type<ReportSummary>(),
     finalizedBy: uuid("finalized_by"),
     finalizedAt: timestamp("finalized_at", { withTimezone: true }).notNull().defaultNow(),
   });

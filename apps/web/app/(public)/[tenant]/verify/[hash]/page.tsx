@@ -12,6 +12,10 @@ import { findMinutesSignature } from "@/lib/minutes-sign.server";
 import { findReportSignature } from "@/lib/report-sign.server";
 import { findProducerTermAcceptance } from "@/lib/producer-terms.server";
 import { getTenantAccess } from "@/lib/tenant";
+import { hasReadAccess } from "@/lib/permissions";
+import { hasReportModule } from "@/lib/activities";
+import { rupiah } from "@/lib/report-fields";
+import { PublicButton } from "@/components/website/public/ui/public-button";
 
 export const metadata = { robots: { index: false, follow: false } };
 
@@ -88,7 +92,10 @@ export default async function VerifyPage({
     const signed = await findReportSignature(slug, hash);
     if (signed) {
       // Coretan hanya untuk pengurus tenant ini yang sedang login
-      const showDrawing = !!signed.drawing && !!(await getTenantAccess(slug));
+      const access = await getTenantAccess(slug);
+      const showDrawing = !!signed.drawing && !!access;
+      const showOriginal = !!access && hasReportModule(access.tenant.tenantType) && hasReadAccess(access.tenantUser, "laporan");
+      const summary = signed.summary;
       return (
         <VerifyLayout orgName={tenant.name} valid>
           <div className="flex items-center gap-3 text-green-600">
@@ -109,6 +116,28 @@ export default async function VerifyPage({
               </div>
             ))}
           </div>
+          {summary && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">Ringkasan keuangan yang ditandatangani</p>
+              {summary.filled ? (
+                <div className="rounded-lg border border-border divide-y divide-border text-sm">
+                  {([["Total pemasukan", summary.income], ["Total pengeluaran", summary.expense], ["Saldo akhir", summary.closing]] as const).map(([k, v]) => (
+                    <div key={k} className="px-4 py-2.5 grid grid-cols-[140px_1fr]">
+                      <span className="text-muted-foreground">{k}</span><span className="font-medium">{rupiah(v)}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">Keuangan tidak diisi pada laporan ini.</p>
+              )}
+              <p className="text-xs text-muted-foreground">Cocokkan dengan dokumen di tangan Anda. Bila berbeda, dokumen tersebut sudah diubah.</p>
+            </div>
+          )}
+          {showOriginal && (
+            <PublicButton href={`/api/reports/${signed.reportId}/pdf?slug=${slug}`} variant="outline-dark" size="md" icon="external" className="btn-full" target="_blank">
+              Lihat dokumen asli
+            </PublicButton>
+          )}
           {showDrawing && (
             <div className="rounded-lg border border-border bg-white p-4 text-center">
               <img src={`data:image/png;base64,${signed.drawing}`} alt={`Coretan tanda tangan ${signed.name}`} className="mx-auto max-h-40" />

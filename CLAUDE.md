@@ -1194,8 +1194,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
 - **2027-01-01 — Menu navigasi dengan submenu (dua tingkat) + perbaikan SVG unggahan: commit lokal, BELUM push/deploy.**
-  Menu publik WAJIB dirender lewat `components/website/public/nav/`. Setelah deploy jalankan `scripts/harden-svg.ts`
-  (dry-run lalu `--apply`) di VPS. Tanpa migration. `docs/arsitektur-menu-navigasi.md`.
+  Menu publik WAJIB dirender lewat `components/website/public/nav/`.
+  Sekalian: QR Laporan Tahunan menampilkan ringkasan keuangan beku — **migration 0136 wajib sebelum kode**. Setelah deploy jalankan `scripts/harden-svg.ts`
+  (dry-run lalu `--apply`) di VPS. Menu sendiri tanpa migration. `docs/arsitektur-menu-navigasi.md`.
 - **2026-12-30 — Program Kerja (tahap 1–5), periode otomatis dari tanggal, pengurus lama + sejarah ketua: DEPLOYED di VPS**
   (sampai `eb38ff25`, migration 0128–0132; `/susunan-pengurus/sejarah` 200, log error kosong; fitur di balik login belum
   dikonfirmasi user di produksi). Akses dari jabatan di divisi (ADR-0013). Pelaksanaan =
@@ -1233,7 +1234,6 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   (`docs/rencana-notulensi.md` § 5), tanda tangan digital Laporan Tahunan (`docs/rencana-laporan-tahunan.md`), tabel daftar
   dashboard seragam, pesan pendaftaran sinkron + tombol WhatsApp admin (`docs/arsitektur-akun.md`).
   Aturan: daftar baru WAJIB pakai `ResponsiveTable` + `ListPage` (`docs/rencana-tabel-seragam.md`).
-  Terbuka: QR tanda tangan laporan belum terikat isi dokumen.
 - **2026-12-27 — Surat: editor berhalaman, tanda tangan penerima (`{{ttd.penerima}}`, verifikasi 6 digit nomor HP), Lampiran,
   Susunan nama, isian variabel. Sudah push + DEPLOYED.** Migration 0118 + 0119.
   **MoU BELUM dibuat dan belum dicoba** (rencana: dua pihak + NIK kontak + verifikasi KETAT pakai kode).

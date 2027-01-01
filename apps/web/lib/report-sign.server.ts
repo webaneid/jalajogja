@@ -223,11 +223,11 @@ export async function finalDocument(slug: string, reportId: string, opts: { lett
 /** Untuk halaman verifikasi publik. */
 export async function findReportSignature(slug: string, hash: string) {
   const { db: tdb, schema } = createTenantDb(slug);
-  const s = schema.reportSignatures, r = schema.annualReports;
+  const s = schema.reportSignatures, r = schema.annualReports, f = schema.reportFinals;
   const [row] = await tdb.select({
-    name: s.name, position: s.position, signedAt: s.signedAt, drawing: s.drawing, year: r.year,
-  }).from(s).innerJoin(r, eq(r.id, s.reportId))
+    name: s.name, position: s.position, signedAt: s.signedAt, drawing: s.drawing, year: r.year, reportId: r.id, summary: f.summary,
+  }).from(s).innerJoin(r, eq(r.id, s.reportId)).innerJoin(f, eq(f.reportId, s.reportId))
     .where(and(eq(s.verificationHash, hash), isNotNull(s.signedAt))).limit(1)
-    .catch(() => []);   // migration 0134 belum jalan = tidak ditemukan
+    .catch(() => []);   // migration 0134/0136 belum jalan = tidak ditemukan
   return row ?? null;
 }

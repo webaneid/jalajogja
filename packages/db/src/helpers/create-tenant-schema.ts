@@ -575,6 +575,7 @@ export async function createTenantSchemaInDb(
       html          text NOT NULL,
       paper         text NOT NULL,
       filename      text NOT NULL,
+      summary       jsonb,
       finalized_by  uuid REFERENCES "${s}".users(id) ON DELETE SET NULL,
       finalized_at  timestamptz NOT NULL DEFAULT now()
     )

@@ -308,7 +308,23 @@ login lewat tautan dari HP asli, tanda tangan Ketua (akun lain), produksi.
 - **High, diperbaiki:** tabel "instansi yang berkomunikasi" di rekap surat ikut tersaji pada PDF final ke pembaca tanpa
   akses semua surat. Kini ditandai dan dibuang; uji menambah surat contoh dan sempat gagal sebelum perbaikan.
 - Low, diperbaiki: gambar dokumen beku masih lewat URL; `signLink` bisa melempar error saat bersamaan.
-- **Low, terbuka:** QR tidak terikat pada isi dokumen (QR asli bisa ditempel ke PDF yang diubah). Bila perlu: tampilkan
+- **Low, ditangani kemudian** (lihat "QR diikat ke angka dokumen"): QR tidak terikat pada isi dokumen (QR asli bisa ditempel ke PDF yang diubah). Bila perlu: tampilkan
   ringkasan (mis. saldo akhir) atau sidik dokumen di halaman verifikasi.
 - Catatan desain: penanda membaca dokumen lengkap (termasuk daftar surat); "Buka kembali" boleh oleh siapa pun dengan
   Laporan ubah (termasuk bendahara) dan tidak meninggalkan jejak.
+
+## QR diikat ke angka dokumen (2027-01-01)
+
+**Masalah:** QR hanya membuktikan siapa menandatangani dan kapan. QR asli bisa ditempel ke PDF yang angkanya diubah.
+**Keputusan user:** angka keuangan boleh tampil bagi siapa pun yang memindai.
+
+- Saat difinalkan, ringkasan (pemasukan, pengeluaran, saldo akhir) ikut dibekukan: `report_finals.summary` (jsonb,
+  migration **0136, wajib sebelum kode**). Sumbernya data yang sama dengan PDF.
+- Halaman verifikasi menampilkannya untuk dicocokkan dengan dokumen di tangan. Keuangan kosong = ditulis "tidak diisi".
+- Pengurus berizin baca Laporan mendapat tombol **Lihat dokumen asli** (rute PDF yang ada; hak akses tidak berubah,
+  daftar surat tetap dibuang bila tidak berhak).
+- Laporan yang sudah final sebelum 0136 tidak punya ringkasan: buka kembali, finalkan, tanda tangani ulang.
+- **Batas:** perubahan narasi hanya ketahuan dengan membandingkan ke dokumen asli.
+
+Status: selesai, commit lokal. Diuji: `smoke-report-sign.ts` (termasuk ringkasan), browser lokal halaman verifikasi
+sebagai umum dan pengurus. Belum diuji: pengurus tanpa akses Laporan di browser, dan DDL tenant baru.
