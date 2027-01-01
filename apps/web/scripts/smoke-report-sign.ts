@@ -73,7 +73,7 @@ try {
   cek("pengurus tanpa akun boleh dipilih tetapi tidak bisa tanda tangan", opts.options.some((o) => o.id === tanpaAkun && !o.hasAccount));
   cek("finalkan", (await lib.finalizeReport(SLUG, acc(), reportId, pilih)).success);
   cek("tidak bisa finalkan dua kali", !(await lib.finalizeReport(SLUG, acc(), reportId, pilih)).success);
-  cek("isian terkunci saat final", await tdb.transaction((tx) => lib.isFinal(tx, schema, reportId)));
+  cek("belum ditandatangani: isian tidak terkunci", !(await tdb.transaction((tx) => lib.isLocked(tx, schema, reportId))));
 
   const sebelum = await lib.finalDocument(SLUG, reportId, { letters: true });
   cek("dokumen beku tersedia", !!sebelum?.html.includes("TES-TTD Ketua"));
@@ -95,6 +95,7 @@ try {
   cek("ketua menandatangani dengan coretan", (await lib.signReport(SLUG, token, "tes-ttd-ketua", versi, await png(1600, 700))).success);
   cek("tidak bisa dua kali", !(await lib.signReport(SLUG, token, "tes-ttd-ketua", versi, null)).success);
 
+  cek("sudah ditandatangani: isian terkunci", await tdb.transaction((tx) => lib.isLocked(tx, schema, reportId)));
   const [sig] = await tdb.select().from(schema.reportSignatures).where(eq(schema.reportSignatures.token, token));
   cek("coretan diolah ulang dan kecil", !!sig?.drawing && sig.drawing.length < 280_000);
   const found = await lib.findReportSignature(SLUG, sig!.verificationHash!);
@@ -105,11 +106,25 @@ try {
   const sesudah = await lib.finalDocument(SLUG, reportId, { letters: true });
   cek("QR tercetak, coretan tidak", !!sesudah?.html.includes('class="ttd-qr"') && !sesudah.html.includes(sig!.drawing!.slice(0, 80)));
 
+  cek("cabut tanpa izin ditolak", !(await lib.revokeSignatures(SLUG, acc("tidak-ada"), reportId)).success);
+  cek("cabut tanda tangan", (await lib.revokeSignatures(SLUG, acc(), reportId)).success);
+  cek("QR lama tidak berlaku", !(await lib.findReportSignature(SLUG, sig!.verificationHash!)));
+  cek("sesudah dicabut isian terbuka", !(await tdb.transaction((tx) => lib.isLocked(tx, schema, reportId))));
+  const lama = (await lib.signContext(SLUG, token))!.final.finalizedAt.toISOString();
+  await tdb.update(schema.annualReports).set({ content: { fields: { "fin.saldoAwal": "7000000" } }, updatedAt: new Date() })
+    .where(eq(schema.annualReports.id, reportId));
+  cek("diubah sesudah dibaca: tanda tangan versi lama ditolak", !(await lib.signReport(SLUG, token, "tes-ttd-ketua", lama, null)).success);
+  const baru = (await lib.signContext(SLUG, token))!.final.finalizedAt.toISOString();
+  cek("dokumen ikut perubahan", baru !== lama && !!(await lib.finalDocument(SLUG, reportId, { letters: true }))?.html.includes("7.000.000"));
+  cek("tautan yang sama bisa menandatangani versi baru", (await lib.signReport(SLUG, token, "tes-ttd-ketua", baru, null)).success);
+  const [ulang] = await tdb.select().from(schema.reportSignatures).where(eq(schema.reportSignatures.token, token));
+  cek("ringkasan versi baru", (await lib.findReportSignature(SLUG, ulang!.verificationHash!))?.summary?.closing === 7_000_000);
+
   cek("buka kembali tanpa izin ditolak", !(await lib.reopenReport(SLUG, acc("tidak-ada"), reportId)).success);
   cek("buka kembali", (await lib.reopenReport(SLUG, acc(), reportId)).success);
   cek("hash tidak valid lagi", !(await lib.findReportSignature(SLUG, sig!.verificationHash!)));
   cek("tautan mati", !(await lib.signContext(SLUG, token)));
-  cek("isian terbuka lagi", !(await tdb.transaction((tx) => lib.isFinal(tx, schema, reportId))));
+  cek("isian terbuka lagi", !(await tdb.transaction((tx) => lib.isLocked(tx, schema, reportId))));
 } finally {
   if (suratId) await tdb.delete(schema.letters).where(eq(schema.letters.id, suratId));
   if (reportId) await tdb.delete(schema.annualReports).where(eq(schema.annualReports.id, reportId));

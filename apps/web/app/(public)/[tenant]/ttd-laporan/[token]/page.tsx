@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { isActiveTenant } from "@/lib/tenant-active";
-import { isSigner, signContext } from "@/lib/report-sign.server";
+import { isSigner, refreshDraft, signContext } from "@/lib/report-sign.server";
 import { SignLoginForm } from "../../sign/[token]/sign-login-form";
 import { SignPanel } from "./sign-panel";
 
@@ -25,7 +25,8 @@ export default async function SignReportPage({ params }: { params: Promise<{ ten
   if (!ctx) {
     return <Card title="Tautan Tidak Berlaku"><p className="text-sm text-muted-foreground">Minta pengurus mengirim tautan baru.</p></Card>;
   }
-  const { sig, final, year } = ctx;
+  const { sig, year } = ctx;
+  let { final } = ctx;
   const session = await auth.api.getSession({ headers: await headers() });
   // Sebelum masuk tidak ada isi laporan yang ditampilkan
   if (!session?.user?.id) {
@@ -38,6 +39,9 @@ export default async function SignReportPage({ params }: { params: Promise<{ ten
   if (!(await isSigner(sig.memberId, session.user.id))) {
     return <Card title="Akses Ditolak"><p className="text-sm text-muted-foreground">Tautan ini untuk orang lain.</p></Card>;
   }
+
+  // Laporan masih bisa diubah sampai ditandatangani: tampilkan versi terbaru
+  if (await refreshDraft(slug, sig.reportId)) final = (await signContext(slug, token))?.final ?? final;
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8">

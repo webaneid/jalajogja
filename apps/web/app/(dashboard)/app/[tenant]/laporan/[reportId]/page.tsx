@@ -28,7 +28,8 @@ export default async function LaporanDetailPage({ params, searchParams }: {
   const [final, signatures, people] = await Promise.all([
     getFinal(slug, report.id), getReportSignatures(slug, report.id), signerOptions(slug, access.tenant, report),
   ]);
-  const open = editable && !final;   // laporan final: isian dan sampul terkunci
+  const locked = signatures.some((s) => s.signedAt);   // sudah ditandatangani: isian dan sampul terkunci
+  const open = editable && !locked;
   const stamp = (d: Date) => d.toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" });
   const asked = (await searchParams).tab;
   const tab: ReportTab = REPORT_TABS.find((t) => t.id === asked)?.id ?? "kegiatan";
@@ -70,7 +71,7 @@ export default async function LaporanDetailPage({ params, searchParams }: {
           <p className="text-sm text-muted-foreground">{formatDay(report.periodStart)} – {formatDay(report.periodEnd)}</p>
         </div>
         <div className="flex items-center gap-4">
-          {deletable && !final && <DeleteReportButton slug={slug} id={report.id} />}
+          {deletable && !locked && <DeleteReportButton slug={slug} id={report.id} />}
           <a href={`/api/reports/${report.id}/pdf?slug=${slug}`} target="_blank" rel="noreferrer"
             className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90">
             <FileDown className="size-4" /> Lihat PDF
@@ -82,7 +83,7 @@ export default async function LaporanDetailPage({ params, searchParams }: {
         slug={slug}
         id={report.id}
         editable={editable}
-        finalizedAt={final ? stamp(final.finalizedAt) : null}
+        requestedAt={final ? stamp(final.finalizedAt) : null}
         signers={SIGN_ROLES.flatMap((role) => signatures.filter((x) => x.role === role).map((x) => ({
           role, name: x.name, position: x.position, signedAt: x.signedAt ? stamp(x.signedAt) : null,
           hasAccount: people.options.some((o) => o.memberId === x.memberId && o.hasAccount),
@@ -91,7 +92,7 @@ export default async function LaporanDetailPage({ params, searchParams }: {
         defaults={{ ketua: people.ketua, sekretaris: people.sekretaris }}
       />
 
-      {final ? null : data.missing.length > 0 ? (
+      {locked ? null : data.missing.length > 0 ? (
         <details className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
           <summary className="cursor-pointer font-medium">{data.missing.length} hal belum lengkap</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">

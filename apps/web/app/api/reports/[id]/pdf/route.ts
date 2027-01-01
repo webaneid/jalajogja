@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 // PDF Laporan Tahunan. Dua pintu: pengurus berizin "laporan", atau penanda tangan yang ditunjuk (token + akun sendiri).
-// Laporan final disajikan dari dokumen beku, bukan disusun ulang.
+// Sesudah tanda tangan diminta, yang disajikan dokumen tersimpan (disusun ulang selama belum ditandatangani).
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { eq } from "drizzle-orm";
@@ -12,7 +12,7 @@ import { getSuratScope, hasReadAccess } from "@/lib/permissions";
 import { hasReportModule, isUuid } from "@/lib/activities";
 import { PdfBusyError, renderLetterPdf } from "@/lib/letter-pdf.server";
 import { buildReportDocument } from "@/lib/report-pdf.server";
-import { finalDocument, isSigner, signContext } from "@/lib/report-sign.server";
+import { finalDocument, isSigner, refreshDraft, signContext } from "@/lib/report-sign.server";
 
 const fail = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -36,6 +36,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       if (!access || !hasReportModule(access.tenant.tenantType) || !hasReadAccess(access.tenantUser, "laporan"))
         return fail("Akses ditolak.", 403);
       const letters = getSuratScope(access.tenantUser) === "all";
+      await refreshDraft(slug, id);
       doc = await finalDocument(slug, id, { letters });
       if (!doc) {
         const { db, schema } = createTenantDb(slug);

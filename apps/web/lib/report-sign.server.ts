@@ -1,10 +1,11 @@
 import "server-only";
-// Tanda tangan digital Laporan Tahunan (docs/rencana-laporan-tahunan.md). Finalkan = dokumen dibekukan + tautan per
-// penanda; hanya akun anggota yang ditunjuk yang bisa menandatangani. Semua perubahan dikunci pada baris laporan.
+// Tanda tangan digital Laporan Tahunan (docs/rencana-laporan-tahunan.md). Minta tanda tangan = penanda + tautan;
+// laporan tetap bisa diubah sampai ada tanda tangan pertama, sesudah itu dokumen beku. Hanya akun anggota yang ditunjuk
+// yang bisa menandatangani. Semua perubahan dikunci pada baris laporan.
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
-import { createTenantDb, db, members, type ReportContent, type ReportSignRole, type TenantSchema } from "@jalajogja/db";
+import { createTenantDb, db, members, tenants, type ReportContent, type ReportSignRole, type TenantSchema } from "@jalajogja/db";
 import { canEdit, getSuratScope, type TenantUserForPermission } from "@/lib/permissions";
 import { isUuid } from "@/lib/activities";
 import { loadReportOfficers, type ReportTenant } from "@/lib/report-data.server";
@@ -33,12 +34,45 @@ async function lockReport(tx: Tx, schema: TenantSchema, reportId: string) {
   return row ?? null;
 }
 
-/** Dipanggil di dalam transaksi: true = laporan final (isian tidak boleh diubah). */
-export async function isFinal(tx: Tx, schema: TenantSchema, reportId: string) {
+/** Dipanggil di dalam transaksi: true = sudah ada tanda tangan (isian tidak boleh diubah). */
+export async function isLocked(tx: Tx, schema: TenantSchema, reportId: string) {
   await lockReport(tx, schema, reportId);
-  const f = schema.reportFinals;
-  const [row] = await tx.select({ id: f.reportId }).from(f).where(eq(f.reportId, reportId)).limit(1);
+  const s = schema.reportSignatures;
+  const [row] = await tx.select({ id: s.id }).from(s).where(and(eq(s.reportId, reportId), isNotNull(s.signedAt))).limit(1);
   return !!row;
+}
+
+export async function isSigned(slug: string, reportId: string) {
+  return (await getReportSignatures(slug, reportId)).some((s) => s.signedAt);
+}
+
+/**
+ * Belum ada tanda tangan: susun ulang dokumen dari data terbaru, supaya yang dibaca dan ditandatangani selalu yang
+ * terbaru. `finalizedAt` = versi dokumen. Mengembalikan updatedAt laporan yang dipakai (null = tidak disusun).
+ */
+export async function refreshDraft(slug: string, reportId: string): Promise<Date | null> {
+  const sigs = await getReportSignatures(slug, reportId);
+  const ketua = sigs.find((s) => s.role === "ketua"), sekretaris = sigs.find((s) => s.role === "sekretaris");
+  if (!ketua || !sekretaris || sigs.some((s) => s.signedAt)) return null;
+  const { db: tdb, schema } = createTenantDb(slug);
+  const [[tenant], [report]] = await Promise.all([
+    db.select({ id: tenants.id, name: tenants.name, tenantType: tenants.tenantType }).from(tenants).where(eq(tenants.slug, slug)).limit(1),
+    tdb.select().from(schema.annualReports).where(eq(schema.annualReports.id, reportId)).limit(1),
+  ]);
+  if (!tenant || !report) return null;
+  const doc = await buildReportDocument(slug, tenant, report, { showLetterList: true, signers: { ketua, sekretaris } });
+  doc.html = await embedImages(slug, doc.html);
+
+  await tdb.transaction(async (tx) => {
+    const row = await lockReport(tx, schema, reportId);
+    if (!row || row.updatedAt.getTime() !== report.updatedAt.getTime() || await isLocked(tx, schema, reportId)) return;
+    const f = schema.reportFinals;
+    const [now] = await tx.select({ html: f.html, paper: f.paper, filename: f.filename, summary: f.summary })
+      .from(f).where(eq(f.reportId, reportId)).limit(1);
+    if (!now || (now.summary && now.html === doc.html && now.paper === doc.paper && now.filename === doc.filename)) return;
+    await tx.update(f).set({ ...doc, finalizedAt: new Date() }).where(eq(f.reportId, reportId));
+  });
+  return report.updatedAt;
 }
 
 export async function getFinal(slug: string, reportId: string) {
@@ -110,7 +144,7 @@ export async function finalizeReport(
     if (!row || row.updatedAt.getTime() !== report.updatedAt.getTime()) return fail("Isian laporan baru saja berubah. Coba lagi.");
     const added = await tx.insert(schema.reportFinals).values({ reportId, ...doc, finalizedBy: access.tenantUser.id })
       .onConflictDoNothing().returning({ id: schema.reportFinals.reportId });
-    if (!added.length) return fail("Laporan sudah final.");
+    if (!added.length) return fail("Tanda tangan sudah diminta.");
     await tx.insert(schema.reportSignatures).values(SIGN_ROLES.map((role) => ({
       reportId, role, memberId: signers[role].memberId, name: signers[role].name, position: signers[role].position,
       token: randomUUID(), tokenExpiresAt: expiry(),
@@ -119,7 +153,20 @@ export async function finalizeReport(
   });
 }
 
-/** Buka kembali: dokumen beku dan tanda tangan dihapus; QR lama menjadi tidak valid. */
+/** Cabut tanda tangan: penanda dan tautan tetap, laporan bisa diubah lagi; QR lama menjadi tidak valid. */
+export async function revokeSignatures(slug: string, access: ReportSignAccess, reportId: string): Promise<Result> {
+  if (!canEdit(access.tenantUser, "laporan") || !isUuid(reportId)) return fail(DENIED);
+  const { db: tdb, schema } = createTenantDb(slug);
+  await tdb.transaction(async (tx) => {
+    await lockReport(tx, schema, reportId);
+    await tx.update(schema.reportSignatures)
+      .set({ signedAt: null, verificationHash: null, drawing: null, tokenExpiresAt: expiry() })
+      .where(eq(schema.reportSignatures.reportId, reportId));
+  });
+  return { success: true };
+}
+
+/** Batalkan permintaan tanda tangan (mis. ganti penanda): dokumen dan tautan dihapus. */
 export async function reopenReport(slug: string, access: ReportSignAccess, reportId: string): Promise<Result> {
   if (!canEdit(access.tenantUser, "laporan") || !isUuid(reportId)) return fail(DENIED);
   const { db: tdb, schema } = createTenantDb(slug);
@@ -137,7 +184,7 @@ export async function signLink(slug: string, access: ReportSignAccess, reportId:
   const t = schema.reportSignatures;
   const where = and(eq(t.reportId, reportId), eq(t.role, role));
   let [sig] = await tdb.select({ token: t.token, expires: t.tokenExpiresAt, signedAt: t.signedAt }).from(t).where(where).limit(1);
-  if (!sig) return fail("Laporan belum difinalkan.");
+  if (!sig) return fail("Tanda tangan belum diminta.");
   if (!sig.signedAt && sig.expires < new Date()) {
     [sig] = await tdb.update(t).set({ token: randomUUID(), tokenExpiresAt: expiry() }).where(and(where, isNull(t.signedAt)))
       .returning({ token: t.token, expires: t.tokenExpiresAt, signedAt: t.signedAt });
@@ -188,14 +235,16 @@ export async function signReport(slug: string, token: string, userId: string, ve
   const image = await cleanDrawing(drawing);
   if (image === false) return fail("Coretan tidak bisa dibaca. Hapus lalu gambar ulang.");
 
+  const builtFrom = await refreshDraft(slug, sig.reportId);   // data berubah = versi naik, ditolak di bawah
   const { db: tdb, schema } = createTenantDb(slug);
   const now = new Date();
   const hash = createHash("sha256").update(`${sig.id}:${sig.reportId}:${now.toISOString()}:${randomUUID()}`).digest("hex");
   return tdb.transaction(async (tx) => {
-    await lockReport(tx, schema, sig.reportId);
+    const row = await lockReport(tx, schema, sig.reportId);
     const f = schema.reportFinals;
     const [final] = await tx.select({ at: f.finalizedAt }).from(f).where(eq(f.reportId, sig.reportId)).limit(1);
-    if (!final || final.at.toISOString() !== version) return fail("Dokumen berubah. Muat ulang dan baca kembali.");
+    if (!row || !final || final.at.toISOString() !== version || (builtFrom && row.updatedAt.getTime() !== builtFrom.getTime()))
+      return fail("Dokumen berubah. Muat ulang dan baca kembali.");
     const t = schema.reportSignatures;
     const done = await tx.update(t).set({ signedAt: now, verificationHash: hash, drawing: image })
       .where(and(eq(t.id, sig.id), eq(t.token, token), isNull(t.signedAt))).returning({ id: t.id });

@@ -7,14 +7,14 @@ import { CheckCircle2, Clock, Copy, Lock, PenLine } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
 import type { ReportSignRole } from "@jalajogja/db";
-import { finalizeReportAction, reopenReportAction, reportSignLinkAction } from "@/app/(dashboard)/app/[tenant]/laporan/actions";
+import { finalizeReportAction, reopenReportAction, reportSignLinkAction, revokeSignaturesAction } from "@/app/(dashboard)/app/[tenant]/laporan/actions";
 
 const LABEL: Record<ReportSignRole, string> = { ketua: "Ketua", sekretaris: "Sekretaris" };
 export type ReportSigner = { role: ReportSignRole; name: string; position: string; signedAt: string | null; hasAccount: boolean };
 
-export function ReportSignatures({ slug, id, editable, finalizedAt, signers, options, defaults }: {
+export function ReportSignatures({ slug, id, editable, requestedAt, signers, options, defaults }: {
   slug: string; id: string; editable: boolean;
-  finalizedAt: string | null;
+  requestedAt: string | null;   // tanda tangan sudah diminta
   signers: ReportSigner[];
   options: { value: string; label: string }[];
   defaults: Record<ReportSignRole, string>;
@@ -38,22 +38,24 @@ export function ReportSignatures({ slug, id, editable, finalizedAt, signers, opt
     setLink(url);
     try { await navigator.clipboard.writeText(url); toast.success("Tautan disalin."); } catch { /* tautan tetap tampil */ }
   });
-  const reopen = () => start(async () => {
-    const res = await reopenReportAction(slug, id);
+  const signed = signers.some((s) => s.signedAt);
+  // Sudah ada tanda tangan = cabut (penanda tetap); belum = batalkan permintaan (untuk ganti penanda)
+  const undo = () => start(async () => {
+    const res = await (signed ? revokeSignaturesAction : reopenReportAction)(slug, id);
     if (!res.success) { toast.error(res.error); return; }
     setAsking(false); setLink(""); router.refresh();
   });
 
-  if (!finalizedAt) {
+  if (!requestedAt) {
     if (!editable) return null;
     return (
       <section className="space-y-3 rounded-lg border border-border p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="font-semibold">Tanda Tangan Digital</h2>
-            <p className="text-xs text-muted-foreground">Kalau isian sudah selesai, finalkan lalu minta tanda tangan Ketua dan Sekretaris.</p>
+            <p className="text-xs text-muted-foreground">Kalau isian sudah selesai, minta tanda tangan Ketua dan Sekretaris.</p>
           </div>
-          {!open && <Button type="button" size="sm" onClick={() => setOpen(true)}><PenLine className="mr-1 h-4 w-4" /> Finalkan Laporan</Button>}
+          {!open && <Button type="button" size="sm" onClick={() => setOpen(true)}><PenLine className="mr-1 h-4 w-4" /> Minta Tanda Tangan</Button>}
         </div>
         {open && (options.length === 0 ? (
           <p className="text-sm text-muted-foreground">Belum ada susunan pengurus untuk periode laporan ini. Isi dulu di modul Pengurus.</p>
@@ -68,10 +70,10 @@ export function ReportSignatures({ slug, id, editable, finalizedAt, signers, opt
                 </div>
               ))}
             </div>
-            <p className="text-xs text-muted-foreground">Setelah final, isian dikunci dan PDF tidak berubah lagi walau data kegiatan atau anggota diubah.</p>
+            <p className="text-xs text-muted-foreground">Laporan tetap bisa diubah selama belum ada yang menandatangani. Setelah ditandatangani, isian dikunci dan PDF tidak berubah lagi.</p>
             <div className="flex gap-2">
               <Button type="button" size="sm" disabled={pending || !chosen.ketua || !chosen.sekretaris} onClick={finalize}>
-                {pending ? "Menyusun dokumen..." : "Ya, finalkan"}
+                {pending ? "Menyusun dokumen..." : "Buat tautan tanda tangan"}
               </Button>
               <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>Batal</Button>
             </div>
@@ -84,9 +86,13 @@ export function ReportSignatures({ slug, id, editable, finalizedAt, signers, opt
   return (
     <section className="space-y-3 rounded-lg border border-border p-4">
       <div>
-        <h2 className="flex items-center gap-2 font-semibold"><Lock className="h-4 w-4" /> Laporan Final</h2>
+        <h2 className="flex items-center gap-2 font-semibold">
+          {signed ? <><Lock className="h-4 w-4" /> Laporan Ditandatangani</> : <><PenLine className="h-4 w-4" /> Menunggu Tanda Tangan</>}
+        </h2>
         <p className="text-xs text-muted-foreground">
-          Difinalkan {finalizedAt}. Salin tautan lalu kirim ke orangnya; ia masuk dengan akunnya sendiri lalu menandatangani.
+          {signed ? "Isian terkunci. Cabut tanda tangan bila ada yang perlu diubah."
+            : "Laporan masih bisa diubah; penanda selalu melihat versi terbaru."}{" "}
+          Salin tautan lalu kirim ke orangnya; ia masuk dengan akunnya sendiri lalu menandatangani. (Diperbarui {requestedAt})
         </p>
       </div>
       {signers.map((s) => (
@@ -111,11 +117,11 @@ export function ReportSignatures({ slug, id, editable, finalizedAt, signers, opt
         <div className="border-t border-border pt-3 text-sm">
           {asking ? (
             <p className="flex flex-wrap items-center gap-2">
-              Semua tanda tangan dihapus dan QR yang sudah tercetak menjadi tidak berlaku.
-              <Button type="button" variant="destructive" size="sm" disabled={pending} onClick={reopen}>Ya, buka kembali</Button>
+              {signed ? "Semua tanda tangan dihapus dan QR yang sudah tercetak menjadi tidak berlaku." : "Tautan yang sudah dikirim menjadi tidak berlaku."}
+              <Button type="button" variant="destructive" size="sm" disabled={pending} onClick={undo}>{signed ? "Ya, cabut" : "Ya, batalkan"}</Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => setAsking(false)}>Tidak</Button>
             </p>
-          ) : <Button type="button" variant="outline" size="sm" onClick={() => setAsking(true)}>Buka kembali untuk mengubah</Button>}
+          ) : <Button type="button" variant="outline" size="sm" onClick={() => setAsking(true)}>{signed ? "Cabut tanda tangan" : "Batalkan permintaan / ganti penanda"}</Button>}
         </div>
       )}
     </section>

@@ -1195,7 +1195,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 
 - **2027-01-01 — Menu navigasi dengan submenu (dua tingkat) + perbaikan SVG unggahan: commit lokal, BELUM push/deploy.**
   Menu publik WAJIB dirender lewat `components/website/public/nav/`.
-  Sekalian: QR Laporan Tahunan menampilkan ringkasan keuangan beku — **migration 0136 wajib sebelum kode**. Setelah deploy jalankan `scripts/harden-svg.ts`
+  Sekalian: QR Laporan Tahunan menampilkan ringkasan keuangan beku — **migration 0136 wajib sebelum kode**.
+  Laporan terkunci hanya sesudah ada tanda tangan; tanda tangan bisa dicabut. Setelah deploy jalankan `scripts/harden-svg.ts`
   (dry-run lalu `--apply`) di VPS. Menu sendiri tanpa migration. `docs/arsitektur-menu-navigasi.md`.
 - **2026-12-30 — Program Kerja (tahap 1–5), periode otomatis dari tanggal, pengurus lama + sejarah ketua: DEPLOYED di VPS**
   (sampai `eb38ff25`, migration 0128–0132; `/susunan-pengurus/sejarah` 200, log error kosong; fitur di balik login belum

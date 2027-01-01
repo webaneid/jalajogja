@@ -328,3 +328,21 @@ login lewat tautan dari HP asli, tanda tangan Ketua (akun lain), produksi.
 
 Status: selesai, commit lokal. Diuji: `smoke-report-sign.ts` (termasuk ringkasan), browser lokal halaman verifikasi
 sebagai umum dan pengurus. Belum diuji: pengurus tanpa akses Laporan di browser, dan DDL tenant baru.
+
+## Kunci hanya setelah ditandatangani (2027-01-01, menggantikan aturan kunci di atas)
+
+**Keputusan user:** selama belum ada tanda tangan, laporan tetap bisa diubah kapan pun; tanda tangan bisa dicabut lalu
+laporan diubah lagi. Tombol "Finalkan" menjadi **Minta Tanda Tangan**.
+
+| Keadaan | Isian, sampul, hapus | Dokumen |
+|---|---|---|
+| Belum diminta | bebas | disusun langsung |
+| Diminta, belum ada tanda tangan | bebas; tautan tetap berlaku | `refreshDraft` menyusun ulang saat halaman tanda tangan dibuka, saat PDF dibuka pengurus, dan saat menandatangani. Bila berubah, versi naik dan penanda diminta memuat ulang |
+| Sudah ada minimal satu tanda tangan | terkunci | beku |
+
+- **Cabut tanda tangan** (izin Laporan ubah): semua tanda tangan, coretan, dan QR dihapus; penanda dan tautan tetap.
+- **Batalkan permintaan** (hanya sebelum ada tanda tangan): untuk mengganti penanda.
+- Tanpa migration tambahan.
+
+Status: selesai, commit lokal. Uji `smoke-report-sign.ts` (40 cek) + browser lokal: cabut, halaman tanda tangan menyusun
+versi terbaru, tanda tangan ulang. Susunan dokumen terbukti sama persis untuk data yang sama (syarat cara ini).

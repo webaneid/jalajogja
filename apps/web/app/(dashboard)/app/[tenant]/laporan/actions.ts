@@ -8,7 +8,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { canDelete, canEdit } from "@/lib/permissions";
 import { cleanPatch, isDate } from "@/lib/report-patch";
 import { hasReportModule, isUuid, parseActivity, type ActivityInput } from "@/lib/activities";
-import { finalizeReport, isFinal, reopenReport, signLink } from "@/lib/report-sign.server";
+import { finalizeReport, isLocked, reopenReport, revokeSignatures, signLink } from "@/lib/report-sign.server";
 
 const DENIED = { success: false as const, error: "Akses ditolak." };
 
@@ -100,7 +100,7 @@ export async function saveReportAction(
   const { db, schema } = createTenantDb(slug);
   const t = schema.annualReports;
   const found = await db.transaction(async (tx) => {
-    if (await isFinal(tx, createTenantDb(slug).schema, id)) return "final" as const;
+    if (await isLocked(tx, schema, id)) return "signed" as const;
     const [row] = await tx.select({ content: t.content }).from(t).where(eq(t.id, id)).for("update").limit(1);
     if (!row) return false;
     const fields = { ...(row.content.fields ?? {}) };
@@ -112,7 +112,7 @@ export async function saveReportAction(
     }).where(eq(t.id, id));
     return true;
   });
-  if (found === "final") return { success: false as const, error: "Laporan sudah final. Buka kembali dulu untuk mengubah." };
+  if (found === "signed") return { success: false as const, error: "Laporan sudah ditandatangani. Cabut tanda tangan dulu untuk mengubah." };
   if (!found) return { success: false as const, error: "Laporan tidak ditemukan." };
   revalidatePath(`/app/${slug}/laporan/${id}`);
   return { success: true as const };
@@ -123,11 +123,11 @@ export async function deleteReportAction(slug: string, id: string) {
   if (!access || !isUuid(id)) return DENIED;
   const { db, schema } = createTenantDb(slug);
   const removed = await db.transaction(async (tx) => {
-    if (await isFinal(tx, schema, id)) return false;
+    if (await isLocked(tx, schema, id)) return false;
     await tx.delete(schema.annualReports).where(eq(schema.annualReports.id, id));
     return true;
   });
-  if (!removed) return { success: false as const, error: "Laporan sudah final. Buka kembali dulu untuk menghapus." };
+  if (!removed) return { success: false as const, error: "Laporan sudah ditandatangani. Cabut tanda tangan dulu untuk menghapus." };
   revalidatePath(`/app/${slug}/laporan`);
   return { success: true as const };
 }
@@ -143,7 +143,7 @@ export async function finalizeReportAction(slug: string, id: string, chosen: Rec
     return res;
   } catch (err) {
     console.error("[finalizeReportAction]", (err as { code?: string })?.code ?? (err as Error)?.name);
-    return { success: false as const, error: "Gagal memfinalkan." };
+    return { success: false as const, error: "Gagal menyiapkan tanda tangan." };
   }
 }
 
@@ -151,6 +151,14 @@ export async function reopenReportAction(slug: string, id: string) {
   const access = await gate(slug, canEdit);
   if (!access) return DENIED;
   const res = await reopenReport(slug, access, id);
+  if (res.success) revalidatePath(`/app/${slug}/laporan/${id}`);
+  return res;
+}
+
+export async function revokeSignaturesAction(slug: string, id: string) {
+  const access = await gate(slug, canEdit);
+  if (!access) return DENIED;
+  const res = await revokeSignatures(slug, access, id);
   if (res.success) revalidatePath(`/app/${slug}/laporan/${id}`);
   return res;
 }
