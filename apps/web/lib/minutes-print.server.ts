@@ -2,6 +2,7 @@ import "server-only";
 // Kop, footer, huruf, dan margin notulen mengikuti pengaturan Surat.
 import { createTenantDb, getSettings } from "@jalajogja/db";
 import { pageSettings } from "@/lib/page-settings";
+import { frozenFonts } from "@/lib/fonts";
 import { safeHexColor } from "@/lib/letter-safety";
 import { buildDocumentHtml } from "@/lib/document-page";
 import { documentBodyCss } from "@/lib/document-style";
@@ -15,15 +16,19 @@ import { minutesBodyCss, minutesDoc, minutesSignatureHtml, textKopHtml, type Min
 export const KOP_CSS = `
   .kop-text { text-align: center; }
   .kop-garis { border-bottom: 3px solid #000; margin-top: 4px; }
-  .org-name { font-size: 16pt; text-transform: uppercase; letter-spacing: .5px; }
+  .org-name { font-family: var(--doc-heading, inherit); font-size: 16pt; text-transform: uppercase; letter-spacing: .5px; }
   .org-detail { font-size: 10pt; margin-top: 2px; }
 `;
+
+/** Notulen yang sudah ditandatangani tetap memakai font saat ditandatangani. */
+export const signedFonts = (stored: unknown, signed: MinutesSignatures) =>
+  Object.values(signed).some(Boolean) ? frozenFonts(stored) : null;
 
 export async function minutesPageSettings(slug: string, tenantName: string) {
   const tenant = createTenantDb(slug);
   const [general, contact, display] = await Promise.all([getSettings(tenant, "general"), getSettings(tenant, "contact"), getSettings(tenant, "display")]);
   return {
-    ...pageSettings(general),
+    ...pageSettings(general, display),
     color: safeHexColor(typeof display["primary_color"] === "string" ? display["primary_color"] : "#166534"),
     org: {
       name: (general["site_name"] as string | undefined) || tenantName,
@@ -33,9 +38,6 @@ export async function minutesPageSettings(slug: string, tenantName: string) {
     },
   };
 }
-
-export const googleFontUrl = (font: string) => ["Lora", "Philosopher", "Open Sans"].includes(font)
-  ? `https://fonts.googleapis.com/css2?family=${font.replace(/ /g, "+")}:ital,wght@0,400;0,700;1,400;1,700&display=swap` : null;
 
 /** Isi notulen untuk PDF: perender bersama tidak membaca lebar kolom, jadi ditambahkan di sini. */
 export function notulenBodyHtml(doc: string) {
@@ -53,16 +55,15 @@ export function notulenBodyHtml(doc: string) {
 
 export async function minutesPrintHtml(slug: string, tenantName: string, row: MinutesView, signed: MinutesSignatures = {}) {
   const s = await minutesPageSettings(slug, tenantName);
-  const fontUrl = googleFontUrl(s.font);
+  const fonts = signedFonts(row.docFonts, signed) ?? s.fonts;
   return {
     paper: s.paper,
     html: buildDocumentHtml({
       paper: s.paper, margins: s.margins,
       title: escapeHtml(`Notulen - ${row.title}`),
-      headHtml: fontUrl ? `<link href="${fontUrl}" rel="stylesheet">` : "",
       css: `* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-        body { font-family: "${s.font}", "Times New Roman", serif; font-size: 11pt; line-height: 13.5pt; }
-        ${KOP_CSS}${documentBodyCss(".body-notulen", s.font)}
+        body { font-family: var(--doc-body); font-size: 11pt; line-height: 13.5pt; }
+        ${KOP_CSS}${documentBodyCss(".body-notulen", fonts)}
         .body-notulen { margin-top: 20px; }${minutesBodyCss(".body-notulen", s.color)}${SIGNATURE_CSS}`,
       header: { html: s.headerUrl ? `<img src="${s.headerUrl}" alt="">` : textKopHtml(s.org), bleed: !!s.headerUrl, gap: s.headerGap },
       footer: s.footerUrl ? { src: s.footerUrl, gap: s.footerGap, ratio: (await imageRatio(s.footerUrl)) || 0.1 } : null,

@@ -3,6 +3,7 @@
 import { escapeHtml, renderTextKop } from "@/lib/letter-parts";
 import { renderBody } from "@/lib/letter-render";
 import { documentBodyCss, PAPERS } from "@/lib/document-style";
+import { fontStack } from "@/lib/fonts";
 import { pageSettings } from "@/lib/page-settings";
 import { memberChartsCss, memberChartsHtml } from "@/lib/member-stats";
 import { recapChartHtml } from "@/lib/letter-recap";
@@ -136,7 +137,7 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
   const color = safeHexColor(typeof data.settings.display["primary_color"] === "string" ? data.settings.display["primary_color"] : "#166534");
   const v = data.value;
   const logo = safeImageUrl(logoUrl);
-  const page = pageSettings(data.settings.general);
+  const page = pageSettings(data.settings.general, data.settings.display);
   const { top, right, bottom, left } = page.margins;
   const size = PAPERS[page.paper];
   const headerImage = page.headerUrl;
@@ -342,22 +343,21 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
     </div>`;
 
   return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Tinos:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <style>
   /* Kaki halaman: nama organisasi + lencana nomor halaman (pengganti gambar footer Surat) */
   @page { size: ${size.w}mm ${size.h}mm; margin: ${headerImage ? 0 : top}mm 0 ${Math.max(bottom, 18)}mm 0;
     @bottom-left { content: "${cssString(name)}"; width: ${size.w - left - right - 14}mm; margin: 4mm 0 ${Math.max(bottom, 18) - 13}mm ${left}mm;
-      border-top: 0.6mm solid ${color}; font: 600 7.5pt Inter, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #6b7280; text-align: left; vertical-align: middle; }
+      border-top: 0.6mm solid ${color}; font: 600 7.5pt ${fontStack(page.fonts.body)}; letter-spacing: .12em; text-transform: uppercase; color: #6b7280; text-align: left; vertical-align: middle; }
     @bottom-right { content: counter(page); width: 14mm; margin: 4mm ${right}mm ${Math.max(bottom, 18) - 13}mm 0;
-      background: ${color}; border-radius: 0 0 2mm 2mm; font: 800 11pt Inter, sans-serif; color: #fff; text-align: center; vertical-align: middle; } }
+      background: ${color}; border-radius: 0 0 2mm 2mm; font: 800 11pt ${fontStack(page.fonts.body)}; color: #fff; text-align: center; vertical-align: middle; } }
   @page cover { margin: 0; @bottom-left { content: none; border: 0; } @bottom-right { content: none; background: none; } }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  body { font-family: "${page.font}", "Times New Roman", serif; font-size: 11pt; line-height: 13.5pt; color: #000; background: #fff; }
-  ${documentBodyCss(".rich", page.font)}
+  body { font-family: var(--doc-body); font-size: 11pt; line-height: 13.5pt; color: #000; background: #fff; }
+  ${documentBodyCss(".rich", page.fonts)}
   ol, ul { margin: 0 0 8px 24px; }
   ${coverCss(size.w, size.h, color)}
-  .glance { padding: ${headerImage ? top : 0}mm ${right}mm 0 ${left}mm; break-after: page; font-family: Inter, sans-serif; font-size: 9.5pt; }
-  .glance h2 { font-size: 22pt; color: #111; text-align: left; border-bottom: 3px solid ${color}; padding-bottom: 3mm; margin: 0 0 6mm; }
+  .glance { padding: ${headerImage ? top : 0}mm ${right}mm 0 ${left}mm; break-after: page; font-family: var(--doc-body); font-size: 9.5pt; }
+  .glance h2 { font-size: 22pt; line-height: 1.3; color: #111; text-align: left; border-bottom: 3px solid ${color}; padding-bottom: 3mm; margin: 0 0 6mm; }
   .glance h3 { font-size: 11pt; margin: 8mm 0 3mm; }
   .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
   .tile { border: 1px solid #ddd; border-top: 3px solid ${color}; border-radius: 2mm; padding: 4mm; }
@@ -368,7 +368,7 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
   .bar-track { flex: 1; height: 4.5mm; }
   .bar { display: block; height: 100%; background: ${color}; border-radius: 0 1.2mm 1.2mm 0; }
   .bar-value { width: 33mm; font-weight: 600; }
-  .ax { font: 10px Inter, sans-serif; fill: #555; } .ax.strong { font-weight: 600; fill: #111; }
+  .ax { font: 10px ${fontStack(page.fonts.body)}; fill: #555; } .ax.strong { font-weight: 600; fill: #111; }
   table.layout { width: ${size.w}mm; table-layout: fixed; border-collapse: collapse; }
   table.layout > thead > tr > td, table.layout > tbody > tr > td { padding: 0; }
   td.content { padding: 0 ${right}mm 0 ${left}mm !important; }
@@ -399,8 +399,9 @@ export function buildReportHtml({ year, data, photos, logoUrl, cover: coverImage
   .sign p { text-align: center; }
   .sign .ttd-qr { width: 26mm; height: 26mm; vertical-align: middle; }
   .sign table { width: 100%; table-layout: fixed; } .sign tr.space td { height: 28mm; }
-  p.g-intro { text-align: center; font-family: Inter, Arial, sans-serif; font-size: 9pt; color: #555; margin: -3mm 0 7mm; }
+  p.g-intro { text-align: center; font-family: var(--doc-body); font-size: 9pt; color: #555; margin: -3mm 0 7mm; }
   ${galleryCss(color)}
+  h1, h2, h3, h4, .org-name { font-family: var(--doc-heading); }
 </style></head><body>
 ${cover}
 ${glance}

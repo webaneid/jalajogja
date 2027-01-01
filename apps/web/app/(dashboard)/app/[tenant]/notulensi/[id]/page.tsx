@@ -22,7 +22,8 @@ export default async function MinutesDetailPage({ params }: { params: Promise<{ 
       ? db.select({ id: schema.media.id, path: schema.media.path, variants: schema.media.variants }).from(schema.media).where(inArray(schema.media.id, row.photoIds))
       : Promise.resolve([]),
   ]);
-  const page = pageSettings(await getSettings(createTenantDb(slug), "general"));
+  const settingsDb = createTenantDb(slug);
+  const page = pageSettings(await getSettings(settingsDb, "general"), await getSettings(settingsDb, "display"));
   const leaders = officers.map((o) => ({ value: o.id, label: `${o.name} — ${o.position}` }));
   if (row.leaderOfficerId && !leaders.some((l) => l.value === row.leaderOfficerId)) {
     leaders.push({ value: row.leaderOfficerId, label: `${row.leaderName} — ${row.leaderPosition}` });

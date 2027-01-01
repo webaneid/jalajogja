@@ -26,6 +26,14 @@ const ADMIN_MODULES = [
 const nextConfig: NextConfig = {
   transpilePackages: ["@jalajogja/ui"],
 
+  // Berkas font dipakai juga oleh bingkai pratinjau tanpa asal (sandbox), jadi perlu izin lintas asal
+  async headers() {
+    return [{ source: "/fonts/:file*", headers: [
+      { key: "Access-Control-Allow-Origin", value: "*" },
+      { key: "Cache-Control", value: "public, max-age=2592000" },
+    ] }];
+  },
+
   async rewrites() {
     // Beberapa browser ter-cache redirect 301 lama yang salah arahkan
     // /api/* ke /app/api/*. beforeFiles rewrite memastikan request ke /app/api/*

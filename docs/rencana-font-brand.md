@@ -1,6 +1,6 @@
 # Rencana: Satu Font Brand untuk Website dan Dokumen
 
-> Status: **RENCANA** (2027-01-01). Belum ada kode. Menunggu persetujuan user.
+> Status: **KODE SELESAI** (2027-01-01), belum push/deploy. Pelaksanaan dan penyimpangan dari rencana: § 8.
 
 ## 1. Masalah
 Ada dua pengaturan font yang tidak saling tahu, dan beberapa dokumen memaksa font sendiri.
@@ -89,3 +89,16 @@ settings" di CLAUDE.md (praktiknya sudah begitu untuk Anggota, Toko, Donasi, Eve
 ## 7. Risiko
 - Surat dengan tata letak ketat (satu halaman pas) bisa menjadi dua halaman dengan font lebih lebar (Montserrat, Poppins).
 - Ukuran aplikasi bertambah beberapa MB karena berkas font.
+
+## 8. Pelaksanaan (2027-01-01)
+- Katalog: `lib/fonts.ts` (satu-satunya). Berkas latin di `public/fonts` (±1,4 MB, dari Fontsource, OFL).
+- PDF: `renderLetterPdf` melayani `url("/fonts/…")` langsung dari berkas server; tidak bergantung pada Google.
+  Middleware mengecualikan `fonts/`; `next.config.ts` memberi izin lintas asal (pratinjau sampul berbingkai).
+- Pembekuan: bukan di jalur tanda tangan, melainkan saat pengaturan font disimpan
+  (`lib/document-fonts.server.ts`), ditambah pengisian awal migration **0137** (kolom `doc_fonts`).
+- Pilihan dokumen: `letter_config.doc_heading_font` / `doc_body_font` ("" = ikuti brand).
+- Sertifikat event kini memakai perender PDF yang sama.
+- Uji: `scripts/smoke-fonts.ts` (dengan Node) dan uji browser pada build produksi (15 pemeriksaan).
+- Belum diuji: sertifikat event, notulen dibekukan lewat tampilan, HP sungguhan.
+
+**Deploy:** migration 0137 tepat sebelum kode, sekali saja sebelum ada yang menyimpan pengaturan font.

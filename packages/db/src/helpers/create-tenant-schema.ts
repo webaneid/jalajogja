@@ -1818,6 +1818,9 @@ export async function createTenantSchemaInDb(
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_officers_division_id       ON "${s}".officers(division_id)`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_officers_is_active         ON "${s}".officers(is_active)`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_officers_term_id           ON "${s}".officers(term_id)`));
+    // Font dokumen dibekukan saat ditandatangani (migration 0137)
+    await tx.execute(sql.raw(`ALTER TABLE "${s}".letters ADD COLUMN IF NOT EXISTS doc_fonts jsonb`));
+    await tx.execute(sql.raw(`ALTER TABLE "${s}".meeting_minutes ADD COLUMN IF NOT EXISTS doc_fonts jsonb`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_letter_sigs_letter_id      ON "${s}".letter_signatures(letter_id)`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_order_items_order_id        ON "${s}".order_items(order_id)`));
     await tx.execute(sql.raw(`CREATE INDEX IF NOT EXISTS idx_menu_items_menu_id          ON "${s}".menu_items(menu_id)`));

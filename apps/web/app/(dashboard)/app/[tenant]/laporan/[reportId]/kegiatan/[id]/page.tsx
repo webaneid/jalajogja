@@ -23,7 +23,8 @@ export default async function KegiatanDetailPage({ params }: { params: Promise<{
     : [];
   const urls = new Map(media.map((m) => [m.id, publicUrl(slug, (m.variants as Record<string, string> | null)?.thumbnail ?? m.path)]));
 
-  const page = pageSettings(await getSettings(createTenantDb(slug), "general"));
+  const settingsDb = createTenantDb(slug);
+  const page = pageSettings(await getSettings(settingsDb, "general"), await getSettings(settingsDb, "display"));
 
   return (
     <ActivityForm

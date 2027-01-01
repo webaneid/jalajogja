@@ -6,10 +6,9 @@ import { ImageIcon, X } from "lucide-react";
 import { saveLetterConfigAction, type LetterConfig } from "@/app/(dashboard)/app/[tenant]/letters/actions";
 import { MediaPicker, type MediaItem } from "@/components/media/media-picker";
 import { CanSave } from "@/components/dashboard/permission-context";
+import { Combobox } from "@/components/ui/combobox";
+import { FONT_OPTIONS, type FontPair } from "@/lib/fonts";
 
-// Times New Roman, Georgia, Arial: system fonts — butuh fonts-liberation di VPS
-// Lora, Open Sans, Philosopher: Google Fonts — di-load via CDN, selalu tersedia di PDF
-const FONTS = ["Times New Roman", "Georgia", "Arial", "Lora", "Open Sans", "Philosopher"];
 const PAPER_SIZES = ["A4", "F4", "Letter"] as const;
 
 // Lebar gambar kop/footer: ideal = lebar kertas pada 300 DPI, minimal = 2× lebar kertas di layar (96 DPI)
@@ -37,10 +36,11 @@ type Props = {
   slug:          string;
   initialConfig: LetterConfig;
   isAdmin:       boolean;
+  brand:         FontPair;
   contactCity:   string;   // kota dari settings kontak — ditampilkan sebagai placeholder hint
 };
 
-export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity }: Props) {
+export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity, brand }: Props) {
   const [config, setConfig]   = useState<LetterConfig>(initialConfig);
   const [error, setError]     = useState("");
   const [saved, setSaved]     = useState(false);
@@ -216,17 +216,23 @@ export function LetterConfigClient({ slug, initialConfig, isAdmin, contactCity }
                 ))}
               </select>
             </div>
-            <div>
-              <label className="text-xs text-muted-foreground">Font</label>
-              <select
-                disabled={!isAdmin}
-                value={config.body_font}
-                onChange={(e) => set("body_font", e.target.value)}
-                className={fieldCls}
-              >
-                {FONTS.map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
+          </div>
+
+          <div>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {([["doc_heading_font", "Font judul dokumen", brand.heading], ["doc_body_font", "Font teks dokumen", brand.body]] as const).map(([key, label, brandFont]) => (
+                <div key={key}>
+                  <label className="text-xs text-muted-foreground mb-1 block">{label}</label>
+                  <Combobox
+                    options={[{ value: "brand", label: `Ikuti brand (${brandFont})` }, ...FONT_OPTIONS]}
+                    value={config[key] || "brand"}
+                    onValueChange={(v) => set(key, v && v !== "brand" ? v : "")}
+                    disabled={!isAdmin}
+                  />
+                </div>
+              ))}
             </div>
+            <p className="mt-1 text-xs text-muted-foreground">Dipakai surat, laporan, notulen, dan program kerja. Dokumen yang sudah ditandatangani tidak berubah.</p>
           </div>
 
           <div>

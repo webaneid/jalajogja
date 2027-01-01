@@ -1,5 +1,7 @@
 "use server";
 
+import { brandFonts } from "@/lib/fonts";
+import { freezeSignedFonts } from "@/lib/document-fonts.server";
 import { REVOKED_ROLE, activeUser, grantUser, revokeUser } from "@/lib/tenant-user";
 import { resolveMediaUrl } from "@/lib/minio";
 import { isValidUuid } from "@/lib/is-uuid";
@@ -309,11 +311,13 @@ export async function saveDisplaySettingsAction(
   if (!canManageUsers(access.tenantUser)) return { error: "Akses ditolak." };
 
   const tenantDb = createTenantDb(slug);
+  const fonts = brandFonts({ font: values.font, heading_font: values.headingFont });
+  await freezeSignedFonts(slug);
   await upsertSettings(tenantDb, "display", {
     primary_color:   values.primaryColor,
     secondary_color: values.secondaryColor,
-    font:            values.font,
-    heading_font:    values.headingFont,
+    font:            fonts.body,
+    heading_font:    fonts.heading,
     footer_text:     values.footerText,
   });
 

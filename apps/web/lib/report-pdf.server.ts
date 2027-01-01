@@ -52,5 +52,5 @@ export async function buildReportDocument(
   const filename = `LAPORAN TAHUNAN_${prefix}_${clean.toUpperCase().replace(new RegExp(`^${prefix}[ _]+`), "")}_${report.year}.pdf`;
   const { filled, income, expense, closing } = data.finance;
   const summary = { filled: !!filled, income, expense, closing };
-  return { html, paper: pageSettings(data.settings.general).paper, filename, summary };
+  return { html, paper: pageSettings(data.settings.general, data.settings.display).paper, filename, summary };
 }

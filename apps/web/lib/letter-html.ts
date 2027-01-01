@@ -4,9 +4,10 @@
 import { OFFICER_MARK, RECIPIENT_MARK, recipientSignatureHtml, replaceMark, type RecipientSignature } from "./letter-consent";
 import { renderBody } from "./letter-render";
 import { documentBodyCss, type Paper } from "./document-style";
+import { fontStack, type FontPair } from "./fonts";
 import { escapeHtml, renderIdentitasSurat, renderTujuanSurat, LETTER_PARTS_CSS, renderTextKop } from "./letter-parts";
 import { buildDocumentHtml } from "./document-page";
-import { safeFont, safeMargin, safeImageUrl, safeHexColor } from "./letter-safety";
+import { safeMargin, safeImageUrl, safeHexColor } from "./letter-safety";
 import { resolveMergeFields, buildMergeContext } from "./letter-merge";
 import { generateQrDataUrl, buildVerifyUrl } from "./qr-code";
 import {
@@ -26,7 +27,7 @@ import { ID_MONTHS, formatHijri } from "./letter-date";
 // Letter : 215.9mm lebar (8.5"), tinggi 279.4mm (11")
 
 type TemplateConfig = {
-  bodyFont:       string;
+  fonts:          FontPair;
   marginTop:      number;
   marginRight:    number;
   marginBottom:   number;
@@ -121,7 +122,6 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
   const orgCity = escapeHtml(params.orgCity);   // ditempel mentah oleh formatLetterDate
   const template = {
     ...params.template,
-    bodyFont:       safeFont(params.template.bodyFont),
     marginTop:      safeMargin(params.template.marginTop, 20),
     marginRight:    safeMargin(params.template.marginRight, 20),
     marginBottom:   safeMargin(params.template.marginBottom, 20),
@@ -242,21 +242,6 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
     }
   );
 
-  // Font Google yang di-load via CDN — Playwright's Chromium tidak punya font ini sebagai sistem
-  // System fonts (Times New Roman, Georgia, Arial) butuh fonts-liberation di VPS:
-  //   sudo apt-get install -y fonts-liberation
-  const GOOGLE_FONTS: Record<string, string> = {
-    "Philosopher": "Philosopher:ital,wght@0,400;0,700;1,400;1,700",
-    "Lora":        "Lora:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700",
-    "Open Sans":   "Open+Sans:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700",
-  };
-  const googleFontParam = GOOGLE_FONTS[template.bodyFont];
-  const googleFontLink = googleFontParam
-    ? `<link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=${googleFontParam}&display=swap" rel="stylesheet">`
-    : "";
-
   // Penanda tanda tangan di isi surat. Tanpa {{ttd.pengurus}}, tanda tangan pengurus tetap di akhir surat.
   const officerPlaced = bodyHtml.includes(OFFICER_MARK);
   let finalBody = officerPlaced ? replaceMark(bodyHtml, OFFICER_MARK, signSection) : bodyHtml;
@@ -272,10 +257,9 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
     paper:   template.paperSize as Paper,
     margins: { top: mt, right: mr, bottom: mb, left: ml },
     title:   escapeHtml(params.subject),
-    headHtml: googleFontLink,
     css: `
     body {
-      font-family: "${template.bodyFont}", "Times New Roman", serif;
+      font-family: ${fontStack(template.fonts.body)};
       font-size: 11pt;
       line-height: 13.5pt;
     }
@@ -284,12 +268,12 @@ export async function buildLetterHtml(params: LetterHtmlParams): Promise<string>
     .kop-surat { margin-bottom: 8px; }
     .kop-garis { border-bottom: 3px solid #000; margin-top: 4px; }
     .kop-text  { text-align: center; }
-    .org-name  { font-size: 16pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
+    .org-name  { font-family: ${fontStack(template.fonts.heading)}; font-size: 16pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; }
     .org-detail { font-size: 10pt; margin-top: 2px; }
 
     ${LETTER_PARTS_CSS}
     /* Isi surat — satu sumber gaya dengan editor */
-    ${documentBodyCss(".body-surat", template.bodyFont)}
+    ${documentBodyCss(".body-surat", template.fonts)}
     .body-surat { margin-top: 20px; }
 
     /* Penandatangan — dari letter-signature-layout.ts (Layer 1) */

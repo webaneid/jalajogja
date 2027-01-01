@@ -4,6 +4,7 @@ import { inArray } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { publicUrl } from "@/lib/minio";
 import { pageSettings } from "@/lib/page-settings";
+import { brandFonts, fontFaceCss, fontVars } from "@/lib/fonts";
 import { memberChartsCss, memberChartsHtml } from "@/lib/member-stats";
 import { safeHexColor } from "@/lib/letter-safety";
 import { PROGRAMS } from "@/lib/activities";
@@ -123,7 +124,8 @@ export default async function LaporanDetailPage({ params, searchParams }: {
           auto={Object.fromEntries(FIELDS.sampul.map((f) => [f.key, data.auto[f.key] ?? ""]))}
           saved={report.content.fields ?? {}}
           cover={data.cover}
-          paper={PAPERS[pageSettings(data.settings.general).paper]}
+          paper={PAPERS[pageSettings(data.settings.general, data.settings.display).paper]}
+          fonts={pageSettings(data.settings.general, data.settings.display).fonts}
           color={color}
           logo={typeof data.settings.general["logo_url"] === "string" ? data.settings.general["logo_url"] : null}
           defaultPhoto={coverImage(data.activities.flatMap((a) => a.photoIds)[0])?.url ?? null}
@@ -196,13 +198,13 @@ export default async function LaporanDetailPage({ params, searchParams }: {
             <section className="max-w-3xl rounded-lg border border-border bg-white p-4">
               <h2 className="mb-3 font-semibold text-black">Gambaran Anggota <span className="text-xs font-normal text-neutral-500">— ikut tercetak di PDF</span></h2>
               {/* Dibangun server dari data tenant; semua teks sudah di-escape di member-stats */}
-              <style>{memberChartsCss(color)}</style>
+              <style>{fontVars(brandFonts(data.settings.display)) + fontFaceCss([brandFonts(data.settings.display).body]) + memberChartsCss(color)}</style>
               <div dangerouslySetInnerHTML={{ __html: memberChartsHtml(data.stats) }} />
             </section>
           )}
           <ReportSectionForm
             key={tab}
-            page={pageSettings(data.settings.general)}
+            page={pageSettings(data.settings.general, data.settings.display)}
             slug={slug}
             reportId={report.id}
             editable={open}

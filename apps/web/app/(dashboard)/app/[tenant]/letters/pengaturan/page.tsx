@@ -7,12 +7,14 @@ import { eq } from "drizzle-orm";
 import { LetterConfigClient } from "@/components/letters/letter-config-client";
 import type { LetterConfig } from "@/app/(dashboard)/app/[tenant]/letters/actions";
 import { DEFAULT_LETTER_CONFIG } from "@/lib/letter-number";
+import { brandFonts, documentFontChoice } from "@/lib/fonts";
 
 const DEFAULT_CONFIG: LetterConfig = {
   header_image_url: null,
   footer_image_url: null,
   paper_size:      "A4",
-  body_font:       "Times New Roman",
+  doc_heading_font: "",
+  doc_body_font:    "",
   margin_top:      20,
   margin_right:    20,
   margin_bottom:   20,
@@ -38,18 +40,22 @@ export default async function LetterPengaturanPage({
 
   const tenantClient = createTenantDb(slug);
 
-  const [generalSettings, contactSettings] = await Promise.all([
+  const [generalSettings, displaySettings, contactSettings] = await Promise.all([
     getSettings(tenantClient, "general"),
+    getSettings(tenantClient, "display"),
     getSettings(tenantClient, "contact"),
   ]);
 
   const raw = (generalSettings["letter_config"] as Partial<LetterConfig> | undefined) ?? {};
 
+  const fontChoice = documentFontChoice(raw as Record<string, unknown>);
+
   const config: LetterConfig = {
     header_image_url: raw.header_image_url ?? null,
     footer_image_url: raw.footer_image_url ?? null,
     paper_size:      raw.paper_size      ?? DEFAULT_CONFIG.paper_size,
-    body_font:       raw.body_font       ?? DEFAULT_CONFIG.body_font,
+    doc_heading_font: fontChoice.heading,
+    doc_body_font:    fontChoice.body,
     margin_top:      raw.margin_top      ?? DEFAULT_CONFIG.margin_top,
     margin_right:    raw.margin_right    ?? DEFAULT_CONFIG.margin_right,
     margin_bottom:   raw.margin_bottom   ?? DEFAULT_CONFIG.margin_bottom,
@@ -97,6 +103,7 @@ export default async function LetterPengaturanPage({
         initialConfig={config}
         isAdmin={isAdmin}
         contactCity={contactCity}
+        brand={brandFonts(displaySettings)}
       />
     </div>
   );

@@ -18,6 +18,7 @@ import { DocPart, DocPartGuard, PageBreak, stripParts, withParts } from "./page-
 import { DocumentToolbar } from "./document-toolbar";
 import { documentBodyCss, EDITOR_ONLY_CSS, mmToPx, PAPERS, type Margins, type Paper } from "@/lib/document-style";
 import { cleanPastedHtml } from "@/lib/paste-clean";
+import { DEFAULT_FONT, fontFaceCss, type FontPair } from "@/lib/fonts";
 
 export type PageImage = { src: string; gap: number }; // gap = jarak ke isi (mm)
 
@@ -27,7 +28,7 @@ export type DocumentEditorProps = {
   onChange?: (json: string) => void;
   paper: Paper;
   margins: Margins;
-  font?: string;
+  fonts?: FontPair;
   header?: PageImage | null;  // kop: halaman 1, menempel tepi atas selebar kertas
   footer?: PageImage | null;  // tiap halaman, menempel tepi bawah selebar kertas
   /** HTML (sudah di-escape) di atas dan di bawah isi — tampil di kertas, tidak ikut disimpan. */
@@ -65,6 +66,19 @@ function useImageHeight(src: string | undefined, width: number) {
   return result?.key === key ? result.height : null;
 }
 
+const DEFAULT_PAIR: FontPair = { heading: DEFAULT_FONT, body: DEFAULT_FONT };
+
+/** Font harus terpasang SEBELUM paginasi mengukur, kalau tidak pemenggalan halaman beda dari PDF. */
+function useFontsReady({ heading, body }: FontPair) {
+  const [ready, setReady] = useState("");
+  const key = `${heading}|${body}`;
+  useEffect(() => {
+    const faces = [heading, body].flatMap((f) => ["400", "700", "italic 400"].map((w) => document.fonts.load(`${w} 11pt "${f}"`)));
+    void Promise.allSettled(faces).then(() => setReady(`${heading}|${body}`));
+  }, [heading, body]);
+  return ready === key;
+}
+
 const imageHtml = (src: string, width: number, height: number) =>
   `<img src="${src.replace(/"/g, "%22")}" alt="" style="display:block;width:${width}px;height:${height}px;max-width:none">`;
 
@@ -77,10 +91,17 @@ export function DocumentEditor(props: DocumentEditorProps) {
   const latest = useRef(props.content);
   const emitted = useRef(props.content);
   if (props.content !== emitted.current) { latest.current = props.content; emitted.current = props.content; }
+  const fonts = props.fonts ?? DEFAULT_PAIR;
+  const fontsReady = useFontsReady(fonts);
 
-  if (headerHeight === null || footerHeight === null) return <p className="p-6 text-sm text-muted-foreground">Memuat kop…</p>;
+  if (headerHeight === null || footerHeight === null || !fontsReady) return (
+    <>
+      <style>{fontFaceCss([fonts.heading, fonts.body])}</style>
+      <p className="p-6 text-sm text-muted-foreground">Menyiapkan halaman…</p>
+    </>
+  );
   // Paket paginasi tidak menerima pergantian kop/footer yang andal → pasang ulang bila berubah
-  const key = JSON.stringify([props.paper, props.margins, props.header?.src.slice(-60), props.header?.gap, props.footer?.src.slice(-60), props.footer?.gap]);
+  const key = JSON.stringify([fonts, props.paper, props.margins, props.header?.src.slice(-60), props.header?.gap, props.footer?.src.slice(-60), props.footer?.gap]);
   return (
     <Pages key={key} {...props} headerHeight={headerHeight} footerHeight={footerHeight}
       latest={latest} emitted={emitted} fullscreen={fullscreen} onFullscreen={() => setFullscreen((v) => !v)} />
@@ -92,7 +113,7 @@ type PagesProps = DocumentEditorProps & {
   latest: React.RefObject<string | null | undefined>; emitted: React.RefObject<string | null | undefined>;
 };
 
-function Pages({ content, onChange, paper, margins, font = "Times New Roman", header, footer, headerHeight, footerHeight,
+function Pages({ content, onChange, paper, margins, fonts = DEFAULT_PAIR, header, footer, headerHeight, footerHeight,
   before = "", after = "", extraCss = "", editable = true, toolbar = true, latest, emitted, fullscreen, onFullscreen, tools }: PagesProps) {
   const width = mmToPx(PAPERS[paper].w);
   const left = mmToPx(margins.left);
@@ -169,7 +190,7 @@ function Pages({ content, onChange, paper, margins, font = "Times New Roman", he
 
   return (
     <div className={fullscreen ? "fixed inset-0 z-50 overflow-auto bg-zinc-100" : "rounded-lg border border-border bg-zinc-100"}>
-      <style>{documentBodyCss(".doc-body", font) + EDITOR_ONLY_CSS + css + extraCss}</style>
+      <style>{documentBodyCss(".doc-body", fonts) + EDITOR_ONLY_CSS + css + extraCss}</style>
       {toolbar && editable && editor && <DocumentToolbar editor={editor} fullscreen={fullscreen} onFullscreen={onFullscreen} extra={tools?.(editor)} />}
       {/* Tanpa wadah gulir sendiri di mode biasa, supaya toolbar tetap menempel saat halaman digulir */}
       <div className="overflow-x-auto p-4">

@@ -27,14 +27,15 @@ export async function GET(req: NextRequest) {
   const all = await evaluationRows(g.tc, g.scope, term.id);
   // Bahan evaluasi hanya berisi program yang sudah disahkan
   const rows = all.filter((r) => matchProgram(r, filter) && (kind === "matriks" || r.status === "approved"));
-  const general = await getSettings(g.tc, "general");
+  const [general, display] = await Promise.all([getSettings(g.tc, "general"), getSettings(g.tc, "display")]);
+  const page = pageSettings(general, display);
 
   try {
     const pdf = await renderLetterPdf(buildWorkProgramHtml({
-      kind, rows, termName: term.name,
+      kind, rows, termName: term.name, fonts: page.fonts,
       orgName: (general["site_name"] as string | undefined) || g.access.tenant.name,
       filterText: [filter.division, filter.year, filter.month].filter(Boolean).join(" · ").slice(0, 150),
-    }), pageSettings(general).paper, { landscape: true });
+    }), page.paper, { landscape: true });
     return new NextResponse(new Uint8Array(pdf), {
       headers: {
         "Content-Type": "application/pdf",
