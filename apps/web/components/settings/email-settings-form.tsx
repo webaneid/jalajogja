@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Combobox } from "@/components/ui/combobox";
+import { ResendGuide } from "@/components/settings/resend-guide";
 import { saveSmtpConfigAction, sendTestEmailAction } from "@/app/(dashboard)/app/[tenant]/settings/actions";
 
 type DefaultValues = {
@@ -145,6 +146,7 @@ export function EmailSettingsForm({
             {preset.notes.map((n) => <li key={n}>{n}</li>)}
           </ul>
         )}
+        {provider === "resend" && <ResendGuide defaultOpen={!hasPassword} />}
         <p className="text-xs text-muted-foreground">
           Belum mengisi? Tidak masalah — notifikasi tetap terkirim lewat email platform atas nama organisasi Anda.
           Isi bagian ini bila ingin email keluar dari alamat organisasi sendiri.
@@ -193,7 +195,7 @@ export function EmailSettingsForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="smtpPass">Password</Label>
+            <Label htmlFor="smtpPass">{provider === "resend" ? "Password (isi API key Resend)" : "Password"}</Label>
             <div className="relative">
               <Input
                 id="smtpPass"

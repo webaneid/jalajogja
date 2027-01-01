@@ -365,6 +365,8 @@ function validateSmtpForm(v: SmtpFormValues): string | null {
   if (!Number.isInteger(v.port) || v.port < 1 || v.port > 65535) return "Port tidak valid.";
   if (/[\r\n]/.test(v.host + v.user + v.fromName + v.fromEmail)) return "Input mengandung karakter tidak valid.";
   if (v.fromEmail.trim() && !isValidEmailAddress(v.fromEmail.trim())) return "Email pengirim tidak valid.";
+  // Tanpa Email Pengirim, username dipakai sebagai alamat From — username "resend" bukan alamat
+  if (!v.fromEmail.trim() && !isValidEmailAddress(v.user.trim())) return "Isi Email Pengirim, mis. noreply@domain-anda.or.id.";
   return null;
 }
 

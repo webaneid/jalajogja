@@ -166,3 +166,10 @@ SPF/DKIM), tambahkan domain ke `SMTP_VERIFIED_DOMAINS` di `.env.local`, restart 
 `SMTP_VERIFIED_DOMAINS=jalakarta.com`; domain verified di Resend. Uji email tagihan nyata: SPF PASS, DKIM PASS (domain jalakarta.com).
 DMARC: TXT `_dmarc` = `v=DMARC1; p=none; rua=...` ditambahkan di Cloudflare; dua uji pertama masih FAIL (record terbaca benar di 8.8.8.8/1.1.1.1;
 dugaan cache negatif SOA 1800 dtk) — ulang uji; bila tetap FAIL, baca header `Authentication-Results`. Naikkan `p=quarantine` hanya setelah PASS stabil.
+
+## Panduan di halaman Pengaturan Email (2027-01-01)
+
+- Memilih **Resend** menampilkan panduan bertahap (akun → domain → DNS → verifikasi → API key → isi form). Tiap tenant
+  memakai akun dan domain sendiri; tanpa itu email tetap keluar lewat platform.
+- Username yang bukan alamat email (`resend`) mewajibkan **Email Pengirim**; tanpa itu From menjadi `<resend>` dan
+  ditolak penyedia.
