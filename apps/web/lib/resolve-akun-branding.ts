@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { hasDeclinedForum } from "@/lib/onboarding.server";
 import { db, members, tenants, tenantMemberships, platformSettings, createTenantDb, getSettings } from "@jalajogja/db";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { resolveOrgLabels } from "@/lib/tenant-org-label";
@@ -176,7 +177,8 @@ export async function resolveAkunBranding(
   };
 
   if (!eligibility.eligible) {
-    const memberLabel = browsedTenant?.tenantType === "forum" ? "Pendaftaran belum selesai" : "Lengkapi Data";
+    const joining = browsedTenant?.tenantType === "forum" && !(await hasDeclinedForum(browsedSlug, memberId));
+    const memberLabel = joining ? "Pendaftaran belum selesai" : "Lengkapi Data";
     return { ...branding, memberLabel, verified: false };
   }
   return { ...branding, verified: true };

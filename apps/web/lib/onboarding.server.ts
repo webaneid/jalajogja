@@ -14,11 +14,29 @@ import type { Onboarding, OnboardingAction, OnboardingStep } from "@/lib/onboard
 // Grup "forum" sudah diizinkan constraint tabel settings (tanpa migration); key diberi awalan
 const intentKey = (memberId: string) => `forum_intent:${memberId}`;
 
+type Intent = { at: string; declined?: boolean };
+
+const getIntent = (tenantDb: ReturnType<typeof createTenantDb>, memberId: string) =>
+  getSetting<Intent>(tenantDb, intentKey(memberId), "forum");
+
+/** "Tidak mau gabung": popup berhenti. Daftar di forum itu atau membuka /gabung membatalkannya. */
+export async function recordForumDecline(slug: string, memberId: string): Promise<void> {
+  const [tenant] = await db.select({ type: tenants.tenantType }).from(tenants)
+    .where(and(eq(tenants.slug, slug), eq(tenants.isActive, true))).limit(1);
+  if (tenant?.type !== "forum") return;
+  await upsertSetting(createTenantDb(slug), intentKey(memberId), "forum", { at: new Date().toISOString(), declined: true });
+}
+
+export async function hasDeclinedForum(slug: string, memberId: string): Promise<boolean> {
+  return !!(await getIntent(createTenantDb(slug), memberId))?.declined;
+}
+
 /** Tandai anggota sebagai calon forum (daftar lewat forum / klik Gabung). Bukan keanggotaan. */
 export async function recordForumIntent(slug: string, memberId: string): Promise<void> {
   try {
     const tenantDb = createTenantDb(slug);
-    if (await getSetting(tenantDb, intentKey(memberId), "forum")) return;
+    const intent = await getIntent(tenantDb, memberId);
+    if (intent && !intent.declined) return;
     await upsertSetting(tenantDb, intentKey(memberId), "forum", { at: new Date().toISOString() });
   } catch (err) {
     console.error("[recordForumIntent]", err);
@@ -34,6 +52,7 @@ export async function recordForumIntentOnDataEntry(slug: string, memberId: strin
     .where(and(eq(tenants.slug, slug), eq(tenants.isActive, true))).limit(1);
   if (tenant?.type !== "forum") return;
   if ((await checkMemberEligibility(memberId, [])).eligible) return;
+  if (await hasDeclinedForum(slug, memberId)) return;   // menyimpan data bukan berarti berubah pikiran
   await recordForumIntent(slug, memberId);
 }
 
@@ -63,7 +82,9 @@ export async function getOnboarding(slug: string, memberId: string): Promise<Onb
   if (!isForum && !row) return null;
   if (row?.forumStatus === "suspended" || row?.forumStatus === "rejected") return null;
   // Forum: belum mendaftar = hanya mampir, tetap diarahkan tetapi popupnya bisa ditutup
-  const applicant = !!row || !!(await getSetting(tenantDb, intentKey(memberId), "forum"));
+  const intent    = await getIntent(tenantDb, memberId);
+  const declined  = isForum && !!intent?.declined;
+  const applicant = !!row || (!!intent && !declined);
 
   const modulesConfig = await getEnabledEkosistemModules(tenantDb);
   const modules       = enabledModuleList(modulesConfig);
@@ -142,8 +163,11 @@ export async function getOnboarding(slug: string, memberId: string): Promise<Onb
 
   return {
     tenantName: tenant.name,
-    // Forum: syarat sah bagi pendaftar, tidak bisa dilewati — kecuali sudah jadi anggota
-    mandatory: isForum && applicant && !active,
+    // Forum: syarat sah bagi pendaftar, tidak bisa dilewati — kecuali sudah jadi anggota, sudah menolak,
+    // atau sedang menunggu pihak lain (tidak ada yang bisa dikerjakan, jangan halangi belanja)
+    mandatory: isForum && applicant && !active && !declined && actions.length > 0,
+    canDecline: isForum && !active && !declined && actions.length > 0,
+    declined,
     applicant,
     steps, current, title, text, actions,
   };

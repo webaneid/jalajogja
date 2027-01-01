@@ -6,6 +6,8 @@ export type Onboarding = {
   tenantName: string;
   mandatory:  boolean;
   applicant:  boolean;                   // false = forum: belum mendaftar, hanya mampir
+  canDecline: boolean;                   // forum: boleh menjawab "Tidak mau gabung"
+  declined:   boolean;                   // sudah menjawab itu: tanpa popup
   steps:      OnboardingStep[];
   current:    OnboardingStepKey | null;  // null = semua selesai
   title:      string;

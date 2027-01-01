@@ -49,7 +49,9 @@ export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: stri
     if (key && sessionStorage.getItem(key)) setSkipped(key);
   }, [key]);
 
-  if (!data?.current || !data.actions.length || !key) return null;
+  if (!data?.current || data.declined || !key) return null;
+  // Menunggu pihak lain: cukup kartu di /akun, tidak perlu popup
+  if (!data.actions.length) return null;
   if (QUIET.some((p) => under(path, p))) return null;
   // Sedang mengisi data atau di halaman langkahnya sendiri → biarkan
   if (!advanced && (DATA_PAGES.some((p) => under(path, p)) || data.actions.some((a) => under(path, a.href)))) return null;
@@ -61,6 +63,13 @@ export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: stri
     setSkipped(key);
   };
 
+  const decline = async () => {
+    const res = await fetch("/api/akun/onboarding", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }),
+    }).catch(() => null);
+    if (res?.ok) await load(false);
+  };
+
   return (
     <Dialog open onOpenChange={(o) => { if (!o) skip(); }}>
       <DialogContent className="public-layout max-h-[90vh] overflow-y-auto sm:max-w-md" showCloseButton={!data.mandatory}>
@@ -68,6 +77,9 @@ export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: stri
         <DialogDescription className="sr-only">{data.title}</DialogDescription>
         <OnboardingProgress data={data} baseUrl={baseUrl} />
         <div className="flex min-w-0 flex-col gap-2">
+          {data.canDecline && (
+            <button type="button" className="btn btn-outline-dark btn-sm" onClick={() => void decline()}>Tidak mau gabung</button>
+          )}
           {data.mandatory ? (
             <button type="button" className="btn btn-ghost btn-sm"
               onClick={() => void signOut({ fetchOptions: { onSuccess: () => { window.location.href = baseUrl || "/"; } } })}>

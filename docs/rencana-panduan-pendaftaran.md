@@ -72,3 +72,7 @@ tanpa tanda `forum_intent` tidak ada popup maupun kartu langkah.
   pilihan langsung berupa tombol, dan langkah sesudahnya.
 - Lapisan hijau di kartu anggota disembunyikan selama kartu langkah tampil (tetap dipakai untuk ditangguhkan/ditolak).
 - Label di bawah nama pada forum: "Pendaftaran belum selesai" (dulu "Lengkapi Data"). Tanpa migration.
+- **Tombol "Tidak mau gabung"** (forum, belum jadi anggota): popup berhenti, popup wajib pun bisa diakhiri; di `/akun`
+  tinggal satu baris dengan "Saya mau gabung". Disimpan di kunci `forum_intent` yang sama (`declined`). Dibatalkan hanya oleh
+  tindakan sadar: daftar di forum itu atau membuka `/gabung`. Alasan: anggota IKPM yang cuma mau belanja.
+- Sedang menunggu (konfirmasi pembayaran / persetujuan pengurus): tanpa popup, cukup kartu.
