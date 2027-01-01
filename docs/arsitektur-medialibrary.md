@@ -513,3 +513,12 @@ Step 4 — Cron Cleanup Legacy — ✅ KODE SELESAI, hard safety-gate tanggal 20
       kapan saja (harian), pola sama dengan cleanup-images (x-cron-secret header) — aman
       karena gate tanggal ada di kode, bukan di jadwal crontab
 ```
+
+---
+
+## SVG Unggahan (2027-01-01)
+
+SVG boleh memuat skrip, dan bucket tenant bisa dibaca publik. Semua SVG disimpan dengan `Content-Disposition: attachment`
+(di `uploadFile`/`uploadPlatformFile`): `<img>` tetap menampilkannya, tetapi membuka alamatnya langsung hanya mengunduh,
+jadi skrip tidak berjalan. File lama: `apps/web/scripts/harden-svg.ts` (tanpa argumen = uji, `--apply` = ubah header saja,
+isi file tidak berubah).

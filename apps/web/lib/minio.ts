@@ -31,6 +31,9 @@ export function publicUrl(slug: string, path: string): string {
   return `${base}/${tenantBucket(slug)}/${path}`;
 }
 
+// SVG boleh memuat skrip: disimpan sebagai unduhan. `<img>` tetap menampilkannya; membuka alamatnya tidak menjalankan skrip.
+const dispositionFor = (contentType: string) => (contentType === "image/svg+xml" ? "attachment" : undefined);
+
 // Upload buffer ke MinIO — kembalikan path di bucket
 export async function uploadFile(
   slug: string,
@@ -44,6 +47,7 @@ export async function uploadFile(
       Key: path,
       Body: body,
       ContentType: contentType,
+      ContentDisposition: dispositionFor(contentType),
     }),
   );
 }
@@ -211,6 +215,7 @@ export async function uploadPlatformFile(
       Key: path,
       Body: body,
       ContentType: contentType,
+      ContentDisposition: dispositionFor(contentType),
     }),
   );
 }
