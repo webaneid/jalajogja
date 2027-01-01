@@ -227,6 +227,7 @@ pasca-login) — **jangan diduplikasi di sini**, referensi utamanya:
 | Topik | Dokumen |
 |---|---|
 | Laporan Tahunan (format PP IKPM, kegiatan per Program Pokok) | `docs/rencana-laporan-tahunan.md` |
+| Pendaftaran organisasi di platform (ajukan → disetujui) — rencana, belum dikerjakan | `docs/rencana-pendaftaran-tenant.md` |
 | Add-on Ongkos Kirim (RajaOngkir, dropship mitra) | `docs/arsitektur-addon-ongkir.md` |
 | Section landing "CTA" | `docs/arsitektur-cta-section.md` |
 | Section landing "Keunggulan/Layanan" | `docs/arsitektur-keunggulan-section.md` |
