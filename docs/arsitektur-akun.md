@@ -547,6 +547,9 @@ yang sama dipakai di halaman detail Event/Campaign/Produk sebelumnya.
 
 ### Resolusi Branding Kartu Anggota (2026-07-21)
 
+> 2027-01-01: tetap per organisasi; bila organisasi hasil resolusi belum mengisi **logo** atau **warna**, kartu
+> memakai logo/warna default dari `/platform/settings`.
+
 **Masalah**: implementasi awal `MemberCard` (di atas) mengambil logo+nama SELALU dari tenant
 yang sedang dibrowsing (`getSettings(createTenantDb(browsedSlug), "general")`). Ini salah secara
 konseptual — platform ini "1 ID for all": satu akun bisa browsing `/akun` di tenant MANAPUN,

@@ -72,3 +72,4 @@ export * from "./member-change-requests";
 export * from "./ecosystem-terms";
 export * from "./member-needs";
 export * from "./sinergi-programs";
+export * from "./tenant-applications";

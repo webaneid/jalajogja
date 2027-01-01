@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
   db, tenants, platformUsers, members, tenantMemberships,
-  refIkpmCabang, createTenantSchemaInDb, createTenantDb,
+  refIkpmCabang, createTenantDb,
   user as authUser, account, session, platformSettings,
 } from "@jalajogja/db";
 import { eq, and, sql } from "drizzle-orm";
@@ -13,6 +13,9 @@ import bcrypt from "bcryptjs";
 import { getPlatformSession } from "@/lib/platform-auth";
 import { auth } from "@/lib/auth";
 import type { TenantType, MarhalahPeriod } from "@jalajogja/db";
+import { normalizePhone } from "@/lib/phone";
+import { provisionTenant, RESERVED_SLUGS } from "@/lib/tenant-provision.server";
+import { isSafeExternalUrl } from "@/lib/safe-url";
 
 async function requirePlatformSession() {
   const session = await getPlatformSession();
@@ -37,6 +40,8 @@ export async function createTenantAction(formData: FormData): Promise<{ error: s
   // Alamat jalakarta.com/dokumentasi milik platform (app/dokumentasi)
   if (slug === "dokumentasi") return { error: "Slug ini dipakai platform. Pilih slug lain." };
 
+  if (RESERVED_SLUGS.has(slug)) return { error: "Alamat itu dipakai halaman platform. Pilih yang lain." };
+
   const marhalahYear = marhalahYearRaw ? parseInt(marhalahYearRaw, 10) : null;
   if (tenantType === "marhalah" && !marhalahYear) return { error: "Angkatan (tahun) wajib diisi untuk tipe Marhalah." };
 
@@ -52,91 +57,12 @@ export async function createTenantAction(formData: FormData): Promise<{ error: s
     if (existingPusat) return { error: "IKPM Pusat sudah dibuat sebelumnya — hanya boleh ada satu." };
   }
 
-  try {
-    const [inserted] = await db.insert(tenants).values({
-      name,
-      slug,
-      tenantType,
-      marhalahYear:   marhalahYear ?? undefined,
-      marhalahPeriod: (marhalahPeriod || undefined) as MarhalahPeriod | undefined,
-      parentTenantId: parentTenantId ?? undefined,
-      refCabangId:    refCabangId ?? undefined,
-      isActive:       true,
-    }).returning({ id: tenants.id, slug: tenants.slug });
-
-    // Provisioning schema database untuk tenant baru
-    await createTenantSchemaInDb(db, slug);
-
-    // ── Auto-populate: cabang → anggota yang sudah terdaftar di cabang ini ──
-    if (tenantType === "cabang" && refCabangId) {
-      const eligible = await db
-        .select({ id: members.id })
-        .from(members)
-        .where(eq(members.primaryCabangRefId, refCabangId));
-
-      if (eligible.length > 0) {
-        await db.insert(tenantMemberships).values(
-          eligible.map(({ id }) => ({
-            tenantId:       inserted.id,
-            memberId:       id,
-            status:         "active" as const,
-            registeredVia:  "auto_cabang" as const,
-            membershipType: "cabang" as const,
-          }))
-        ).onConflictDoNothing();
-      }
-    }
-
-    // ── Auto-populate: marhalah → semua anggota dengan tahun lulus yang sama ──
-    if (tenantType === "marhalah" && marhalahYear) {
-      const eligible = await db
-        .select({ id: members.id })
-        .from(members)
-        .where(
-          marhalahPeriod
-            ? and(
-                eq(members.graduationYear, marhalahYear),
-                eq(members.graduationPeriod, marhalahPeriod as MarhalahPeriod),
-              )
-            : eq(members.graduationYear, marhalahYear),
-        );
-
-      if (eligible.length > 0) {
-        await db.insert(tenantMemberships).values(
-          eligible.map(({ id }) => ({
-            tenantId:       inserted.id,
-            memberId:       id,
-            status:         "active" as const,
-            registeredVia:  "auto_marhalah" as const,
-            membershipType: "marhalah" as const,
-          }))
-        ).onConflictDoNothing();
-      }
-    }
-
-    // ── Auto-populate: pusat → SEMUA anggota, TANPA syarat apa pun ─────────
-    // Backfill retroaktif — SELURUH public.members, bukan subset seperti cabang/marhalah di
-    // atas. Raw SQL INSERT...SELECT (server-side, bukan tarik semua baris ke Node dulu) karena
-    // skalanya berpotensi jauh lebih besar. Lihat docs/arsitektur-backbone-ikpm.md §
-    // "Tenant Khusus: IKPM Pusat — Keanggotaan Tanpa Batas" § 4.
-    if (tenantType === "pusat") {
-      await db.execute(sql`
-        INSERT INTO public.tenant_memberships (tenant_id, member_id, status, registered_via, membership_type)
-        SELECT ${inserted.id}::uuid, id, 'active', 'auto_pusat', 'pusat'
-        FROM public.members
-        ON CONFLICT DO NOTHING
-      `);
-    }
-
-    revalidatePath("/platform/tenants");
-    return { ok: true, slug: inserted.slug };
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    if (msg.includes("unique") || msg.includes("duplicate")) {
-      return { error: "Slug sudah digunakan (atau IKPM Pusat sudah ada sebelumnya)." };
-    }
-    return { error: "Gagal membuat tenant. " + msg };
-  }
+  const result = await provisionTenant({
+    name, slug, tenantType, marhalahYear, marhalahPeriod: marhalahPeriod || null, parentTenantId, refCabangId,
+  });
+  if ("error" in result) return result;
+  revalidatePath("/platform/tenants");
+  return { ok: true, slug: result.slug };
 }
 
 export async function toggleTenantActiveAction(tenantId: string, active: boolean) {
@@ -411,6 +337,35 @@ export async function updatePlatformBrandingAction(
   return { ok: true };
 }
 
+
+export async function updatePlatformIdentityAction(data: {
+  name: string; logoUrl: string | null; color: string; email: string; whatsapp: string; address: string;
+}): Promise<{ error: string } | { ok: true }> {
+  const session = await requirePlatformSession();
+  if (session.role === "staff") return { error: "Tidak ada akses." };
+
+  const name  = String(data.name ?? "").trim().slice(0, 80);
+  const color = String(data.color ?? "").trim();
+  const email = String(data.email ?? "").trim().toLowerCase().slice(0, 200);
+  const phone = normalizePhone(String(data.whatsapp ?? ""));
+  const logo  = String(data.logoUrl ?? "").trim();
+  if (!name) return { error: "Nama platform wajib diisi." };
+  if (!HEX_COLOR_RE.test(color)) return { error: "Warna harus berbentuk #RRGGBB." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Format email tidak valid." };
+  if (phone && !/^\+\d{8,15}$/.test(phone)) return { error: "Nomor WhatsApp tidak valid." };
+
+  const values = {
+    brandName: name, brandColor: color, brandLogoUrl: isSafeExternalUrl(logo) ? logo : null,
+    contactEmail: email || null, contactWhatsapp: phone,
+    contactAddress: String(data.address ?? "").trim().slice(0, 500) || null,
+    updatedAt: new Date(),
+  };
+  await db.insert(platformSettings).values({ id: "default", ...values })
+    .onConflictDoUpdate({ target: platformSettings.id, set: values });
+
+  revalidatePath("/platform/settings");
+  return { ok: true };
+}
 
 // ── Alamat pengirim email khusus tenant (lewat SMTP platform) ─────────────────────────
 // docs/arsitektur-notifikasi-email.md § 7 poin 4. HANYA platform admin (bukan tenant) yang boleh menetapkan,

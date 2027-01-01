@@ -17,6 +17,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "File tidak ditemukan." }, { status: 400 });
   }
 
+  // kind=brand → logo Jalakarta (owner/admin saja); tanpa kind → logo default kartu anggota
+  const brand = form.get("kind") === "brand";
+  if (brand && session.role === "staff") return NextResponse.json({ error: "Tidak ada akses." }, { status: 403 });
+  if (file.size > 2 * 1024 * 1024) return NextResponse.json({ error: "Ukuran logo maksimal 2 MB." }, { status: 400 });
+
   const buffer = Buffer.from(await file.arrayBuffer());
   let processed: Buffer;
   try {
@@ -28,7 +33,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "File bukan gambar yang valid." }, { status: 400 });
   }
 
-  const path = "branding/logo.webp";
+  const path = brand ? "branding/jalakarta-logo.webp" : "branding/logo.webp";
   await ensurePlatformBucket();
   await uploadPlatformFile(path, processed, "image/webp");
 

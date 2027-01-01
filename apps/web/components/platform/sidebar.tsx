@@ -9,6 +9,7 @@ import {
   Package,
   Settings,
   MapPin,
+  Inbox,
   UserCog,
 } from "lucide-react";
 import type { PlatformUserRole } from "@jalajogja/db";
@@ -16,6 +17,7 @@ import type { PlatformUserRole } from "@jalajogja/db";
 const NAV_ITEMS = [
   { label: "Dashboard",  href: "/platform/dashboard", icon: LayoutDashboard },
   { label: "Tenant",     href: "/platform/tenants",   icon: Building2 },
+  { label: "Pengajuan",  href: "/platform/pengajuan", icon: Inbox },
   { label: "PC IKPM",   href: "/platform/cabang",    icon: MapPin },
   { label: "Akun Anggota", href: "/platform/anggota", icon: UserCog },
   { label: "Tim",        href: "/platform/users",     icon: Users },
@@ -31,7 +33,7 @@ export function PlatformSidebar({ role }: { role: PlatformUserRole }) {
       {/* Logo */}
       <div className="h-14 flex items-center gap-2 px-4 border-b border-border">
         <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center">
-          <span className="text-primary-foreground text-xs font-bold">JJ</span>
+          <span className="text-primary-foreground text-xs font-bold">J</span>
         </div>
         <div>
           <p className="text-sm font-semibold leading-tight">jalakarta</p>
