@@ -31,3 +31,25 @@ Dicatat sambil mencoba alur di lokal. Belum diperbaiki, menunggu keputusan user.
 - Pengiriman kode aktivasi dan undangan lewat email atau WhatsApp tidak bisa dicoba di lokal (sengaja tidak tersambung).
   Yang sudah dicoba: tampilkan kode, aktivasi, terima undangan pengurus. Penerimaan undangan **staf** belum dicoba.
 - Status setelah menambah anggota di organisasi jenis **cabang** belum dicoba, jadi belum ditulis di panduan.
+
+## Tahap 3: Anggota dan pengunjung (2027-01-01, organisasi contoh jenis forum)
+
+Urut dari yang paling penting.
+
+| # | Temuan | Dampak |
+|---|---|---|
+| 16 | `/statistik` mati total ("Application error", `Cannot read properties of undefined (reading 'getRootNode')`) bila Google Maps menolak dimuat. Terulang 3 dari 3 di lokal, karena kunci Maps tidak berlaku untuk `localhost` | Bila kuota atau kunci Maps bermasalah di produksi, seluruh halaman hilang, bukan petanya saja |
+| 17 | HP: kartu anggota hijau di Beranda akun menutupi tombol **Daftar menjadi Anggota** dan pemberitahuan **Ada perubahan data Anda yang menunggu persetujuan** | Tombol hampir tidak bisa diketuk. Sudah ditulis jalan keluarnya di panduan |
+| 18 | Halaman `/kesediaan/{token}` tertutup jendela **Isi Data Usaha / Pesantren / Profesional** bila pembukanya sedang masuk sebagai anggota yang belum mengisinya | Penerima tidak bisa menjawab surat kecuali keluar dulu dari akunnya |
+| 19 | Pendaftar yang masih menunggu persetujuan sudah tampil di Direktori Anggota publik | Keputusan lama "tampil semua dulu"; dicatat supaya diingat |
+| 20 | Checkout: berat paket di bawah 1 kg tertulis **0 g** (`checkout-form.tsx:818`, gram dibagi 1000 lalu dibulatkan). Ongkos kirim tetap dihitung benar (250 g) | Tampilan saja, tetapi membuat pembeli ragu |
+| 21 | Setelah menyimpan Usaha atau Pesantren, layar tetap di bagian bawah halaman | Pesan berhasil tidak terlihat |
+| 22 | Alamat Kirim dan pengajuan Mitra: daftar lokasi terbuka lagi setelah dipilih dan menutupi kolom di bawahnya | Membingungkan |
+| 23 | Formulir pesantren di HP: tulisan "Asatidz", "Asatidzah", dan "Total Asatidz" bertumpuk | Tampilan saja |
+| 24 | Foto Saya: tombol hapus hanya muncul saat penunjuk diarahkan | Di HP tombolnya tidak terlihat |
+| 25 | Halaman Event di akun menulis alamat organisasi ("di forum-contoh"), bukan namanya | Tampilan saja |
+| 26 | Tulisan Inggris di halaman publik: status **Active** di kartu akun, "Useful Links", "Contact Us", "Navigation" di kaki halaman, "Estimasi 1 day" di pilihan kurir | Tampilan saja |
+| 27 | Direktori Anggota memakai pilihan biasa, direktori lain memakai pilihan berpencarian | Tidak seragam dengan aturan tampilan |
+| 28 | Circle Sinergi menampilkan anggota lintas organisasi | Disengaja. Sudah ditulis di panduan supaya anggota tahu |
+
+Tidak dicoba: masuk dengan Google (kuncinya tidak ada di lokal) dan pembayaran QRIS.

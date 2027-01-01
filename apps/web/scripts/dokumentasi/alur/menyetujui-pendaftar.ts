@@ -21,7 +21,6 @@ const alur: Alur = {
     await b.nampak(page.locator("tbody tr, main li").filter({ hasText: "Ilham Pratama" })).getByRole("button", { name: "Tolak" }).click();
     await b.tombol("Ya").click();
     await b.tombol("Setujui Kembali").waitFor();
-    console.log("DITOLAK:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(-300));
     await foto("5-ditolak", { tandai: [b.tombol("Setujui Kembali")] });
   },
 };

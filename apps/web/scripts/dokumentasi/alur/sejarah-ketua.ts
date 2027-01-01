@@ -25,7 +25,6 @@ const alur: Alur = {
     await page.context().clearCookies(); // dilihat sebagai pengunjung
     await page.goto(new URL("/forum-contoh/susunan-pengurus/sejarah", page.url()).href, { waitUntil: "load" });
     await page.waitForTimeout(1000);
-    console.log("SEJARAH:", (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 700));
     await foto("5-halaman-sejarah");
   },
 };

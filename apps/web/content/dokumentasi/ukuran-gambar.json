@@ -1,4 +1,188 @@
 {
+  "alamat-kirim/1-tambah": [
+    1280,
+    800
+  ],
+  "alamat-kirim/1-tambah-hp": [
+    780,
+    1560
+  ],
+  "alamat-kirim/2-lokasi": [
+    1280,
+    800
+  ],
+  "alamat-kirim/2-lokasi-hp": [
+    780,
+    1560
+  ],
+  "alamat-kirim/3-simpan": [
+    1280,
+    800
+  ],
+  "alamat-kirim/3-simpan-hp": [
+    780,
+    1560
+  ],
+  "alamat-kirim/4-tersimpan": [
+    1280,
+    800
+  ],
+  "alamat-kirim/4-tersimpan-hp": [
+    780,
+    1560
+  ],
+  "ambil-sendiri/1-ambil-sendiri": [
+    1280,
+    800
+  ],
+  "ambil-sendiri/1-ambil-sendiri-hp": [
+    780,
+    1560
+  ],
+  "ambil-sendiri/2-ringkasan": [
+    1280,
+    800
+  ],
+  "ambil-sendiri/2-ringkasan-hp": [
+    780,
+    1560
+  ],
+  "berbelanja/1-daftar-produk": [
+    1280,
+    800
+  ],
+  "berbelanja/1-daftar-produk-hp": [
+    780,
+    1560
+  ],
+  "berbelanja/2-pilih-produk": [
+    1280,
+    800
+  ],
+  "berbelanja/2-pilih-produk-hp": [
+    780,
+    1560
+  ],
+  "berbelanja/3-keranjang": [
+    1280,
+    800
+  ],
+  "berbelanja/3-keranjang-hp": [
+    780,
+    1560
+  ],
+  "berbelanja/4-data-pemesan": [
+    1280,
+    800
+  ],
+  "berbelanja/4-data-pemesan-hp": [
+    780,
+    1560
+  ],
+  "berbelanja/5-pengiriman": [
+    1280,
+    800
+  ],
+  "berbelanja/5-pengiriman-hp": [
+    780,
+    1560
+  ],
+  "berbelanja/6-pilih-kurir": [
+    1280,
+    800
+  ],
+  "berbelanja/6-pilih-kurir-hp": [
+    780,
+    1560
+  ],
+  "berbelanja/7-buat-invoice": [
+    1280,
+    800
+  ],
+  "berbelanja/7-buat-invoice-hp": [
+    780,
+    1560
+  ],
+  "berbelanja/8-tagihan": [
+    1280,
+    800
+  ],
+  "berbelanja/8-tagihan-hp": [
+    780,
+    1560
+  ],
+  "berdonasi/1-daftar-donasi": [
+    1280,
+    800
+  ],
+  "berdonasi/1-daftar-donasi-hp": [
+    780,
+    1560
+  ],
+  "berdonasi/2-pilih-nominal": [
+    1280,
+    800
+  ],
+  "berdonasi/2-pilih-nominal-hp": [
+    780,
+    1560
+  ],
+  "berdonasi/3-lanjut": [
+    1280,
+    800
+  ],
+  "berdonasi/3-lanjut-hp": [
+    780,
+    1560
+  ],
+  "berdonasi/4-checkout": [
+    1280,
+    800
+  ],
+  "berdonasi/4-checkout-hp": [
+    780,
+    1560
+  ],
+  "bergabung-ke-forum/1-belum-bergabung": [
+    1280,
+    800
+  ],
+  "bergabung-ke-forum/1-belum-bergabung-hp": [
+    780,
+    1560
+  ],
+  "bergabung-ke-forum/2-gabung": [
+    1280,
+    800
+  ],
+  "bergabung-ke-forum/2-gabung-hp": [
+    780,
+    1560
+  ],
+  "bergabung-ke-forum/3-terkirim": [
+    1280,
+    800
+  ],
+  "bergabung-ke-forum/3-terkirim-hp": [
+    780,
+    1560
+  ],
+  "berqurban/1-pilih-hewan": [
+    1280,
+    800
+  ],
+  "berqurban/1-pilih-hewan-hp": [
+    780,
+    1560
+  ],
+  "berqurban/2-keranjang": [
+    1280,
+    800
+  ],
+  "berqurban/2-keranjang-hp": [
+    780,
+    1560
+  ],
   "cara-menambah-anggota/1-daftar-anggota": [
     1280,
     800
@@ -55,6 +239,110 @@
     780,
     1560
   ],
+  "daftar-akun-umum/1-pilih-jenis": [
+    1280,
+    800
+  ],
+  "daftar-akun-umum/1-pilih-jenis-hp": [
+    780,
+    1560
+  ],
+  "daftar-akun-umum/2-isi-data": [
+    1280,
+    800
+  ],
+  "daftar-akun-umum/2-isi-data-hp": [
+    780,
+    1560
+  ],
+  "daftar-akun-umum/3-akun-jadi": [
+    1280,
+    800
+  ],
+  "daftar-akun-umum/3-akun-jadi-hp": [
+    780,
+    1560
+  ],
+  "daftar-anggota-ikpm/1-pilih-jenis": [
+    1280,
+    800
+  ],
+  "daftar-anggota-ikpm/1-pilih-jenis-hp": [
+    780,
+    1560
+  ],
+  "daftar-anggota-ikpm/2-isi-data": [
+    1280,
+    800
+  ],
+  "daftar-anggota-ikpm/2-isi-data-hp": [
+    780,
+    1560
+  ],
+  "daftar-anggota-ikpm/3-kode-whatsapp": [
+    1280,
+    800
+  ],
+  "daftar-anggota-ikpm/3-kode-whatsapp-hp": [
+    780,
+    1560
+  ],
+  "daftar-anggota-ikpm/4-akun-jadi": [
+    1280,
+    800
+  ],
+  "daftar-anggota-ikpm/4-akun-jadi-hp": [
+    780,
+    1560
+  ],
+  "direktori-anggota/1-anggota": [
+    1280,
+    800
+  ],
+  "direktori-anggota/1-anggota-hp": [
+    780,
+    1560
+  ],
+  "direktori-anggota/2-detail-anggota": [
+    1280,
+    800
+  ],
+  "direktori-anggota/2-detail-anggota-hp": [
+    780,
+    1560
+  ],
+  "direktori-anggota/3-usaha": [
+    1280,
+    800
+  ],
+  "direktori-anggota/3-usaha-hp": [
+    780,
+    1560
+  ],
+  "direktori-anggota/4-detail-usaha": [
+    1280,
+    800
+  ],
+  "direktori-anggota/4-detail-usaha-hp": [
+    780,
+    1560
+  ],
+  "direktori-anggota/5-profesional": [
+    1280,
+    800
+  ],
+  "direktori-anggota/5-profesional-hp": [
+    780,
+    1560
+  ],
+  "direktori-anggota/6-pesantren": [
+    1280,
+    800
+  ],
+  "direktori-anggota/6-pesantren-hp": [
+    780,
+    1560
+  ],
   "ekspor-anggota/1-export": [
     1280,
     800
@@ -79,11 +367,51 @@
     780,
     1560
   ],
+  "foto-saya/1-menu": [
+    1280,
+    800
+  ],
+  "foto-saya/1-menu-hp": [
+    780,
+    1560
+  ],
+  "foto-saya/2-foto-tersimpan": [
+    1280,
+    800
+  ],
+  "foto-saya/2-foto-tersimpan-hp": [
+    780,
+    1560
+  ],
   "hak-akses-pengurus/1-role-bawaan": [
     1280,
     800
   ],
   "hak-akses-pengurus/1-role-bawaan-hp": [
+    780,
+    1560
+  ],
+  "ikut-program-sinergi/1-ikut": [
+    1280,
+    800
+  ],
+  "ikut-program-sinergi/1-ikut-hp": [
+    780,
+    1560
+  ],
+  "ikut-program-sinergi/2-form": [
+    1280,
+    800
+  ],
+  "ikut-program-sinergi/2-form-hp": [
+    780,
+    1560
+  ],
+  "ikut-program-sinergi/3-terkirim": [
+    1280,
+    800
+  ],
+  "ikut-program-sinergi/3-terkirim-hp": [
     780,
     1560
   ],
@@ -167,6 +495,94 @@
     780,
     1560
   ],
+  "konfirmasi-pembayaran/1-tagihan": [
+    1280,
+    800
+  ],
+  "konfirmasi-pembayaran/1-tagihan-hp": [
+    780,
+    1560
+  ],
+  "konfirmasi-pembayaran/2-rekening": [
+    1280,
+    800
+  ],
+  "konfirmasi-pembayaran/2-rekening-hp": [
+    780,
+    1560
+  ],
+  "konfirmasi-pembayaran/3-isi-konfirmasi": [
+    1280,
+    800
+  ],
+  "konfirmasi-pembayaran/3-isi-konfirmasi-hp": [
+    780,
+    1560
+  ],
+  "konfirmasi-pembayaran/4-kirim": [
+    1280,
+    800
+  ],
+  "konfirmasi-pembayaran/4-kirim-hp": [
+    780,
+    1560
+  ],
+  "konfirmasi-pembayaran/5-periksa-lagi": [
+    1280,
+    800
+  ],
+  "konfirmasi-pembayaran/5-periksa-lagi-hp": [
+    780,
+    1560
+  ],
+  "konfirmasi-pembayaran/6-diverifikasi": [
+    1280,
+    800
+  ],
+  "konfirmasi-pembayaran/6-diverifikasi-hp": [
+    780,
+    1560
+  ],
+  "lupa-password-akun/1-lupa-password": [
+    1280,
+    800
+  ],
+  "lupa-password-akun/1-lupa-password-hp": [
+    780,
+    1560
+  ],
+  "lupa-password-akun/2-lewat-email": [
+    1280,
+    800
+  ],
+  "lupa-password-akun/2-lewat-email-hp": [
+    780,
+    1560
+  ],
+  "lupa-password-akun/3-tautan-terkirim": [
+    1280,
+    800
+  ],
+  "lupa-password-akun/3-tautan-terkirim-hp": [
+    780,
+    1560
+  ],
+  "lupa-password-akun/4-password-baru": [
+    1280,
+    800
+  ],
+  "lupa-password-akun/4-password-baru-hp": [
+    780,
+    1560
+  ],
+  "lupa-password-akun/5-lewat-whatsapp": [
+    1280,
+    800
+  ],
+  "lupa-password-akun/5-lewat-whatsapp-hp": [
+    780,
+    1560
+  ],
   "masuk-dashboard-pertama-kali/1-undangan": [
     1280,
     800
@@ -207,6 +623,118 @@
     780,
     1560
   ],
+  "masuk-ke-akun/1-tombol-masuk": [
+    1280,
+    800
+  ],
+  "masuk-ke-akun/1-tombol-masuk-hp": [
+    780,
+    1560
+  ],
+  "masuk-ke-akun/2-email-password": [
+    1280,
+    800
+  ],
+  "masuk-ke-akun/2-email-password-hp": [
+    780,
+    1560
+  ],
+  "masuk-ke-akun/3-nomor-whatsapp": [
+    1280,
+    800
+  ],
+  "masuk-ke-akun/3-nomor-whatsapp-hp": [
+    780,
+    1560
+  ],
+  "masuk-ke-akun/4-kode": [
+    1280,
+    800
+  ],
+  "masuk-ke-akun/4-kode-hp": [
+    780,
+    1560
+  ],
+  "masuk-ke-akun/5-halaman-akun": [
+    1280,
+    800
+  ],
+  "masuk-ke-akun/5-halaman-akun-hp": [
+    780,
+    1560
+  ],
+  "masuk-ke-akun/6-keluar": [
+    1280,
+    800
+  ],
+  "masuk-ke-akun/6-keluar-hp": [
+    780,
+    1560
+  ],
+  "melengkapi-data-diri/1-data-identitas": [
+    1280,
+    800
+  ],
+  "melengkapi-data-diri/1-data-identitas-hp": [
+    780,
+    1560
+  ],
+  "melengkapi-data-diri/2-simpan-lanjutkan": [
+    1280,
+    800
+  ],
+  "melengkapi-data-diri/2-simpan-lanjutkan-hp": [
+    780,
+    1560
+  ],
+  "melengkapi-data-diri/3-kontak": [
+    1280,
+    800
+  ],
+  "melengkapi-data-diri/3-kontak-hp": [
+    780,
+    1560
+  ],
+  "melengkapi-data-diri/4-alamat": [
+    1280,
+    800
+  ],
+  "melengkapi-data-diri/4-alamat-hp": [
+    780,
+    1560
+  ],
+  "melengkapi-data-diri/5-pendidikan": [
+    1280,
+    800
+  ],
+  "melengkapi-data-diri/5-pendidikan-hp": [
+    780,
+    1560
+  ],
+  "melengkapi-data-diri/6-selesai": [
+    1280,
+    800
+  ],
+  "melengkapi-data-diri/6-selesai-hp": [
+    780,
+    1560
+  ],
+  "memakai-voucher/1-isi-kode": [
+    1280,
+    800
+  ],
+  "memakai-voucher/1-isi-kode-hp": [
+    780,
+    1560
+  ],
+  "memakai-voucher/2-terpakai": [
+    1280,
+    800
+  ],
+  "memakai-voucher/2-terpakai-hp": [
+    780,
+    1560
+  ],
   "membuat-periode-kepengurusan/1-lama-masa": [
     1280,
     800
@@ -244,6 +772,22 @@
     800
   ],
   "membuat-periode-kepengurusan/5-status-hp": [
+    780,
+    1560
+  ],
+  "memeriksa-keaslian/1-asli": [
+    1280,
+    800
+  ],
+  "memeriksa-keaslian/1-asli-hp": [
+    780,
+    1560
+  ],
+  "memeriksa-keaslian/2-tidak-dikenal": [
+    1280,
+    800
+  ],
+  "memeriksa-keaslian/2-tidak-dikenal-hp": [
     780,
     1560
   ],
@@ -367,6 +911,38 @@
     780,
     1560
   ],
+  "mendaftar-event/1-agenda": [
+    1280,
+    800
+  ],
+  "mendaftar-event/1-agenda-hp": [
+    780,
+    1560
+  ],
+  "mendaftar-event/2-detail-event": [
+    1280,
+    800
+  ],
+  "mendaftar-event/2-detail-event-hp": [
+    780,
+    1560
+  ],
+  "mendaftar-event/3-isi-data": [
+    1280,
+    800
+  ],
+  "mendaftar-event/3-isi-data-hp": [
+    780,
+    1560
+  ],
+  "mendaftar-event/4-hasil": [
+    1280,
+    800
+  ],
+  "mendaftar-event/4-hasil-hp": [
+    780,
+    1560
+  ],
   "mengakhiri-akses-pengurus/1-pilih-pengurus": [
     1280,
     800
@@ -412,6 +988,22 @@
     800
   ],
   "mengakhiri-akses-pengurus/6-ikut-periode-hp": [
+    780,
+    1560
+  ],
+  "mengaktifkan-akun/1-isi-kode": [
+    1280,
+    800
+  ],
+  "mengaktifkan-akun/1-isi-kode-hp": [
+    780,
+    1560
+  ],
+  "mengaktifkan-akun/2-berhasil": [
+    1280,
+    800
+  ],
+  "mengaktifkan-akun/2-berhasil-hp": [
     780,
     1560
   ],
@@ -495,6 +1087,166 @@
     780,
     1560
   ],
+  "mengisi-data-pesantren/1-tambah": [
+    1280,
+    800
+  ],
+  "mengisi-data-pesantren/1-tambah-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-pesantren/2-identitas": [
+    1280,
+    800
+  ],
+  "mengisi-data-pesantren/2-identitas-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-pesantren/3-klasifikasi": [
+    1280,
+    800
+  ],
+  "mengisi-data-pesantren/3-klasifikasi-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-pesantren/4-sinergi": [
+    1280,
+    800
+  ],
+  "mengisi-data-pesantren/4-sinergi-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-pesantren/5-jumlah-kontak": [
+    1280,
+    800
+  ],
+  "mengisi-data-pesantren/5-jumlah-kontak-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-pesantren/6-simpan": [
+    1280,
+    800
+  ],
+  "mengisi-data-pesantren/6-simpan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-pesantren/7-tersimpan": [
+    1280,
+    800
+  ],
+  "mengisi-data-pesantren/7-tersimpan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-profesional/1-tambah": [
+    1280,
+    800
+  ],
+  "mengisi-data-profesional/1-tambah-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-profesional/2-pekerjaan": [
+    1280,
+    800
+  ],
+  "mengisi-data-profesional/2-pekerjaan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-profesional/3-buka-jasa": [
+    1280,
+    800
+  ],
+  "mengisi-data-profesional/3-buka-jasa-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-profesional/4-simpan": [
+    1280,
+    800
+  ],
+  "mengisi-data-profesional/4-simpan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-profesional/5-tersimpan": [
+    1280,
+    800
+  ],
+  "mengisi-data-profesional/5-tersimpan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-usaha/1-tambah": [
+    1280,
+    800
+  ],
+  "mengisi-data-usaha/1-tambah-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-usaha/2-foto": [
+    1280,
+    800
+  ],
+  "mengisi-data-usaha/2-foto-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-usaha/3-identitas": [
+    1280,
+    800
+  ],
+  "mengisi-data-usaha/3-identitas-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-usaha/4-sinergi": [
+    1280,
+    800
+  ],
+  "mengisi-data-usaha/4-sinergi-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-usaha/5-skala": [
+    1280,
+    800
+  ],
+  "mengisi-data-usaha/5-skala-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-usaha/6-alamat-kontak": [
+    1280,
+    800
+  ],
+  "mengisi-data-usaha/6-alamat-kontak-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-usaha/7-simpan": [
+    1280,
+    800
+  ],
+  "mengisi-data-usaha/7-simpan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-data-usaha/8-tersimpan": [
+    1280,
+    800
+  ],
+  "mengisi-data-usaha/8-tersimpan-hp": [
+    780,
+    1560
+  ],
   "mengubah-data-anggota/1-detail": [
     1280,
     800
@@ -532,6 +1284,30 @@
     800
   ],
   "mengubah-data-anggota/5-menunggu-persetujuan-hp": [
+    780,
+    1560
+  ],
+  "menjadi-mitra/1-daftar": [
+    1280,
+    800
+  ],
+  "menjadi-mitra/1-daftar-hp": [
+    780,
+    1560
+  ],
+  "menjadi-mitra/2-isi-pengajuan": [
+    1280,
+    800
+  ],
+  "menjadi-mitra/2-isi-pengajuan-hp": [
+    780,
+    1560
+  ],
+  "menjadi-mitra/3-menunggu": [
+    1280,
+    800
+  ],
+  "menjadi-mitra/3-menunggu-hp": [
     780,
     1560
   ],
@@ -575,6 +1351,46 @@
     780,
     1560
   ],
+  "menyetujui-perubahan-data/1-pemberitahuan": [
+    1280,
+    800
+  ],
+  "menyetujui-perubahan-data/1-pemberitahuan-hp": [
+    780,
+    1560
+  ],
+  "menyetujui-perubahan-data/2-periksa": [
+    1280,
+    800
+  ],
+  "menyetujui-perubahan-data/2-periksa-hp": [
+    780,
+    1560
+  ],
+  "naik-jadi-anggota/1-ajakan": [
+    1280,
+    800
+  ],
+  "naik-jadi-anggota/1-ajakan-hp": [
+    780,
+    1560
+  ],
+  "naik-jadi-anggota/2-isi-data": [
+    1280,
+    800
+  ],
+  "naik-jadi-anggota/2-isi-data-hp": [
+    780,
+    1560
+  ],
+  "naik-jadi-anggota/3-hasil": [
+    1280,
+    800
+  ],
+  "naik-jadi-anggota/3-hasil-hp": [
+    780,
+    1560
+  ],
   "pengaturan-keanggotaan/1-pengaturan": [
     1280,
     800
@@ -612,6 +1428,30 @@
     800
   ],
   "pengaturan-keanggotaan/5-direktori-hp": [
+    780,
+    1560
+  ],
+  "pengumuman-dan-lonceng/1-lonceng": [
+    1280,
+    800
+  ],
+  "pengumuman-dan-lonceng/1-lonceng-hp": [
+    780,
+    1560
+  ],
+  "pengumuman-dan-lonceng/2-daftar": [
+    1280,
+    800
+  ],
+  "pengumuman-dan-lonceng/2-daftar-hp": [
+    780,
+    1560
+  ],
+  "pengumuman-dan-lonceng/3-semua-pengumuman": [
+    1280,
+    800
+  ],
+  "pengumuman-dan-lonceng/3-semua-pengumuman-hp": [
     780,
     1560
   ],
@@ -679,6 +1519,30 @@
     780,
     1560
   ],
+  "riwayat-transaksi/1-belum-dibayar": [
+    1280,
+    800
+  ],
+  "riwayat-transaksi/1-belum-dibayar-hp": [
+    780,
+    1560
+  ],
+  "riwayat-transaksi/2-dikirim": [
+    1280,
+    800
+  ],
+  "riwayat-transaksi/2-dikirim-hp": [
+    780,
+    1560
+  ],
+  "riwayat-transaksi/3-diterima": [
+    1280,
+    800
+  ],
+  "riwayat-transaksi/3-diterima-hp": [
+    780,
+    1560
+  ],
   "sejarah-ketua/1-tahun-berdiri": [
     1280,
     800
@@ -716,6 +1580,110 @@
     800
   ],
   "sejarah-ketua/5-halaman-sejarah-hp": [
+    780,
+    1560
+  ],
+  "sinergi-anggota/1-halaman-sinergi": [
+    1280,
+    800
+  ],
+  "sinergi-anggota/1-halaman-sinergi-hp": [
+    780,
+    1560
+  ],
+  "sinergi-anggota/2-circle": [
+    1280,
+    800
+  ],
+  "sinergi-anggota/2-circle-hp": [
+    780,
+    1560
+  ],
+  "sinergi-anggota/3-papan-kebutuhan": [
+    1280,
+    800
+  ],
+  "sinergi-anggota/3-papan-kebutuhan-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-lewat-tautan/1-masuk": [
+    1280,
+    800
+  ],
+  "tanda-tangan-lewat-tautan/1-masuk-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-lewat-tautan/2-baca-surat": [
+    1280,
+    800
+  ],
+  "tanda-tangan-lewat-tautan/2-baca-surat-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-lewat-tautan/3-tanda-tangan": [
+    1280,
+    800
+  ],
+  "tanda-tangan-lewat-tautan/3-tanda-tangan-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-lewat-tautan/4-tersimpan": [
+    1280,
+    800
+  ],
+  "tanda-tangan-lewat-tautan/4-tersimpan-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-lewat-tautan/5-enam-angka": [
+    1280,
+    800
+  ],
+  "tanda-tangan-lewat-tautan/5-enam-angka-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-lewat-tautan/6-baca-pernyataan": [
+    1280,
+    800
+  ],
+  "tanda-tangan-lewat-tautan/6-baca-pernyataan-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-lewat-tautan/7-tanda-tangan-penerima": [
+    1280,
+    800
+  ],
+  "tanda-tangan-lewat-tautan/7-tanda-tangan-penerima-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-lewat-tautan/8-terkirim": [
+    1280,
+    800
+  ],
+  "tanda-tangan-lewat-tautan/8-terkirim-hp": [
+    780,
+    1560
+  ],
+  "tiket-saya/1-riwayat-event": [
+    1280,
+    800
+  ],
+  "tiket-saya/1-riwayat-event-hp": [
+    780,
+    1560
+  ],
+  "tiket-saya/2-tiket": [
+    1280,
+    800
+  ],
+  "tiket-saya/2-tiket-hp": [
     780,
     1560
   ]

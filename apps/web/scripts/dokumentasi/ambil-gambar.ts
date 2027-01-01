@@ -2,13 +2,13 @@
  * Ambil ulang screenshot dokumentasi dari organisasi contoh. Server lokal harus menyala:
  *   BETTER_AUTH_URL=http://localhost:6230 NEXT_PUBLIC_APP_URL=http://localhost:6230 bunx next dev --turbopack --port 6230
  *   ALAMAT=http://localhost:6230 bun run --preload ./scripts/stub-server-only.ts scripts/dokumentasi/ambil-gambar.ts cara-menambah-anggota [slug lain...]
- * LAYAR=desktop melewati versi HP (untuk mencoba alur baru).
+ * LAYAR=desktop atau LAYAR=hp mengambil satu ukuran saja (untuk mencoba alur baru).
  * Organisasi contoh dibuat ulang setiap kali jalan. Lihat semua gambar sebelum commit.
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { chromium, type Locator, type Page } from "playwright";
 import sharp from "sharp";
-import { buatOrganisasi, emailPengurus, SLUG, type Peran } from "./organisasi-contoh";
+import { buatOrganisasi, emailNama, emailPengurus, namaSungguhan, SLUG, type AnggotaBerakun, type Peran } from "./organisasi-contoh";
 
 const ALAMAT = process.env.ALAMAT ?? "http://localhost:6230";
 if (!["localhost", "127.0.0.1"].includes(new URL(ALAMAT).hostname)) throw new Error("Hanya untuk server lokal.");
@@ -19,16 +19,35 @@ export type Alat = {
   hp: boolean;
   password: string;
   buka: (path: string) => Promise<void>;
+  /** Buka halaman website organisasi contoh, mis. "/produk". */
+  bukaPublik: (path: string) => Promise<void>;
+  /** Kode 6 digit terakhir yang dikirim ke nomor atau email ini (lihat penampung-pesan.ts). */
+  kode: (ke: string) => Promise<string>;
+  /** Isi pesan terakhir yang dikirim ke nomor atau email ini. */
+  pesan: (ke: string) => Promise<string>;
   /** Ambil gambar; `tandai` diberi kotak merah. `mulai` = elemen yang harus berada di atas layar. */
   /** Ganti tulisan yang tidak boleh terlihat (kode, tautan undangan) sebelum difoto. */
   samarkan: (bagian: Locator, tulisan: string) => Promise<void>;
   foto: (nama: string, opsi?: { tandai?: Locator[]; mulai?: Locator }) => Promise<void>;
 };
-export type Alur = { peran: Peran; jalan: (alat: Alat) => Promise<void> };
+/** `peran` = pengurus di dashboard, `anggota` = anggota di website. Keduanya kosong = pengunjung tanpa akun. */
+export type Alur = { peran?: Peran; anggota?: AnggotaBerakun; jalan: (alat: Alat) => Promise<void> };
 
 const daftar = process.argv.slice(2);
 if (!daftar.length || daftar.some((s) => !/^[a-z0-9-]+$/.test(s))) throw new Error("Sebutkan slug panduan.");
 const ukuran = JSON.parse(await readFile(UKURAN, "utf8")) as Record<string, [number, number]>;
+
+const asli = await namaSungguhan();
+const pesan = async (ke: string) => {
+  const cari = ke.includes("@") ? ke : ke.replace(/\D/g, "");
+  for (let i = 0; i < 25; i++) {
+    const semua = await (await fetch("http://127.0.0.1:6231/pesan")).json() as { ke: string; isi: string }[];
+    const p = semua.findLast((x) => x.ke === cari);
+    if (p) return p.isi;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  throw new Error(`Tidak ada pesan untuk ${ke}`);
+};
 
 const browser = await chromium.launch();
 const gagal: string[] = [];
@@ -38,21 +57,23 @@ try {
     await mkdir(`public/gambar-dokumentasi/${slug}`, { recursive: true });
     for (const k of Object.keys(ukuran)) if (k.startsWith(`${slug}/`)) delete ukuran[k];
 
-    for (const hp of process.env.LAYAR === "desktop" ? [false] : [false, true]) {
+    for (const hp of process.env.LAYAR === "desktop" ? [false] : process.env.LAYAR === "hp" ? [true] : [false, true]) {
       const { password } = await buatOrganisasi();
+      await fetch("http://127.0.0.1:6231/kosongkan").catch(() => {});
       const context = await browser.newContext(hp
         ? { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "id-ID", timezoneId: "Asia/Jakarta" }
         : { viewport: { width: 1280, height: 800 }, locale: "id-ID", timezoneId: "Asia/Jakarta" });
       const page = await context.newPage();
       page.setDefaultTimeout(12_000);
-      await page.goto(`${ALAMAT}/app/login`, { waitUntil: "load" });
+      const email = alur.peran ? emailPengurus(alur.peran) : alur.anggota ? emailNama(alur.anggota) : null;
+      if (email) await page.goto(`${ALAMAT}/app/login`, { waitUntil: "load" });
       // Login dibatasi per beberapa detik: tunggu lalu coba lagi
-      let status = 429;
+      let status = email ? 429 : 200;
       for (let coba = 0; coba < 10 && status === 429; coba++) {
         if (coba) await page.waitForTimeout(4000);
         status = await page.evaluate(async (data) => (await fetch("/api/auth/sign-in/email", {
         method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(data),
-        })).status, { email: emailPengurus(alur.peran), password });
+        })).status, { email: email!, password });
       }
       if (status !== 200) throw new Error(`login ${status}`);
 
@@ -62,19 +83,28 @@ try {
         buka: async (path) => { await page.goto(`${ALAMAT}/app/${SLUG}${path}`, { waitUntil: "load" });
           await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {}); // peta tidak pernah selesai memuat
         },
+        bukaPublik: async (path) => { await page.goto(`${ALAMAT}/${SLUG}${path}`, { waitUntil: "load" });
+          await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});
+        },
+        pesan,
+        kode: async (ke) => /\b\d{6}\b/.exec((await pesan(ke)).replace(/<[^>]+>/g, " "))?.[0] ?? Promise.reject(new Error("Kode tidak ditemukan")),
         foto: async (nama, { tandai = [], mulai } = {}) => {
           // Lencana mode dev bukan bagian aplikasi
           await page.addStyleTag({ content: "nextjs-portal{display:none!important} *{caret-color:transparent!important}" });
           await page.waitForTimeout(400);
           if (mulai) await mulai.evaluate((el) => {
             el.scrollIntoView({ block: "start" });
-            for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && p.scrollTop > 0) { p.scrollTop -= 24; break; }
+            for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && p.scrollTop > 0) { p.scrollTop -= p === document.documentElement ? 110 : 24; break; }
           });
           // Yang ditandai harus masuk layar: geser secukupnya bila masih di bawah
           await tandai.at(-1)?.evaluate((el) => {
-            const kurang = el.getBoundingClientRect().bottom + 24 - window.innerHeight;
+            const k = el.getBoundingClientRect();
+            if (k.top < 70 && !el.closest("header, nav, aside")) { el.scrollIntoView({ block: "center" }); return; }
+            const menuBawah = window.innerWidth < 640 && !el.closest("[role=dialog],[role=alertdialog],nav,header") ? 80 : 0;
+            const kurang = k.bottom + 24 + menuBawah - window.innerHeight;
             if (kurang <= 0) return;
-            for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && getComputedStyle(p).overflowY !== "visible") { p.scrollTop += kurang; break; }
+            for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && getComputedStyle(p).overflowY !== "visible") { p.scrollTop += kurang; return; }
+            window.scrollBy({ top: kurang, behavior: "instant" });
           });
           for (const t of tandai) {
             const b = await t.boundingBox();
@@ -86,6 +116,24 @@ try {
               document.body.append(d);
             }, b);
           }
+          // Peta Google hanya jalan di alamat yang terdaftar: kotak pesannya disembunyikan
+          await page.evaluate(() => document.querySelectorAll<HTMLElement>(".gm-err-container").forEach((x) => { (x.closest<HTMLElement>(".gm-style")?.parentElement ?? x.parentElement!.parentElement!).style.display = "none"; }));
+          // Database lokal berisi orang sungguhan: batal bila ada yang terlihat di layar
+          const bocor = await page.evaluate((nama) => {
+            const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            const r = document.createRange();
+            for (let n = w.nextNode(); n; n = w.nextNode()) {
+              const t = (n.textContent ?? "").trim().toLowerCase();
+              if (!t) continue;
+              const ada = nama.find((x) => t.includes(x));
+              if (!ada) continue;
+              r.selectNodeContents(n);
+              const b = r.getBoundingClientRect();
+              if (b.width && b.bottom > 0 && b.top < innerHeight) return ada;
+            }
+            return null;
+          }, asli);
+          if (bocor) throw new Error(`${nama}: ada data asli di layar`);
           const kunci = `${slug}/${nama}${hp ? "-hp" : ""}`;
           const { data, info } = await sharp(await page.screenshot()).webp({ quality: 82 }).toBuffer({ resolveWithObject: true });
           await writeFile(`public/gambar-dokumentasi/${kunci}.webp`, data);

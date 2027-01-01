@@ -23,7 +23,6 @@ const alur: Alur = {
     await foto("3-simpan", { tandai: [simpan] });
     await simpan.click();
     await page.waitForTimeout(2500);
-    console.log("SESUDAH SIMPAN:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(0, 900));
     await bukaDetail("Dewi Lestari");
     await foto("4-hasil");
 
@@ -34,7 +33,6 @@ const alur: Alur = {
     await isian("Nomor HP").fill("81200000556");
     await page.getByRole("button", { name: /^Simpan/ }).first().click();
     await page.waitForTimeout(2500);
-    console.log("SESUDAH SIMPAN AKUN:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(0, 400));
     await buka(`/members?q=Aisyah`);
     await b.nampak(page.locator("tbody, main ul").getByText("Nur Aisyah")).click();
     await page.getByText("Menunggu persetujuan anggota").waitFor();

@@ -23,7 +23,6 @@ const alur: Alur = {
     // Isi template yang baru diunduh, termasuk satu baris salah dan satu anggota yang sudah ada
     const buku = XLSX.read(await readFile(asli)), lembar = buku.Sheets[buku.SheetNames[0]!]!;
     const kepala = (XLSX.utils.sheet_to_json(lembar, { header: 1 })[0] as string[]);
-    console.log("TEMPLATE:", buku.SheetNames, kepala.length, JSON.stringify(XLSX.utils.sheet_to_json(lembar, { header: 1 }).slice(1, 3)));
     const isi = (d: Record<string, string>) => kepala.map((k, i) => (kepala.indexOf(k) === i ? d[k] ?? "" : ""));
     buku.Sheets[buku.SheetNames[0]!] = XLSX.utils.aoa_to_sheet([kepala,
       isi({ Nama: "Salman Alfarisi", "Jenis Kelamin": "Laki-laki", "Tanggal Lahir": "1990-02-11", Alumni: "2009", "No HP": "081200000201", Email: "salman.alfarisi@contoh.test" }),
@@ -39,11 +38,9 @@ const alur: Alur = {
     await b.tombol("Upload & Preview").click();
     const proses = page.getByRole("button", { name: /^Proses \d+ Baris/ });
     await proses.waitFor();
-    console.log("PRATINJAU:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(-1500));
     await foto("4-periksa", { tandai: [proses] });
     await proses.click();
     await page.getByText("Import Selesai").waitFor();
-    console.log("SELESAI:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(-700));
     await foto("5-selesai");
     await buka("/members");
     await b.tautan("Menunggu Persetujuan").click();

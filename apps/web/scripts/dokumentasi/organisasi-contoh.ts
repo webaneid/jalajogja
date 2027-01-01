@@ -11,6 +11,7 @@ import {
   addresses, contacts, createTenantDb, createTenantSchemaInDb, db, forumMembershipSequences, generateMemberNumber,
   memberBusinesses, members, tenantMemberships, tenants, upsertSetting,
 } from "@jalajogja/db";
+import { isiKonten } from "./konten-contoh";
 import { ensureBucket, privateBucket, publicUrl, s3, tenantBucket, uploadFile } from "@/lib/minio";
 
 const host = new URL(process.env.DATABASE_URL ?? "postgres://tidak-ada").hostname;
@@ -36,11 +37,26 @@ const ANGGOTA: [nama: string, gender: "male" | "female", lahir: string, lulus: n
   ["Khadijah Amalia", "female", "1989-12-02", 2008],
   ["Umar Hidayat", "male", "1980-02-14", 1999],
 ];
+/** Anggota biasa yang sudah punya akun login (di luar pengurus). */
+export const ANGGOTA_BERAKUN = ["Khadijah Amalia", "Umar Hidayat", "Yusuf Ramadhan"] as const;
+export type AnggotaBerakun = (typeof ANGGOTA_BERAKUN)[number];
+export const emailNama = (nama: string) => `${nama.toLowerCase().replace(/\W+/g, ".")}@${DOMAIN_EMAIL}`;
 /** Mendaftar sendiri lewat website, menunggu persetujuan. */
 const PENDAFTAR: typeof ANGGOTA = [
   ["Ilham Pratama", "male", "1996-10-11", 2015],
   ["Laila Nurhayati", "female", "1997-04-19", 2016],
 ];
+
+/** Nama orang, usaha, dan pesantren di luar organisasi contoh: tidak boleh terlihat di gambar. */
+export async function namaSungguhan(): Promise<string[]> {
+  const rows = await db.execute(sql`
+    WITH luar AS (SELECT m.id, m.name FROM public.members m WHERE NOT EXISTS (
+      SELECT 1 FROM public.tenant_memberships t JOIN public.tenants o ON o.id = t.tenant_id WHERE t.member_id = m.id AND o.slug = ${SLUG}))
+    SELECT lower(trim(name)) AS n FROM luar
+    UNION SELECT lower(trim(name)) FROM public.member_businesses WHERE member_id IN (SELECT id FROM luar)
+    UNION SELECT lower(trim(name)) FROM public.member_owned_pesantren WHERE member_id IN (SELECT id FROM luar)`) as unknown as { n: string }[];
+  return rows.map((r) => r.n).filter((n) => n.length > 5);
+}
 
 export async function hapusOrganisasi() {
   for (const Bucket of [tenantBucket(SLUG), privateBucket(SLUG)]) {
@@ -56,14 +72,17 @@ export async function hapusOrganisasi() {
     // Hanya anggota yang keanggotaannya di organisasi contoh saja
     const milik = await db.execute(sql`
       SELECT m.id, m.contact_id, m.home_address_id, m.social_media_id FROM public.members m
-      WHERE EXISTS (SELECT 1 FROM public.tenant_memberships t WHERE t.member_id = m.id AND t.tenant_id = ${tenant.id})
+      WHERE (EXISTS (SELECT 1 FROM public.tenant_memberships t WHERE t.member_id = m.id AND t.tenant_id = ${tenant.id})
+          OR EXISTS (SELECT 1 FROM public."user" u WHERE u.id = m.better_auth_user_id AND u.email LIKE ${`%@${DOMAIN_EMAIL}`}))
         AND NOT EXISTS (SELECT 1 FROM public.tenant_memberships t WHERE t.member_id = m.id AND t.tenant_id <> ${tenant.id})`) as unknown as
       { id: string; contact_id: string | null; home_address_id: string | null; social_media_id: string | null }[];
-    await db.execute(sql`
-      WITH usaha AS (DELETE FROM public.member_businesses WHERE member_id IN ${milik.length ? milik.map((m) => m.id) : [tenant.id]} RETURNING contact_id, address_id),
-           kontak AS (DELETE FROM public.contacts WHERE id IN (SELECT contact_id FROM usaha))
-      DELETE FROM public.addresses WHERE id IN (SELECT address_id FROM usaha)`);
-    for (const t of ["sinergi_programs", "forum_membership_sequences", "import_batches", "member_export_logs"]) await db.execute(sql`DELETE FROM public.${sql.identifier(t)} WHERE tenant_id = ${tenant.id}`);
+    const pemilik = milik.length ? milik.map((m) => m.id) : [tenant.id];
+    for (const t of ["member_businesses", "member_professionals", "member_owned_pesantren"]) await db.execute(sql`
+      WITH entri AS (DELETE FROM public.${sql.identifier(t)} WHERE member_id IN ${pemilik} RETURNING contact_id, address_id, social_media_id),
+           kontak AS (DELETE FROM public.contacts WHERE id IN (SELECT contact_id FROM entri)),
+           medsos AS (DELETE FROM public.social_medias WHERE id IN (SELECT social_media_id FROM entri))
+      DELETE FROM public.addresses WHERE id IN (SELECT address_id FROM entri)`);
+    for (const t of ["sinergi_programs", "forum_membership_sequences", "import_batches", "member_export_logs", "tenant_addon_installations"]) await db.execute(sql`DELETE FROM public.${sql.identifier(t)} WHERE tenant_id = ${tenant.id}`);
     await db.execute(sql.raw(`DROP SCHEMA IF EXISTS "tenant_${SLUG}" CASCADE`));
     await db.execute(sql`DELETE FROM public.tenant_memberships WHERE tenant_id = ${tenant.id}`);
     for (const m of milik) {
@@ -74,6 +93,8 @@ export async function hapusOrganisasi() {
     }
     await db.delete(tenants).where(eq(tenants.id, tenant.id));
   }
+  await db.execute(sql`DELETE FROM public.profiles WHERE email LIKE ${`%@${DOMAIN_EMAIL}`}`);
+  await db.execute(sql`DELETE FROM public.otp_tokens WHERE phone LIKE '+6281200000%'`);
   await db.execute(sql`DELETE FROM public."user" WHERE email LIKE ${`%@${DOMAIN_EMAIL}`}`);
 }
 
@@ -92,7 +113,6 @@ export async function buatOrganisasi() {
     await db.execute(sql`INSERT INTO public.account (id, account_id, provider_id, user_id, password, created_at, updated_at) VALUES (${id}, ${id}, 'credential', ${id}, ${await hashPassword(password)}, now(), now())`);
     return { id, email };
   };
-  const emailNama = (nama: string) => `${nama.toLowerCase().replace(/\W+/g, ".")}@${DOMAIN_EMAIL}`;
 
   type Acuan = { id: number; province_id: number; kecamatan: number; cabang: string; profesi: number };
   const [acuan] = await db.execute(sql`
@@ -134,7 +154,7 @@ export async function buatOrganisasi() {
     const [u] = await tdb.insert(schema.users).values({ betterAuthUserId: akun.id, memberId, role: peran }).returning({ id: schema.users.id });
     penggunaId[nama] = u!.id;
   }
-  for (const a of ANGGOTA) await anggota(...a);
+  for (const a of ANGGOTA) await anggota(...a, (ANGGOTA_BERAKUN as readonly string[]).includes(a[0]) ? await akunBaru(a[0], emailNama(a[0])) : undefined);
   await db.insert(forumMembershipSequences).values({ tenantId: tenant!.id, lastNumber: urut });
   for (const a of PENDAFTAR) await anggota(...a, await akunBaru(a[0], emailNama(a[0])), true);
   await upsertSetting(tenantDb, "site_name", "general", "Forum Contoh Nusantara");
@@ -165,21 +185,23 @@ export async function buatOrganisasi() {
 
   // Dua anggota punya usaha lengkap (syarat ikut Program Sinergi)
   await ensureBucket(SLUG);
-  for (const [pemilik, nama, bidang, keterangan, warna] of [
-    ["Ahmad Zulkifli", "Konveksi Amanah", "Manufaktur & Pengolahan", "Membuat seragam, jaket, dan kaus untuk sekolah dan komunitas.", "#0f766e"],
-    ["Nur Aisyah", "Dapur Aisyah", "Perdagangan, Ritel & F&B", "Katering harian dan paket konsumsi acara.", "#b45309"],
+  const tempat = { provinceId: acuan!.province_id, regencyId: acuan!.id, districtId: acuan!.kecamatan };
+  for (const [pemilik, nama, bidang, keterangan, warna, sedia, cari] of [
+    ["Ahmad Zulkifli", "Konveksi Amanah", "Manufaktur & Pengolahan", "Membuat seragam, jaket, dan kaus untuk sekolah dan komunitas.", "#0f766e", "Seragam", "Katering"],
+    ["Nur Aisyah", "Dapur Aisyah", "Perdagangan, Ritel & F&B", "Katering harian dan paket konsumsi acara.", "#b45309", "Katering", "Konsultasi kesehatan"],
   ] as const) {
     const berkas = `members/contoh-${nama.toLowerCase().replace(/\W+/g, "-")}.png`;
     const huruf = nama[0];
     await uploadFile(SLUG, berkas, await sharp(Buffer.from(
       `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="${warna}"/><text x="200" y="270" font-family="Helvetica" font-size="200" font-weight="700" fill="#fff" text-anchor="middle">${huruf}</text></svg>`)).png().toBuffer(), "image/png");
     const [kontak] = await db.insert(contacts).values({ phone: "+6281200000900", whatsapp: "+6281200000900" }).returning({ id: contacts.id });
-    const [alamat] = await db.insert(addresses).values({ label: "usaha", detail: "Jl. Contoh No. 2", provinceId: acuan!.province_id, regencyId: acuan!.id }).returning({ id: addresses.id });
+    const [alamat] = await db.insert(addresses).values({ label: "usaha", detail: "Jl. Contoh No. 2", ...tempat }).returning({ id: addresses.id });
     await db.insert(memberBusinesses).values({
       memberId: id[pemilik]!, name: nama, sector: bidang, category: "Produsen", description: keterangan,
-      logoUrl: publicUrl(SLUG, berkas), contactId: kontak!.id, addressId: alamat!.id,
+      logoUrl: publicUrl(SLUG, berkas), coverUrl: publicUrl(SLUG, berkas), legality: "CV", position: "Direktur", businessFields: [bidang], employees: "5-10", branches: "Tidak Ada", revenue: "Dibawah 500jt", offeredTags: [sedia], neededTags: [cari], contactId: kontak!.id, addressId: alamat!.id,
     });
   }
+  await isiKonten(SLUG, tenant!.id, tenantDb, id, tempat);
   return { password };
 }
 

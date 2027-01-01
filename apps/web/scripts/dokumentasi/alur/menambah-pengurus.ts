@@ -20,7 +20,6 @@ const alur: Alur = {
     await foto("4-beri-akses", { mulai: page.getByText("Aktifkan Akses Dashboard", { exact: true }), tandai: [b.tombol("Tambah Pengurus & Beri Akses")] });
     await b.tombol("Tambah Pengurus & Beri Akses").click();
     await page.getByText("Pengurus tersimpan.").waitFor();
-    console.log("UNDANGAN:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(-400));
     await samarkan(page.locator("div.truncate.font-mono"), "https://jalakarta.com/forum-contoh/invite?token=...");
     await foto("5-undangan", { tandai: [b.tombol("Salin link")] });
     await b.tombol("Selesai").click();

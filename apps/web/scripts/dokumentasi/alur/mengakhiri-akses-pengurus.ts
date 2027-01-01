@@ -10,7 +10,6 @@ const alur: Alur = {
     await foto("1-pilih-pengurus", { tandai: [edit] });
     await edit.click();
     await page.getByText("Akses Dashboard di Periode Ini").waitFor();
-    console.log("EDIT:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(0, 900));
     const panel = page.getByText("Akses Dashboard di Periode Ini").locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]");
     await foto("2-akses-sekarang", { mulai: panel, tandai: [panel] });
     await panel.getByRole("combobox").click();
@@ -25,10 +24,8 @@ const alur: Alur = {
     await foto("5-hasil", { tandai: [b.baris("Fauzan Azhari")] });
     await buka("/pengurus/pengaturan");
     const aturan = page.locator("section").filter({ hasText: "Akses dashboard mengikuti periode" });
-    console.log("PENEGAKAN:", (await aturan.innerText()).replace(/\s+/g, " "));
     await foto("6-ikut-periode", { tandai: [b.tombol("Nyalakan")] });
     await b.tombol("Nyalakan").click();
-    console.log("KONFIRMASI:", (await aturan.innerText()).replace(/\s+/g, " "));
   },
 };
 export default alur;

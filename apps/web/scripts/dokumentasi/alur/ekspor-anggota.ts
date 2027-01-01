@@ -18,7 +18,6 @@ const alur: Alur = {
     await foto("3-setuju-unduh", { tandai: [setuju, unduh] });
     const [berkas] = await Promise.all([page.waitForEvent("download"), unduh.click()]);
     const buku = XLSX.read(await readFile(await berkas.path()));
-    console.log("EKSPOR:", berkas.suggestedFilename(), buku.SheetNames, XLSX.utils.sheet_to_json(buku.Sheets[buku.SheetNames[0]!]!, { header: 1 }).length, JSON.stringify(XLSX.utils.sheet_to_json(buku.Sheets[buku.SheetNames[0]!]!, { header: 1 })[1]), await setuju.innerText());
   },
 };
 export default alur;

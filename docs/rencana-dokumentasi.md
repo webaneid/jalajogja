@@ -1,7 +1,7 @@
 # Rencana Dokumentasi Pengguna (`jalakarta.com/dokumentasi`)
 
-> **Status 2027-01-01:** tahap 1 dan 2 selesai di branch `dokumentasi` (21 panduan; gaya disetujui user). Belum masuk `main`.
-> Berikutnya tahap 3. Temuan: `docs/temuan-dokumentasi.md`.
+> **Status 2027-01-01:** tahap 1, 2, dan 3 selesai di branch `dokumentasi` (51 panduan; gaya disetujui user). Belum masuk `main`.
+> Berikutnya tahap 4. Temuan: `docs/temuan-dokumentasi.md`.
 > Menambah panduan: tulis isi di `apps/web/content/dokumentasi/panduan/`, daftarkan di `daftar-isi.ts`, buat alur di
 > `apps/web/scripts/dokumentasi/alur/`, jalankan `ambil-gambar.ts`, lalu `periksa.ts`. Gambar HP disimpan 780px (2x dari
 > lebar 390) supaya tajam. Temuan dicatat di `docs/temuan-dokumentasi.md`.

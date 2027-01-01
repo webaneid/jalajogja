@@ -29,7 +29,6 @@ const alur: Alur = {
     await page.locator("input[type=date]").first().fill("2028-01-01");
     await b.tombol("Buat periode").click();
     await page.waitForTimeout(1500);
-    console.log("BERTUMPUK:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(-400));
   },
 };
 export default alur;

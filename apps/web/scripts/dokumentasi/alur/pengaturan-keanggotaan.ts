@@ -22,7 +22,6 @@ const alur: Alur = {
     await page.getByText("Tautan grup WhatsApp disimpan.").waitFor();
     await buka("/members/pengaturan/direktori");
     await foto("5-direktori");
-    console.log("DIREKTORI:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(-700));
   },
 };
 export default alur;

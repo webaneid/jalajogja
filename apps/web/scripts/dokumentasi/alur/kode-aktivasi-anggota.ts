@@ -15,12 +15,10 @@ const alur: Alur = {
     await foto("1-aktifkan-akun", { tandai: [bagian] });
     await b.tombol("Kirim ke anggota").click();
     await page.waitForTimeout(2500);
-    console.log("KIRIM:", await bagian.innerText());
     await b.tombol("Tampilkan kode").click();
     await bagian.getByText("Hanya tampil sekali").waitFor();
     const kode = (await bagian.locator("span.font-mono").innerText()).trim();
     const alamat = (await bagian.getByText("Alamat:").innerText()).replace("Alamat: ", "");
-    console.log("BENTUK KODE:", kode.length);
     await samarkan(bagian.locator("span.font-mono"), "ABCD-EFGH".slice(0, kode.length));
     await samarkan(bagian.getByText("Alamat:"), "Alamat: https://jalakarta.com/forum-contoh/aktivasi?k=...");
     await foto("2-kode-tampil", { tandai: [bagian.getByText("Hanya tampil sekali").locator("..")] });

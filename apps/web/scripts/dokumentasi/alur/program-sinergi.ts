@@ -30,13 +30,11 @@ const alur: Alur = {
     await b.tombol("Ikutkan").click();
     await b.baris("Konveksi Amanah").waitFor();
     await page.getByPlaceholder("Apa yang bisa Anda bantu").waitFor({ state: "hidden" });
-    console.log("PESERTA:", (await page.locator("main").last().innerText()).replace(/\s+/g, " ").slice(0, 900));
     await samarkan(page.getByText("Link untuk disebar").getByRole("link"), "https://jalakarta.com/forum-contoh/belanja-seragam-dan-konsumsi");
     await foto("7-peserta-tampil");
     await page.context().clearCookies(); // dilihat sebagai pengunjung
     await page.goto(new URL("/forum-contoh/belanja-seragam-dan-konsumsi", page.url()).href, { waitUntil: "load" });
     await page.waitForTimeout(1500);
-    console.log("PUBLIK:", (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 1200));
     await foto("8-halaman-program");
   },
 };
