@@ -181,3 +181,6 @@ Aturan: SMTP tenant dulu; kosong atau gagal → SMTP platform (`sendMailForTenan
 dilepas, dan kode aktivasi dari admin platform. Alasannya: pengurus tenant bisa membaca isi email di penyedia SMTP
 miliknya, sedangkan tautan/kode itu membuktikan kepemilikan akun yang berlaku lintas tenant. Jangan dipindah ke SMTP
 tenant.
+
+Email yang keluar dengan alamat platform diberi keterangan di bagian bawah (`withPlatformFooter` di `lib/mail.ts`):
+Jalakarta adalah platform organisasi IKPM Gontor. Tidak ditambahkan pada email SMTP tenant atau alamat domain tenant.

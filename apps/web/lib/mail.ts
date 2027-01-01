@@ -93,6 +93,15 @@ function platformFromAddress(): string {
   return isValidEmailAddress(addr) ? addr : (process.env.SMTP_USER ?? "");
 }
 
+// Penerima melihat alamat jalakarta.com, bukan domain organisasinya: jelaskan siapa pengirimnya.
+const PLATFORM_FOOTER = `<hr style="border:none;border-top:1px solid #e5e7eb;margin:24px 0 12px">
+<p style="font-size:12px;line-height:1.5;color:#6b7280">Email ini dikirim oleh Jalakarta (jalakarta.com), platform khusus untuk pengelolaan organisasi IKPM Gontor.</p>`;
+
+export function withPlatformFooter(html: string): string {
+  const end = html.lastIndexOf("</body>");
+  return end < 0 ? html + PLATFORM_FOOTER : html.slice(0, end) + PLATFORM_FOOTER + html.slice(end);
+}
+
 export async function sendPlatformMail(opts: {
   to: string;
   subject: string;
@@ -115,14 +124,17 @@ export async function sendPlatformMail(opts: {
   const to = stripHeaderChars(opts.to);
   if (!isValidEmailAddress(to)) return { ok: false, error: "Alamat email tujuan tidak valid." };
   const displayName = opts.fromName ? safeDisplayName(opts.fromName) : "";
+  const ownAddress = opts.fromAddress && isVerifiedSenderAddress(opts.fromAddress) ? opts.fromAddress.trim() : null;
+  // Alamat domain tenant sendiri tidak perlu keterangan platform
+  const html = ownAddress && displayName ? opts.html : withPlatformFooter(opts.html);
   const from = displayName
-    ? `"${displayName}" <${opts.fromAddress && isVerifiedSenderAddress(opts.fromAddress) ? opts.fromAddress.trim() : platformFromAddress()}>`
+    ? `"${displayName}" <${ownAddress ?? platformFromAddress()}>`
     : (process.env.SMTP_FROM ?? `"Jalakarta" <${user}>`);
   const replyTo = opts.replyTo && isValidEmailAddress(opts.replyTo.trim()) ? opts.replyTo.trim() : undefined;
 
   try {
     const transport = buildTransport({ host, port, user, pass });
-    await transport.sendMail({ from, to, replyTo, subject: stripHeaderChars(opts.subject), html: opts.html });
+    await transport.sendMail({ from, to, replyTo, subject: stripHeaderChars(opts.subject), html });
     return { ok: true };
   } catch (err) {
     console.error("[mail] sendPlatformMail gagal:", err);
