@@ -6,8 +6,11 @@
  * Organisasi contoh dibuat ulang setiap kali jalan. Lihat semua gambar sebelum commit.
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { chromium, type Locator, type Page } from "playwright";
 import sharp from "sharp";
+import { KAMERA } from "./kamera";
 import { buatOrganisasi, emailNama, emailPengurus, namaSungguhan, SLUG, type AnggotaBerakun, type Peran } from "./organisasi-contoh";
 
 const ALAMAT = process.env.ALAMAT ?? "http://localhost:6230";
@@ -49,7 +52,8 @@ const pesan = async (ke: string) => {
   throw new Error(`Tidak ada pesan untuk ${ke}`);
 };
 
-const browser = await chromium.launch();
+// Kamera pura-pura: alur menulis video QR ke berkas ini (lihat alur/check-in-event.ts)
+const browser = await chromium.launch({ args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${KAMERA}`] });
 const gagal: string[] = [];
 try {
   for (const slug of daftar) try {
@@ -95,6 +99,8 @@ try {
           if (mulai) await mulai.evaluate((el) => {
             el.scrollIntoView({ block: "start" });
             for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight && p.scrollTop > 0) { p.scrollTop -= p === document.documentElement ? 110 : 24; break; }
+            // Dashboard menggulung isinya sendiri; halaman luarnya tidak ikut bergeser
+            if (location.pathname.startsWith("/app/")) window.scrollTo(0, 0);
           });
           // Yang ditandai harus masuk layar: geser secukupnya bila masih di bawah
           await tandai.at(-1)?.evaluate((el) => {
@@ -141,7 +147,7 @@ try {
           await page.evaluate(() => document.querySelectorAll(".tanda-dokumentasi").forEach((d) => d.remove()));
           console.log(`${kunci}.webp ${Math.round(data.length / 1024)} KB`);
         },
-      });
+      }).catch(async (e) => { await page.screenshot({ path: join(tmpdir(), `gagal-${slug}.png`) }).catch(() => {}); throw e; }); // layar terakhir, untuk mencari sebabnya
       await context.close();
     }
     await writeFile(UKURAN, `${JSON.stringify(Object.fromEntries(Object.entries(ukuran).sort()), null, 2)}\n`);

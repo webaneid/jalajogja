@@ -53,3 +53,25 @@ Urut dari yang paling penting.
 | 28 | Circle Sinergi menampilkan anggota lintas organisasi | Disengaja. Sudah ditulis di panduan supaya anggota tahu |
 
 Tidak dicoba: masuk dengan Google (kuncinya tidak ada di lokal) dan pembayaran QRIS.
+
+## Tahap 4: Keuangan, Donasi, Event, Toko (2027-01-01)
+
+Urut dari yang paling penting.
+
+| # | Temuan | Dampak |
+|---|---|---|
+| 29 | **Menyetujui mitra selalu gagal** (500). `approveMitraAction` menyimpan ID pengguna ke `mitras.approved_by`, sedangkan kolom itu di `create-tenant-schema.ts:1530` menunjuk ke `officers(id)`. Tidak ada pesan apa pun di layar | Sistem mitra tidak bisa dipakai. Panduan mitra untuk pengurus ditahan sampai diperbaiki; alur gambarnya sudah siap (`alur/mitra-toko.ts`) |
+| 30 | Halaman **Pencairan** menampilkan "Anda hanya bisa melihat modul ini. Perubahan tidak akan tersimpan." kepada Bendahara, padahal ia bisa menyetujui dan mencatat transfer | Bendahara mengira pekerjaannya tidak tersimpan. Sudah dijelaskan di panduan |
+| 31 | Pesanan tiket lewat keranjang muncul dua kali di daftar peserta selama menunggu verifikasi (baris pendaftaran + baris tagihan "belum terdaftar"); setelah dikonfirmasi tinggal satu | Jumlah "Total Daftar" dan "Menunggu" lebih besar dari sebenarnya. Terlihat pada data contoh yang pendaftarannya dibuat langsung, perlu dicek ulang dengan pembelian sungguhan |
+| 32 | Pengeluaran: orang yang mengajukan bisa menyetujui dan menandai dibayar sendiri | Tahap persetujuan tidak memisahkan siapa pun. Perlu keputusan: disengaja atau tidak |
+| 33 | Bendahara tidak bisa mencatat donasi (hanya melihat), tetapi tombol **Input Donasi** dan **Edit** tetap tampil di halaman campaign | Membingungkan. Sudah ditulis di panduan |
+| 34 | Daftar Produsen di layar 1280px: tombol aksi di kolom kanan terpotong | Harus digeser ke samping |
+| 35 | Halaman Pengaturan Toko lebih tinggi dari layarnya (1643px pada layar 800px), jadi ada ruang kosong di bawah bila digulir habis | Tampilan saja |
+| 36 | Bukti bayar yang dibuka besar tidak tertutup dengan tombol Escape | Kecil |
+| 37 | Halaman pencairan sisi pengurus memakai kalimat untuk produsen ("Hak Anda dari tiap pesanan") | Tulisan saja |
+| 38 | HP: baris Riwayat Pembayaran di tagihan berdesakan; lencana statusnya keluar dari tepi kanan | Tampilan saja |
+| 39 | Event: tulisan "Jam mengikuti timezone tenant" menumpuk di atas label Waktu Mulai | Tampilan saja |
+| 40 | Tulisan Inggris: "Cart" sebagai sumber tagihan, "Suitable for thermal printing", "Generate Laporan", "Customer" | Tulisan saja |
+
+Scan QR diuji dengan kamera tiruan yang menampilkan kode QR tiket contoh: terbaca dan pesertanya tercatat hadir.
+Kamera HP sungguhan belum dicoba. Tombol COD masih ada di Pengaturan Toko; sengaja tidak dijelaskan.

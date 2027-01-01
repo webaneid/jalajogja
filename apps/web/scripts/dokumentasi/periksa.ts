@@ -1,6 +1,6 @@
 /** Pemeriksaan isi dokumentasi, tanpa server: bun run scripts/dokumentasi/periksa.ts */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { DAFTAR_ISI, SEMUA_PANDUAN } from "@/content/dokumentasi/daftar-isi";
+import { DAFTAR_ISI, panduanPembaca, SEMUA_PANDUAN } from "@/content/dokumentasi/daftar-isi";
 import ukuran from "@/content/dokumentasi/ukuran-gambar.json";
 
 const ISI = "content/dokumentasi", GAMBAR = "public/gambar-dokumentasi", MAKS_KB = 150;
@@ -9,8 +9,12 @@ const ganda = (apa: string, daftar: string[]) => { for (const x of new Set(dafta
 
 const slugs = SEMUA_PANDUAN.map((p) => p.slug);
 ganda("slug", slugs);
-ganda("id kelompok", DAFTAR_ISI.map((k) => k.id));
-for (const f of readdirSync(`${ISI}/panduan`)) if (!slugs.includes(f.replace(/\.ts$/, ""))) salah.push(`tidak ada di daftar isi: ${f}`);
+for (const p of DAFTAR_ISI) {
+  ganda(`${p.id}: id kelompok`, p.kelompok.map((k) => k.id));
+  const isi = panduanPembaca(p).map((g) => `${g.slug}.ts`), berkas = readdirSync(`${ISI}/panduan/${p.id}`).filter((f) => f !== "daftar.ts");
+  for (const f of berkas) if (!isi.includes(f)) salah.push(`tidak ada di daftar isi: ${p.id}/${f}`);
+  for (const f of isi) if (!berkas.includes(f)) salah.push(`berkas di folder yang salah: ${f} seharusnya di ${p.id}/`);
+}
 
 const terpakai = new Set<string>();
 for (const p of SEMUA_PANDUAN) {

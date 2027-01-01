@@ -6,14 +6,17 @@ import { MenuPanduan } from "@/components/dokumentasi/menu-panduan";
 // Warna hijau mengikuti logo, hanya berlaku di halaman ini.
 const WARNA = { "--primary": "#325619", "--primary-foreground": "#ffffff" } as React.CSSProperties;
 
-const menu = DAFTAR_ISI.map((k) => ({
-  id: k.id,
-  judul: k.judul,
-  pembaca: k.pembaca,
-  item: k.panduan.map((p) => ({
-    slug: p.slug,
-    judul: p.judul,
-    cari: [p.judul, p.ringkasan, k.judul, ...(p.kataKunci ?? []), ...p.bagian.map((b) => b.judul)].join(" ").toLowerCase(),
+const menu = DAFTAR_ISI.map((p) => ({
+  id: p.id,
+  judul: p.judul,
+  kelompok: p.kelompok.map((k) => ({
+    id: k.id,
+    judul: k.judul,
+    item: k.panduan.map((g) => ({
+      slug: g.slug,
+      judul: g.judul,
+      cari: [g.judul, g.ringkasan, k.judul, ...(g.kataKunci ?? []), ...g.bagian.map((b) => b.judul)].join(" ").toLowerCase(),
+    })),
   })),
 }));
 
@@ -33,7 +36,7 @@ export default function DokumentasiLayout({ children }: { children: React.ReactN
         </header>
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[17rem_minmax(0,1fr)]">
-          <MenuPanduan kelompok={menu} />
+          <MenuPanduan pembaca={menu} />
           <main className="min-w-0">{children}</main>
         </div>
       </div>

@@ -34,6 +34,18 @@ export const bantu = (page: Page) => {
       await d.getByRole("button", { name: "Pilih Foto" }).click();
       await d.waitFor({ state: "hidden" });
     },
+    /** Unggah gambar baru lewat jendela "Pilih Media" milik pengurus, lalu pakai. */
+    unggahMedia: async (pembuka: string | RegExp, berkas: { name: string; mimeType: string; buffer: Buffer }, sebelumPilih?: () => Promise<void>) => {
+      await nampak(page.getByText(pembuka)).click();
+      const d = page.getByRole("dialog");
+      await d.getByRole("tab", { name: "Upload Baru" }).click();
+      await d.locator("input[type=file]").setInputFiles(berkas);
+      await d.getByRole("button", { name: "Pilih (1)" }).waitFor({ timeout: 20000 });
+      await page.locator("[data-sonner-toast]").first().waitFor({ state: "detached", timeout: 8000 }).catch(() => {});
+      await sebelumPilih?.();
+      await d.getByRole("button", { name: "Pilih (1)" }).click();
+      await d.waitFor({ state: "hidden" });
+    },
     /** Di HP formulir donasi/event terlipat di bawah layar: buka dulu. */
     bukaLembar: async () => {
       const l = page.locator("div.fixed.bottom-0.max-h-24 > button:visible");

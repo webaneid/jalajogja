@@ -36,6 +36,7 @@ export type Panduan = {
   bagian: Bagian[];
 };
 
-/** "semua" = panduan umum sebelum memilih peran */
-export type Pembaca = "semua" | "anggota" | "pengurus" | "produsen";
-export type Kelompok = { id: string; judul: string; pembaca: Pembaca; panduan: Panduan[] };
+/** Nama folder di panduan/ dan di alamat: /dokumentasi/{pembaca}/{slug} */
+export type IdPembaca = "perkenalan" | "anggota" | "pengurus" | "produsen";
+export type Kelompok = { id: string; judul: string; panduan: Panduan[] };
+export type Pembaca = { id: IdPembaca; judul: string; keterangan: string; kelompok: Kelompok[] };

@@ -38,7 +38,7 @@ const ANGGOTA: [nama: string, gender: "male" | "female", lahir: string, lulus: n
   ["Umar Hidayat", "male", "1980-02-14", 1999],
 ];
 /** Anggota biasa yang sudah punya akun login (di luar pengurus). */
-export const ANGGOTA_BERAKUN = ["Khadijah Amalia", "Umar Hidayat", "Yusuf Ramadhan"] as const;
+export const ANGGOTA_BERAKUN = ["Khadijah Amalia", "Umar Hidayat", "Yusuf Ramadhan", "Ahmad Zulkifli"] as const;
 export type AnggotaBerakun = (typeof ANGGOTA_BERAKUN)[number];
 export const emailNama = (nama: string) => `${nama.toLowerCase().replace(/\W+/g, ".")}@${DOMAIN_EMAIL}`;
 /** Mendaftar sendiri lewat website, menunggu persetujuan. */

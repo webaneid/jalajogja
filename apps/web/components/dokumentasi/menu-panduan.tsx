@@ -6,27 +6,30 @@ import { usePathname } from "next/navigation";
 import { ChevronDown, List, Search } from "lucide-react";
 
 export type ItemMenu = { slug: string; judul: string; cari: string };
-export type KelompokMenu = { id: string; judul: string; pembaca: string; item: ItemMenu[] };
+export type PembacaMenu = { id: string; judul: string; kelompok: { id: string; judul: string; item: ItemMenu[] }[] };
 
-/** Kolom kiri: pencarian dan daftar isi. Di HP terlipat di balik tombol "Daftar isi". */
-export function MenuPanduan({ kelompok }: { kelompok: KelompokMenu[] }) {
-  const pathname = usePathname();
+/** Kolom kiri: pilihan pembaca, pencarian, dan daftar isi pembaca itu saja. Di HP terlipat di balik tombol "Daftar isi". */
+export function MenuPanduan({ pembaca }: { pembaca: PembacaMenu[] }) {
+  const [, , idAktif, slugAktif] = usePathname().split("/");
   const [terbuka, setTerbuka] = useState(false);
   const [kata, setKata] = useState("");
-  const aktif = pathname.split("/")[2];
+  const kini = pembaca.find((p) => p.id === idAktif);
 
   const potongan = kata.toLowerCase().split(/\s+/).filter(Boolean);
+  // Hasil dari pembaca yang sedang dibuka didahulukan, sisanya menyebut asalnya
   const hasil = potongan.length
-    ? kelompok.flatMap((k) => k.item).filter((i) => potongan.every((p) => i.cari.includes(p)))
+    ? [...pembaca].sort((a, b) => Number(b === kini) - Number(a === kini))
+      .map((p) => ({ p, item: p.kelompok.flatMap((k) => k.item).filter((i) => potongan.every((t) => i.cari.includes(t))) }))
+      .filter((h) => h.item.length)
     : null;
 
-  const tautan = (i: ItemMenu) => (
+  const tautan = (id: string, i: ItemMenu) => (
     <Link
       key={i.slug}
-      href={`/dokumentasi/${i.slug}`}
+      href={`/dokumentasi/${id}/${i.slug}`}
       onClick={() => setTerbuka(false)}
-      aria-current={i.slug === aktif ? "page" : undefined}
-      className={`block rounded-md px-2.5 py-2 text-sm transition-colors ${i.slug === aktif
+      aria-current={i.slug === slugAktif ? "page" : undefined}
+      className={`block rounded-md px-2.5 py-2 text-sm transition-colors ${i.slug === slugAktif
         ? "bg-primary/10 font-medium text-primary"
         : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
     >
@@ -59,19 +62,42 @@ export function MenuPanduan({ kelompok }: { kelompok: KelompokMenu[] }) {
           />
         </div>
 
+        <div className="mt-3 grid grid-cols-2 gap-1.5">
+          {pembaca.map((p) => (
+            <Link
+              key={p.id}
+              href={`/dokumentasi/${p.id}`}
+              aria-current={p === kini ? "true" : undefined}
+              className={`rounded-md border px-2 py-1.5 text-center text-sm transition-colors ${p === kini
+                ? "border-primary bg-primary font-medium text-primary-foreground"
+                : "border-border text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+            >
+              {p.judul}
+            </Link>
+          ))}
+        </div>
+
         {hasil ? (
-          <div className="mt-3 space-y-1">
-            {hasil.length ? hasil.map(tautan) : <p className="px-2.5 py-2 text-sm text-muted-foreground">Panduan tidak ditemukan. Coba kata lain.</p>}
+          <div className="mt-3 space-y-3">
+            {hasil.length === 0 && <p className="px-2.5 py-2 text-sm text-muted-foreground">Panduan tidak ditemukan. Coba kata lain.</p>}
+            {hasil.map(({ p, item }) => (
+              <div key={p.id} className="space-y-1">
+                <p className="border-b border-border pb-1.5 text-sm font-medium">{p.judul}</p>
+                {item.map((i) => tautan(p.id, i))}
+              </div>
+            ))}
           </div>
-        ) : (
-          <div className="mt-3 space-y-2">
-            {kelompok.map((k) => (
-              <details key={k.id} open={k.item.some((i) => i.slug === aktif) || kelompok.length === 1} className="group">
+        ) : kini && kini.kelompok.length === 1 ? (
+          <div className="mt-3 space-y-1">{kini.kelompok[0]!.item.map((i) => tautan(kini.id, i))}</div>
+        ) : kini && (
+          <div key={kini.id} className="mt-3 space-y-2">
+            {kini.kelompok.map((k) => (
+              <details key={k.id} open={k.item.some((i) => i.slug === slugAktif)} className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-2 border-b border-border py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                  <span>{k.judul}{k.pembaca !== "semua" && <span className="font-normal text-muted-foreground"> ({k.pembaca})</span>}</span>
+                  {k.judul}
                   <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
                 </summary>
-                <div className="space-y-1 pt-2">{k.item.map(tautan)}</div>
+                <div className="space-y-1 pt-2">{k.item.map((i) => tautan(kini.id, i))}</div>
               </details>
             ))}
           </div>
