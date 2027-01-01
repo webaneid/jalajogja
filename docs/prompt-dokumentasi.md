@@ -4,13 +4,17 @@ Salin seluruh isi di bawah garis ke sesi Claude Code yang baru, dibuka di folder
 
 ---
 
-Kamu membuat **halaman dokumentasi pengguna** Jalakarta di `jalakarta.com/documentation`: panduan langkah demi langkah
+Kamu membuat **halaman dokumentasi pengguna** Jalakarta di `jalakarta.com/dokumentasi`: panduan langkah demi langkah
 bergambar, berbahasa Indonesia, untuk orang yang tidak paham teknis.
 
 ## Baca dulu
 `CLAUDE.md`, `docs/SOP.md`, lalu dokumen `docs/arsitektur-*.md` sesuai modul yang sedang kamu tulis. Dokumen bisa
 tertinggal dari kode: **sumber kebenaran adalah aplikasinya**. Setiap langkah yang kamu tulis harus sudah kamu lakukan
 sendiri di browser.
+
+## Brand
+Yang terlihat pembaca hanya **Jalakarta**. Kata "jalajogja" (nama folder repo) tidak boleh muncul di mana pun: teks,
+gambar, alamat, nama berkas, metadata.
 
 ## Pembaca dan isi
 
@@ -49,10 +53,10 @@ Admin platform (`/platform`) **tidak** didokumentasikan.
 
 ## Teknis
 
-- Buat sebagai rute statis di `apps/web/app/documentation/` (publik, tanpa login). Aplikasi punya rute dinamis
-  `[tenant]`, jadi: pastikan tidak ada tenant ber-slug `documentation`, dan **cadangkan slug itu** di validasi pembuatan
+- Buat sebagai rute statis di `apps/web/app/dokumentasi/` (publik, tanpa login). Aplikasi punya rute dinamis
+  `[tenant]`, jadi: pastikan tidak ada tenant ber-slug `dokumentasi`, dan **cadangkan slug itu** di validasi pembuatan
   tenant.
-- Di domain milik tenant (mis. forbis.id) alamat `/documentation` jangan menampilkan dokumentasi platform. Periksa
+- Di domain milik tenant (mis. forbis.id) alamat `/dokumentasi` jangan menampilkan dokumentasi platform. Periksa
   `apps/web/middleware.ts` dan uji.
 - Lebar `max-w-7xl mx-auto px-4`, tepat satu `<h1>` per halaman, tombol memakai sistem di CLAUDE.md, border memakai
   `border-border`, rapi di HP.

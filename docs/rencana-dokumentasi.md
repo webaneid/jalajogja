@@ -14,6 +14,12 @@ Pembaca: (A) anggota dan pengunjung, (B) pengurus, (C) produsen. Admin platform 
 - Alamat **`/dokumentasi`** (2027-01-01). Ini menggantikan `/documentation` yang tertulis di prompt.
 - Acuan tampilan: `https://bantuanku.org/documentation`, termasuk **logo Webane** di kepala halaman.
 
+### Nama brand (WAJIB)
+Brand yang terlihat pembaca hanya **Jalakarta** (`jalakarta.com`). Kata **"jalajogja" tidak boleh muncul** di teks,
+gambar, alamat, nama berkas gambar, judul, metadata, atau sitemap. `jalajogja` hanya nama folder, paket, dan database
+lokal. Skrip pemeriksa isi harus gagal bila menemukannya (huruf besar maupun kecil) di isi dan nama berkas, dan setiap
+gambar dilihat satu per satu (hati-hati terminal, jalur berkas, dan layar alat pengembang).
+
 ## 3. Tampilan
 
 Mengikuti acuan: kepala halaman berisi logo Webane + "Dokumentasi Jalakarta", lalu tiga kolom.
@@ -163,6 +169,12 @@ Perkiraan: sekitar 105 panduan. Bisa bergeser saat alurnya dicoba.
 Subdomain, paket berlangganan, donasi rutin, multi-tiket per transaksi, MoU: belum ada atau belum dipakai.
 COD tidak dipakai. Halaman `editor-test` dan `seo-test` hanya untuk pengembangan.
 
+### Tambahan hasil tinjauan 2027-01-01
+Belum ada di daftar di atas, padahal halamannya ada:
+- **A:** direktori anggota, pesantren, usaha, dan profesional (termasuk data apa yang tampil ke publik) · statistik ·
+  agenda · pengumuman dan lonceng · foto saya (`/akun/media`) · menjadi mitra penjual (`/akun/mitra`)
+- **B:** Laporan Tahunan hanya untuk Forum dan Cabang (angkatan/marhalah tidak); tulis itu di panduannya.
+
 ## 7. Urutan pengerjaan
 
 | Tahap | Isi | Berhenti? |
@@ -177,6 +189,16 @@ COD tidak dipakai. Halaman `editor-test` dan `seo-test` hanya untuk pengembangan
 | 7 | C. Produsen | Lapor + commit |
 
 Laporan Tahunan berbatas kumpul 20 Januari 2027. Bila panduannya dibutuhkan sebelum itu, tahap 5 bisa didahulukan.
+
+### Bergantung pada perubahan yang akan datang
+`docs/rencana-font-brand.md` (belum dikerjakan) akan mengubah layar **Tampilan**, **Surat → Pengaturan**, dan mungkin
+memindahkan **Website** dan **SEO** dari Pengaturan ke modul Website. Panduan dan screenshot layar-layar itu dikerjakan
+**paling akhir**, sesudah perubahan tersebut selesai atau dibatalkan. Tahap lain tidak terdampak.
+
+### Berbagi folder dengan agent lain
+Ada sesi lain yang bekerja di repo yang sama. Commit hanya berkas milik sendiri dengan menyebut namanya (jangan
+`git add -A`), cek `git status` dan `git log` sebelum commit, dan jangan menjalankan `bun run build` atau server dev
+bersamaan (folder `.next` dipakai bersama). Bila kedua sesi harus jalan serentak, pakai `git worktree` terpisah.
 
 ## 8. Cara uji
 
