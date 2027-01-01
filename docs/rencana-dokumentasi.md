@@ -1,6 +1,6 @@
 # Rencana Dokumentasi Pengguna (`jalakarta.com/dokumentasi`)
 
-> **Status 2027-01-01:** tahap 0–7 selesai di branch `dokumentasi`. Belum masuk `main`, belum push. Dua panduan ditahan karena fiturnya belum jalan: menyetujui mitra (temuan 29) dan melaporkan program kerja (temuan 41).
+> **Status 2027-01-01:** tahap 0–7 selesai dan sudah digabung ke `main`. Belum push, belum deploy. Dua panduan ditahan karena fiturnya belum jalan: menyetujui mitra (temuan 29) dan melaporkan program kerja (temuan 41).
 > **Alamat dipisah per pembaca** (permintaan user): `/dokumentasi/{perkenalan,anggota,pengurus,produsen}/{slug}`. Menu kiri hanya
 > menampilkan dokumentasi yang sedang dibuka. Folder isi sama: `content/dokumentasi/panduan/{pembaca}/`, daftarnya di `daftar.ts` tiap folder.
 > Menambah panduan: tulis isi di `apps/web/content/dokumentasi/panduan/{pembaca}/`, daftarkan di `daftar.ts` folder itu, buat alur di
