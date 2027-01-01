@@ -35,6 +35,17 @@ export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const host = request.headers.get("host") ?? "";
 
+  // ── platform.jalakarta.com: pintu panel pemilik platform, bukan salinan situs ───────
+  // "/" → panel (penjaga di bawah melempar ke login bila belum masuk). Halaman lain di luar
+  // /platform → jalakarta.com. API dan berkas statis (berekstensi) tetap dilayani di sini.
+  if (host.split(":")[0] === "platform.jalakarta.com") {
+    if (pathname === "/") return NextResponse.redirect(new URL("/platform/dashboard", request.url), 302);
+    if (!PLATFORM_PROTECTED.test(pathname) && !pathname.startsWith("/api/") && !/\.[a-z0-9]+$/i.test(pathname)) {
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? "https://jalakarta.com";
+      return NextResponse.redirect(new URL(pathname + request.nextUrl.search, appUrl), 302);
+    }
+  }
+
   // ── Custom domain routing ──────────────────────────────────────────────────
   // Jika request datang dari domain selain jalakarta.com → resolve ke tenant slug.
   if (!isOwnHost(host)) {

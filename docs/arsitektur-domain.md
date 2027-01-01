@@ -60,6 +60,7 @@ subdomain untuk menentukan konten. Jadi `jalakarta.com/platform/login` dan
 berbeda. Ini bukan bug — hanya perlu dipahami agar tidak dikira ada routing subdomain yang sudah
 jalan padahal belum (lihat Fase 2, § 7.1).
 
+**Sejak 2027-01-02** (`middleware.ts`): di host `platform.jalakarta.com`, `/` menuju panel (`/platform/dashboard`, ke login bila belum\nmasuk) dan halaman lain di luar `/platform` dialihkan ke `jalakarta.com`. API dan berkas statis tetap dilayani di host itu.\n
 **Kolom DB `tenants.subdomain`**: ada, **tapi tidak pernah dibaca di manapun** dalam kode routing
 (middleware, `resolve-domain`, atau file manapun) — Fase 2 tidak pernah diimplementasikan.
 
