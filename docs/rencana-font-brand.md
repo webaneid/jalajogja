@@ -26,6 +26,14 @@ Ada dua pengaturan font yang tidak saling tahu, dan beberapa dokumen memaksa fon
 Inter (bawaan), Montserrat, Plus Jakarta Sans, Albert Sans, DM Sans, Geist, Nunito, Poppins, Philosopher, Lora,
 Open Sans, Times New Roman, Georgia, Arial. Tidak ada pilihan lama yang dihapus.
 
+**Keputusan user 2027-01-01: satu sumber untuk judul dan teks, dimuat hanya bila dipakai.**
+- Katalog menggantikan 7 daftar yang ada sekarang (pilihan teks dan judul di Tampilan, pemuat website, Surat →
+  Pengaturan, PDF surat, editor surat, notulen) serta tautan tetap di PDF Laporan. Tidak boleh ada daftar font lain.
+- Tiap font didefinisikan sekali (nama, berkas, bobot). Judul dan teks memakai berkas yang sama.
+- Yang dimuat hanya font terpilih; judul = teks berarti dimuat sekali. Browser hanya mengunduh bobot yang benar-benar
+  dipakai. PDF hanya menanam font dokumen itu.
+- Halaman Tampilan tidak lagi memuat semua font sekaligus untuk contoh, hanya yang sedang dipilih.
+
 ### 3.2 Urutan penentuan
 | Tempat | Diatur di | Bawaan |
 |---|---|---|
@@ -62,7 +70,7 @@ dipertahankan sebagai font khusus dokumen.
 | Tahap | Isi | Bukti selesai |
 |---|---|---|
 | 0 | Pastikan cara PDF surat/notulen bertanda tangan disajikan; cek font tersimpan tiap tenant di produksi | daftar nyata |
-| 1 | Katalog + berkas font; Tampilan dan website memakainya | tiap font tampil, judul dan teks |
+| 1 | Katalog + berkas font; Tampilan dan website memakainya | tiap font tampil; jaringan hanya memuat font terpilih |
 | 2 | Bekukan font dokumen yang sudah ditandatangani | surat lama identik sebelum/sesudah |
 | 3 | Surat (pengaturan "Ikuti brand" + judul/teks), editor, PDF | pemenggalan halaman editor = PDF, tiap font |
 | 4 | Notulen, Laporan, Program Kerja, sertifikat, statistik | contoh PDF tiap modul dilihat mata |
