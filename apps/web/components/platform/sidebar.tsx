@@ -31,7 +31,7 @@ export function PlatformSidebar({ role }: { role: PlatformUserRole }) {
       {/* Logo */}
       <div className="h-14 flex items-center gap-2 px-4 border-b border-border">
         <div className="w-7 h-7 rounded-md bg-primary flex items-center justify-center">
-          <span className="text-primary-foreground text-xs font-bold">JJ</span>
+          <span className="text-primary-foreground text-xs font-bold">J</span>
         </div>
         <div>
           <p className="text-sm font-semibold leading-tight">jalakarta</p>

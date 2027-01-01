@@ -14,8 +14,8 @@ Status: **rencana, belum ada kode** (2027-01-01).
 
 | Jenis | Dokumen | Wajib? |
 |---|---|---|
-| Cabang | SK / dokumen pelantikan dari PP IKPM | Opsional (perlu dipastikan, § 8) |
-| Forum | SK dari PP IKPM | Opsional (perlu dipastikan, § 8) |
+| Cabang | SK / dokumen pelantikan dari PP IKPM | Boleh dikosongkan |
+| Forum | SK dari PP IKPM | Boleh dikosongkan |
 | Marhalah | Surat pernyataan dari Ketua Marhalah (§ 7) | Wajib |
 
 Tanpa dokumen, pengurus platform memverifikasi sendiri sebelum menyetujui. Marhalah boleh mendaftar.
@@ -53,6 +53,12 @@ Catatan:
   disimpan terpisah, jangan menimpa itu.
 - Domain sendiri tetap dipasang manual di server; formulir hanya mencatat permintaannya.
 - Data tahap 3: tabel baru `public.tenant_applications` (migration).
+
+### Tahap 1 (dikerjakan 2027-01-01)
+Migration `0138_platform_identity.sql`: kolom `brand_name`, `brand_logo_url`, `brand_color`, `contact_email`,
+`contact_whatsapp` (E.164), `contact_address` di `platform_settings`. Form "Identitas Jalakarta" di `/platform/settings`;
+simpan hanya owner/admin platform. Belum dipakai di halaman mana pun sampai tahap 2.
+**Migration wajib sebelum kode** (kartu anggota membaca seluruh kolom tabel ini).
 
 ## 6. Di luar cakupan
 Pergantian owner saat kepengurusan berganti, paket dan harga, pemasangan domain otomatis.
@@ -102,6 +108,3 @@ Stambuk:                                 Stambuk:
 ```
 
 Bila pemohon adalah Ketua Marhalah sendiri, sekretaris atau pengurus lain ikut menandatangani sebagai saksi.
-
-## 8. Belum diputuskan
-- SK PP IKPM untuk Cabang dan Forum: **boleh dikosongkan** (anggapan dokumen ini) atau **wajib**?

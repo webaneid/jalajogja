@@ -13,6 +13,8 @@ import bcrypt from "bcryptjs";
 import { getPlatformSession } from "@/lib/platform-auth";
 import { auth } from "@/lib/auth";
 import type { TenantType, MarhalahPeriod } from "@jalajogja/db";
+import { normalizePhone } from "@/lib/phone";
+import { isSafeExternalUrl } from "@/lib/safe-url";
 
 async function requirePlatformSession() {
   const session = await getPlatformSession();
@@ -409,6 +411,35 @@ export async function updatePlatformBrandingAction(
   return { ok: true };
 }
 
+
+export async function updatePlatformIdentityAction(data: {
+  name: string; logoUrl: string | null; color: string; email: string; whatsapp: string; address: string;
+}): Promise<{ error: string } | { ok: true }> {
+  const session = await requirePlatformSession();
+  if (session.role === "staff") return { error: "Tidak ada akses." };
+
+  const name  = String(data.name ?? "").trim().slice(0, 80);
+  const color = String(data.color ?? "").trim();
+  const email = String(data.email ?? "").trim().toLowerCase().slice(0, 200);
+  const phone = normalizePhone(String(data.whatsapp ?? ""));
+  const logo  = String(data.logoUrl ?? "").trim();
+  if (!name) return { error: "Nama platform wajib diisi." };
+  if (!HEX_COLOR_RE.test(color)) return { error: "Warna harus berbentuk #RRGGBB." };
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Format email tidak valid." };
+  if (phone && !/^\+\d{8,15}$/.test(phone)) return { error: "Nomor WhatsApp tidak valid." };
+
+  const values = {
+    brandName: name, brandColor: color, brandLogoUrl: isSafeExternalUrl(logo) ? logo : null,
+    contactEmail: email || null, contactWhatsapp: phone,
+    contactAddress: String(data.address ?? "").trim().slice(0, 500) || null,
+    updatedAt: new Date(),
+  };
+  await db.insert(platformSettings).values({ id: "default", ...values })
+    .onConflictDoUpdate({ target: platformSettings.id, set: values });
+
+  revalidatePath("/platform/settings");
+  return { ok: true };
+}
 
 // ── Alamat pengirim email khusus tenant (lewat SMTP platform) ─────────────────────────
 // docs/arsitektur-notifikasi-email.md § 7 poin 4. HANYA platform admin (bukan tenant) yang boleh menetapkan,
