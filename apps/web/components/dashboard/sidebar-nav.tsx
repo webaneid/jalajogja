@@ -28,6 +28,7 @@ type NavItem = {
   module: Module | null; // null = selalu tampil
   /** true = hanya tampil untuk tenant tipe "pusat" (IKPM Pusat), terlepas role/module */
   pusatOnly?: boolean;
+  notPusat?:  boolean;
   /** true = hanya organisasi resmi (cabang/forum) */
   reportOnly?: boolean;
   /** true = tampil bila punya akses Program Kerja (ADR-0013), bukan lewat matriks modul */
@@ -41,7 +42,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Anggota",    icon: Users,           path: "members",    module: "anggota"  },
   { label: "PC IKPM",    icon: MapPin,          path: "pc-ikpm",    module: "anggota", pusatOnly: true },
   { label: "Pengurus",   icon: UserCog,         path: "pengurus",   module: "pengurus" },
-  { label: "Akun",       icon: UserCircle,      path: "accounts",   module: "anggota"  },
+  { label: "Akun",       icon: UserCircle,      path: "accounts",   module: "anggota", notPusat: true },
   { label: "Media",      icon: Image,           path: "media",      module: "media"    },
   { label: "Website",    icon: Globe,           path: "website",    module: "website"  },
   { label: "Pengumuman", icon: Megaphone,       path: "pengumuman", module: "pengumuman" },
@@ -77,6 +78,7 @@ export function SidebarNav({
   const visibleItems = NAV_ITEMS.filter((item) => {
     // Menu khusus IKPM Pusat — dicek DULUAN, independen dari module permission apa pun.
     if (item.pusatOnly) return isPusatTenant && (!item.module || canAccess(tenantUser, item.module, "read"));
+    if (item.notPusat && isPusatTenant) return false;
     if (item.reportOnly && !hasReport) return false;
     if (item.programOnly) return hasPrograms;
     if (!item.module) return true;

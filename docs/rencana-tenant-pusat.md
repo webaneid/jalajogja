@@ -45,6 +45,8 @@ daftar resmi, dipakai bersama `/platform/cabang`; tanpa hapus) dan filter PC IKP
 
 Statistik per PC IKPM (2027-01-02): `/pc-ikpm/{id}`, memakai tampilan yang sama dengan Dashboard Anggota (`components/members/member-dashboard-view.tsx`).
 
+Menu **Akun** (akun publik) disembunyikan untuk Pusat, halaman dan aksinya ditolak (2027-01-02).
+
 ## 4. Pencocokan berlapis saat impor (keputusan user)
 Penanda: **nomor HP, email, nomor induk (stambuk), NIK**; lalu **nama** dan **tahun alumni**.
 Sekarang kode baru memakai HP, WhatsApp, dan email.

@@ -31,7 +31,7 @@ export async function createProfileAction(
   data: CreateProfileData
 ): Promise<{ success: true; profileId: string } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
-  if (!access || !canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!access || access.tenant.tenantType === "pusat" || !canEdit(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   const name  = data.name.trim();
   const email = data.email.trim().toLowerCase();
@@ -121,7 +121,7 @@ export async function deleteProfileAction(
   profileId: string
 ): Promise<{ success: true } | { success: false; error: string }> {
   const access = await getTenantAccess(slug);
-  if (!access || !canDelete(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
+  if (!access || access.tenant.tenantType === "pusat" || !canDelete(access.tenantUser, "anggota")) return { success: false, error: "Akses ditolak." };
 
   const check = await checkProfileDeletion(access.tenant.id, profileId);
   if (!check.ok) return { success: false, error: check.error };
