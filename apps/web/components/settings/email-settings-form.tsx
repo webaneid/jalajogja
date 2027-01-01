@@ -41,9 +41,9 @@ const PRESETS: Preset[] = [
   },
   {
     id: "resend", label: "Resend", host: "smtp.resend.com", port: 465, fixedUser: "resend",
-    userHint: "resend", passHint: "API key (diawali re_)",
+    userHint: "resend", passHint: "re_xxxxxxxxxxxx",
     notes: [
-      "Username selalu \"resend\"; password adalah API key dari dashboard Resend.",
+      "Username selalu \"resend\". Kolom API Key diisi kunci dari dashboard Resend, bukan password.",
       "Email Pengirim harus memakai domain yang sudah diverifikasi di resend.com/domains (tambah record DNS SPF/DKIM), mis. noreply@domain-anda.or.id.",
       "Paket gratis: sekitar 100 email/hari. Disarankan untuk organisasi dengan domain sendiri.",
     ],
@@ -84,6 +84,7 @@ export function EmailSettingsForm({
   const [values,   setValues]   = React.useState<DefaultValues>(defaultValues);
   const [provider, setProvider] = React.useState<string>(detectPreset(defaultValues.host));
   const preset = PRESETS.find((p) => p.id === provider) ?? null;
+  const secret = provider === "resend" ? "API Key" : "Password";   // Resend tidak memakai password
 
   function applyPreset(id: string) {
     setProvider(id);
@@ -108,7 +109,7 @@ export function EmailSettingsForm({
 
   async function handleTest() {
     if (!values.host || !values.user || (!values.password && !hasPassword)) {
-      toast.error("Isi host, user, dan password terlebih dahulu.");
+      toast.error(`Isi host, username, dan ${secret} terlebih dahulu.`);
       return;
     }
     setTesting(true);
@@ -195,7 +196,7 @@ export function EmailSettingsForm({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="smtpPass">{provider === "resend" ? "Password (isi API key Resend)" : "Password"}</Label>
+            <Label htmlFor="smtpPass">{secret}</Label>
             <div className="relative">
               <Input
                 id="smtpPass"

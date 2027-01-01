@@ -392,9 +392,9 @@ export async function saveSmtpConfigAction(
     storedPassword = encryptSecret(values.password);
   } else {
     const existing = await getSetting<{ host?: string; user?: string; password?: string }>(tenantDb, "smtp_config", "mail");
-    if (!existing?.password) return { error: "Password SMTP wajib diisi." };
+    if (!existing?.password) return { error: "Password / API key wajib diisi." };
     if (!keepsSameCredentialTarget(existing, values)) {
-      return { error: "Host atau username berubah — isi ulang password SMTP." };
+      return { error: "Host atau username berubah — isi ulang password / API key." };
     }
     storedPassword = existing.password; // pertahankan (sudah terenkripsi)
   }
@@ -434,10 +434,10 @@ export async function sendTestEmailAction(
     const { decryptSecret } = await import("@/lib/secret-box.server");
     const existing = await getSetting<{ host?: string; user?: string; password?: string }>(createTenantDb(slug), "smtp_config", "mail");
     if (!keepsSameCredentialTarget(existing, values)) {
-      return { error: "Host atau username berubah — isi password SMTP terlebih dahulu." };
+      return { error: "Host atau username berubah — isi password / API key terlebih dahulu." };
     }
     password = (existing?.password && decryptSecret(existing.password)) || "";
-    if (!password) return { error: "Isi password SMTP terlebih dahulu." };
+    if (!password) return { error: "Isi password / API key terlebih dahulu." };
   }
 
   const { getCurrentSession } = await import("@/lib/tenant");
