@@ -113,6 +113,11 @@ export default async function AkunLayout({ children, params }: Props) {
     </a>
   );
 
+  // Hanya di domain platform — website di domain organisasi tidak menyebut platform
+  const guideLink = baseUrl !== "" && (
+    <a href="/dokumentasi/anggota" target="_blank" rel="noopener" className="btn btn-ghost btn-sm">Panduan penggunaan</a>
+  );
+
   return (
     <>
       {/* ── Desktop (≥md) — TIDAK diubah ── */}
@@ -147,6 +152,7 @@ export default async function AkunLayout({ children, params }: Props) {
 
             {/* Nav */}
             <AkunNav slug={slug} isMember={isMember} baseUrl={baseUrl} enabledModules={enabledModules} moduleLabels={moduleLabels} producerPortalHref={producerPortalHref} badges={navBadges} />
+            {guideLink}
           </aside>
 
           {/* ── Konten ── */}
@@ -171,6 +177,7 @@ export default async function AkunLayout({ children, params }: Props) {
         <div className="px-4 py-4">
           {waitingBanner}
           {children}
+          {guideLink && <div className="mt-6 text-center">{guideLink}</div>}
         </div>
         <AkunBottomNav slug={slug} baseUrl={baseUrl} isMember={isMember} enabledModules={enabledModules} moduleLabels={moduleLabels} producerPortalHref={producerPortalHref} badges={navBadges} />
       </div>

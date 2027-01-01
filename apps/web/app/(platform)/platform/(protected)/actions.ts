@@ -37,9 +37,6 @@ export async function createTenantAction(formData: FormData): Promise<{ error: s
 
   if (!name || !slug) return { error: "Nama dan slug wajib diisi." };
   if (!/^[a-z][a-z0-9-]{2,}$/.test(slug)) return { error: "Slug hanya boleh huruf kecil, angka, dan dash (min. 3 karakter)." };
-  // Alamat jalakarta.com/dokumentasi milik platform (app/dokumentasi)
-  if (slug === "dokumentasi") return { error: "Slug ini dipakai platform. Pilih slug lain." };
-
   if (RESERVED_SLUGS.has(slug)) return { error: "Alamat itu dipakai halaman platform. Pilih yang lain." };
 
   const marhalahYear = marhalahYearRaw ? parseInt(marhalahYearRaw, 10) : null;

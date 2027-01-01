@@ -44,6 +44,7 @@ export default async function PlatformSiteLayout({ children }: { children: React
             )}
           </div>
           <div className="flex gap-4">
+            <Link href="/dokumentasi" className="underline">Panduan</Link>
             <Link href="/syarat" className="underline">Syarat Layanan</Link>
             <Link href="/privasi" className="underline">Kebijakan Privasi</Link>
           </div>

@@ -14,6 +14,7 @@ import { LetterVariablesPanel } from "@/components/letters/letter-variables-pane
 import { LetterPageEditor } from "@/components/letters/letter-page-editor";
 import { RecipientCombobox, type ContactOption, type RecipientSelection } from "./recipient-combobox";
 import { SIGNATURE_LAYOUTS, SIGNATURE_LAYOUT_KEYS, type SignatureLayout, type SignatureSlot } from "@/lib/letter-signature-layout";
+import { toast } from "sonner";
 import { SignatureSlotManager, type AvailableOfficer } from "@/components/letters/signature-slot-manager";
 import { CanSave } from "@/components/dashboard/permission-context";
 
@@ -162,6 +163,10 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
           if (slots.length > 0) {
             await syncSignatureSlotsAction(slug, res.letterId, slots);
           }
+          if (status !== "draft") {
+            const moved = await updateLetterStatusAction(slug, res.letterId, status);
+            if (!moved.success) toast.error(`Surat tersimpan sebagai draf. ${moved.error}`);
+          }
           const editPath = type === "outgoing"
             ? `/app/${slug}/letters/keluar/${res.letterId}/edit`
             : `/app/${slug}/letters/nota/${res.letterId}/edit`;
@@ -174,6 +179,11 @@ export function LetterForm({ slug, letterId, type, letterTypes, templates, offic
         if (res.success) {
           // Sync slot assignments ke DB
           await syncSignatureSlotsAction(slug, letterId, slots);
+          // updateLetterAction tidak menyentuh status
+          if (status !== form.status) {
+            const moved = await updateLetterStatusAction(slug, letterId, status);
+            if (!moved.success) { setError(moved.error); return; }
+          }
           set("status", status);
         } else {
           setError(res.error);

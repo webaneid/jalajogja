@@ -1196,7 +1196,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 
 - **2027-01-01 — Dokumentasi pengguna `/dokumentasi` (132 panduan bergambar): sudah di `main`, BELUM push/deploy, tanpa migration.**
   Fitur berubah = panduan dan gambarnya ikut diperbarui. Sebelum deploy cek tidak ada tenant ber-slug `dokumentasi`.
-  Dua bug aplikasi menahan panduannya (setujui mitra, tambah laporan Program Kerja): `docs/temuan-dokumentasi.md` #29 dan #41.
+  Lima bug temuan dokumentasi sudah diperbaiki (commit lokal, tanpa migration); panduan terkait perlu disesuaikan
+  penulis dokumentasi: `docs/tinjauan-dokumentasi.md` § C.
 - **2027-01-01 — Pendaftaran organisasi tahap 1–3 + Syarat/Privasi: commit lokal, BELUM push/deploy.** Migration **0138 + 0139
   wajib sebelum kode** (bersama 0137). Slug tenant baru wajib lolos `RESERVED_SLUGS` (`lib/tenant-provision.server.ts`).
   `docs/rencana-pendaftaran-tenant.md`.

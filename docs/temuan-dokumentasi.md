@@ -1,6 +1,9 @@
 # Temuan saat menyusun dokumentasi
 
-Dicatat sambil mencoba alur di lokal. Belum diperbaiki, menunggu keputusan user.
+Dicatat sambil mencoba alur di lokal. Yang belum diberi tanda **DIPERBAIKI** masih menunggu keputusan user.
+
+**DIPERBAIKI 2027-01-01** (belum push/deploy): 1, 29, 41, 42, 53. Panduan yang perlu disesuaikan ada di
+`docs/tinjauan-dokumentasi.md` § C.
 
 ## Cara menambah anggota (2027-01-01, organisasi contoh jenis forum)
 

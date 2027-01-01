@@ -69,7 +69,7 @@ export function DomainSettingsForm({
         </legend>
         <div className="flex items-center gap-2 rounded-lg border bg-muted px-4 py-3">
           <span className="text-sm font-mono text-muted-foreground">
-            app.jalakarta.com/<span className="font-semibold text-foreground">{slug}</span>
+            jalakarta.com/<span className="font-semibold text-foreground">{slug}</span>
           </span>
           <span className="ml-auto rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-700">
             Aktif
