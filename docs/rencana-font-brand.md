@@ -86,6 +86,10 @@ Pindahkan **Website** (menu, beranda, header, footer) dan **SEO** dari Pengatura
 hak akses tetap "website". Tampilan tetap di Pengaturan karena berlaku global. Perlu mengubah aturan "satu halaman
 settings" di CLAUDE.md (praktiknya sudah begitu untuk Anggota, Toko, Donasi, Event).
 
+**Dikerjakan 2027-01-01 (disetujui user):** Website → Pengaturan kini berisi tab Tampilan, Menu, Sidebar, SEO, Pelacakan
+(`/app/{slug}/website/pengaturan/*`); `/settings/website` dan `/settings/seo` dialihkan. SEO dan Pelacakan tetap hanya
+pemilik/ketua.
+
 ## 7. Risiko
 - Surat dengan tata letak ketat (satu halaman pas) bisa menjadi dua halaman dengan font lebih lebar (Montserrat, Poppins).
 - Ukuran aplikasi bertambah beberapa MB karena berkas font.

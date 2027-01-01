@@ -1146,7 +1146,7 @@ export async function saveSeoPageOverrideAction(
     .values({ pageKey, ...row })
     .onConflictDoUpdate({ target: schema.seoPageOverrides.pageKey, set: row });
 
-  revalidatePath(`/app/${slug}/settings/seo`);
+  revalidatePath(`/app/${slug}/website/pengaturan/seo`);
   return {};
 }
 
@@ -1163,7 +1163,7 @@ export async function resetSeoPageOverrideAction(
     .delete(schema.seoPageOverrides)
     .where(eq(schema.seoPageOverrides.pageKey, pageKey));
 
-  revalidatePath(`/app/${slug}/settings/seo`);
+  revalidatePath(`/app/${slug}/website/pengaturan/seo`);
   return {};
 }
 
@@ -1349,7 +1349,7 @@ export async function saveTrackingSettingsAction(
     else await upsertSetting(tenantClient, key, "seo", clean[field]);
   }
 
-  revalidatePath(`/app/${slug}/settings/seo`);
+  revalidatePath(`/app/${slug}/website/pengaturan/pelacakan`);
   revalidatePath(`/${slug}`, "layout");
   return {};
 }
@@ -1382,7 +1382,7 @@ export async function saveSeoGeneralAction(
   }
   await upsertSetting(tenantClient, "block_ai_training", "seo", values.blockAiTraining === true);
 
-  revalidatePath(`/app/${slug}/settings/seo`);
+  revalidatePath(`/app/${slug}/website/pengaturan/seo`);
   revalidatePath(`/${slug}`, "layout");
   return {};
 }

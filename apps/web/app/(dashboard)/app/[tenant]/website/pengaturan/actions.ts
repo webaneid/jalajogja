@@ -8,25 +8,27 @@ import { sanitizeNavMenu, type NavMenu } from "@/lib/nav-menu";
 import type { HeaderDesignId } from "@/lib/header-designs";
 import type { FooterDesignId } from "@/lib/footer-designs";
 
-export async function saveWebsiteSettingsAction(
-  slug: string,
-  data: { homepageSlug: string; navMenu: NavMenu }
-) {
+async function canEditWebsite(slug: string) {
   const access = await getTenantAccess(slug);
-  if (!access) return { success: false, error: "Akses ditolak." };
-  if (!(canEdit(access.tenantUser, "website"))) return { success: false, error: "Akses ditolak." };
+  return !!access && canEdit(access.tenantUser, "website");
+}
 
-  const nav = sanitizeNavMenu(data.navMenu);
+export async function saveHomepageAction(slug: string, homepageSlug: string) {
+  if (!(await canEditWebsite(slug))) return { success: false, error: "Akses ditolak." };
+  await upsertSetting(createTenantDb(slug), "homepage_slug", "website", String(homepageSlug).slice(0, 200));
+  revalidatePath(`/app/${slug}/website/pengaturan`);
+  revalidatePath(`/${slug}`);
+  return { success: true };
+}
+
+export async function saveNavMenuAction(slug: string, navMenu: NavMenu) {
+  if (!(await canEditWebsite(slug))) return { success: false, error: "Akses ditolak." };
+  const nav = sanitizeNavMenu(navMenu);
   if ("error" in nav) return { success: false, error: nav.error };
 
-  const tenantClient = createTenantDb(slug);
-
-  await Promise.all([
-    upsertSetting(tenantClient, "homepage_slug", "website", data.homepageSlug),
-    upsertSetting(tenantClient, "nav_menu",      "website", nav.menu),
-  ]);
-
-  revalidatePath(`/app/${slug}/settings/website`);
+  await upsertSetting(createTenantDb(slug), "nav_menu", "website", nav.menu);
+  revalidatePath(`/app/${slug}/website/pengaturan/menu`);
+  revalidatePath(`/${slug}`, "layout");
   return { success: true };
 }
 
@@ -45,7 +47,7 @@ export async function saveDesignSettingsAction(
     upsertSetting(tenantClient, "footer_design", "display", data.footerDesign),
   ]);
 
-  revalidatePath(`/app/${slug}/settings/website`);
+  revalidatePath(`/app/${slug}/website/pengaturan`);
   revalidatePath(`/${slug}`);
   return { success: true };
 }

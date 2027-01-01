@@ -1,45 +1,37 @@
-import { createTenantDb } from "@jalajogja/db";
-import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
-import { fetchWidgetArea } from "@/lib/widget-areas";
-import { WidgetAreaBuilder } from "@/components/website/widget-area-builder";
+import { eq } from "drizzle-orm";
+import { createTenantDb, getSettings } from "@jalajogja/db";
+import { getTenantAccess } from "@/lib/tenant";
+import { hasReadAccess } from "@/lib/permissions";
 import { PermalinkStructureForm } from "@/components/website/permalink-structure-form";
-import { saveWidgetAreaAction, savePermalinkStructureAction } from "@/app/(dashboard)/app/[tenant]/website/actions";
-import type { SidebarSection } from "@/lib/widget-areas";
+import { SectionCard } from "@/components/website/settings/section-card";
+import { DesignForm, HomepageForm } from "@/components/website/settings/appearance-forms";
+import { savePermalinkStructureAction } from "@/app/(dashboard)/app/[tenant]/website/actions";
 import { getTenantPermalink, PERMALINK_STRUCTURES, PERMALINK_LABELS } from "@/lib/post-permalink.server";
+import type { HeaderDesignId } from "@/lib/header-designs";
+import type { FooterDesignId } from "@/lib/footer-designs";
 
-export default async function WebsitePengaturanPage({
+export default async function WebsiteAppearancePage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenant: string }>;
+  searchParams: Promise<{ instagram?: string; msg?: string }>;
 }) {
   const { tenant: slug } = await params;
-
+  const { instagram, msg } = await searchParams;
   const access = await getTenantAccess(slug);
-  if (!access) redirect("/app/login");
+  if (!access || !hasReadAccess(access.tenantUser, "website")) redirect("/app/login");
 
   const tenantClient = createTenantDb(slug);
   const { db, schema } = tenantClient;
-
-  const [sidebarSections, categories, tags, permalinkStructure] = await Promise.all([
-    fetchWidgetArea("default-sidebar", tenantClient),
-    db.select({ id: schema.postCategories.id, name: schema.postCategories.name })
-      .from(schema.postCategories)
-      .orderBy(schema.postCategories.name),
-    db.select({ id: schema.postTags.id, name: schema.postTags.name })
-      .from(schema.postTags)
-      .orderBy(schema.postTags.name),
+  const [website, display, pages, permalink] = await Promise.all([
+    getSettings(tenantClient, "website"),
+    getSettings(tenantClient, "display"),
+    db.select({ slug: schema.pages.slug, title: schema.pages.title }).from(schema.pages)
+      .where(eq(schema.pages.status, "published")).orderBy(schema.pages.order, schema.pages.title),
     getTenantPermalink(tenantClient),
   ]);
-
-  const permalinkOptions = PERMALINK_STRUCTURES.map(id => ({
-    id, label: PERMALINK_LABELS[id].label, example: PERMALINK_LABELS[id].example,
-  }));
-
-  async function handleSave(areaId: string, sections: SidebarSection[]) {
-    "use server";
-    await saveWidgetAreaAction(slug, areaId, sections);
-  }
 
   async function handleSavePermalink(structure: string) {
     "use server";
@@ -47,41 +39,31 @@ export default async function WebsitePengaturanPage({
   }
 
   return (
-    <div className="p-6 max-w-2xl">
-      <h1 className="text-2xl font-bold mb-1">Pengaturan Website</h1>
-      <p className="text-sm text-muted-foreground mb-6">
-        Kelola widget yang tampil di sidebar halaman publik.
+    <div className="space-y-6">
+      {instagram === "connected" && (
+        <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+          ✓ Akun Instagram berhasil terhubung. Kembali ke editor section landing page untuk melihat feed otomatis.
+        </div>
+      )}
+      {instagram === "error" && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">
+          Gagal menghubungkan Instagram{msg ? `: ${msg}` : "."} Coba lagi dari editor section.
+        </div>
+      )}
+
+      <HomepageForm slug={slug} pages={pages} initial={(website.homepage_slug as string | undefined) ?? ""} />
+      <DesignForm slug={slug}
+        header={(display.header_design as HeaderDesignId | undefined) ?? "flex"}
+        footer={(display.footer_design as FooterDesignId | undefined) ?? "dark"} />
+      <SectionCard title="Alamat artikel"
+        description="Bentuk alamat (URL) artikel. Berguna saat pindah dari WordPress. Halaman biasa tidak terpengaruh.">
+        <PermalinkStructureForm current={permalink} onSave={handleSavePermalink}
+          options={PERMALINK_STRUCTURES.map((id) => ({ id, label: PERMALINK_LABELS[id].label, example: PERMALINK_LABELS[id].example }))} />
+      </SectionCard>
+      <p className="text-sm text-muted-foreground">
+        Warna dan font berlaku untuk website sekaligus dokumen, diatur di{" "}
+        <a href={`/app/${slug}/settings/display`} className="underline">Pengaturan → Tampilan</a>.
       </p>
-
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-base font-medium mb-1">Struktur URL Artikel</h2>
-          <p className="text-xs text-muted-foreground mb-3">
-            Menentukan bentuk URL semua post yang tampil ke publik — berguna terutama saat
-            migrasi dari platform lama (mis. WordPress) agar struktur URL bisa dibuat mirip.
-            Halaman (Page) tidak terpengaruh, selalu tetap di <code className="bg-muted px-1 rounded">/{"{slug}"}</code>.
-          </p>
-          <PermalinkStructureForm
-            current={permalinkStructure}
-            options={permalinkOptions}
-            onSave={handleSavePermalink}
-          />
-        </div>
-
-        <div>
-          <h2 className="text-base font-medium mb-1">Sidebar Default</h2>
-          <p className="text-xs text-muted-foreground mb-3">
-            Ditampilkan di halaman arsip post dan halaman detail post.
-          </p>
-          <WidgetAreaBuilder
-            areaId="default-sidebar"
-            initial={sidebarSections ?? []}
-            categories={categories}
-            tags={tags}
-            onSave={handleSave}
-          />
-        </div>
-      </div>
     </div>
   );
 }
