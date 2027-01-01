@@ -8,10 +8,10 @@ import { enabledModuleList } from "@/lib/ekosistem-modules";
 
 const DEFAULT_COLOR = "#2563eb"; // sama dengan default warna tenant baru (settings/display)
 
-async function getTenantPrimaryColor(slug: string): Promise<string> {
+async function getTenantPrimaryColor(slug: string): Promise<string | null> {
   const tenantClient = createTenantDb(slug);
   const displaySettings = await getSettings(tenantClient, "display");
-  return (displaySettings.primary_color as string | undefined) || DEFAULT_COLOR;
+  return (displaySettings.primary_color as string | undefined) || null;
 }
 
 // Resolusi branding kartu anggota `/akun` — TIDAK selalu tenant yang sedang dibrowsing.
@@ -34,6 +34,7 @@ async function getTenantPrimaryColor(slug: string): Promise<string> {
 //      onboard jadi tenant aktif).
 //   3. Cabang resmi belum onboard sama sekali → fallback ke branding default
 //      platform (public.platform_settings, dikelola dari /platform/settings).
+//   Organisasi hasil resolusi yang belum mengisi logo atau warna memakai logo/warna default itu juga.
 //
 // Prasyarat BARU sebelum ketiga langkah di atas dievaluasi jadi "Anggota X": profil
 // member harus lolos checkMemberEligibility() (data pribadi Step1+2 lengkap + minimal 1
@@ -61,7 +62,9 @@ export async function resolveAkunBranding(
   // konsisten prinsip "logo/nama/warna/label semua dari tenant hasil resolusi yang sama".
   const enabledModulesConfig = await getEnabledEkosistemModules(createTenantDb(browsedSlug));
 
-  type Resolved = Omit<ResolvedAkunBranding, "verified">;
+  // Logo/warna organisasi boleh kosong di sini; diisi dari branding default platform di bawah
+  type Resolved = Omit<ResolvedAkunBranding, "verified" | "primaryColor"> & { primaryColor: string | null };
+  const [platformRow] = await db.select().from(platformSettings).where(eq(platformSettings.id, "default")).limit(1);
   let resolved: Resolved | null = null;
 
   const [browsedTenant] = await db
@@ -157,23 +160,23 @@ export async function resolveAkunBranding(
 
   // Fallback: branding default platform — cabang resmi belum onboard jadi tenant sama sekali
   if (!resolved) {
-    const [platformRow] = await db
-      .select()
-      .from(platformSettings)
-      .where(eq(platformSettings.id, "default"))
-      .limit(1);
-
     const orgName = platformRow?.defaultOrgName ?? "IKPM Gontor";
     resolved = {
       logoUrl:      platformRow?.defaultLogoUrl ?? null,
       orgName,
       memberLabel:  `Anggota ${orgName}`,
-      primaryColor: platformRow?.defaultColor ?? DEFAULT_COLOR,
+      primaryColor: null,
     };
   }
 
+  const branding = {
+    ...resolved,
+    logoUrl:      resolved.logoUrl ?? platformRow?.defaultLogoUrl ?? null,
+    primaryColor: resolved.primaryColor ?? platformRow?.defaultColor ?? DEFAULT_COLOR,
+  };
+
   if (!eligibility.eligible) {
-    return { ...resolved, memberLabel: "Lengkapi Data", verified: false };
+    return { ...branding, memberLabel: "Lengkapi Data", verified: false };
   }
-  return { ...resolved, verified: true };
+  return { ...branding, verified: true };
 }

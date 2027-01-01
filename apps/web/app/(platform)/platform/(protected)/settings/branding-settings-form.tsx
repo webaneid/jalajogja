@@ -69,7 +69,8 @@ export function BrandingSettingsForm({ initialOrgName, initialLogoUrl, initialCo
         <h2 className="text-sm font-semibold">Branding Default IKPM</h2>
         <p className="text-xs text-muted-foreground mt-0.5">
           Logo + nama fallback yang tampil di kartu anggota (<code className="bg-muted px-1 py-0.5 rounded text-xs">/akun</code>)
-          untuk anggota yang cabang resminya belum onboard jadi tenant.
+          untuk anggota yang cabang resminya belum onboard jadi tenant. Logo dan warnanya juga dipakai
+          bila organisasi belum mengisi logo atau warnanya sendiri.
         </p>
       </div>
 
