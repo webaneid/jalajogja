@@ -48,6 +48,7 @@ export const mengubahDataAnggota: Panduan = {
       judul: "Masalah yang sering muncul",
       masalah: [
         { masalah: "Muncul tulisan data sedang diedit orang lain", solusi: "Pengurus lain, atau anggotanya sendiri, sedang membuka halaman yang sama. Tunggu sampai ia selesai, lalu klik **Coba lagi**." },
+        { masalah: "Muncul \"Nomor HP/WhatsApp itu sudah dipakai anggota atau akun lain\"", solusi: "Satu nomor hanya untuk satu orang. Periksa angkanya, atau minta nomor lain ke anggotanya." },
         { masalah: "Muncul pesan ada kolom yang wajib diisi", solusi: "Saat menyimpan, semua kolom wajib di tab itu ikut diperiksa, termasuk yang tidak Anda ubah. Lengkapi dulu kolom yang disebut di pesannya." },
         { masalah: "Apa yang terjadi kalau saya klik Hapus?", solusi: "Orang itu dikeluarkan dari organisasi Anda. Kalau hanya ingin menghentikan sementara di forum, pakai **Tangguhkan**." },
       ],

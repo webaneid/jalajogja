@@ -12,7 +12,7 @@ const usaha = async (nama: string) => (await db.select({ id: memberBusinesses.id
 
 export async function ajukanMitra(nama = "Dapur Aisyah") {
   const { db: tdb, schema: s } = createTenantDb(SLUG), u = await usaha(nama);
-  await tdb.insert(s.mitraApplications).values({ memberId: u.memberId, businessId: u.id, motivation: "Ingin menjual paket katering untuk acara anggota.", rajaongkirCityId: 31517, rajaongkirCityName: "SLEMAN, DI YOGYAKARTA" });
+  await tdb.insert(s.mitraApplications).values({ memberId: u.memberId, businessId: u.id, motivation: nama === "Dapur Aisyah" ? "Ingin menjual paket katering untuk acara anggota." : "Ingin menjual seragam dan jaket.", rajaongkirCityId: 31517, rajaongkirCityName: "SLEMAN, DI YOGYAKARTA" });
 }
 
 /** Ahmad Zulkifli mengajukan Konveksi Amanah menjadi produsen. */

@@ -125,4 +125,8 @@ memasang domain sungguhan, dan mendaftar akun baru lewat email sampai selesai (p
 | 62 | Owner tidak bisa dipindahkan dari dashboard (`INVALID_ROLE_MESSAGE` di `lib/permissions.ts`) | Saat owner berganti, organisasi harus menghubungi pengelola. Sudah ditulis begitu di panduan "Saat pengurus berganti" |
 | 63 | Anggota tidak bisa meminta salinan atau penghapusan data dari akunnya | Panduan mengarahkan ke pengurus atau email pengelola di `/privasi`. Email pengelola harus sudah terisi di pengaturan platform |
 
+| 64 | Setelah **Setujui** diklik, tab **Mitra Aktif** tetap (0) sampai halaman dimuat ulang (`mitra-admin-client.tsx`, `localMitras` tidak ikut diperbarui) | Pengurus mengira persetujuannya gagal. Sudah ditulis di panduan |
+| 65 | Alasan menolak mitra tidak sampai ke pemohon: tidak ada pesan, dan halaman `/akun/mitra` tidak menampilkannya. Padahal kolomnya bertuliskan "untuk dikirim ke pemohon" | Anggota tidak tahu kenapa ditolak. Panduan menyarankan memberi tahu langsung |
+| 66 | Komputer 1280 piksel: tombol **Tolak** di tabel pengajuan mitra terpotong di kanan | Harus menggeser tabel |
+
 Tidak dicoba: mencetak label di printer sungguhan dan pelacakan kurir sungguhan.

@@ -36,7 +36,8 @@ import { menambahPengurus } from "./menambah-pengurus";
 import { menambahStaf } from "./menambah-staf";
 import { mencariMenyaringAnggota } from "./mencari-menyaring-anggota";
 import { mencatatDonasi } from "./mencatat-donasi";
-import { mencatatPelaksanaanProgram } from "./mencatat-pelaksanaan-program";
+import { melaporkanProgramKerja } from "./melaporkan-program-kerja";
+import { mengelolaMitra } from "./mengelola-mitra";
 import { mencatatPemasukan } from "./mencatat-pemasukan";
 import { mencatatPengeluaran } from "./mencatat-pengeluaran";
 import { mencatatSuratMasuk } from "./mencatat-surat-masuk";
@@ -165,6 +166,7 @@ export const pengurus: Kelompok[] = [
       mengelolaPesanan,
       mengirimPesanan,
       asalKirim,
+      mengelolaMitra,
       mengelolaProdusen,
       pencairanProdusen,
       pengaturanToko,
@@ -197,7 +199,7 @@ export const pengurus: Kelompok[] = [
     panduan: [
       menyusunProgramKerja,
       mengesahkanProgramKerja,
-      mencatatPelaksanaanProgram,
+      melaporkanProgramKerja,
       evaluasiProgramKerja,
     ],
   },

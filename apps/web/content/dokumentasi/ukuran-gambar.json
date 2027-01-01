@@ -1079,6 +1079,62 @@
     780,
     1560
   ],
+  "melaporkan-program-kerja/1-tambah-laporan": [
+    1280,
+    800
+  ],
+  "melaporkan-program-kerja/1-tambah-laporan-hp": [
+    780,
+    1560
+  ],
+  "melaporkan-program-kerja/2-ringkasan": [
+    1280,
+    800
+  ],
+  "melaporkan-program-kerja/2-ringkasan-hp": [
+    780,
+    1560
+  ],
+  "melaporkan-program-kerja/3-evaluasi-dan-anggaran": [
+    1280,
+    800
+  ],
+  "melaporkan-program-kerja/3-evaluasi-dan-anggaran-hp": [
+    780,
+    1560
+  ],
+  "melaporkan-program-kerja/4-dokumentasi": [
+    1280,
+    800
+  ],
+  "melaporkan-program-kerja/4-dokumentasi-hp": [
+    780,
+    1560
+  ],
+  "melaporkan-program-kerja/5-simpan": [
+    1280,
+    800
+  ],
+  "melaporkan-program-kerja/5-simpan-hp": [
+    780,
+    1560
+  ],
+  "melaporkan-program-kerja/6-berkas-dan-verifikasi": [
+    1280,
+    800
+  ],
+  "melaporkan-program-kerja/6-berkas-dan-verifikasi-hp": [
+    780,
+    1560
+  ],
+  "melaporkan-program-kerja/7-hasil": [
+    1280,
+    800
+  ],
+  "melaporkan-program-kerja/7-hasil-hp": [
+    780,
+    1560
+  ],
   "melengkapi-data-diri/1-data-identitas": [
     1280,
     800
@@ -2175,30 +2231,6 @@
     780,
     1560
   ],
-  "mencatat-pelaksanaan-program/1-catat-kegiatan": [
-    1280,
-    800
-  ],
-  "mencatat-pelaksanaan-program/1-catat-kegiatan-hp": [
-    780,
-    1560
-  ],
-  "mencatat-pelaksanaan-program/2-tautkan-kegiatan": [
-    1280,
-    800
-  ],
-  "mencatat-pelaksanaan-program/2-tautkan-kegiatan-hp": [
-    780,
-    1560
-  ],
-  "mencatat-pelaksanaan-program/3-tertaut": [
-    1280,
-    800
-  ],
-  "mencatat-pelaksanaan-program/3-tertaut-hp": [
-    780,
-    1560
-  ],
   "mencatat-pemasukan/1-catat-pemasukan": [
     1280,
     800
@@ -2724,6 +2756,46 @@
     800
   ],
   "mengelola-media/4-hapus-hp": [
+    780,
+    1560
+  ],
+  "mengelola-mitra/1-pengajuan": [
+    1280,
+    800
+  ],
+  "mengelola-mitra/1-pengajuan-hp": [
+    780,
+    1560
+  ],
+  "mengelola-mitra/2-tolak": [
+    1280,
+    800
+  ],
+  "mengelola-mitra/2-tolak-hp": [
+    780,
+    1560
+  ],
+  "mengelola-mitra/3-mitra-aktif": [
+    1280,
+    800
+  ],
+  "mengelola-mitra/3-mitra-aktif-hp": [
+    780,
+    1560
+  ],
+  "mengelola-mitra/4-suspend": [
+    1280,
+    800
+  ],
+  "mengelola-mitra/4-suspend-hp": [
+    780,
+    1560
+  ],
+  "mengelola-mitra/5-aktifkan-lagi": [
+    1280,
+    800
+  ],
+  "mengelola-mitra/5-aktifkan-lagi-hp": [
     780,
     1560
   ],

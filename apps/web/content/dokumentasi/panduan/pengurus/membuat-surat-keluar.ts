@@ -39,17 +39,6 @@ export const membuatSuratKeluar: Panduan = {
           gambar: { berkas: "4-isi-surat", alt: "Isi surat di lembar kertas" },
         },
         {
-          judul: "Klik **Simpan Draft**.",
-          teks: ["Simpan dulu sebelum mengisi lampiran dan penanda tangan. Kalau diisi sebelum surat pernah disimpan, sebagian isian itu bisa hilang."],
-          gambar: { berkas: "5-simpan-draft", alt: "Tombol Simpan Draft" },
-        },
-      ],
-    },
-    {
-      id: "lengkapi",
-      judul: "Melengkapi surat",
-      langkah: [
-        {
           judul: "Isi jumlah **Lampiran**, kalau ada.",
           gambar: { berkas: "6-lampiran", alt: "Kolom lampiran sudah terisi" },
         },
@@ -59,7 +48,12 @@ export const membuatSuratKeluar: Panduan = {
           gambar: { berkas: "7-penandatangan", alt: "Layout dan penanda tangan surat" },
         },
         {
-          judul: "Klik **Simpan Draft** lagi, lalu klik **Detail Surat** di bagian atas.",
+          judul: "Klik **Simpan Draft** kalau surat masih menunggu tanda tangan, atau **Kirim Surat** kalau sudah disampaikan.",
+          teks: ["Surat lama yang hanya perlu disimpan? Klik **Arsipkan**."],
+          gambar: { berkas: "5-simpan-draft", alt: "Tombol Simpan Draft dan Kirim Surat" },
+        },
+        {
+          judul: "Klik **Detail Surat** di bagian atas.",
           teks: ["Dari halaman ini Anda bisa mengunduh PDF dan [meminta tanda tangan](meminta-tanda-tangan-surat)."],
           gambar: { berkas: "8-halaman-surat", alt: "Halaman surat dengan tombol Unduh PDF" },
         },
@@ -82,7 +76,7 @@ export const membuatSuratKeluar: Panduan = {
       judul: "Masalah yang sering muncul",
       masalah: [
         { masalah: "Tombol Generate tidak bisa diklik", solusi: "Pilih **Jenis Surat** dulu." },
-        { masalah: "Surat tetap Draft setelah klik Kirim Surat", solusi: "Ini terjadi kalau suratnya baru pertama kali disimpan. Klik **Kirim Surat** sekali lagi di halaman yang terbuka." },
+        { masalah: "Salah klik Kirim Surat", solusi: "Klik **Jadikan Draft**. Tombol ini hilang kalau surat sudah ditandatangani." },
         { masalah: "Apakah Kirim Surat mengirim email ke penerima?", solusi: "Tidak. Tombol itu hanya menandai bahwa surat sudah dikirim. Kirim PDF-nya sendiri, atau pakai [surat massal](surat-massal) untuk mengirim email." },
       ],
     },
