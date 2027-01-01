@@ -45,6 +45,23 @@ function TampilBagian({ slug, bagian, nomorAwal }: { slug: string; bagian: Bagia
           {bagian.poin.map((t) => <li key={t}><Teks>{t}</Teks></li>)}
         </ul>
       )}
+      {bagian.tabel && (
+        <div className="mt-4 overflow-x-auto rounded-lg border border-border">
+          <table className="w-full text-left text-sm">
+            <thead className="bg-muted/50">
+              <tr>{bagian.tabel.kepala.map((t) => <th key={t} scope="col" className="px-3 py-2.5 sm:px-4 font-semibold">{t}</th>)}</tr>
+            </thead>
+            <tbody>
+              {bagian.tabel.baris.map(([judul, ...isi]) => (
+                <tr key={judul} className="border-t border-border">
+                  <th scope="row" className="px-3 py-2.5 sm:px-4 font-medium">{judul}</th>
+                  {isi.map((t, i) => <td key={i} className="px-3 py-2.5 sm:px-4 text-foreground/80">{t}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {bagian.gambar && <TampilGambar slug={slug} gambar={bagian.gambar} />}
       {bagian.langkah && (
         <ol start={nomorAwal} className="mt-5 space-y-8">

@@ -68,7 +68,7 @@ export function MenuPanduan({ kelompok }: { kelompok: KelompokMenu[] }) {
             {kelompok.map((k) => (
               <details key={k.id} open={k.item.some((i) => i.slug === aktif) || kelompok.length === 1} className="group">
                 <summary className="flex cursor-pointer list-none items-center gap-2 border-b border-border py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                  <span>{k.judul} <span className="font-normal text-muted-foreground">({k.pembaca})</span></span>
+                  <span>{k.judul}{k.pembaca !== "semua" && <span className="font-normal text-muted-foreground"> ({k.pembaca})</span>}</span>
                   <ChevronDown className="ml-auto h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
                 </summary>
                 <div className="space-y-1 pt-2">{k.item.map(tautan)}</div>

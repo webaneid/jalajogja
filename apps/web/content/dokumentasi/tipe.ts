@@ -19,6 +19,8 @@ export type Bagian = {
   poin?: string[];
   gambar?: Gambar;
   masalah?: Masalah[];
+  /** Setiap baris sama panjang dengan kepala */
+  tabel?: { kepala: string[]; baris: string[][] };
 };
 
 export type Panduan = {
@@ -34,5 +36,6 @@ export type Panduan = {
   bagian: Bagian[];
 };
 
-export type Pembaca = "anggota" | "pengurus" | "produsen";
+/** "semua" = panduan umum sebelum memilih peran */
+export type Pembaca = "semua" | "anggota" | "pengurus" | "produsen";
 export type Kelompok = { id: string; judul: string; pembaca: Pembaca; panduan: Panduan[] };
