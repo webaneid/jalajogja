@@ -128,8 +128,8 @@ export default async function HalamanPanduan(props: Props) {
 
         {(sebelum || sesudah) && (
           <div className="mt-10 flex flex-wrap justify-between gap-3 border-t border-border pt-6">
-            {sebelum && <Link href={alamatPanduan(sebelum.slug)} className="btn btn-outline-dark btn-sm"><ChevronLeft className="h-4 w-4" />{sebelum.judul}</Link>}
-            {sesudah && <Link href={alamatPanduan(sesudah.slug)} className="btn btn-primary btn-sm ml-auto">{sesudah.judul}<ChevronRight className="h-4 w-4" /></Link>}
+            {sebelum && <Link href={alamatPanduan(sebelum.slug)} className="btn btn-outline-dark btn-sm max-w-full"><ChevronLeft className="h-4 w-4 shrink-0" /><span className="truncate">{sebelum.judul}</span></Link>}
+            {sesudah && <Link href={alamatPanduan(sesudah.slug)} className="btn btn-primary btn-sm ml-auto max-w-full"><span className="truncate">{sesudah.judul}</span><ChevronRight className="h-4 w-4 shrink-0" /></Link>}
           </div>
         )}
       </article>
