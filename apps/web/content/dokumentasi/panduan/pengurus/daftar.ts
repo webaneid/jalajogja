@@ -1,4 +1,5 @@
 import type { Kelompok } from "../../tipe";
+import { saatPengurusBerganti } from "./saat-pengurus-berganti";
 import { asalKirim } from "./asal-kirim";
 import { caraMenambahAnggota } from "./cara-menambah-anggota";
 import { checkInEvent } from "./check-in-event";
@@ -122,6 +123,7 @@ export const pengurus: Kelompok[] = [
       menambahPengurus,
       menambahStaf,
       mengakhiriAksesPengurus,
+      saatPengurusBerganti,
       sejarahKetua,
     ],
   },

@@ -61,7 +61,7 @@ export const berbelanja: Panduan = {
       masalah: [
         { masalah: "Harga yang muncul bukan harga anggota", solusi: "Masuk ke akun anggota dulu, lalu buka lagi produknya." },
         { masalah: "Kurirnya tidak muncul", solusi: "Periksa lagi kelurahan pada alamat Anda, pastikan dipilih dari daftar." },
-        { masalah: "Diminta kode saat memakai nomor HP", solusi: "Nomor itu sudah punya akun. Masukkan kode yang dikirim, atau masuk ke akun dulu." },
+        { masalah: "Diminta kode saat memakai nomor HP", solusi: "Nomor itu sudah tercatat: punya akun, ada di data anggota, atau pernah memesan. Masukkan kode yang dikirim lewat WhatsApp atau email, atau masuk ke akun dulu." },
       ],
     },
   ],

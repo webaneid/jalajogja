@@ -47,6 +47,7 @@ export const siapaYangMemakaiJalakarta: Panduan = {
       poin: [
         "Anggota: [Mendaftar sebagai anggota IKPM](daftar-anggota-ikpm)",
         "Pengurus: [Saya harus mulai dari mana?](mulai-dari-mana)",
+        "Organisasinya belum terdaftar: [Mendaftarkan organisasi ke Jalakarta](mendaftarkan-organisasi)",
       ],
     },
   ],

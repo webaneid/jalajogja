@@ -367,6 +367,22 @@
     780,
     1560
   ],
+  "data-pribadi-saya/1-dilihat-orang-lain": [
+    1280,
+    800
+  ],
+  "data-pribadi-saya/1-dilihat-orang-lain-hp": [
+    780,
+    1560
+  ],
+  "data-pribadi-saya/2-hak-anda": [
+    1280,
+    800
+  ],
+  "data-pribadi-saya/2-hak-anda-hp": [
+    780,
+    1560
+  ],
   "direktori-anggota/1-anggota": [
     1280,
     800
@@ -1124,6 +1140,46 @@
     800
   ],
   "memakai-voucher/2-terpakai-hp": [
+    780,
+    1560
+  ],
+  "membayar-cicilan/1-pilihan-cicilan": [
+    1280,
+    800
+  ],
+  "membayar-cicilan/1-pilihan-cicilan-hp": [
+    780,
+    1560
+  ],
+  "membayar-cicilan/2-setuju": [
+    1280,
+    800
+  ],
+  "membayar-cicilan/2-setuju-hp": [
+    780,
+    1560
+  ],
+  "membayar-cicilan/3-jadwal": [
+    1280,
+    800
+  ],
+  "membayar-cicilan/3-jadwal-hp": [
+    780,
+    1560
+  ],
+  "membayar-cicilan/4-konfirmasi": [
+    1280,
+    800
+  ],
+  "membayar-cicilan/4-konfirmasi-hp": [
+    780,
+    1560
+  ],
+  "membayar-cicilan/5-termin-lunas": [
+    1280,
+    800
+  ],
+  "membayar-cicilan/5-termin-lunas-hp": [
     780,
     1560
   ],
@@ -2340,6 +2396,22 @@
     800
   ],
   "mendaftarkan-organisasi/7-perlu-diperbaiki-hp": [
+    780,
+    1560
+  ],
+  "mendaftarkan-organisasi/8-kirim-tautan": [
+    1280,
+    800
+  ],
+  "mendaftarkan-organisasi/8-kirim-tautan-hp": [
+    780,
+    1560
+  ],
+  "mendaftarkan-organisasi/9-verifikasi-email": [
+    1280,
+    800
+  ],
+  "mendaftarkan-organisasi/9-verifikasi-email-hp": [
     780,
     1560
   ],
@@ -4060,6 +4132,22 @@
     800
   ],
   "riwayat-transaksi/3-diterima-hp": [
+    780,
+    1560
+  ],
+  "saat-pengurus-berganti/1-periode": [
+    1280,
+    800
+  ],
+  "saat-pengurus-berganti/1-periode-hp": [
+    780,
+    1560
+  ],
+  "saat-pengurus-berganti/2-pengguna-aktif": [
+    1280,
+    800
+  ],
+  "saat-pengurus-berganti/2-pengguna-aktif-hp": [
     780,
     1560
   ],

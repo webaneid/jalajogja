@@ -27,8 +27,8 @@ export const daftarAnggotaIkpm: Panduan = {
           gambar: { berkas: "2-isi-data", alt: "Formulir pendaftaran berisi nama, email, nomor WhatsApp, dan password" },
         },
         {
-          judul: "Masukkan 6 angka yang masuk ke WhatsApp Anda, lalu klik **Verifikasi**.",
-          teks: ["Kodenya berlaku 5 menit. Jangan berikan kode ini kepada siapa pun, termasuk pengurus."],
+          judul: "Kalau diminta kode, masukkan 6 angka yang masuk ke WhatsApp Anda, lalu klik **Verifikasi**.",
+          teks: ["Tidak semua organisasi memakai kode. Kalau kolomnya tidak muncul, akun Anda langsung jadi. Kalau data Anda sudah tercatat sebagai anggota, kode selalu diminta.", "Kodenya berlaku 5 menit. Jangan berikan kode ini kepada siapa pun, termasuk pengurus."],
           gambar: { berkas: "3-kode-whatsapp", alt: "Kolom Kode OTP berisi enam angka dengan tombol Verifikasi ditandai" },
         },
       ],
@@ -43,6 +43,7 @@ export const daftarAnggotaIkpm: Panduan = {
       id: "masalah",
       judul: "Masalah yang sering muncul",
       masalah: [
+        { masalah: "Muncul \"Kode verifikasi belum bisa dikirim saat ini\"", solusi: "WhatsApp organisasi sedang terputus. Hubungi pengurus, lalu coba lagi setelah tersambung." },
         { masalah: "Kode tidak masuk", solusi: "Pastikan nomornya aktif di WhatsApp, lalu klik **Kirim ulang**. Satu nomor hanya bisa meminta 3 kode dalam satu jam." },
         { masalah: "Nomor atau email sudah terdaftar", solusi: "Anda sudah punya akun. Masuk seperti biasa, atau ikuti [Lupa password](lupa-password-akun)." },
         { masalah: "Kode dikirim ke nomor lama yang sudah tidak aktif", solusi: "Data Anda sudah ada, tetapi nomornya lama. Minta pengurus memperbarui nomor atau memberi [kode aktivasi](mengaktifkan-akun)." },

@@ -3,6 +3,9 @@
 Dasar: `main` lokal `771e976e` (132 panduan, 1149 gambar, `periksa.ts` lolos, nama "jalajogja" tidak muncul di teks dan
 nama berkas). Seluruh teks dibaca; gambar hanya dicek contoh. Isi klaim dicocokkan ke kode hanya untuk poin di bawah.
 
+> **Status A dan B (2027-01-01):** A1–A6 dan B1–B4 selesai. Semua gambar (1.171) dibaca teksnya: tidak ada lagi alamat
+> komputer lokal; yang salah hanya `4-isi-formulir` dan `5-kirim-pengajuan`. **B5 menunggu C1 dan C2.**
+
 ## A. Kurang tepat — perbaiki di panduan
 
 | # | Panduan | Sekarang | Seharusnya |

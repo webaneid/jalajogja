@@ -1,4 +1,6 @@
 import type { Kelompok } from "../../tipe";
+import { dataPribadiSaya } from "./data-pribadi-saya";
+import { membayarCicilan } from "./membayar-cicilan";
 import { alamatKirim } from "./alamat-kirim";
 import { ambilSendiri } from "./ambil-sendiri";
 import { berbelanja } from "./berbelanja";
@@ -52,6 +54,7 @@ export const anggota: Kelompok[] = [
       alamatKirim,
       fotoSaya,
       menyetujuiPerubahanData,
+      dataPribadiSaya,
     ],
   },
   {
@@ -73,6 +76,7 @@ export const anggota: Kelompok[] = [
       berdonasi,
       berqurban,
       konfirmasiPembayaran,
+      membayarCicilan,
       riwayatTransaksi,
       menjadiMitra,
     ],

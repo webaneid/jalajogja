@@ -119,4 +119,7 @@ memasang domain sungguhan, dan mendaftar akun baru lewat email sampai selesai (p
 | 60 | Portal memakai kata "tenant" ("Bagi hasil tenant", "bagian tenant tidak berkurang") | Kata ini tidak dikenal produsen. Lebih jelas "organisasi" |
 | 61 | Jendela cetak label berbahasa campuran: "Print Format", "Suitable for thermal printing" | Tulisan saja |
 
+| 62 | Owner tidak bisa dipindahkan dari dashboard (`INVALID_ROLE_MESSAGE` di `lib/permissions.ts`) | Saat owner berganti, organisasi harus menghubungi pengelola. Sudah ditulis begitu di panduan "Saat pengurus berganti" |
+| 63 | Anggota tidak bisa meminta salinan atau penghapusan data dari akunnya | Panduan mengarahkan ke pengurus atau email pengelola di `/privasi`. Email pengelola harus sudah terisi di pengaturan platform |
+
 Tidak dicoba: mencetak label di printer sungguhan dan pelacakan kurir sungguhan.
