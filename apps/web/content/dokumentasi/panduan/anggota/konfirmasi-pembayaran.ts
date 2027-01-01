@@ -56,6 +56,7 @@ export const konfirmasiPembayaran: Panduan = {
       judul: "Masalah yang sering muncul",
       masalah: [
         { masalah: "Saya transfer tanpa kode unik", solusi: "Tetap kirim buktinya dengan nominal yang sebenarnya. Kekurangannya akan tertulis sebagai sisa tagihan." },
+        { masalah: "Ingin membayar bertahap", solusi: "Sebagian tiket acara boleh dicicil. Lihat [Membayar dengan cicilan](membayar-cicilan)." },
         { masalah: "Sudah lewat jatuh tempo", solusi: "Hubungi penjual atau pengurus dulu sebelum transfer." },
         { masalah: "Lebih dari sehari belum dikonfirmasi", solusi: "Hubungi pengurus dan sebutkan nomor tagihannya." },
       ],

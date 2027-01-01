@@ -42,7 +42,7 @@ export const mengenalDashboard: Panduan = {
       langkah: [
         {
           judul: "Klik nama Anda di pojok kanan atas, lalu klik **Keluar**.",
-          teks: ["Selalu lakukan ini kalau Anda memakai komputer bersama."],
+          teks: ["Selalu lakukan ini kalau Anda memakai komputer bersama. Di menu yang sama ada **Panduan**, yang membuka halaman ini."],
           gambar: { berkas: "5-keluar", alt: "Menu akun di pojok kanan atas dengan tombol Keluar ditandai" },
         },
       ],

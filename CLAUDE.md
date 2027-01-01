@@ -1196,10 +1196,10 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 
 - **2027-01-01 — Popup/kartu "Pendaftaran belum selesai": commit lokal, BELUM push/deploy, tanpa migration.** Langkah mengikuti
   syarat tiap forum; yang hanya mampir juga mendapat ajakan (bisa ditutup). `docs/rencana-panduan-pendaftaran.md`.
-- **2027-01-01 — Dokumentasi pengguna `/dokumentasi` (132 panduan bergambar): sudah di `main`, BELUM push/deploy, tanpa migration.**
+- **2027-01-01 — Dokumentasi pengguna `/dokumentasi` (136 panduan bergambar): sudah di `main`, BELUM push/deploy, tanpa migration.**
   Fitur berubah = panduan dan gambarnya ikut diperbarui. Sebelum deploy cek tidak ada tenant ber-slug `dokumentasi`.
-  Lima bug temuan dokumentasi sudah diperbaiki (commit lokal, tanpa migration); panduan terkait perlu disesuaikan
-  penulis dokumentasi: `docs/tinjauan-dokumentasi.md` § C.
+  Lima bug temuan dokumentasi sudah diperbaiki (commit lokal, tanpa migration); panduannya sudah
+  disesuaikan. Temuan tersisa: `docs/temuan-dokumentasi.md`.
 - **2027-01-01 — Pendaftaran organisasi tahap 1–3 + Syarat/Privasi: commit lokal, BELUM push/deploy.** Migration **0138 + 0139
   wajib sebelum kode** (bersama 0137). Slug tenant baru wajib lolos `RESERVED_SLUGS` (`lib/tenant-provision.server.ts`).
   `docs/rencana-pendaftaran-tenant.md`.

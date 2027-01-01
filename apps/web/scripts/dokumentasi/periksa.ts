@@ -21,7 +21,7 @@ for (const p of SEMUA_PANDUAN) {
   if (!/^[a-z0-9-]+$/.test(p.slug)) salah.push(`slug tidak sah: ${p.slug}`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(p.diperbarui)) salah.push(`${p.slug}: tanggal tidak sah`);
   ganda(`${p.slug}: id bagian`, p.bagian.map((b) => b.id));
-  for (const [, tujuan] of JSON.stringify(p).matchAll(/\]\(([^)]*)\)/g)) if (!slugs.includes(tujuan!)) salah.push(`${p.slug}: tautan mati ke "${tujuan}"`);
+  for (const [, tujuan] of JSON.stringify(p).matchAll(/\]\(([^)]*)\)/g)) if (!slugs.includes(tujuan!) && !(tujuan!.startsWith("/") && existsSync(`app/(situs)${tujuan}/page.tsx`))) salah.push(`${p.slug}: tautan mati ke "${tujuan}"`);
   for (const g of p.bagian.flatMap((b) => [b.gambar, ...(b.langkah ?? []).map((l) => l.gambar)])) {
     if (!g) continue;
     if (!g.alt.trim()) salah.push(`${p.slug}: ${g.berkas} tanpa teks alternatif`);

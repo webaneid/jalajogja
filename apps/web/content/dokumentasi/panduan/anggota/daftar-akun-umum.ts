@@ -22,8 +22,8 @@ export const daftarAkunUmum: Panduan = {
           gambar: { berkas: "2-isi-data", alt: "Formulir pendaftaran akun umum dengan tombol Daftar ditandai" },
         },
         {
-          judul: "Masukkan 6 angka yang masuk ke WhatsApp Anda, lalu klik **Verifikasi**.",
-          teks: ["Kodenya berlaku 5 menit."],
+          judul: "Kalau diminta kode, masukkan 6 angka yang masuk ke WhatsApp Anda, lalu klik **Verifikasi**.",
+          teks: ["Tidak semua organisasi memakai kode. Kalau kolomnya tidak muncul, akun Anda langsung jadi.", "Kodenya berlaku 5 menit."],
         },
       ],
     },
@@ -39,6 +39,13 @@ export const daftarAkunUmum: Panduan = {
       teks: [
         "Akun umum tidak punya menu data anggota, seperti Sinergi, Usaha, dan Pesantren.",
         "Ternyata Anda alumni? Tidak perlu membuat akun baru. Ikuti [Mengubah akun umum menjadi anggota](naik-jadi-anggota).",
+      ],
+    },
+    {
+      id: "masalah",
+      judul: "Masalah yang sering muncul",
+      masalah: [
+        { masalah: "Muncul \"Kode verifikasi belum bisa dikirim saat ini\"", solusi: "WhatsApp organisasi sedang terputus. Hubungi pengurus, lalu coba lagi setelah tersambung." },
       ],
     },
   ],

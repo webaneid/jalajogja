@@ -21,7 +21,7 @@ export const pengaturanToko: Panduan = {
       id: "mitra-produsen",
       judul: "Mitra dan produsen",
       teks: [
-        "Buka **Toko → Pengaturan**. Di bagian atas ada saklar untuk mengizinkan anggota mengajukan diri menjadi mitra atau produsen.",
+        "Buka **Toko → Pengaturan**. Di bagian atas ada saklar untuk mengizinkan anggota mengajukan diri menjadi mitra atau produsen. Pengajuannya diperiksa di [Mengelola mitra](mengelola-mitra) dan [Mengelola produsen](mengelola-produsen).",
       ],
       gambar: { berkas: "2-mitra-dan-produsen", alt: "Saklar sistem mitra dan pengajuan produsen" },
     },

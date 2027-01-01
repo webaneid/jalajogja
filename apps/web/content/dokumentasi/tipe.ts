@@ -1,6 +1,6 @@
 /**
  * Bentuk isi dokumentasi pengguna (jalakarta.com/dokumentasi). Tanpa HTML mentah.
- * Di dalam teks: **tebal** untuk nama tombol/menu, [tulisan](slug-panduan) untuk tautan antarpanduan.
+ * Di dalam teks: **tebal** untuk nama tombol/menu, [tulisan](slug-panduan) untuk tautan antarpanduan, [tulisan](/privasi) untuk halaman jalakarta.com.
  */
 export type Gambar = {
   /** Nama berkas tanpa akhiran, di public/gambar-dokumentasi/{slug}/. Versi HP: {berkas}-hp.webp */

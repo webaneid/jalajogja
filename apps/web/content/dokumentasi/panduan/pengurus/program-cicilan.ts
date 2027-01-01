@@ -32,7 +32,7 @@ export const programCicilan: Panduan = {
       id: "peserta",
       judul: "Yang dilihat peserta",
       teks: [
-        "Setelah mendaftar acara, pilihan cicilan muncul di halaman tagihan peserta. Ia sendiri yang memilih mengubah tagihannya jadi cicilan.",
+        "Setelah mendaftar acara, pilihan cicilan muncul di halaman tagihan peserta. Ia sendiri yang memilih mengubah tagihannya jadi cicilan. Langkah dari sisi peserta ada di [Membayar dengan cicilan](membayar-cicilan).",
       ],
       gambar: { berkas: "4-pilihan-peserta", alt: "Pilihan cicilan di halaman tagihan peserta" },
     },

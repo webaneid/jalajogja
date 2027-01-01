@@ -14,12 +14,13 @@ export const mendaftarkanOrganisasi: Panduan = {
       judul: "Yang perlu disiapkan",
       teks: [
         "Berkas bisa berupa PDF (paling besar 5 MB) atau foto (paling besar 8 MB). Untuk marhalah, contoh suratnya tersedia di formulir dan tinggal disalin.",
+        "Kalau punya SK, lampirkan sejak awal. Setelah pengajuan dikirim, berkas tidak bisa ditambahkan, kecuali Anda diminta memperbaiki.",
       ],
       tabel: {
         kepala: ["Jenis organisasi", "Berkasnya"],
         baris: [
-          ["PC IKPM (Cabang)", "SK dari PP IKPM, boleh menyusul"],
-          ["Forum", "SK dari PP IKPM, boleh menyusul"],
+          ["PC IKPM (Cabang)", "SK dari PP IKPM, boleh dikosongkan"],
+          ["Forum", "SK dari PP IKPM, boleh dikosongkan"],
           ["Marhalah (Angkatan)", "Surat pernyataan Ketua Marhalah, wajib"],
         ],
       },
@@ -29,17 +30,17 @@ export const mendaftarkanOrganisasi: Panduan = {
       judul: "Langkahnya",
       langkah: [
         {
-          judul: "Buka **jalakarta.com**. Belum punya akun? Klik **Daftar** dan ikuti petunjuknya.",
-          teks: ["Anggota yang sudah punya akun di website organisasi lain tidak perlu membuat akun baru."],
+          judul: "Buka **jalakarta.com**. Belum punya akun? Klik **Daftar**.",
+          teks: ["Anda bisa mendaftar dengan Google atau dengan email. Kalau dengan email, buka tautan yang dikirim untuk melanjutkan.", "Anggota yang sudah punya akun di website organisasi lain tidak perlu membuat akun baru."],
           gambar: { berkas: "1-halaman-depan", alt: "Halaman depan Jalakarta dengan tombol Daftar" },
         },
         {
-          judul: "Masuk dengan email dan kata sandi Anda.",
+          judul: "Masuk dengan Google, atau dengan email dan kata sandi.",
           gambar: { berkas: "2-masuk", alt: "Halaman masuk Jalakarta" },
         },
         {
           judul: "Di bagian **Daftarkan organisasi**, klik **Isi formulir**.",
-          teks: ["Kalau yang muncul tulisan \"Verifikasi email Anda lebih dulu\", klik **Verifikasi email saya** lalu buka tautan di email."],
+          teks: ["Kalau yang muncul tulisan \"Verifikasi email Anda lebih dulu\", ikuti bagian **Kalau diminta memverifikasi email** di bawah."],
           gambar: { berkas: "3-akun-saya", alt: "Halaman akun dengan tombol Isi formulir" },
         },
         {
@@ -55,6 +56,26 @@ export const mendaftarkanOrganisasi: Panduan = {
           judul: "Pengajuan Anda tercatat dan menunggu diperiksa.",
           teks: ["Buka halaman ini kapan saja untuk melihat perkembangannya."],
           gambar: { berkas: "6-menunggu", alt: "Pengajuan berstatus Menunggu pemeriksaan" },
+        },
+      ],
+    },
+    {
+      id: "verifikasi-email",
+      judul: "Kalau diminta memverifikasi email",
+      teks: ["Cukup sekali. Gunanya memastikan email itu milik Anda."],
+      langkah: [
+        {
+          judul: "Klik **Kirim tautan verifikasi**.",
+          gambar: { berkas: "8-kirim-tautan", alt: "Halaman akun dengan tombol Kirim tautan verifikasi" },
+        },
+        {
+          judul: "Buka email Anda, lalu klik tautannya.",
+          teks: ["Tautan berlaku 1 jam. Kalau tidak ada, periksa folder spam. Bukalah di HP atau komputer tempat Anda sedang masuk."],
+        },
+        {
+          judul: "Klik **Verifikasi email saya**.",
+          teks: ["Setelah itu tombol **Isi formulir** muncul."],
+          gambar: { berkas: "9-verifikasi-email", alt: "Halaman Verifikasi email dengan tombol Verifikasi email saya" },
         },
       ],
     },
@@ -94,6 +115,8 @@ export const mendaftarkanOrganisasi: Panduan = {
       judul: "Masalah yang sering muncul",
       masalah: [
         { masalah: "Nama PC IKPM saya tidak ada di daftar", solusi: "PC IKPM yang sudah terdaftar tidak ditampilkan lagi. Hubungi pengurusnya untuk meminta akses, jangan mendaftar ulang." },
+        { masalah: "Muncul \"Data akun Anda perlu diperiksa pengelola\"", solusi: "Nomor HP atau email Anda bentrok dengan data anggota yang sudah ada. Hubungi pengelola Jalakarta lewat email yang tertulis di situ, jangan membuat akun baru." },
+        { masalah: "Tautan verifikasi tidak berhasil", solusi: "Pastikan Anda sudah masuk dengan akun yang sama, lalu buka tautannya lagi. Kalau sudah lewat 1 jam, minta tautan baru." },
         { masalah: "Alamat web ditolak", solusi: "Alamat itu sudah dipakai atau tidak boleh dipakai. Coba nama lain, misalnya dengan nama kota." },
       ],
     },
