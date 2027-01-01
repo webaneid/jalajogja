@@ -132,9 +132,12 @@ export async function getOnboarding(slug: string, memberId: string): Promise<Onb
     actions = [{ label: "Isi Data Diri", href: "/akun/lengkapi" }];
   } else if (current === "directory") {
     const started = eligibility.directoryIncompleteModule;
+    const pick    = modules.length > 1 ? " Cukup pilih satu yang sesuai dengan Anda." : "";
     title = started ? `Lengkapi Data ${moduleName(started)}` : `Isi Data ${dirNames}`;
-    text  = isForum
-      ? `Wajib diisi sebelum bergabung.${modules.length > 1 ? " Cukup pilih satu yang sesuai dengan Anda." : ""}`
+    text  = active
+      ? `Anda sudah menjadi anggota ${tenant.name}. Lengkapi data ini agar keanggotaan Anda tercatat dengan benar.${pick}`
+      : isForum
+      ? `Wajib diisi sebelum bergabung.${pick}`
       : `Data diri Anda sudah lengkap. Kami menyarankan mengisi ini juga${modules.length > 1 ? ", cukup satu yang sesuai dengan Anda" : ""}.`;
     actions = started
       ? [{ label: `Lengkapi Data ${moduleName(started)}`, href: `/akun/${started}` }]
@@ -168,6 +171,7 @@ export async function getOnboarding(slug: string, memberId: string): Promise<Onb
     mandatory: isForum && applicant && !active && !declined && actions.length > 0,
     canDecline: isForum && !active && !declined && actions.length > 0,
     declined,
+    member: active,
     applicant,
     steps, current, title, text, actions,
   };

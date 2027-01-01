@@ -2,7 +2,7 @@
 
 // Popup pengarah langkah pendaftaran di front-end publik. docs/rencana-panduan-pendaftaran.md
 import * as React from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { OnboardingProgress, onboardingHeading } from "@/components/akun/onboarding-progress";
 import { signOut } from "@/lib/auth-client";
@@ -19,6 +19,7 @@ const under = (path: string, prefix: string) => path === prefix || path.startsWi
 
 export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: string }) {
   const pathname = usePathname();
+  const router   = useRouter();
   const path = under(pathname, `/${slug}`) ? pathname.slice(slug.length + 1) || "/" : pathname;
 
   const [data, setData] = React.useState<Onboarding | null>(null);
@@ -67,7 +68,9 @@ export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: stri
     const res = await fetch("/api/akun/onboarding", {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug }),
     }).catch(() => null);
-    if (res?.ok) await load(false);
+    if (!res?.ok) return;
+    await load(false);
+    router.refresh();   // kartu di /akun dirender server
   };
 
   return (

@@ -177,7 +177,15 @@ export async function resolveAkunBranding(
   };
 
   if (!eligibility.eligible) {
-    const joining = browsedTenant?.tenantType === "forum" && !(await hasDeclinedForum(browsedSlug, memberId));
+    // Anggota forum yang sudah aktif bukan sedang mendaftar — datanya saja yang kurang
+    const [activeRow] = browsedTenant?.tenantType === "forum"
+      ? await db.select({ id: tenantMemberships.id }).from(tenantMemberships).where(and(
+          eq(tenantMemberships.memberId, memberId),
+          eq(tenantMemberships.tenantId, browsedTenant.id),
+          eq(tenantMemberships.forumStatus, "active"),
+        )).limit(1)
+      : [];
+    const joining = browsedTenant?.tenantType === "forum" && !activeRow && !(await hasDeclinedForum(browsedSlug, memberId));
     const memberLabel = joining ? "Pendaftaran belum selesai" : "Lengkapi Data";
     return { ...branding, memberLabel, verified: false };
   }

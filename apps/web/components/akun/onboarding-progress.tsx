@@ -4,7 +4,7 @@ import type { Onboarding } from "@/lib/onboarding";
 
 export function onboardingHeading(d: Onboarding): string {
   const step = d.steps.find((s) => s.key === d.current);
-  if (!d.actions.length || step?.optional) return d.title;   // menunggu pihak lain, atau hanya disarankan
+  if (d.member || !d.actions.length || step?.optional) return d.title;   // sudah anggota, menunggu, atau hanya disarankan
   return d.applicant ? "Pendaftaran Anda belum selesai" : `Anda belum menjadi anggota ${d.tenantName}`;
 }
 
@@ -15,14 +15,14 @@ export function OnboardingProgress({ data, baseUrl }: { data: Onboarding; baseUr
   const choose  = data.actions.length > 1;
   return (
     <div className="space-y-3">
-      <div className="space-y-1.5">
+      {!data.member && <div className="space-y-1.5">
         <p className="text-xs font-semibold text-muted-foreground">Langkah {index + 1} dari {data.steps.length}: {data.steps[index]!.label}</p>
         <div className="flex gap-1" aria-hidden>
           {data.steps.map((s, i) => (
             <span key={s.key} className={`h-2 flex-1 rounded-full ${s.done ? "bg-primary" : i === index ? "bg-primary/40" : "bg-muted"}`} />
           ))}
         </div>
-      </div>
+      </div>}
       <p className="text-sm">{data.text}</p>
       {data.actions.length > 0 && (
         <div className="flex min-w-0 flex-col gap-2">
