@@ -16,6 +16,7 @@ type Center = {
   items: AnnouncementItem[];
   unread: number;
   baseUrl: string;
+  listPath: string;
   markRead: (ids: string[]) => void;
 };
 
@@ -33,22 +34,26 @@ function localRead(slug: string): string[] {
   }
 }
 
-export function AnnouncementProvider({ slug, baseUrl, children }: { slug: string; baseUrl: string; children: React.ReactNode }) {
+// dashboard = lonceng pengurus: pengumuman antar-organisasi, status baca hanya di server
+export function AnnouncementProvider({ slug, baseUrl, dashboard = false, children }: {
+  slug: string; baseUrl: string; dashboard?: boolean; children: React.ReactNode;
+}) {
+  const listPath = dashboard ? "/pengumuman/masuk" : "/pengumuman";
   const [items, setItems] = useState<AnnouncementItem[]>([]);
   const pathname = usePathname();
 
   useEffect(() => {
     let stale = false;
-    fetch(`/api/pengumuman?slug=${encodeURIComponent(slug)}`, { cache: "no-store" })
+    fetch(`/api/pengumuman?slug=${encodeURIComponent(slug)}${dashboard ? "&dashboard=1" : ""}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((data: { items: AnnouncementItem[]; loggedIn: boolean } | null) => {
         if (stale || !data) return;
-        const seen = new Set(localRead(slug));
+        const seen = new Set(dashboard ? [] : localRead(slug));
         setItems(data.items.map((i) => ({ ...i, read: i.read || seen.has(i.id) })));
       })
       .catch(() => { /* lonceng kosong lebih baik daripada halaman rusak */ });
     return () => { stale = true; };
-  }, [slug, pathname]);
+  }, [slug, pathname, dashboard]);
 
   const markRead = useCallback((ids: string[]) => {
     if (!ids.length) return;
@@ -60,14 +65,14 @@ export function AnnouncementProvider({ slug, baseUrl, children }: { slug: string
     void fetch("/api/pengumuman", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug, ids }),
+      body: JSON.stringify({ slug, ids, dashboard }),
       keepalive: true,
     }).catch(() => {});
-  }, [slug]);
+  }, [slug, dashboard]);
 
   const value = useMemo(
-    () => ({ items, baseUrl, markRead, unread: items.filter((i) => !i.read).length }),
-    [items, baseUrl, markRead],
+    () => ({ items, baseUrl, listPath, markRead, unread: items.filter((i) => !i.read).length }),
+    [items, baseUrl, listPath, markRead],
   );
 
   return (
@@ -95,7 +100,7 @@ function ItemRow({ item, baseUrl, onOpen }: { item: AnnouncementItem; baseUrl: s
           {item.title}
         </span>
         <span className="block text-xs text-muted-foreground">
-          {fmt(item.publishedAt)}{item.membersOnly ? " · Khusus anggota" : ""}
+          {item.sender ? `${item.sender} · ` : ""}{fmt(item.publishedAt)}{item.membersOnly ? " · Khusus anggota" : ""}
         </span>
       </span>
       {!item.read && <span aria-label="Belum dibaca" className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-red-600" />}
@@ -107,7 +112,7 @@ export function AnnouncementBell({ className = "flex", iconClassName = "h-4 w-4"
   const center = useAnnouncements();
   const [open, setOpen] = useState(false);
   if (!center) return null;
-  const { items, unread, baseUrl, markRead } = center;
+  const { items, unread, baseUrl, listPath, markRead } = center;
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -143,7 +148,7 @@ export function AnnouncementBell({ className = "flex", iconClassName = "h-4 w-4"
             <ItemRow key={i.id} item={i} baseUrl={baseUrl} onOpen={() => { markRead([i.id]); setOpen(false); }} />
           ))}
         </div>
-        <Link href={`${baseUrl}/pengumuman`} onClick={() => setOpen(false)} className="block border-t border-border px-3 py-2 text-center text-xs font-medium hover:bg-muted/60">
+        <Link href={`${baseUrl}${listPath}`} onClick={() => setOpen(false)} className="block border-t border-border px-3 py-2 text-center text-xs font-medium hover:bg-muted/60">
           Lihat semua
         </Link>
       </PopoverContent>

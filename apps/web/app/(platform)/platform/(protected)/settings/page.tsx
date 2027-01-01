@@ -3,6 +3,8 @@ import { db, platformSettings } from "@jalajogja/db";
 import { TestRajaOngkirButton } from "./sync-cities-button";
 import { BrandingSettingsForm } from "./branding-settings-form";
 import { IdentityForm } from "./identity-form";
+import { PlatformAnnouncementForm } from "./announcement-form";
+import { listPlatformAnnouncements } from "@/lib/org-announcements.server";
 import { TrackingSettingsForm } from "@/components/settings/tracking-settings-form";
 import { getPlatformTracking } from "@/lib/platform-tracking.server";
 import { updatePlatformTrackingAction } from "../actions";
@@ -35,6 +37,16 @@ export default async function PlatformSettingsPage() {
           }}
         />
       </div>
+
+      {session.role !== "staff" && (
+        <div className="rounded-xl border border-border bg-background p-5 space-y-4">
+          <div>
+            <h2 className="text-sm font-semibold">Pengumuman ke organisasi</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">Pemeliharaan, gangguan, atau fitur baru. Muncul di lonceng dashboard pengurus.</p>
+          </div>
+          <PlatformAnnouncementForm sent={await listPlatformAnnouncements()} />
+        </div>
+      )}
 
       {session.role !== "staff" && (
         <div className="rounded-xl border border-border bg-background p-5 space-y-4">

@@ -1194,8 +1194,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
-- **2027-01-02 — Lonceng notifikasi dashboard antar-organisasi (platform/Pusat → organisasi, kabar laporan → Pusat): commit
-  lokal, BELUM push/deploy. Migration 0143 wajib sebelum kode** (urut 0141 → 0142 → 0143). `docs/rencana-notifikasi-dashboard.md`.
+- **2027-01-02 — Pengumuman antar-organisasi (Pusat/platform → dashboard pengurus, kabar laporan → Pusat): commit lokal,
+  BELUM push/deploy, TANPA migration** (dalam modul Pengumuman). `docs/rencana-notifikasi-dashboard.md`.
 - **2027-01-02 — Kirim ke PP (laporan tahunan ke tenant IKPM Pusat, ADR-0017): commit lokal, BELUM push/deploy.
   Migration 0141 + 0142 wajib sebelum kode.** Juga filter + ekspor anggota per organisasi di Pusat. Juga menu PC IKPM dan filternya. Sisa
   (impor PP): `docs/rencana-tenant-pusat.md`.

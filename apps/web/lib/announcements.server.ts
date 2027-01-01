@@ -5,7 +5,7 @@ import "server-only";
 
 import { hasDashboardAccess } from "@/lib/dashboard-access.server";
 import { currentOfficer } from "@/lib/officer-term.server";
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, notLike, or, sql } from "drizzle-orm";
 import { createTenantDb, db, members } from "@jalajogja/db";
 import type { AnnouncementAudience, AnnouncementUrgency } from "@jalajogja/db";
 import { isTenantMember } from "@/lib/tenant-membership.server";
@@ -31,6 +31,7 @@ function visible(tenantSlug: string, viewer: Viewer) {
   const now = new Date();
   return and(
     eq(a.status, "published"),
+    or(isNull(a.source), notLike(a.source, "org%")),   // antar-organisasi: dashboard saja
     isNotNull(a.publishedAt),
     lte(a.publishedAt, now),
     or(isNull(a.expiresAt), gt(a.expiresAt, now)),
@@ -43,6 +44,7 @@ export type AnnouncementItem = {
   title: string;
   excerpt: string | null;
   path: string;          // tanpa prefix tenant
+  sender?: string;       // pengirim (pengumuman antar-organisasi)
   urgent: boolean;
   membersOnly: boolean;
   publishedAt: string;

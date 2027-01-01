@@ -4,6 +4,7 @@
 import { PostForm, type PostFormProps } from "@/components/website/post-form";
 import type { AnnouncementAudience, AnnouncementUrgency, ContentStatus } from "@jalajogja/db";
 import type { SeoValues } from "@/components/seo/seo-panel";
+import type { OrgTarget } from "@/lib/org-audience";
 
 const NO_SEO: SeoValues = {
   metaTitle: "", metaDesc: "", focusKeyword: "", ogTitle: "", ogDescription: "", ogImageId: null, ogImageUrl: null,
@@ -16,8 +17,9 @@ export type AnnouncementEditorData = {
   audience: AnnouncementAudience; urgency: AnnouncementUrgency; expiresAt: string | null;
 };
 
-export function AnnouncementEditor({ slug, id, data, canUrgent }: {
+export function AnnouncementEditor({ slug, id, data, canUrgent, orgs, orgTarget }: {
   slug: string; id: string | null; data: AnnouncementEditorData; canUrgent: boolean;
+  orgs?: { value: string; label: string }[]; orgTarget?: OrgTarget | null;
 }) {
   const initialData: PostFormProps["initialData"] = {
     title: data.title, postSlug: data.slug, excerpt: data.excerpt, content: data.content, status: data.status,
@@ -31,7 +33,7 @@ export function AnnouncementEditor({ slug, id, data, canUrgent }: {
       initialData={initialData}
       categories={[]}
       tags={[]}
-      announcement={{ audience: data.audience, urgency: data.urgency, expiresOn: data.expiresAt, canUrgent }}
+      announcement={{ audience: data.audience, urgency: data.urgency, expiresOn: data.expiresAt, canUrgent, orgs, orgTarget }}
     />
   );
 }

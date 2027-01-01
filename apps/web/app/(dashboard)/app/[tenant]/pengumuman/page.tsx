@@ -3,7 +3,8 @@ import { Pencil } from "lucide-react";
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { ListPage } from "@/components/dashboard/list-page";
 import { redirect } from "next/navigation";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull, like, notLike, or } from "drizzle-orm";
+import { ORG_SOURCE, orgTargetLabel } from "@/lib/org-audience";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canAccess, canWrite, isOwnOnly } from "@/lib/permissions";
@@ -31,14 +32,18 @@ export default async function PengumumanPage({ params }: { params: Promise<{ ten
     id: a.id, title: a.title, status: a.status, audience: a.audience, urgency: a.urgency,
     expiresAt: a.expiresAt, publishedAt: a.publishedAt, authorId: a.authorId, source: a.source,
   }).from(a)
-    .where(isOwnOnly(user, "pengumuman") ? eq(a.authorId, user.id) : undefined)
+    .where(and(
+      isOwnOnly(user, "pengumuman") ? eq(a.authorId, user.id) : undefined,
+      // Kiriman platform dan kabar otomatis antar-organisasi hanya muncul di lonceng
+      or(isNull(a.source), notLike(a.source, "org%"), like(a.source, `${ORG_SOURCE}%`)),
+    ))
     .orderBy(desc(a.updatedAt))
     .limit(200);
 
   const now = new Date();
 
   return (
-    <ListPage title="Pengumuman" description="Sampai ke publik atau anggota lewat lonceng di website."
+    <ListPage title="Pengumuman" description={access.tenant.tenantType === "pusat" ? "Untuk pengurus organisasi (lonceng dashboard), atau publik dan anggota (lonceng website)." : "Sampai ke publik atau anggota lewat lonceng di website."}
       actions={canWrite(user, "pengumuman") && (
         <Button asChild><Link href={`/app/${slug}/pengumuman/new`}>Pengumuman Baru</Link></Button>
       )}>
@@ -50,7 +55,7 @@ export default async function PengumumanPage({ params }: { params: Promise<{ ten
               {canModifyAnnouncement(user, r)
                 ? <Link href={`/app/${slug}/pengumuman/${r.id}/edit`} className="font-medium hover:underline">{r.title}</Link>
                 : <span className="font-medium">{r.title}</span>}
-              {r.source && <span className="ml-2 text-xs font-normal text-muted-foreground">otomatis</span>}
+              {r.source && !r.source.startsWith(ORG_SOURCE) && <span className="ml-2 text-xs font-normal text-muted-foreground">otomatis</span>}
             </>
           ) },
           { key: "status", header: "Status", cell: (r) => {
@@ -62,7 +67,7 @@ export default async function PengumumanPage({ params }: { params: Promise<{ ten
               </span>
             );
           } },
-          { key: "audience", header: "Penerima", cell: (r) => (r.audience === "public" ? "Publik" : "Anggota") },
+          { key: "audience", header: "Penerima", cell: (r) => (r.source?.startsWith(ORG_SOURCE) ? orgTargetLabel(r.source) : r.audience === "public" ? "Publik" : "Anggota") },
           { key: "published", header: "Terbit", className: "whitespace-nowrap", cell: (r) => fmt(r.publishedAt) },
           { key: "expires", header: "Berlaku sampai", className: "whitespace-nowrap", cell: (r) => (r.expiresAt ? fmt(r.expiresAt) : "Tanpa batas") },
           { key: "actions", header: "", card: "actions", cell: (r) => (

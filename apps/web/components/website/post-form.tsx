@@ -43,6 +43,8 @@ import {
 import type { PostFormData } from "@/app/(dashboard)/app/[tenant]/website/actions";
 import { saveAnnouncementAction } from "@/app/(dashboard)/app/[tenant]/pengumuman/actions";
 import type { AnnouncementAudience, AnnouncementUrgency } from "@jalajogja/db";
+import { OrgTargetPicker } from "@/components/announcements/org-target-picker";
+import type { OrgTarget } from "@/lib/org-audience";
 import type { SeoValues } from "@/components/seo/seo-panel";
 import type { ContentStatus } from "@jalajogja/db";
 import { generateSlug } from "@/lib/seo";
@@ -89,6 +91,9 @@ export type PostFormProps = {
     urgency:   AnnouncementUrgency;
     expiresOn: string | null;   // ISO
     canUrgent: boolean;
+    // Diisi hanya untuk IKPM Pusat: sasaran "Organisasi"
+    orgs?:      { value: string; label: string }[];
+    orgTarget?: OrgTarget | null;
   };
 };
 
@@ -466,6 +471,8 @@ export function PostForm({
   const listPath = announcement ? `/app/${slug}/pengumuman` : `/app/${slug}/website/posts`;
   const [audience, setAudience] = useState<AnnouncementAudience>(announcement?.audience ?? "members");
   const [urgency, setUrgency]   = useState<AnnouncementUrgency>(announcement?.urgency ?? "normal");
+  const [forOrgs, setForOrgs] = useState(!!announcement?.orgTarget);
+  const [orgTarget, setOrgTarget] = useState<OrgTarget>(announcement?.orgTarget ?? { target: "all", tenantIds: [] });
   // Tanggal lokal peramban; berlaku sampai akhir hari itu
   const [expiresOn, setExpiresOn] = useState(() => {
     if (!announcement?.expiresOn) return "";
@@ -560,6 +567,7 @@ export function PostForm({
   async function saveAnnouncement(target: ContentStatus) {
     const res = await saveAnnouncementAction(slug, postId, {
       title, slug: postSlug, excerpt, content, coverId, status: target, audience, urgency,
+      orgTarget: forOrgs ? orgTarget : null,
       expiresAt: expiresOn ? new Date(`${expiresOn}T23:59:59`).toISOString() : null,
     });
     if (!res.success) { alert(res.error); return; }
@@ -646,7 +654,7 @@ export function PostForm({
             className="text-2xl font-bold border-0 border-b rounded-none px-0 focus-visible:ring-0 h-auto py-2"
           />
 
-          {announcement && audience === "members" ? (
+          {forOrgs ? null : announcement && audience === "members" ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Globe className="h-3.5 w-3.5 shrink-0" /> Alamat dibuat acak supaya judul khusus anggota tidak terbaca dari tautan.
             </p>
@@ -726,16 +734,24 @@ export function PostForm({
               <>
                 <div className="space-y-2">
                   <SidebarLabel>Sasaran</SidebarLabel>
-                  <Select value={audience} onValueChange={(v) => setAudience(v as AnnouncementAudience)}>
+                  <Select value={forOrgs ? "org" : audience} onValueChange={(v) => {
+                    setForOrgs(v === "org");
+                    if (v !== "org") setAudience(v as AnnouncementAudience);
+                  }}>
                     <SelectTrigger className="w-full text-sm"><SelectValue /></SelectTrigger>
                     <SelectContent>
+                      {announcement.orgs && <SelectItem value="org">Organisasi (pengurus)</SelectItem>}
                       <SelectItem value="members">Khusus anggota</SelectItem>
                       <SelectItem value="public">Publik</SelectItem>
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground">
-                    {audience === "members" ? "Hanya anggota yang sudah masuk." : "Siapa saja yang membuka website."}
+                    {forOrgs ? "Dashboard pengurus organisasi yang dipilih. Tidak tampil di website."
+                      : audience === "members" ? "Hanya anggota yang sudah masuk." : "Siapa saja yang membuka website."}
                   </p>
+                  {forOrgs && announcement.orgs && (
+                    <OrgTargetPicker value={orgTarget} onChange={setOrgTarget} types={["cabang", "forum", "marhalah"]} orgs={announcement.orgs} />
+                  )}
                 </div>
                 <div className="space-y-2">
                   <SidebarLabel>Urgensi</SidebarLabel>

@@ -17,6 +17,7 @@ import type { TenantType, MarhalahPeriod } from "@jalajogja/db";
 import { normalizePhone } from "@/lib/phone";
 import { provisionTenant, RESERVED_SLUGS } from "@/lib/tenant-provision.server";
 import { isSafeExternalUrl } from "@/lib/safe-url";
+import { createPlatformAnnouncement, removePlatformAnnouncement } from "@/lib/org-announcements.server";
 
 async function requirePlatformSession() {
   const session = await getPlatformSession();
@@ -417,4 +418,20 @@ export async function updatePlatformTrackingAction(values: TrackingConfig): Prom
 
   revalidatePath("/platform/settings");
   return {};
+}
+
+// ── Pengumuman ke organisasi (dikelola di Pengaturan platform) ──
+export async function sendPlatformAnnouncementAction(input: Parameters<typeof createPlatformAnnouncement>[0]) {
+  const session = await requirePlatformSession();
+  if (session.role === "staff") return { success: false, error: "Tidak ada akses." };
+  const res = await createPlatformAnnouncement(input);
+  if (res.success) revalidatePath("/platform/settings");
+  return res;
+}
+
+export async function deletePlatformAnnouncementAction(id: string) {
+  const session = await requirePlatformSession();
+  if (session.role === "staff") return;
+  await removePlatformAnnouncement(id);
+  revalidatePath("/platform/settings");
 }

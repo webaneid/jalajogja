@@ -15,8 +15,7 @@ import { programBadge } from "@/lib/work-program-flow.server";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { UserMenu } from "@/components/dashboard/user-menu";
 import { MobileSidebar } from "@/components/dashboard/mobile-sidebar";
-import { NoticeBell } from "@/components/notices/notice-bell";
-import { getInbox } from "@/lib/notices.server";
+import { AnnouncementBell, AnnouncementProvider } from "@/components/announcements/announcement-center";
 
 export default async function TenantLayout({
   children,
@@ -50,10 +49,6 @@ export default async function TenantLayout({
   const hasPrograms = hasProgramAccess(scope);
   const programCount = hasPrograms ? await programBadge(createTenantDb(slug), scope) : 0;
 
-  const inbox = await getInbox(access, session.user.id);
-  const unread = inbox.filter((n) => !n.readAt);
-  const important = unread.find((n) => n.important);
-
   // Admin-on-Custom-Domain: diakses lewat /admin/* di custom domain tenant sendiri (bukan
   // jalakarta.com) → dashboard WAJIB tenant-branded (Prinsip #2, docs/arsitektur-domain.md § 1).
   // Host header tidak berubah oleh rewrite middleware, jadi ini deteksi yang reliable.
@@ -73,6 +68,7 @@ export default async function TenantLayout({
   }
 
   return (
+    <AnnouncementProvider slug={slug} baseUrl={`/app/${slug}`} dashboard>
     <div className={`flex h-screen overflow-hidden bg-background ${isCustomDomainAdmin ? "tenant-admin-branded" : ""}`}>
       {brandPrimaryColor && (
         // eslint-disable-next-line react/no-danger
@@ -118,9 +114,8 @@ export default async function TenantLayout({
           <span className="text-sm font-semibold md:hidden">{tenant.name}</span>
 
           {/* User menu */}
-          <div className="ml-auto flex items-center gap-1">
-            <NoticeBell slug={slug} unread={unread.length}
-              latest={inbox.slice(0, 5).map((n) => ({ id: n.id, title: n.title, senderName: n.senderName, isNew: !n.readAt }))} />
+          <div className="ml-auto flex items-center gap-2">
+            <AnnouncementBell iconClassName="h-5 w-5" />
             <UserMenu
               name={session.user.name}
               email={session.user.email}
@@ -131,11 +126,6 @@ export default async function TenantLayout({
 
         {/* Area konten scroll */}
         <main className="flex-1 overflow-y-auto">
-          {important && (
-            <Link href={`/app/${slug}/notifikasi`} className="block border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800 md:px-6">
-              <span className="font-semibold">{important.senderName}:</span> {important.title}
-            </Link>
-          )}
           {termWarning && (
             <Link href={`/app/${slug}/pengurus/periode`} className="block border-b border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800 md:px-6">
               {termWarning}
@@ -147,5 +137,6 @@ export default async function TenantLayout({
         </main>
       </div>
     </div>
+    </AnnouncementProvider>
   );
 }

@@ -9,8 +9,11 @@ import { createTenantDb, ANNOUNCEMENT_AUDIENCES, ANNOUNCEMENT_URGENCIES } from "
 import type { AnnouncementAudience, AnnouncementUrgency, ContentStatus } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canWrite } from "@/lib/permissions";
-import { canModifyAnnouncement, canPublishUrgent, canRemoveAnnouncement } from "@/lib/announcement-rules";
+import { canAddressOrgs, canModifyAnnouncement, canPublishUrgent, canRemoveAnnouncement } from "@/lib/announcement-rules";
 import { generateSlug } from "@/lib/seo";
+import { ORG_SOURCE, encodeOrgSource, type OrgTarget } from "@/lib/org-audience";
+import { markOrgRead } from "@/lib/org-announcements.server";
+import { getCurrentSession } from "@/lib/tenant";
 
 export type AnnouncementFormData = {
   title: string;
@@ -22,6 +25,7 @@ export type AnnouncementFormData = {
   audience: AnnouncementAudience;
   urgency: AnnouncementUrgency;
   expiresAt: string | null;   // ISO
+  orgTarget?: OrgTarget | null; // diisi = untuk organisasi lain (IKPM Pusat)
 };
 
 type Result = { success: true; id: string } | { success: false; error: string };
@@ -46,6 +50,13 @@ export async function saveAnnouncementAction(slug: string, id: string | null, da
   const expiresAt = data.expiresAt ? new Date(data.expiresAt) : null;
   if (expiresAt && Number.isNaN(expiresAt.getTime())) return { success: false, error: "Tanggal berlaku tidak valid." };
 
+  let orgSource: string | null = null;
+  if (data.orgTarget) {
+    if (access.tenant.tenantType !== "pusat" || !canAddressOrgs(access.tenantUser)) return DENIED;
+    orgSource = encodeOrgSource(ORG_SOURCE, data.orgTarget);
+    if (!orgSource) return { success: false, error: "Pilih minimal satu organisasi." };
+  }
+
   const { db, schema } = createTenantDb(slug);
   const a = schema.announcements;
 
@@ -55,7 +66,7 @@ export async function saveAnnouncementAction(slug: string, id: string | null, da
     [existing] = await db.select({ slug: a.slug, authorId: a.authorId, urgency: a.urgency, source: a.source, publishedAt: a.publishedAt })
       .from(a).where(eq(a.id, id)).limit(1);
     if (!existing) return { success: false, error: "Pengumuman tidak ditemukan." };
-    if (existing.source) return { success: false, error: "Pengumuman otomatis diubah dari modul asalnya." };
+    if (existing.source && !existing.source.startsWith(ORG_SOURCE)) return { success: false, error: "Pengumuman otomatis diubah dari modul asalnya." };
     if (!canModifyAnnouncement(access.tenantUser, existing))
       return { success: false, error: "Anda tidak boleh mengubah pengumuman ini." };
   }
@@ -67,7 +78,8 @@ export async function saveAnnouncementAction(slug: string, id: string | null, da
   }
 
   // Khusus anggota: alamat acak, supaya judul tidak terbaca dari tautan, log, atau analitik
-  let finalSlug = data.audience === "members"
+  const audience = orgSource ? "members" : data.audience;
+  let finalSlug = audience === "members"
     ? (existing?.slug.startsWith("a-") ? existing.slug : `a-${crypto.randomUUID().slice(0, 12)}`)
     : generateSlug(String(data.slug || title)).slice(0, 180) || "pengumuman";
   const [dup] = await db.select({ id: a.id }).from(a)
@@ -77,16 +89,16 @@ export async function saveAnnouncementAction(slug: string, id: string | null, da
   const values = {
     title, slug: finalSlug,
     excerpt: String(data.excerpt ?? "").trim().slice(0, 500) || null,
-    content, coverId, status: data.status, audience: data.audience, urgency: data.urgency, expiresAt,
+    content, coverId, status: data.status, audience, urgency: data.urgency, expiresAt, source: orgSource,
     publishedAt: data.status === "published" ? (existing?.publishedAt ?? new Date()) : null,
     updatedAt: new Date(),
   };
 
   let savedId = id;
   if (id) {
-    await db.update(a).set(values).where(eq(a.id, id));
+    await db.update(a).set({ ...values, sourceId: orgSource ? id : null }).where(eq(a.id, id));
   } else {
-    const [row] = await db.insert(a).values({ ...values, authorId: access.tenantUser.id }).returning({ id: a.id });
+    const [row] = await db.insert(a).values({ ...values, sourceId: orgSource ? crypto.randomUUID() : null, authorId: access.tenantUser.id }).returning({ id: a.id });
     savedId = row!.id;
   }
   revalidatePath(`/app/${slug}/pengumuman`);
@@ -100,9 +112,15 @@ export async function deleteAnnouncementAction(slug: string, id: string): Promis
   const a = schema.announcements;
   const [row] = await db.select({ authorId: a.authorId, urgency: a.urgency, source: a.source }).from(a).where(eq(a.id, id)).limit(1);
   if (!row) return { success: false, error: "Pengumuman tidak ditemukan." };
-  if (row.source) return { success: false, error: "Pengumuman otomatis dihapus dari modul asalnya." };
+  if (row.source && !row.source.startsWith(ORG_SOURCE)) return { success: false, error: "Pengumuman otomatis dihapus dari modul asalnya." };
   if (!canRemoveAnnouncement(access.tenantUser, row)) return DENIED;
   await db.delete(a).where(eq(a.id, id));
   revalidatePath(`/app/${slug}/pengumuman`);
   return { success: true };
+}
+
+/** Halaman baca dashboard: membuka = sudah dibaca. */
+export async function markOrgReadAction(slug: string, id: string) {
+  const [access, session] = await Promise.all([getTenantAccess(slug), getCurrentSession()]);
+  if (access && session?.user && UUID.test(id)) await markOrgRead(access, session.user.id, [id]);
 }

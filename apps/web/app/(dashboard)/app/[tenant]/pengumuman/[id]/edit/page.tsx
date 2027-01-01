@@ -3,7 +3,9 @@ import { eq } from "drizzle-orm";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canWrite } from "@/lib/permissions";
-import { canModifyAnnouncement, canPublishUrgent } from "@/lib/announcement-rules";
+import { canAddressOrgs, canModifyAnnouncement, canPublishUrgent } from "@/lib/announcement-rules";
+import { listTargetOrgs } from "@/lib/org-announcements.server";
+import { parseOrgSource } from "@/lib/org-audience";
 import { publicUrl } from "@/lib/minio";
 import { AnnouncementEditor } from "@/components/announcements/announcement-editor";
 
@@ -29,11 +31,15 @@ export default async function UbahPengumumanPage({ params }: { params: Promise<{
   // Aturan yang sama dengan server action — halaman edit tidak dibuka bila simpan pasti ditolak
   if (!canModifyAnnouncement(user, row)) redirect(`/app/${slug}/pengumuman`);
 
+  const orgs = access.tenant.tenantType === "pusat" && canAddressOrgs(user) ? await listTargetOrgs() : undefined;
+
   return (
     <AnnouncementEditor
       slug={slug}
       id={id}
       canUrgent={canPublishUrgent(user)}
+      orgs={orgs}
+      orgTarget={parseOrgSource(row.source)}
       data={{
         title: row.title, slug: row.slug, excerpt: row.excerpt ?? "", content: row.content, status: row.status,
         coverId: row.coverId, coverUrl: row.coverPath ? publicUrl(slug, row.coverPath) : null,

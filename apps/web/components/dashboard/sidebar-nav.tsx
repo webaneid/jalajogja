@@ -16,7 +16,7 @@ import {
   FolderOpen,
   ShoppingBag,
   Settings,
-  Network, MapPin, Send,
+  Network, MapPin,
   Megaphone, BookOpenCheck, ClipboardList, NotebookPen
 } from "lucide-react";
 import { canAccess, type Module, type TenantUserForPermission } from "@/lib/permissions";
@@ -37,7 +37,6 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard",       icon: LayoutDashboard, path: "dashboard",        module: null       },
-  { label: "Kirim ke Organisasi", icon: Send,        path: "notifikasi/kirim", module: null, pusatOnly: true },
   { label: "Ringkasan Tenant", icon: Network,         path: "ringkasan-tenant", module: null, pusatOnly: true },
   { label: "Laporan Tahunan", icon: BookOpenCheck,   path: "laporan-diterima", module: "laporan", pusatOnly: true },
   { label: "Anggota",    icon: Users,           path: "members",    module: "anggota"  },
