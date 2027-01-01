@@ -37,7 +37,7 @@ Sekarang kode baru memakai HP, WhatsApp, dan email.
 | Penanda sama, nama sama persis, tahun alumni tidak bertentangan | Orang yang sama: **dilengkapi** |
 | Penanda sama, tetapi nama atau tahun alumni berbeda | Ditahan untuk diperiksa |
 | Penanda menunjuk lebih dari satu orang | Ditahan untuk diperiksa |
-| Tidak ada penanda sama, nama dan tahun alumni sama | Ditahan, ditandai "kemungkinan besar sama" (usul) |
+| Tidak ada penanda sama, nama dan tahun alumni sama | Ditahan, ditandai "kemungkinan besar sama" |
 | Tidak ada yang sama | Anggota baru |
 
 "Nama sama persis" dibandingkan tanpa membedakan huruf besar-kecil dan spasi ganda.
@@ -45,6 +45,14 @@ Sekarang kode baru memakai HP, WhatsApp, dan email.
 **Dilengkapi, bukan ditimpa:** hanya isian yang kosong yang diisi. Data yang sudah ada diabaikan, terutama milik anggota
 aktif yang mengisinya sendiri. Sudah berlaku di mesin impor: sel terisi tidak ditimpa; anggota yang punya akun tidak
 diisi NIK, tanggal lahir, tahun alumni, dan kontaknya lewat impor.
+
+### Layar periksa data ganda (keputusan user)
+Baris yang ditahan diputuskan dengan satu klik, tidak digabung otomatis.
+- Dua data ditampilkan **atas-bawah**: data di Jalakarta (atas), baris dari berkas (bawah), kolom sejajar.
+- Yang sama dan yang berbeda ditandai; kolom kosong yang akan diisi ditandai tersendiri.
+- Tombol: **Orang yang sama** (lengkapi), **Orang berbeda** (anggota baru), **Lewati**.
+- Baris yang belum diputuskan tidak masuk; baris lain tetap bisa diimpor.
+- Bila penanda menunjuk lebih dari satu orang, semua kandidat ditampilkan dan dipilih salah satu.
 
 ## 5. Legalitas (bukan nasihat hukum, perlu ditelaah)
 Bingkainya **memberi akses**, bukan menyerahkan data. Webane penyedia dan pengelola sistem; organisasi penanggung jawab
@@ -58,7 +66,6 @@ data anggotanya; PP penerima akses.
 Omzet usaha sudah diterima PP tiap tahun lewat database forum (keterangan user).
 
 ## 6. Terbuka
-1. Nama dan tahun alumni sama tanpa penanda: ditahan (usul) atau langsung dianggap sama.
-2. Pemegang akun Pusat, dan siapa di PP yang boleh mengekspor.
-3. Anggota hasil impor PP yang belum pernah mendaftar: diberi tahu bagaimana.
-4. Laporan 2026 berbatas 20 Januari 2027: apakah butir 4 didahulukan.
+1. Pemegang akun Pusat, dan siapa di PP yang boleh mengekspor.
+2. Anggota hasil impor PP yang belum pernah mendaftar: diberi tahu bagaimana.
+3. Laporan 2026 berbatas 20 Januari 2027: apakah butir 4 didahulukan.
