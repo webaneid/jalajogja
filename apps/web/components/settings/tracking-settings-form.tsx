@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { saveTrackingSettingsAction } from "@/app/(dashboard)/app/[tenant]/settings/actions";
 import type { TrackingConfig, TrackingField } from "@/lib/tracking-ids";
 
 // Form "Integrasi & Pelacakan" — docs/arsitektur-seo.md § 3. Admin hanya menempel ID/kode,
@@ -39,7 +38,12 @@ const FIELDS: { field: TrackingField; label: string; placeholder: string; hint: 
   },
 ];
 
-export function TrackingSettingsForm({ slug, defaults }: { slug: string; defaults: TrackingConfig }) {
+export function TrackingSettingsForm({ defaults, save, hidden = [], hints = {} }: {
+  defaults: TrackingConfig;
+  save:     (values: TrackingConfig) => Promise<{ error?: string }>;
+  hidden?:  TrackingField[];
+  hints?:   Partial<Record<TrackingField, string>>;
+}) {
   const router = useRouter();
   const [values, setValues]   = React.useState<TrackingConfig>(defaults);
   const [pending, setPending] = React.useState(false);
@@ -48,7 +52,7 @@ export function TrackingSettingsForm({ slug, defaults }: { slug: string; default
     e.preventDefault();
     setPending(true);
     try {
-      const result = await saveTrackingSettingsAction(slug, values);
+      const result = await save(values);
       if (result.error) toast.error(result.error);
       else { toast.success("Integrasi disimpan."); router.refresh(); }
     } finally { setPending(false); }
@@ -58,7 +62,7 @@ export function TrackingSettingsForm({ slug, defaults }: { slug: string; default
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border border-border p-4">
-      {FIELDS.map(({ field, label, placeholder, hint }) => (
+      {FIELDS.filter((f) => !hidden.includes(f.field)).map(({ field, label, placeholder, hint }) => (
         <div key={field} className="space-y-1">
           <Label htmlFor={`trk-${field}`}>{label}</Label>
           <Input
@@ -66,7 +70,7 @@ export function TrackingSettingsForm({ slug, defaults }: { slug: string; default
             autoComplete="off" spellCheck={false}
             onChange={(e) => setValues((v) => ({ ...v, [field]: e.target.value }))}
           />
-          <p className="text-xs text-muted-foreground">{hint}</p>
+          <p className="text-xs text-muted-foreground">{hints[field] ?? hint}</p>
         </div>
       ))}
 

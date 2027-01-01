@@ -9,6 +9,7 @@ import {
   user as authUser, account, session, platformSettings,
 } from "@jalajogja/db";
 import { eq, and, sql } from "drizzle-orm";
+import { normalizeTrackingValue, TRACKING_FIELD_ERRORS, TRACKING_SETTING_KEYS, type TrackingConfig } from "@/lib/tracking-ids";
 import bcrypt from "bcryptjs";
 import { getPlatformSession } from "@/lib/platform-auth";
 import { auth } from "@/lib/auth";
@@ -398,4 +399,22 @@ export async function setTenantMailSenderAction(
 
   revalidatePath(`/platform/tenants/${slug}`);
   return { ok: true };
+}
+
+/** Kode verifikasi dan ID pelacakan situs Jalakarta. Hanya ID yang lolos pola yang disimpan. */
+export async function updatePlatformTrackingAction(values: TrackingConfig): Promise<{ error?: string }> {
+  const session = await requirePlatformSession();
+  if (session.role === "staff") return { error: "Tidak ada akses." };
+
+  const tracking: Record<string, string> = {};
+  for (const field of ["google", "bing", "gtm", "ga4"] as const) {
+    const value = normalizeTrackingValue(field, String(values?.[field] ?? ""));
+    if (value === null) return { error: TRACKING_FIELD_ERRORS[field] };
+    if (value) tracking[TRACKING_SETTING_KEYS[field]] = value;
+  }
+  await db.insert(platformSettings).values({ id: "default", tracking })
+    .onConflictDoUpdate({ target: platformSettings.id, set: { tracking, updatedAt: new Date() } });
+
+  revalidatePath("/platform/settings");
+  return {};
 }

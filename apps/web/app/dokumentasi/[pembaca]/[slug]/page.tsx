@@ -24,7 +24,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   const isi = await ambil(props);
   if (!isi) return {};
   const { p, pembaca } = isi;
-  const url = alamatSitus(alamatPanduan(p.slug));
+  const url = alamatSitus(p.slug === "apa-itu-jalakarta" ? "/tentang" : alamatPanduan(p.slug));
   return {
     title: pembaca.id === "perkenalan" ? `${p.judul} | Dokumentasi Jalakarta` : `${p.judul} | Dokumentasi ${pembaca.judul} Jalakarta`,
     description: p.ringkasan,

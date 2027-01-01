@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getCurrentSession } from "@/lib/tenant";
 import { getPlatformIdentity } from "@/lib/platform-account.server";
+import { JsonLd } from "@/components/seo/json-ld";
+import { alamatSitus } from "@/lib/alamat-situs";
+import { platformOrganization, platformWebsite } from "@/lib/platform-seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { name } = await getPlatformIdentity();
   const title = `${name}: platform organisasi IKPM Gontor`;
   const description = "Website, keanggotaan, surat, keuangan, dan kegiatan organisasi IKPM Gontor dalam satu tempat.";
-  return { title, description, openGraph: { title, description, type: "website" } };
+  return { title, description, alternates: { canonical: alamatSitus("/") }, openGraph: { title, description, type: "website", url: alamatSitus("/"), siteName: name, locale: "id_ID" } };
 }
 
 const TYPES = [
@@ -19,10 +22,11 @@ const STEPS = ["Buat akun dengan Google atau email", "Lengkapi data diri", "Ajuk
 const FEATURES = ["Website organisasi", "Data anggota", "Surat dan tanda tangan digital", "Keuangan", "Event dan donasi", "Laporan tahunan"];
 
 export default async function PlatformHome() {
-  const [{ name }, session] = await Promise.all([getPlatformIdentity(), getCurrentSession()]);
+  const [{ name, logoUrl }, session] = await Promise.all([getPlatformIdentity(), getCurrentSession()]);
 
   return (
     <div className="mx-auto max-w-7xl space-y-16 px-4 py-16">
+      <JsonLd data={[platformOrganization(name, logoUrl), platformWebsite(name)]} />
       <section className="mx-auto max-w-2xl space-y-5 text-center">
         <h1 className="text-3xl font-bold sm:text-5xl">Satu tempat untuk organisasi IKPM Gontor</h1>
         <p className="text-muted-foreground sm:text-lg">

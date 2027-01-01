@@ -1,7 +1,7 @@
 // Syarat Layanan dan Kebijakan Privasi platform Jalakarta.
 // Ubah isi → naikkan LEGAL_VERSION (persetujuan dicatat per versi, tabel public.terms_acceptances).
-export const LEGAL_VERSION = "2027-01-01";
-export const LEGAL_DATE = "1 Januari 2027";
+export const LEGAL_VERSION = "2027-01-02";
+export const LEGAL_DATE = "2 Januari 2027";
 
 export type LegalSection = { title: string; body: (string | string[])[] };
 
@@ -102,11 +102,12 @@ export const PRIVACY: LegalSection[] = [
       "Cloudflare, untuk perlindungan jaringan dan pemeriksaan anti-robot.",
       "Layanan ongkos kirim, untuk pesanan yang dikirim.",
       "Alat analisis atau iklan (misalnya Google Analytics atau Meta Pixel) bila dipasang Organisasi di website publiknya.",
+      "Google Analytics dan Tag Manager pada halaman situs Jalakarta sendiri, untuk mengukur kunjungan.",
     ],
     "Sebagian penyedia berada di luar Indonesia. Kami memakai penyedia yang menerapkan pelindungan data yang memadai.",
   ] },
   { title: "6. Cookie", body: [
-    "Kami memakai cookie yang diperlukan untuk menjaga sesi masuk, keranjang belanja, dan keamanan. Website Organisasi dapat memasang cookie analisis atau iklan miliknya. Anda dapat menghapus atau menolak cookie lewat peramban, dengan akibat sebagian fitur tidak berjalan.",
+    "Kami memakai cookie yang diperlukan untuk menjaga sesi masuk, keranjang belanja, dan keamanan. Halaman situs Jalakarta dan website Organisasi dapat memasang cookie analisis atau iklan masing-masing. Anda dapat menghapus atau menolak cookie lewat peramban, dengan akibat sebagian fitur tidak berjalan.",
   ] },
   { title: "7. Keamanan", body: [
     "Kata sandi disimpan dalam bentuk hash, NIK dienkripsi, data tiap Organisasi dipisahkan, akses dibatasi menurut peran, sambungan memakai HTTPS, dan cadangan dibuat berkala. Tidak ada sistem yang sepenuhnya aman.",

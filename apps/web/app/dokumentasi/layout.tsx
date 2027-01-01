@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DAFTAR_ISI } from "@/content/dokumentasi/daftar-isi";
 import { MenuPanduan } from "@/components/dokumentasi/menu-panduan";
+import { PlatformTrackingFetched } from "@/components/situs/platform-tracking";
 
 // Dokumentasi pengguna: statis, tanpa database dan tanpa login. docs/rencana-dokumentasi.md
 // Warna hijau mengikuti logo, hanya berlaku di halaman ini.
@@ -23,6 +24,7 @@ const menu = DAFTAR_ISI.map((p) => ({
 export default function DokumentasiLayout({ children }: { children: React.ReactNode }) {
   return (
     <div style={WARNA} className="min-h-screen bg-muted/40 text-foreground">
+      <PlatformTrackingFetched />
       <div className="mx-auto max-w-7xl px-4 py-6 md:py-8">
         <header className="mb-6 rounded-xl border border-border bg-card p-4 md:p-6">
           <Link href="/dokumentasi" className="flex flex-wrap items-center gap-x-4 gap-y-2">

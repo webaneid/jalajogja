@@ -9,7 +9,7 @@ import type { TenantType, MarhalahPeriod } from "@jalajogja/db";
 // Alamat yang dipakai halaman platform sendiri — tidak boleh jadi slug tenant
 export const RESERVED_SLUGS = new Set([
   "admin", "api", "app", "daftar", "documentation", "dokumentasi", "fonts", "login", "masuk", "mulai",
-  "platform", "platform-applications", "privasi", "register", "syarat",
+  "platform", "platform-applications", "privasi", "register", "syarat", "tentang",
 ]);
 
 export async function provisionTenant(input: {

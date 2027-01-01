@@ -9,6 +9,6 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
   const platform = isOwnHost(h.get("x-forwarded-host") ?? h.get("host") ?? "");
   return {
     rules: { userAgent: "*", allow: "/" },
-    ...(platform && { sitemap: alamatSitus("/dokumentasi/sitemap.xml") }),
+    ...(platform && { sitemap: [alamatSitus("/sitemap.xml"), alamatSitus("/dokumentasi/sitemap.xml")] }),
   };
 }

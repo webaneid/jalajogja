@@ -1,4 +1,8 @@
 import type { CSSProperties } from "react";
+import type { Metadata } from "next";
+import { PlatformTracking } from "@/components/situs/platform-tracking";
+import { getPlatformTracking } from "@/lib/platform-tracking.server";
+import { alamatSitus } from "@/lib/alamat-situs";
 import Link from "next/link";
 import { getCurrentSession } from "@/lib/tenant";
 import { getPlatformIdentity } from "@/lib/platform-account.server";
@@ -7,9 +11,20 @@ import { toWaDigits, displayPhone } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
 
+export async function generateMetadata(): Promise<Metadata> {
+  const { google, bing } = await getPlatformTracking();
+  return {
+    metadataBase: new URL(alamatSitus("")),
+    verification: {
+      ...(google && { google }),
+      ...(bing && { other: { "msvalidate.01": bing } }),
+    },
+  };
+}
+
 // Situs Jalakarta sendiri (jalakarta.com). Di domain tenant, "/" sudah dialihkan middleware ke website tenant.
 export default async function PlatformSiteLayout({ children }: { children: React.ReactNode }) {
-  const [brand, session] = await Promise.all([getPlatformIdentity(), getCurrentSession()]);
+  const [brand, session, tracking] = await Promise.all([getPlatformIdentity(), getCurrentSession(), getPlatformTracking()]);
   const style = { "--primary": brand.color, "--primary-foreground": foregroundFor(brand.color) } as CSSProperties;
 
   return (
@@ -32,6 +47,7 @@ export default async function PlatformSiteLayout({ children }: { children: React
           </nav>
         </div>
       </header>
+      <PlatformTracking config={tracking} />
       <main className="flex-1">{children}</main>
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:justify-between">
@@ -44,6 +60,7 @@ export default async function PlatformSiteLayout({ children }: { children: React
             )}
           </div>
           <div className="flex gap-4">
+            <Link href="/tentang" className="underline">Tentang</Link>
             <Link href="/dokumentasi" className="underline">Panduan</Link>
             <Link href="/syarat" className="underline">Syarat Layanan</Link>
             <Link href="/privasi" className="underline">Kebijakan Privasi</Link>

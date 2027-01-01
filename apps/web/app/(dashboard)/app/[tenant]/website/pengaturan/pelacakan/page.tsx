@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { saveTrackingSettingsAction } from "@/app/(dashboard)/app/[tenant]/settings/actions";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canManageUsers } from "@/lib/permissions";
@@ -21,7 +22,7 @@ export default async function WebsiteTrackingPage({ params }: { params: Promise<
     <div className="space-y-6">
       <SectionCard title="Google Search Console, Analytics, dan Meta Pixel"
         description="Cukup isi ID-nya, tidak perlu menempel script.">
-        <TrackingSettingsForm slug={slug} defaults={await getTrackingConfig(createTenantDb(slug))} />
+        <TrackingSettingsForm save={saveTrackingSettingsAction.bind(null, slug)} defaults={await getTrackingConfig(createTenantDb(slug))} />
       </SectionCard>
       <SitemapUrlsCard nativeUrl={`${base.baseUrl}/sitemap.xml`} yoastUrl={`${base.baseUrl}/sitemap_index.xml`} />
     </div>
