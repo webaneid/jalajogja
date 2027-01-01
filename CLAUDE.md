@@ -1222,14 +1222,14 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   (menunggu contoh), DOCX, tanda tangan digital. `docs/rencana-laporan-tahunan.md`.
   2026-12-30: lampiran keuangan (rincian + rekap bulanan) deployed; rincian berkategori IKPM mengisi tabel BAB IV otomatis
   (sudah push, deploy belum dikonfirmasi). Sinkron dengan jurnal dibahas awal 2027.
-- **2027-01-01 — Dokumen diperketat + 3 tautan menu (Pengumuman, Program Sinergi, Gabung):** commit lokal, BELUM
-  push/deploy; audit 0C/0H. **File dokumen kini di bucket privat** (kode selesai; **migration 0135 wajib sebelum kode**,
-  lalu skrip pemindahan + cron — runbook di `docs/arsitektur-document.md`). Belum diuji di browser. Belum: SVG unggahan.
+- **2027-01-01 — DEPLOYED (`76c39129`, migration 0135):** Dokumen diperketat, file dokumen di bucket privat (3 file lama
+  sudah dipindah, URL publik lama 404, cron `cleanup-document-uploads` 03:25), 3 tautan menu (Pengumuman, Program
+  Sinergi, Gabung), coretan tanda tangan laporan hanya untuk pengurus. Belum diuji user: unggah dokumen baru.
+  Belum dikerjakan: menu navigasi jadi komponen (menunggu keputusan user), SVG unggahan, log cron backup tidak terbentuk.
 - **2027-01-01 — DEPLOYED, dikonfirmasi user "aman"** (sampai `3f4a5380`; migration 0133 + 0134): Notulensi tahap 1–4
   (`docs/rencana-notulensi.md` § 5), tanda tangan digital Laporan Tahunan (`docs/rencana-laporan-tahunan.md`), tabel daftar
   dashboard seragam, pesan pendaftaran sinkron + tombol WhatsApp admin (`docs/arsitektur-akun.md`).
   Aturan: daftar baru WAJIB pakai `ResponsiveTable` + `ListPage` (`docs/rencana-tabel-seragam.md`).
-  Coretan di halaman verifikasi hanya untuk pengurus yang login (keputusan user; commit lokal, belum push/deploy).
   Terbuka: QR tanda tangan laporan belum terikat isi dokumen.
 - **2026-12-27 — Surat: editor berhalaman, tanda tangan penerima (`{{ttd.penerima}}`, verifikasi 6 digit nomor HP), Lampiran,
   Susunan nama, isian variabel. Sudah push + DEPLOYED.** Migration 0118 + 0119.

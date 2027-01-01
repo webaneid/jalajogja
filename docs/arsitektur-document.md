@@ -363,7 +363,7 @@ Untuk dokumen, gunakan `inline` agar PDF viewer di browser berfungsi. Download t
 Audit `security-auditor` 2027-01-01: 0 Critical/High. **Terbuka (di luar modul):** SVG unggahan disimpan apa adanya di
 bucket publik (skrip berjalan di domain MinIO, bukan domain aplikasi).
 
-## Penyimpanan Privat Dokumen (kode selesai 2027-01-01, belum deploy)
+## Penyimpanan Privat Dokumen (DEPLOYED 2027-01-01, file lama sudah dipindah)
 
 **Masalah:** file dokumen berada di bucket `tenant-{slug}` yang bisa dibaca siapa pun yang tahu tautannya, termasuk dokumen
 internal. Tautannya terlihat di Media Library oleh pengurus tanpa akses Dokumen, dan file tetap ada setelah dokumen dihapus.
