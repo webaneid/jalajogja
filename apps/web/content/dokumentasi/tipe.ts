@@ -1,0 +1,38 @@
+/**
+ * Bentuk isi dokumentasi pengguna (jalakarta.com/dokumentasi). Tanpa HTML mentah.
+ * Di dalam teks: **tebal** untuk nama tombol/menu, [tulisan](slug-panduan) untuk tautan antarpanduan.
+ */
+export type Gambar = {
+  /** Nama berkas tanpa akhiran, di public/gambar-dokumentasi/{slug}/. Versi HP: {berkas}-hp.webp */
+  berkas: string;
+  alt: string;
+};
+
+export type Langkah = { judul: string; teks?: string[]; gambar?: Gambar };
+export type Masalah = { masalah: string; solusi: string };
+
+export type Bagian = {
+  id: string;
+  judul: string;
+  teks?: string[];
+  langkah?: Langkah[];
+  poin?: string[];
+  gambar?: Gambar;
+  masalah?: Masalah[];
+};
+
+export type Panduan = {
+  slug: string;
+  judul: string;
+  ringkasan: string;
+  /** YYYY-MM-DD */
+  diperbarui: string;
+  untuk: string;
+  akses: string;
+  /** Kata lain yang mungkin dicari pembaca */
+  kataKunci?: string[];
+  bagian: Bagian[];
+};
+
+export type Pembaca = "anggota" | "pengurus" | "produsen";
+export type Kelompok = { id: string; judul: string; pembaca: Pembaca; panduan: Panduan[] };

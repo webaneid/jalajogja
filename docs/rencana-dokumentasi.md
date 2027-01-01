@@ -1,5 +1,10 @@
 # Rencana Dokumentasi Pengguna (`jalakarta.com/dokumentasi`)
 
+> **Status 2027-01-01:** tahap 1 selesai di branch `dokumentasi`, menunggu persetujuan gaya dari user. Belum masuk `main`.
+> Menambah panduan: tulis isi di `apps/web/content/dokumentasi/panduan/`, daftarkan di `daftar-isi.ts`, buat alur di
+> `apps/web/scripts/dokumentasi/alur/`, jalankan `ambil-gambar.ts`, lalu `periksa.ts`. Gambar HP disimpan 780px (2x dari
+> lebar 390) supaya tajam. Temuan dicatat di `docs/temuan-dokumentasi.md`.
+
 Status 2027-01-01: **rencana, menunggu persetujuan user.** Belum ada kode. Perintah kerja: `docs/prompt-dokumentasi.md`.
 
 ## 1. Tujuan
