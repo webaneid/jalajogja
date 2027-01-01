@@ -9,6 +9,7 @@ import { canDelete, canEdit } from "@/lib/permissions";
 import { cleanPatch, isDate } from "@/lib/report-patch";
 import { hasReportModule, isUuid, parseActivity, type ActivityInput } from "@/lib/activities";
 import { finalizeReport, isLocked, reopenReport, revokeSignatures, signLink } from "@/lib/report-sign.server";
+import { submitReport } from "@/lib/report-submit.server";
 
 const DENIED = { success: false as const, error: "Akses ditolak." };
 
@@ -167,4 +168,17 @@ export async function reportSignLinkAction(slug: string, id: string, role: Repor
   const access = await gate(slug, canEdit);
   if (!access) return DENIED;
   return signLink(slug, access, id, role);
+}
+
+export async function submitReportAction(slug: string, id: string) {
+  const access = await gate(slug, canEdit);
+  if (!access) return DENIED;
+  try {
+    const res = await submitReport(slug, access, id);
+    if (res.success) revalidatePath(`/app/${slug}/laporan/${id}`);
+    return res;
+  } catch (err) {
+    console.error("[submitReportAction]", (err as { code?: string })?.code ?? (err as Error)?.name);
+    return { success: false as const, error: "Gagal mengirim laporan." };
+  }
 }

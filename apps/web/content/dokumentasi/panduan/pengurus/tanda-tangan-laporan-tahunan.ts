@@ -4,10 +4,10 @@ export const tandaTanganLaporanTahunan: Panduan = {
   slug: "tanda-tangan-laporan-tahunan",
   judul: "Menandatangani Laporan Tahunan",
   ringkasan: "Ketua dan Sekretaris menandatangani secara digital, lalu laporannya terkunci.",
-  diperbarui: "2027-01-01",
+  diperbarui: "2027-01-02",
   untuk: "Sekretaris.",
   akses: "Ketua, Sekretaris, atau pengurus dengan akses ke Laporan Tahunan.",
-  kataKunci: ["ttd laporan", "kunci laporan", "cabut tanda tangan", "pengesahan"],
+  kataKunci: ["kirim ke pp", "ttd laporan", "kunci laporan", "cabut tanda tangan", "pengesahan"],
   bagian: [
     {
       id: "langkah",
@@ -31,6 +31,14 @@ export const tandaTanganLaporanTahunan: Panduan = {
           judul: "Setelah ditandatangani, laporan terkunci.",
           gambar: { berkas: "4-terkunci", alt: "Laporan yang sudah ditandatangani" },
         },
+      ],
+    },
+    {
+      id: "kirim-pp",
+      judul: "Mengirim ke PP IKPM",
+      teks: [
+        "Setelah Ketua dan Sekretaris menandatangani, muncul **Kirim ke PP**. Klik, lalu **Ya, kirim**. PP menerima salinan laporan itu, jadi tidak perlu dikirim terpisah ke dashboard mereka.",
+        "Kalau laporan diubah dan ditandatangani ulang, klik **Kirim ulang**. Tombol ini baru muncul setelah IKPM Pusat memakai Jalakarta.",
       ],
     },
     {

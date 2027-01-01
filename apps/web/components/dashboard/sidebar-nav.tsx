@@ -37,6 +37,7 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { label: "Dashboard",       icon: LayoutDashboard, path: "dashboard",        module: null       },
   { label: "Ringkasan Tenant", icon: Network,         path: "ringkasan-tenant", module: null, pusatOnly: true },
+  { label: "Laporan Tahunan", icon: BookOpenCheck,   path: "laporan-diterima", module: "laporan", pusatOnly: true },
   { label: "Anggota",    icon: Users,           path: "members",    module: "anggota"  },
   { label: "Pengurus",   icon: UserCog,         path: "pengurus",   module: "pengurus" },
   { label: "Akun",       icon: UserCircle,      path: "accounts",   module: "anggota"  },
@@ -74,7 +75,7 @@ export function SidebarNav({
 
   const visibleItems = NAV_ITEMS.filter((item) => {
     // Menu khusus IKPM Pusat — dicek DULUAN, independen dari module permission apa pun.
-    if (item.pusatOnly) return isPusatTenant;
+    if (item.pusatOnly) return isPusatTenant && (!item.module || canAccess(tenantUser, item.module, "read"));
     if (item.reportOnly && !hasReport) return false;
     if (item.programOnly) return hasPrograms;
     if (!item.module) return true;

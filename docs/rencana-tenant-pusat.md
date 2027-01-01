@@ -28,6 +28,11 @@ mengelola anggota kemungkinan bisa mengubah data siapa pun. Perlu diperiksa dan 
 Butir 4 mengubah prinsip "Pusat tidak membaca data tenant lain": perlu ADR baru. Bentuknya kiriman dari tenant
 (salinan), bukan Pusat membaca schema tenant.
 
+### Butir 4: dikerjakan lebih dulu (2027-01-02), `decisions/adr-0017-laporan-dikirim-ke-pusat.md`
+- Tenant cabang/forum: di halaman laporan, sesudah kedua tanda tangan, tombol **Kirim ke PP** / **Kirim ulang**.
+- Pusat: menu **Laporan Tahunan** berisi daftar cabang dan forum aktif (marhalah tidak wajib), sudah/belum mengirim;
+  klik nama organisasi untuk laporan tiap tahun beserta PDF-nya. Butuh akses modul `laporan`.
+
 ## 4. Pencocokan berlapis saat impor (keputusan user)
 Penanda: **nomor HP, email, nomor induk (stambuk), NIK**; lalu **nama** dan **tahun alumni**.
 Sekarang kode baru memakai HP, WhatsApp, dan email.
@@ -68,4 +73,3 @@ Omzet usaha sudah diterima PP tiap tahun lewat database forum (keterangan user).
 ## 6. Terbuka
 1. Pemegang akun Pusat, dan siapa di PP yang boleh mengekspor.
 2. Anggota hasil impor PP yang belum pernah mendaftar: diberi tahu bagaimana.
-3. Laporan 2026 berbatas 20 Januari 2027: apakah butir 4 didahulukan.

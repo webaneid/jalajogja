@@ -16,6 +16,8 @@ import { CoverEditor } from "@/components/reports/cover-editor";
 import { PAPERS } from "@/lib/document-style";
 import { DeleteReportButton } from "@/components/reports/delete-report-button";
 import { ReportSignatures } from "@/components/reports/report-signatures";
+import { SendToPp } from "@/components/reports/send-to-pp";
+import { submissionState } from "@/lib/report-submit.server";
 import { getFinal, getReportSignatures, signerOptions, SIGN_ROLES } from "@/lib/report-sign.server";
 
 export default async function LaporanDetailPage({ params, searchParams }: {
@@ -31,6 +33,7 @@ export default async function LaporanDetailPage({ params, searchParams }: {
   ]);
   const locked = signatures.some((s) => s.signedAt);   // sudah ditandatangani: isian dan sampul terkunci
   const open = editable && !locked;
+  const submission = locked ? await submissionState(slug, access.tenant.id, report.id, report.year) : null;
   const stamp = (d: Date) => d.toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" });
   const asked = (await searchParams).tab;
   const tab: ReportTab = REPORT_TABS.find((t) => t.id === asked)?.id ?? "kegiatan";
@@ -92,6 +95,11 @@ export default async function LaporanDetailPage({ params, searchParams }: {
         options={people.options.map((o) => ({ value: o.id, label: `${o.name} — ${o.position}` }))}
         defaults={{ ketua: people.ketua, sekretaris: people.sekretaris }}
       />
+
+      {submission && (
+        <SendToPp slug={slug} id={report.id} editable={editable} changed={submission.changed}
+          sentAt={submission.sentAt ? stamp(submission.sentAt) : null} />
+      )}
 
       {locked ? null : data.missing.length > 0 ? (
         <details className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
