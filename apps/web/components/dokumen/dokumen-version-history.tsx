@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { restoreVersionAction, uploadNewVersionAction } from "@/app/(dashboard)/app/[tenant]/dokumen/actions";
-import { MediaPicker, type MediaItem } from "@/components/media/media-picker";
+import { DOCUMENT_ACCEPT, uploadDocumentFile } from "@/components/dokumen/dokumen-upload";
 import { FileDown, RotateCcw, Upload, CheckCircle2 } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -49,7 +49,8 @@ export function DokumenVersionHistory({
   versions:   VersionRow[];
 }) {
   const router = useRouter();
-  const [pickerOpen,  setPickerOpen]  = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [error,       setError]       = useState<string | null>(null);
   const [versionNotes, setVersionNotes] = useState("");
   const [isPending,   startTransition] = useTransition();
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -58,24 +59,26 @@ export function DokumenVersionHistory({
     if (!confirm("Jadikan versi ini sebagai versi aktif?")) return;
     setRestoringId(versionId);
     startTransition(async () => {
-      await restoreVersionAction(slug, documentId, versionId);
+      const res = await restoreVersionAction(slug, documentId, versionId);
+      setError(res.success ? null : res.error);
       setRestoringId(null);
       router.refresh();
     });
   }
 
-  function handleFileSelect(media: MediaItem) {
-    setPickerOpen(false);
+  function handleFile(file: File | undefined) {
+    if (!file) return;
+    setError(null);
     startTransition(async () => {
-      await uploadNewVersionAction(slug, documentId, {
-        fileId:   media.id,
-        fileName: media.originalName ?? media.filename,
-        fileSize: media.size ?? null,
-        mimeType: media.mimeType ?? null,
-        notes:    versionNotes.trim() || null,
-      });
-      setVersionNotes("");
-      router.refresh();
+      try {
+        const uploaded = await uploadDocumentFile(slug, file);
+        const res = await uploadNewVersionAction(slug, documentId, { uploadToken: uploaded.token, notes: versionNotes.trim() || null });
+        if (!res.success) { setError(res.error); return; }
+        setVersionNotes("");
+        router.refresh();
+      } catch (e) {
+        setError((e as Error).message);
+      }
     });
   }
 
@@ -94,14 +97,16 @@ export function DokumenVersionHistory({
           <Button
             size="sm"
             variant="outline"
-            onClick={() => setPickerOpen(true)}
+            onClick={() => fileRef.current?.click()}
             disabled={isPending}
           >
             <Upload className="h-3.5 w-3.5 mr-1.5" />
-            Upload Versi Baru
+            {isPending && !restoringId ? "Mengunggah..." : "Upload Versi Baru"}
           </Button>
         </div>
       </div>
+
+      {error && <p className="text-sm text-destructive">{error}</p>}
 
       <div className="rounded-lg border border-border overflow-hidden">
         {versions.map((v) => (
@@ -159,12 +164,12 @@ export function DokumenVersionHistory({
         ))}
       </div>
 
-      <MediaPicker
-        slug={slug}
-        open={pickerOpen}
-        onClose={() => setPickerOpen(false)}
-        onSelect={handleFileSelect}
-        accept={["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]}
+      <input
+        ref={fileRef}
+        type="file"
+        accept={DOCUMENT_ACCEPT}
+        className="hidden"
+        onChange={(e) => { handleFile(e.target.files?.[0]); e.target.value = ""; }}
       />
     </div>
   );

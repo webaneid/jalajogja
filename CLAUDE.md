@@ -1223,8 +1223,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
   2026-12-30: lampiran keuangan (rincian + rekap bulanan) deployed; rincian berkategori IKPM mengisi tabel BAB IV otomatis
   (sudah push, deploy belum dikonfirmasi). Sinkron dengan jurnal dibahas awal 2027.
 - **2027-01-01 — Dokumen diperketat + 3 tautan menu (Pengumuman, Program Sinergi, Gabung):** commit lokal, BELUM
-  push/deploy, tanpa migration; audit 0C/0H. Belum diuji di browser saat login. **Belum dikerjakan:** file dokumen masih di
-  bucket publik (rencana + syarat keamanan di `docs/arsitektur-document.md`; menunggu keputusan user); SVG unggahan.
+  push/deploy; audit 0C/0H. **File dokumen kini di bucket privat** (kode selesai; **migration 0135 wajib sebelum kode**,
+  lalu skrip pemindahan + cron — runbook di `docs/arsitektur-document.md`). Belum diuji di browser. Belum: SVG unggahan.
 - **2027-01-01 — DEPLOYED, dikonfirmasi user "aman"** (sampai `3f4a5380`; migration 0133 + 0134): Notulensi tahap 1–4
   (`docs/rencana-notulensi.md` § 5), tanda tangan digital Laporan Tahunan (`docs/rencana-laporan-tahunan.md`), tabel daftar
   dashboard seragam, pesan pendaftaran sinkron + tombol WhatsApp admin (`docs/arsitektur-akun.md`).

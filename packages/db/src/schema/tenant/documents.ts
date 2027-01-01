@@ -77,7 +77,8 @@ export function createDocumentVersionsTable(s: ReturnType<typeof pgSchema>) {
     id:            uuid("id").primaryKey().defaultRandom(),
     documentId:    uuid("document_id").notNull(),   // FK → documents CASCADE via SQL
     versionNumber: integer("version_number").notNull().default(1),
-    fileId:        uuid("file_id"),                 // FK → media via SQL
+    fileId:        uuid("file_id"),                 // FK → media via SQL — hanya file lama
+    privateKey:    text("private_key"),             // kunci di bucket privat-{slug}
     fileName:      text("file_name").notNull(),
     fileSize:      integer("file_size"),
     mimeType:      text("mime_type"),

@@ -11,7 +11,7 @@ import { isActiveTenant } from "@/lib/tenant-active";
 import { isValidUuid } from "@/lib/is-uuid";
 import { documentFileName, isDocumentMime } from "@/lib/document-file";
 import { getTenantAccess } from "@/lib/tenant";
-import { s3, tenantBucket } from "@/lib/minio";
+import { s3, tenantBucket, privateBucket } from "@/lib/minio";
 import { GetObjectCommand } from "@aws-sdk/client-s3";
 
 export async function GET(
@@ -64,33 +64,36 @@ export async function GET(
   // Fetch versi
   const [version] = await db
     .select({
-      fileId:   schema.documentVersions.fileId,
+      fileId:     schema.documentVersions.fileId,
+      privateKey: schema.documentVersions.privateKey,
+      mimeType:   schema.documentVersions.mimeType,
       fileName: schema.documentVersions.fileName,
     })
     .from(schema.documentVersions)
     .where(and(eq(schema.documentVersions.id, targetVersionId), eq(schema.documentVersions.documentId, docId)))
     .limit(1);
 
-  if (!version || !version.fileId) {
-    return Response.json({ error: "File tidak ditemukan" }, { status: 404 });
-  }
+  if (!version) return Response.json({ error: "File tidak ditemukan" }, { status: 404 });
 
-  // Fetch path dari media table
-  const [media] = await db
-    .select({ path: schema.media.path, mimeType: schema.media.mimeType })
-    .from(schema.media)
-    .where(eq(schema.media.id, version.fileId))
-    .limit(1);
-
-  if (!media) {
-    return Response.json({ error: "File media tidak ditemukan" }, { status: 404 });
+  // Bucket privat; `fileId` hanya untuk file lama yang belum dipindahkan. Jenis selalu dari isian server.
+  let source: { bucket: string; key: string; mime: string | null } | null = null;
+  if (version.privateKey) {
+    source = { bucket: privateBucket(slug), key: version.privateKey, mime: version.mimeType };
+  } else if (version.fileId) {
+    const [media] = await db
+      .select({ path: schema.media.path, mimeType: schema.media.mimeType })
+      .from(schema.media)
+      .where(eq(schema.media.id, version.fileId))
+      .limit(1);
+    if (media) source = { bucket: tenantBucket(slug), key: media.path, mime: media.mimeType };
   }
+  if (!source) return Response.json({ error: "File tidak ditemukan" }, { status: 404 });
 
   // Stream dari MinIO
   try {
     const command = new GetObjectCommand({
-      Bucket: tenantBucket(slug),
-      Key:    media.path,
+      Bucket: source.bucket,
+      Key:    source.key,
     });
 
     const s3Res = await s3.send(command);
@@ -99,7 +102,7 @@ export async function GET(
     }
 
     // Jenis dari media (diisi server), dibatasi daftar; hanya PDF yang dibuka di peramban
-    const contentType = isDocumentMime(media.mimeType) ? media.mimeType : "application/octet-stream";
+    const contentType = isDocumentMime(source.mime) ? source.mime! : "application/octet-stream";
     const disposition = contentType === "application/pdf" ? "inline" : "attachment";
     const fileName    = encodeURIComponent(documentFileName(version.fileName, contentType));
 

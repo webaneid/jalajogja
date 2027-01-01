@@ -4,7 +4,7 @@ import { getCurrentSession, getTenantAccess } from "@/lib/tenant";
 import { createTenantDb } from "@jalajogja/db";
 import { canEdit, canDelete } from "@/lib/permissions";
 import { deleteFile } from "@/lib/minio";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 
 export async function DELETE(req: NextRequest) {
   const session = await getCurrentSession();
@@ -42,7 +42,9 @@ export async function DELETE(req: NextRequest) {
   }
 
   // File yang dipakai Dokumen dihapus lewat modul Dokumen — izin Media saja tidak cukup
-  const [docUse] = await tenantDb.select({ id: schema.documentVersions.id }).from(schema.documentVersions).where(eq(schema.documentVersions.fileId, mediaId)).limit(1);
+  // Versi yang sudah punya salinan privat tidak lagi bergantung pada file ini, jadi salinan publiknya boleh ditutup.
+  const [docUse] = await tenantDb.select({ id: schema.documentVersions.id }).from(schema.documentVersions)
+    .where(and(eq(schema.documentVersions.fileId, mediaId), isNull(schema.documentVersions.privateKey))).limit(1);
   if (docUse) {
     return NextResponse.json({ error: "File ini dipakai di modul Dokumen. Hapus dokumennya lebih dulu." }, { status: 409 });
   }

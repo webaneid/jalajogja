@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
@@ -11,7 +11,7 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { MediaPicker, type MediaItem } from "@/components/media/media-picker";
+import { DOCUMENT_ACCEPT, uploadDocumentFile, type UploadedFile } from "@/components/dokumen/dokumen-upload";
 import { SeoPanel } from "@/components/seo/seo-panel";
 import type { SeoValues } from "@/components/seo/seo-panel";
 import {
@@ -22,6 +22,7 @@ import {
 import {
   ChevronLeft, ChevronsUpDown, Check, FileText, X, Globe, Lock,
 } from "lucide-react";
+import { documentKindLabel } from "@/lib/document-file";
 import { cn } from "@/lib/utils";
 import { CanSave } from "@/components/dashboard/permission-context";
 
@@ -112,9 +113,10 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
   const [seo,         setSeo]         = useState<SeoValues>(initialData.seo);
 
   // File (hanya untuk create, atau upload versi baru di halaman detail)
-  const [selectedFile, setSelectedFile] = useState<MediaItem | null>(null);
+  const [selectedFile, setSelectedFile] = useState<UploadedFile | null>(null);
   const [versionNotes, setVersionNotes] = useState("");
-  const [pickerOpen,   setPickerOpen]   = useState(false);
+  const [uploading,    setUploading]    = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const [catOpen, setCatOpen] = useState(false);
   const [error,   setError]   = useState<string | null>(null);
@@ -122,9 +124,17 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
 
   const isEdit = documentId !== null;
 
-  function handleFileSelect(media: MediaItem) {
-    setSelectedFile(media);
-    setPickerOpen(false);
+  async function handleFile(file: File | undefined) {
+    if (!file) return;
+    setError(null);
+    setUploading(true);
+    try {
+      setSelectedFile(await uploadDocumentFile(slug, file));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setUploading(false);
+    }
   }
 
   function handleSave() {
@@ -159,10 +169,7 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
           categoryId,
           visibility,
           tags,
-          fileId:       selectedFile!.id,
-          fileName:     selectedFile!.originalName ?? selectedFile!.filename,
-          fileSize:     selectedFile!.size ?? null,
-          mimeType:     selectedFile!.mimeType ?? null,
+          uploadToken:  selectedFile!.token,
           versionNotes: versionNotes || null,
           ...seoFields,
         };
@@ -192,7 +199,7 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
           <CanSave module="dokumen"><Button
             size="sm"
             onClick={handleSave}
-            disabled={isPending}
+            disabled={isPending || uploading}
           >
             {isPending ? "Menyimpan..." : isEdit ? "Simpan Perubahan" : "Simpan Dokumen"}
           </Button></CanSave>
@@ -247,14 +254,13 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
                   <FileText className="h-8 w-8 text-primary shrink-0" />
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">
-                      {selectedFile.originalName ?? selectedFile.filename}
+                      {selectedFile.name}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {selectedFile.mimeType ?? "—"}
-                      {selectedFile.size && ` · ${(selectedFile.size / 1024).toFixed(1)} KB`}
+                      {documentKindLabel(selectedFile.mime)} · {(selectedFile.size / 1024).toFixed(1)} KB
                     </p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={() => setPickerOpen(true)}>
+                  <Button variant="outline" size="sm" disabled={uploading} onClick={() => fileRef.current?.click()}>
                     Ganti
                   </Button>
                   <Button variant="ghost" size="sm" onClick={() => setSelectedFile(null)}>
@@ -264,11 +270,12 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
               ) : (
                 <button
                   type="button"
-                  onClick={() => setPickerOpen(true)}
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
                   className="w-full rounded-lg border-2 border-dashed border-border p-6 flex flex-col items-center gap-2 hover:border-primary/50 transition-colors text-muted-foreground"
                 >
                   <FileText className="h-8 w-8 opacity-40" />
-                  <span className="text-sm">Klik untuk pilih file dari Media Library</span>
+                  <span className="text-sm">{uploading ? "Mengunggah..." : "Klik untuk unggah file (maks. 20 MB)"}</span>
                 </button>
               )}
 
@@ -300,12 +307,12 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
             </div>
           )}
 
-          <MediaPicker
-            slug={slug}
-            open={pickerOpen}
-            onClose={() => setPickerOpen(false)}
-            onSelect={handleFileSelect}
-            accept={["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]}
+          <input
+            ref={fileRef}
+            type="file"
+            accept={DOCUMENT_ACCEPT}
+            className="hidden"
+            onChange={(e) => { void handleFile(e.target.files?.[0]); e.target.value = ""; }}
           />
 
           {/* SEO — relevan terutama saat visibility="public" (halaman publik

@@ -6,7 +6,8 @@ import { canEdit, canDelete } from "@/lib/permissions";
 import { eq, and, count, max, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { isValidUuid } from "@/lib/is-uuid";
-import { documentFileName, isDocumentMime } from "@/lib/document-file";
+import { readUpload } from "@/lib/document-storage.server";
+import { deletePrivate } from "@/lib/minio";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -16,11 +17,8 @@ export type DocumentData = {
   categoryId?:  string | null;
   visibility:   "internal" | "public";
   tags?:        string[];
-  // File — wajib saat create
-  fileId?:      string;
-  fileName?:    string;
-  fileSize?:    number | null;
-  mimeType?:    string | null;
+  // Token dari /api/documents/upload — wajib saat create
+  uploadToken?:  string;
   versionNotes?: string | null;
   // SEO (Fase 1, docs/arsitektur-seo.md § 3.1)
   metaTitle?:     string | null;
@@ -35,17 +33,7 @@ export type DocumentData = {
   schemaType?:    string;
 };
 
-// Jenis, ukuran, dan nama file diambil dari baris media — tidak dari kiriman browser.
-async function documentFile(slug: string, fileId: string) {
-  if (!isValidUuid(fileId)) return null;
-  const { db, schema } = createTenantDb(slug);
-  const [m] = await db
-    .select({ id: schema.media.id, name: schema.media.originalName, size: schema.media.size, mime: schema.media.mimeType })
-    .from(schema.media).where(eq(schema.media.id, fileId)).limit(1);
-  return m && isDocumentMime(m.mime) ? { ...m, name: documentFileName(m.name, m.mime) } : null;
-}
-
-const BAD_FILE = "File harus PDF, DOC, atau DOCX.";
+const BAD_FILE = "Unggahan file tidak sah atau kedaluwarsa. Unggah ulang.";
 const toVisibility = (v: unknown) => (v === "public" ? "public" as const : "internal" as const);
 
 // ─── createDocumentAction ─────────────────────────────────────────────────────
@@ -60,8 +48,8 @@ export async function createDocumentAction(
   if (!canEdit(access.tenantUser, "dokumen")) return { success: false as const, error: "Akses ditolak." };
 
   if (!data.title?.trim()) return { success: false as const, error: "Judul wajib diisi." };
-  if (!data.fileId) return { success: false as const, error: "File wajib diunggah." };
-  const file = await documentFile(slug, data.fileId);
+  if (!data.uploadToken) return { success: false as const, error: "File wajib diunggah." };
+  const file = readUpload(data.uploadToken, slug, access.userId);
   if (!file) return { success: false as const, error: BAD_FILE };
 
   const { db, schema } = createTenantDb(slug);
@@ -96,7 +84,7 @@ export async function createDocumentAction(
       .values({
         documentId:    doc.id,
         versionNumber: 1,
-        fileId:        file.id,
+        privateKey:    file.key,
         fileName:      file.name,
         fileSize:      file.size,
         mimeType:      file.mime,
@@ -125,7 +113,7 @@ export async function createDocumentAction(
 export async function updateDocumentAction(
   slug:  string,
   docId: string,
-  data:  Omit<DocumentData, "fileId" | "fileName" | "fileSize" | "mimeType" | "versionNotes">,
+  data:  Omit<DocumentData, "uploadToken" | "versionNotes">,
 ) {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false as const, error: "Unauthorized" };
@@ -172,19 +160,13 @@ export async function updateDocumentAction(
 export async function uploadNewVersionAction(
   slug:     string,
   docId:    string,
-  fileData: {
-    fileId:   string;
-    fileName: string;
-    fileSize?: number | null;
-    mimeType?: string | null;
-    notes?:    string | null;
-  },
+  fileData: { uploadToken: string; notes?: string | null },
 ) {
   const access = await getTenantAccess(slug);
   if (!access) return { success: false as const, error: "Unauthorized" };
   if (!canEdit(access.tenantUser, "dokumen")) return { success: false as const, error: "Akses ditolak." };
 
-  const file = await documentFile(slug, fileData.fileId);
+  const file = readUpload(fileData.uploadToken, slug, access.userId);
   if (!file) return { success: false as const, error: BAD_FILE };
   if (!isValidUuid(docId)) return { success: false as const, error: "Dokumen tidak ditemukan." };
 
@@ -204,7 +186,7 @@ export async function uploadNewVersionAction(
       .values({
         documentId:    docId,
         versionNumber: nextVersion,
-        fileId:        file.id,
+        privateKey:    file.key,
         fileName:      file.name,
         fileSize:      file.size,
         mimeType:      file.mime,
@@ -273,8 +255,18 @@ export async function deleteDocumentAction(slug: string, docId: string) {
 
   const { db, schema } = createTenantDb(slug);
 
+  if (!isValidUuid(docId)) return { success: false as const, error: "Dokumen tidak ditemukan." };
+
   try {
+    const keys = (await db.select({ key: schema.documentVersions.privateKey }).from(schema.documentVersions)
+      .where(eq(schema.documentVersions.documentId, docId))).flatMap((v) => (v.key ? [v.key] : []));
     await db.delete(schema.documents).where(eq(schema.documents.id, docId));
+    // File privat ikut dihapus, kecuali masih dipakai versi lain. Gagal hapus = disapu cron pembersih.
+    for (const key of new Set(keys)) {
+      const [still] = await db.select({ id: schema.documentVersions.id }).from(schema.documentVersions)
+        .where(eq(schema.documentVersions.privateKey, key)).limit(1);
+      if (!still) await deletePrivate(slug, key).catch((e) => console.error("hapus file dokumen:", e));
+    }
     revalidatePath(`/app/${slug}/dokumen/semua`);
     return { success: true as const };
   } catch (e) {

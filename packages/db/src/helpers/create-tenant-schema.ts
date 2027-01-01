@@ -1225,6 +1225,7 @@ export async function createTenantSchemaInDb(
         document_id    UUID        NOT NULL REFERENCES "${s}".documents(id) ON DELETE CASCADE,
         version_number INTEGER     NOT NULL DEFAULT 1,
         file_id        UUID        REFERENCES "${s}".media(id) ON DELETE SET NULL,
+        private_key    TEXT,
         file_name      TEXT        NOT NULL,
         file_size      INTEGER,
         mime_type      TEXT,

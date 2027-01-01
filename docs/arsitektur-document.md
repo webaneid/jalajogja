@@ -363,7 +363,7 @@ Untuk dokumen, gunakan `inline` agar PDF viewer di browser berfungsi. Download t
 Audit `security-auditor` 2027-01-01: 0 Critical/High. **Terbuka (di luar modul):** SVG unggahan disimpan apa adanya di
 bucket publik (skrip berjalan di domain MinIO, bukan domain aplikasi).
 
-## Rencana: Penyimpanan Privat Dokumen (belum dikerjakan)
+## Penyimpanan Privat Dokumen (kode selesai 2027-01-01, belum deploy)
 
 **Masalah:** file dokumen berada di bucket `tenant-{slug}` yang bisa dibaca siapa pun yang tahu tautannya, termasuk dokumen
 internal. Tautannya terlihat di Media Library oleh pengurus tanpa akses Dokumen, dan file tetap ada setelah dokumen dihapus.
@@ -399,3 +399,15 @@ semua visibilitas berarti mengubah publik/internal tidak perlu memindahkan file.
 ditarik sebelum filenya dihapus. Bucket privat harus ikut cadangan.
 
 **Perlu keputusan user:** dokumen dan file yang sudah ada dipindahkan dan dihapus dari Media Library (usulan: ya).
+
+### Runbook VPS (urutan wajib)
+1. Cadangan DB **dan** MinIO tepat sebelum mulai. Pastikan `MINIO_BUCKETS` kosong atau memuat `private-{slug}`.
+2. Migration `0135_document_private_storage.sql` → `git pull` → build → restart.
+3. Di `apps/web`: skrip tanpa argumen (uji) → baca daftar → `--apply` (salin) → cek beberapa dokumen bisa dibuka →
+   `--apply --delete`. Daftar `SIMPAN`/`LEWATI`/`TINJAU` ditindaklanjuti manual (Media Library kini mengizinkan
+   menghapus file yang sudah punya salinan privat).
+4. Crontab harian: `20 3 * * * curl -s -H "x-cron-secret: $CRON_SECRET" https://jalakarta.com/api/cron/cleanup-document-uploads >> /var/log/jalajogja-cron.log 2>&1`
+5. Bila domain MinIO lewat Cloudflare proxy: purge cache.
+
+Sesudah langkah `--delete`, mengembalikan kode ke versi lama tidak aman (dokumen hilang dari aplikasi).
+Audit putaran 2: 0 Critical/High, 3 Medium + temuan Low ditindaklanjuti.
