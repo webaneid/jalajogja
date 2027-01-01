@@ -75,3 +75,21 @@ Urut dari yang paling penting.
 
 Scan QR diuji dengan kamera tiruan yang menampilkan kode QR tiket contoh: terbaca dan pesertanya tercatat hadir.
 Kamera HP sungguhan belum dicoba. Tombol COD masih ada di Pengaturan Toko; sengaja tidak dijelaskan.
+
+## Tahap 5: Surat, Notulensi, Program Kerja, Laporan Tahunan, Dokumen (2027-01-01)
+
+Urut dari yang paling penting.
+
+| # | Temuan | Dampak |
+|---|---|---|
+| 41 | **Tombol "Tambah laporan" di halaman program kerja kembali ke daftar program.** Alamat dasarnya sudah memuat `?periode=` (`program-view.tsx:62`), lalu disambung `/{id}/pelaksanaan/baru` di baris 178. Klik laporan yang sudah ada (baris 181) memakai alamat yang sama | Laporan pelaksanaan, berkas, dan verifikasinya tidak bisa dibuka lewat layar. Panduannya ditahan (`alur/melaporkan-program-kerja.ts` sudah siap). Sementara itu panduan memakai jalan lain: isi kegiatan di Laporan Tahunan, lalu **Tautkan kegiatan** |
+| 42 | Surat baru: **Kirim Surat** dan **Arsipkan** tetap menyimpan sebagai Draft, karena `createLetterAction` selalu menulis `status: "draft"`. Lampiran dan layout tanda tangan yang diisi sebelum simpan pertama juga tidak ikut tersimpan | Pengurus mengira surat sudah terkirim, atau tanda tangannya hilang. Sudah ditulis di panduan: simpan draft dulu |
+| 43 | Tulisan "Pilih Jenis Surat di sidebar terlebih dahulu", padahal di layar 1280px dan HP pilihan itu ada di atas, bukan di samping | Membingungkan |
+| 44 | Halaman Semua Dokumen menampilkan dua tombol **Tambah Dokumen** sekaligus | Tampilan saja |
+| 45 | HP: di halaman surat, tautan "Surat Keluar" dan tombol-tombol di sebelahnya berdesakan, tulisannya patah | Tampilan saja |
+| 46 | HP: tombol **WA saya** dan **WA organisasi** di halaman Tanda Tangan Penerima keluar dari tepi kanan | Harus digeser |
+| 47 | HP: lembar surat di editor lebih lebar dari layar, sehingga isi surat terpotong | Menulis surat sebaiknya dari komputer |
+| 48 | HP: formulir **Tambah Dokumen** terbelah dua kolom, kolom judul dan berkas hanya selebar dua jari (`dokumen-form.tsx`, sidebar `w-64` tetap di samping) | Hampir tidak bisa dipakai di HP. Panduan menyarankan komputer. Tombol **Upload Versi Baru** di halaman dokumen juga keluar dari tepi kanan |
+| 49 | Tulisan Inggris: Generate, Assign Penandatangan, Padding, Choose File, Upload Versi Baru, Download | Tulisan saja |
+
+Tidak dicoba: mengirim email dan WhatsApp surat ke orang sungguhan (sengaja tidak tersambung).

@@ -3,44 +3,65 @@ import { asalKirim } from "./asal-kirim";
 import { caraMenambahAnggota } from "./cara-menambah-anggota";
 import { checkInEvent } from "./check-in-event";
 import { eksporAnggota } from "./ekspor-anggota";
+import { evaluasiProgramKerja } from "./evaluasi-program-kerja";
 import { hakAksesPengurus } from "./hak-akses-pengurus";
 import { imporAnggotaExcel } from "./impor-anggota-excel";
+import { jenisDanTemplateSurat } from "./jenis-dan-template-surat";
 import { kodeAktivasiAnggota } from "./kode-aktivasi-anggota";
+import { kontakSurat } from "./kontak-surat";
 import { laporanKeuangan } from "./laporan-keuangan";
 import { masukDashboardPertamaKali } from "./masuk-dashboard-pertama-kali";
 import { membuatCampaign } from "./membuat-campaign";
 import { membuatEvent } from "./membuat-event";
 import { membuatJurnal } from "./membuat-jurnal";
+import { membuatLaporanTahunan } from "./membuat-laporan-tahunan";
+import { membuatNotaDinas } from "./membuat-nota-dinas";
+import { membuatNotulen } from "./membuat-notulen";
 import { membuatPeriodeKepengurusan } from "./membuat-periode-kepengurusan";
+import { membuatSuratKeluar } from "./membuat-surat-keluar";
 import { membuatTagihan } from "./membuat-tagihan";
 import { membuatVoucher } from "./membuat-voucher";
+import { memintaTandaTanganSurat } from "./meminta-tanda-tangan-surat";
 import { memverifikasiPembayaran } from "./memverifikasi-pembayaran";
 import { menambahPengurus } from "./menambah-pengurus";
 import { menambahStaf } from "./menambah-staf";
 import { mencariMenyaringAnggota } from "./mencari-menyaring-anggota";
 import { mencatatDonasi } from "./mencatat-donasi";
+import { mencatatPelaksanaanProgram } from "./mencatat-pelaksanaan-program";
 import { mencatatPemasukan } from "./mencatat-pemasukan";
 import { mencatatPengeluaran } from "./mencatat-pengeluaran";
+import { mencatatSuratMasuk } from "./mencatat-surat-masuk";
 import { mengakhiriAksesPengurus } from "./mengakhiri-akses-pengurus";
 import { mengaturDivisi } from "./mengatur-divisi";
+import { mengelolaDokumen } from "./mengelola-dokumen";
 import { mengelolaPesanan } from "./mengelola-pesanan";
 import { mengelolaProduk } from "./mengelola-produk";
 import { mengelolaProdusen } from "./mengelola-produsen";
 import { mengenalDashboard } from "./mengenal-dashboard";
+import { mengesahkanProgramKerja } from "./mengesahkan-program-kerja";
 import { mengirimPesanan } from "./mengirim-pesanan";
+import { mengisiLaporanTahunan } from "./mengisi-laporan-tahunan";
 import { mengubahDataAnggota } from "./mengubah-data-anggota";
 import { menyalurkanDonasi } from "./menyalurkan-donasi";
 import { menyetujuiPendaftar } from "./menyetujui-pendaftar";
 import { menyiapkanAkunKeuangan } from "./menyiapkan-akun-keuangan";
+import { menyusunProgramKerja } from "./menyusun-program-kerja";
 import { mulaiDariMana } from "./mulai-dari-mana";
 import { pencairanProdusen } from "./pencairan-produsen";
 import { pengaturanKeanggotaan } from "./pengaturan-keanggotaan";
+import { pengaturanSurat } from "./pengaturan-surat";
 import { pengaturanToko } from "./pengaturan-toko";
 import { pesertaEvent } from "./peserta-event";
 import { produkBervariasi } from "./produk-bervariasi";
 import { programCicilan } from "./program-cicilan";
 import { programSinergi } from "./program-sinergi";
+import { sampulLaporanTahunan } from "./sampul-laporan-tahunan";
 import { sejarahKetua } from "./sejarah-ketua";
+import { suratLamaDanRekap } from "./surat-lama-dan-rekap";
+import { suratMassal } from "./surat-massal";
+import { tandaTanganLaporanTahunan } from "./tanda-tangan-laporan-tahunan";
+import { tandaTanganNotulen } from "./tanda-tangan-notulen";
+import { tandaTanganPenerima } from "./tanda-tangan-penerima";
 
 export const pengurus: Kelompok[] = [
   {
@@ -118,6 +139,52 @@ export const pengurus: Kelompok[] = [
       mengelolaProdusen,
       pencairanProdusen,
       pengaturanToko,
+    ],
+  },
+  {
+    id: "surat", judul: "Surat",
+    panduan: [
+      pengaturanSurat,
+      jenisDanTemplateSurat,
+      membuatSuratKeluar,
+      memintaTandaTanganSurat,
+      mencatatSuratMasuk,
+      membuatNotaDinas,
+      kontakSurat,
+      suratMassal,
+      tandaTanganPenerima,
+      suratLamaDanRekap,
+    ],
+  },
+  {
+    id: "notulensi", judul: "Notulensi",
+    panduan: [
+      membuatNotulen,
+      tandaTanganNotulen,
+    ],
+  },
+  {
+    id: "program-kerja", judul: "Program Kerja",
+    panduan: [
+      menyusunProgramKerja,
+      mengesahkanProgramKerja,
+      mencatatPelaksanaanProgram,
+      evaluasiProgramKerja,
+    ],
+  },
+  {
+    id: "laporan-tahunan", judul: "Laporan Tahunan",
+    panduan: [
+      membuatLaporanTahunan,
+      mengisiLaporanTahunan,
+      sampulLaporanTahunan,
+      tandaTanganLaporanTahunan,
+    ],
+  },
+  {
+    id: "dokumen", judul: "Dokumen",
+    panduan: [
+      mengelolaDokumen,
     ],
   },
 ];

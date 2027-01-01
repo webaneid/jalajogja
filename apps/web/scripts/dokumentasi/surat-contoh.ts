@@ -29,5 +29,5 @@ export async function suratContoh() {
     { letterId: kesediaan!.id, officerId: ketua!.id, signedAt: new Date(), verificationHash: hash },
   ]);
   await tdb.insert(schema.letterConsents).values({ letterId: kesediaan!.id, token: tautanSedia, tokenExpiresAt: nanti() });
-  return { tautanTtd, tautanSedia, hash };
+  return { tautanTtd, tautanSedia, hash, kesediaan: kesediaan!.id };
 }

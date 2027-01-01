@@ -58,3 +58,16 @@ export const bantu = (page: Page) => {
     },
   };
 };
+
+/** Orang lain menandatangani lewat tautan di perangkatnya sendiri. `tombol` ditekan berurutan. */
+export async function tandaTanganiSebagai(page: Page, tautan: string, email: string, password: string, tombol: RegExp[], selesai: RegExp) {
+  const lain = await page.context().browser()!.newContext({ locale: "id-ID" });
+  const hal = await lain.newPage();
+  await hal.goto(tautan);
+  await hal.locator("input[type=email]").fill(email);
+  await hal.locator("input[type=password]").fill(password);
+  await hal.getByRole("button", { name: /Masuk/ }).first().click();
+  for (const t of tombol) await hal.getByRole("button", { name: t }).click({ timeout: 20000 });
+  await hal.getByText(selesai).first().waitFor({ timeout: 20000 });
+  await lain.close();
+}

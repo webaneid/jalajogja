@@ -439,6 +439,38 @@
     780,
     1560
   ],
+  "evaluasi-program-kerja/1-ringkasan": [
+    1280,
+    800
+  ],
+  "evaluasi-program-kerja/1-ringkasan-hp": [
+    780,
+    1560
+  ],
+  "evaluasi-program-kerja/2-catatan-rapat": [
+    1280,
+    800
+  ],
+  "evaluasi-program-kerja/2-catatan-rapat-hp": [
+    780,
+    1560
+  ],
+  "evaluasi-program-kerja/3-tersimpan": [
+    1280,
+    800
+  ],
+  "evaluasi-program-kerja/3-tersimpan-hp": [
+    780,
+    1560
+  ],
+  "evaluasi-program-kerja/4-tunda-atau-batalkan": [
+    1280,
+    800
+  ],
+  "evaluasi-program-kerja/4-tunda-atau-batalkan-hp": [
+    780,
+    1560
+  ],
   "foto-saya/1-menu": [
     1280,
     800
@@ -535,6 +567,54 @@
     780,
     1560
   ],
+  "jenis-dan-template-surat/1-halaman": [
+    1280,
+    800
+  ],
+  "jenis-dan-template-surat/1-halaman-hp": [
+    780,
+    1560
+  ],
+  "jenis-dan-template-surat/2-isi-jenis": [
+    1280,
+    800
+  ],
+  "jenis-dan-template-surat/2-isi-jenis-hp": [
+    780,
+    1560
+  ],
+  "jenis-dan-template-surat/3-template-baru": [
+    1280,
+    800
+  ],
+  "jenis-dan-template-surat/3-template-baru-hp": [
+    780,
+    1560
+  ],
+  "jenis-dan-template-surat/4-isi-template": [
+    1280,
+    800
+  ],
+  "jenis-dan-template-surat/4-isi-template-hp": [
+    780,
+    1560
+  ],
+  "jenis-dan-template-surat/5-simpan": [
+    1280,
+    800
+  ],
+  "jenis-dan-template-surat/5-simpan-hp": [
+    780,
+    1560
+  ],
+  "jenis-dan-template-surat/6-tersimpan": [
+    1280,
+    800
+  ],
+  "jenis-dan-template-surat/6-tersimpan-hp": [
+    780,
+    1560
+  ],
   "kode-aktivasi-anggota/1-aktifkan-akun": [
     1280,
     800
@@ -612,6 +692,30 @@
     800
   ],
   "konfirmasi-pembayaran/6-diverifikasi-hp": [
+    780,
+    1560
+  ],
+  "kontak-surat/1-daftar-kontak": [
+    1280,
+    800
+  ],
+  "kontak-surat/1-daftar-kontak-hp": [
+    780,
+    1560
+  ],
+  "kontak-surat/2-isi-kontak": [
+    1280,
+    800
+  ],
+  "kontak-surat/2-isi-kontak-hp": [
+    780,
+    1560
+  ],
+  "kontak-surat/3-tersimpan": [
+    1280,
+    800
+  ],
+  "kontak-surat/3-tersimpan-hp": [
     780,
     1560
   ],
@@ -991,6 +1095,134 @@
     780,
     1560
   ],
+  "membuat-laporan-tahunan/1-buat-laporan": [
+    1280,
+    800
+  ],
+  "membuat-laporan-tahunan/1-buat-laporan-hp": [
+    780,
+    1560
+  ],
+  "membuat-laporan-tahunan/2-tahun-dan-periode": [
+    1280,
+    800
+  ],
+  "membuat-laporan-tahunan/2-tahun-dan-periode-hp": [
+    780,
+    1560
+  ],
+  "membuat-laporan-tahunan/3-halaman-laporan": [
+    1280,
+    800
+  ],
+  "membuat-laporan-tahunan/3-halaman-laporan-hp": [
+    780,
+    1560
+  ],
+  "membuat-laporan-tahunan/4-belum-lengkap": [
+    1280,
+    800
+  ],
+  "membuat-laporan-tahunan/4-belum-lengkap-hp": [
+    780,
+    1560
+  ],
+  "membuat-nota-dinas/1-nota-baru": [
+    1280,
+    800
+  ],
+  "membuat-nota-dinas/1-nota-baru-hp": [
+    780,
+    1560
+  ],
+  "membuat-nota-dinas/2-isi-nota": [
+    1280,
+    800
+  ],
+  "membuat-nota-dinas/2-isi-nota-hp": [
+    780,
+    1560
+  ],
+  "membuat-nota-dinas/3-isi-pesan": [
+    1280,
+    800
+  ],
+  "membuat-nota-dinas/3-isi-pesan-hp": [
+    780,
+    1560
+  ],
+  "membuat-nota-dinas/4-kirim": [
+    1280,
+    800
+  ],
+  "membuat-nota-dinas/4-kirim-hp": [
+    780,
+    1560
+  ],
+  "membuat-nota-dinas/5-terkirim": [
+    1280,
+    800
+  ],
+  "membuat-nota-dinas/5-terkirim-hp": [
+    780,
+    1560
+  ],
+  "membuat-notulen/1-buat-notulen": [
+    1280,
+    800
+  ],
+  "membuat-notulen/1-buat-notulen-hp": [
+    780,
+    1560
+  ],
+  "membuat-notulen/2-data-rapat": [
+    1280,
+    800
+  ],
+  "membuat-notulen/2-data-rapat-hp": [
+    780,
+    1560
+  ],
+  "membuat-notulen/3-daftar-hadir": [
+    1280,
+    800
+  ],
+  "membuat-notulen/3-daftar-hadir-hp": [
+    780,
+    1560
+  ],
+  "membuat-notulen/4-agenda": [
+    1280,
+    800
+  ],
+  "membuat-notulen/4-agenda-hp": [
+    780,
+    1560
+  ],
+  "membuat-notulen/5-simpan": [
+    1280,
+    800
+  ],
+  "membuat-notulen/5-simpan-hp": [
+    780,
+    1560
+  ],
+  "membuat-notulen/6-tersimpan": [
+    1280,
+    800
+  ],
+  "membuat-notulen/6-tersimpan-hp": [
+    780,
+    1560
+  ],
+  "membuat-notulen/7-pratinjau": [
+    1280,
+    800
+  ],
+  "membuat-notulen/7-pratinjau-hp": [
+    780,
+    1560
+  ],
   "membuat-periode-kepengurusan/1-lama-masa": [
     1280,
     800
@@ -1028,6 +1260,70 @@
     800
   ],
   "membuat-periode-kepengurusan/5-status-hp": [
+    780,
+    1560
+  ],
+  "membuat-surat-keluar/1-surat-baru": [
+    1280,
+    800
+  ],
+  "membuat-surat-keluar/1-surat-baru-hp": [
+    780,
+    1560
+  ],
+  "membuat-surat-keluar/2-jenis-dan-template": [
+    1280,
+    800
+  ],
+  "membuat-surat-keluar/2-jenis-dan-template-hp": [
+    780,
+    1560
+  ],
+  "membuat-surat-keluar/3-nomor-dan-penerima": [
+    1280,
+    800
+  ],
+  "membuat-surat-keluar/3-nomor-dan-penerima-hp": [
+    780,
+    1560
+  ],
+  "membuat-surat-keluar/4-isi-surat": [
+    1280,
+    800
+  ],
+  "membuat-surat-keluar/4-isi-surat-hp": [
+    780,
+    1560
+  ],
+  "membuat-surat-keluar/5-simpan-draft": [
+    1280,
+    800
+  ],
+  "membuat-surat-keluar/5-simpan-draft-hp": [
+    780,
+    1560
+  ],
+  "membuat-surat-keluar/6-lampiran": [
+    1280,
+    800
+  ],
+  "membuat-surat-keluar/6-lampiran-hp": [
+    780,
+    1560
+  ],
+  "membuat-surat-keluar/7-penandatangan": [
+    1280,
+    800
+  ],
+  "membuat-surat-keluar/7-penandatangan-hp": [
+    780,
+    1560
+  ],
+  "membuat-surat-keluar/8-halaman-surat": [
+    1280,
+    800
+  ],
+  "membuat-surat-keluar/8-halaman-surat-hp": [
     780,
     1560
   ],
@@ -1132,6 +1428,38 @@
     800
   ],
   "memeriksa-keaslian/2-tidak-dikenal-hp": [
+    780,
+    1560
+  ],
+  "meminta-tanda-tangan-surat/1-salin-tautan": [
+    1280,
+    800
+  ],
+  "meminta-tanda-tangan-surat/1-salin-tautan-hp": [
+    780,
+    1560
+  ],
+  "meminta-tanda-tangan-surat/2-sudah-ditandatangani": [
+    1280,
+    800
+  ],
+  "meminta-tanda-tangan-surat/2-sudah-ditandatangani-hp": [
+    780,
+    1560
+  ],
+  "meminta-tanda-tangan-surat/3-tandai-terkirim": [
+    1280,
+    800
+  ],
+  "meminta-tanda-tangan-surat/3-tandai-terkirim-hp": [
+    780,
+    1560
+  ],
+  "meminta-tanda-tangan-surat/4-terkirim": [
+    1280,
+    800
+  ],
+  "meminta-tanda-tangan-surat/4-terkirim-hp": [
     780,
     1560
   ],
@@ -1367,6 +1695,30 @@
     780,
     1560
   ],
+  "mencatat-pelaksanaan-program/1-catat-kegiatan": [
+    1280,
+    800
+  ],
+  "mencatat-pelaksanaan-program/1-catat-kegiatan-hp": [
+    780,
+    1560
+  ],
+  "mencatat-pelaksanaan-program/2-tautkan-kegiatan": [
+    1280,
+    800
+  ],
+  "mencatat-pelaksanaan-program/2-tautkan-kegiatan-hp": [
+    780,
+    1560
+  ],
+  "mencatat-pelaksanaan-program/3-tertaut": [
+    1280,
+    800
+  ],
+  "mencatat-pelaksanaan-program/3-tertaut-hp": [
+    780,
+    1560
+  ],
   "mencatat-pemasukan/1-catat-pemasukan": [
     1280,
     800
@@ -1436,6 +1788,46 @@
     800
   ],
   "mencatat-pengeluaran/5-hasil-hp": [
+    780,
+    1560
+  ],
+  "mencatat-surat-masuk/1-catat-surat": [
+    1280,
+    800
+  ],
+  "mencatat-surat-masuk/1-catat-surat-hp": [
+    780,
+    1560
+  ],
+  "mencatat-surat-masuk/2-isi-form": [
+    1280,
+    800
+  ],
+  "mencatat-surat-masuk/2-isi-form-hp": [
+    780,
+    1560
+  ],
+  "mencatat-surat-masuk/3-halaman-surat": [
+    1280,
+    800
+  ],
+  "mencatat-surat-masuk/3-halaman-surat-hp": [
+    780,
+    1560
+  ],
+  "mencatat-surat-masuk/4-disposisi": [
+    1280,
+    800
+  ],
+  "mencatat-surat-masuk/4-disposisi-hp": [
+    780,
+    1560
+  ],
+  "mencatat-surat-masuk/5-tercatat": [
+    1280,
+    800
+  ],
+  "mencatat-surat-masuk/5-tercatat-hp": [
     780,
     1560
   ],
@@ -1572,6 +1964,54 @@
     800
   ],
   "mengatur-divisi/5-hasil-hp": [
+    780,
+    1560
+  ],
+  "mengelola-dokumen/1-kategori": [
+    1280,
+    800
+  ],
+  "mengelola-dokumen/1-kategori-hp": [
+    780,
+    1560
+  ],
+  "mengelola-dokumen/2-tambah-dokumen": [
+    1280,
+    800
+  ],
+  "mengelola-dokumen/2-tambah-dokumen-hp": [
+    780,
+    1560
+  ],
+  "mengelola-dokumen/3-isi-dokumen": [
+    1280,
+    800
+  ],
+  "mengelola-dokumen/3-isi-dokumen-hp": [
+    780,
+    1560
+  ],
+  "mengelola-dokumen/4-halaman-dokumen": [
+    1280,
+    800
+  ],
+  "mengelola-dokumen/4-halaman-dokumen-hp": [
+    780,
+    1560
+  ],
+  "mengelola-dokumen/5-versi-baru": [
+    1280,
+    800
+  ],
+  "mengelola-dokumen/5-versi-baru-hp": [
+    780,
+    1560
+  ],
+  "mengelola-dokumen/6-riwayat-versi": [
+    1280,
+    800
+  ],
+  "mengelola-dokumen/6-riwayat-versi-hp": [
     780,
     1560
   ],
@@ -1756,6 +2196,38 @@
     800
   ],
   "mengenal-dashboard/5-keluar-hp": [
+    780,
+    1560
+  ],
+  "mengesahkan-program-kerja/1-daftar-program": [
+    1280,
+    800
+  ],
+  "mengesahkan-program-kerja/1-daftar-program-hp": [
+    780,
+    1560
+  ],
+  "mengesahkan-program-kerja/2-periksa-dan-sahkan": [
+    1280,
+    800
+  ],
+  "mengesahkan-program-kerja/2-periksa-dan-sahkan-hp": [
+    780,
+    1560
+  ],
+  "mengesahkan-program-kerja/3-disahkan": [
+    1280,
+    800
+  ],
+  "mengesahkan-program-kerja/3-disahkan-hp": [
+    780,
+    1560
+  ],
+  "mengesahkan-program-kerja/4-riwayat": [
+    1280,
+    800
+  ],
+  "mengesahkan-program-kerja/4-riwayat-hp": [
     780,
     1560
   ],
@@ -1959,6 +2431,54 @@
     780,
     1560
   ],
+  "mengisi-laporan-tahunan/1-tambah-kegiatan": [
+    1280,
+    800
+  ],
+  "mengisi-laporan-tahunan/1-tambah-kegiatan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-laporan-tahunan/2-isi-kegiatan": [
+    1280,
+    800
+  ],
+  "mengisi-laporan-tahunan/2-isi-kegiatan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-laporan-tahunan/3-foto-dan-simpan": [
+    1280,
+    800
+  ],
+  "mengisi-laporan-tahunan/3-foto-dan-simpan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-laporan-tahunan/4-profil": [
+    1280,
+    800
+  ],
+  "mengisi-laporan-tahunan/4-profil-hp": [
+    780,
+    1560
+  ],
+  "mengisi-laporan-tahunan/5-keuangan": [
+    1280,
+    800
+  ],
+  "mengisi-laporan-tahunan/5-keuangan-hp": [
+    780,
+    1560
+  ],
+  "mengisi-laporan-tahunan/6-rencana": [
+    1280,
+    800
+  ],
+  "mengisi-laporan-tahunan/6-rencana-hp": [
+    780,
+    1560
+  ],
   "mengubah-data-anggota/1-detail": [
     1280,
     800
@@ -2143,6 +2663,62 @@
     780,
     1560
   ],
+  "menyusun-program-kerja/1-tambah-program": [
+    1280,
+    800
+  ],
+  "menyusun-program-kerja/1-tambah-program-hp": [
+    780,
+    1560
+  ],
+  "menyusun-program-kerja/2-identitas": [
+    1280,
+    800
+  ],
+  "menyusun-program-kerja/2-identitas-hp": [
+    780,
+    1560
+  ],
+  "menyusun-program-kerja/3-tujuan-dan-target": [
+    1280,
+    800
+  ],
+  "menyusun-program-kerja/3-tujuan-dan-target-hp": [
+    780,
+    1560
+  ],
+  "menyusun-program-kerja/4-jadwal": [
+    1280,
+    800
+  ],
+  "menyusun-program-kerja/4-jadwal-hp": [
+    780,
+    1560
+  ],
+  "menyusun-program-kerja/5-anggaran": [
+    1280,
+    800
+  ],
+  "menyusun-program-kerja/5-anggaran-hp": [
+    780,
+    1560
+  ],
+  "menyusun-program-kerja/6-ajukan": [
+    1280,
+    800
+  ],
+  "menyusun-program-kerja/6-ajukan-hp": [
+    780,
+    1560
+  ],
+  "menyusun-program-kerja/7-menunggu": [
+    1280,
+    800
+  ],
+  "menyusun-program-kerja/7-menunggu-hp": [
+    780,
+    1560
+  ],
   "naik-jadi-anggota/1-ajakan": [
     1280,
     800
@@ -2252,6 +2828,38 @@
     800
   ],
   "pengaturan-keanggotaan/5-direktori-hp": [
+    780,
+    1560
+  ],
+  "pengaturan-surat/1-kop-surat": [
+    1280,
+    800
+  ],
+  "pengaturan-surat/1-kop-surat-hp": [
+    780,
+    1560
+  ],
+  "pengaturan-surat/2-kertas-dan-margin": [
+    1280,
+    800
+  ],
+  "pengaturan-surat/2-kertas-dan-margin-hp": [
+    780,
+    1560
+  ],
+  "pengaturan-surat/3-tanggal": [
+    1280,
+    800
+  ],
+  "pengaturan-surat/3-tanggal-hp": [
+    780,
+    1560
+  ],
+  "pengaturan-surat/4-nomor-surat": [
+    1280,
+    800
+  ],
+  "pengaturan-surat/4-nomor-surat-hp": [
     780,
     1560
   ],
@@ -2511,6 +3119,30 @@
     780,
     1560
   ],
+  "sampul-laporan-tahunan/1-pilih-desain": [
+    1280,
+    800
+  ],
+  "sampul-laporan-tahunan/1-pilih-desain-hp": [
+    780,
+    1560
+  ],
+  "sampul-laporan-tahunan/2-teks-sampul": [
+    1280,
+    800
+  ],
+  "sampul-laporan-tahunan/2-teks-sampul-hp": [
+    780,
+    1560
+  ],
+  "sampul-laporan-tahunan/3-lihat-pdf": [
+    1280,
+    800
+  ],
+  "sampul-laporan-tahunan/3-lihat-pdf-hp": [
+    780,
+    1560
+  ],
   "sejarah-ketua/1-tahun-berdiri": [
     1280,
     800
@@ -2575,6 +3207,102 @@
     780,
     1560
   ],
+  "surat-lama-dan-rekap/1-catat-surat-lama": [
+    1280,
+    800
+  ],
+  "surat-lama-dan-rekap/1-catat-surat-lama-hp": [
+    780,
+    1560
+  ],
+  "surat-lama-dan-rekap/2-isi-data": [
+    1280,
+    800
+  ],
+  "surat-lama-dan-rekap/2-isi-data-hp": [
+    780,
+    1560
+  ],
+  "surat-lama-dan-rekap/3-rekap": [
+    1280,
+    800
+  ],
+  "surat-lama-dan-rekap/3-rekap-hp": [
+    780,
+    1560
+  ],
+  "surat-lama-dan-rekap/4-per-jenis": [
+    1280,
+    800
+  ],
+  "surat-lama-dan-rekap/4-per-jenis-hp": [
+    780,
+    1560
+  ],
+  "surat-massal/1-tambah-penerima": [
+    1280,
+    800
+  ],
+  "surat-massal/1-tambah-penerima-hp": [
+    780,
+    1560
+  ],
+  "surat-massal/2-pilih-penerima": [
+    1280,
+    800
+  ],
+  "surat-massal/2-pilih-penerima-hp": [
+    780,
+    1560
+  ],
+  "surat-massal/3-pilih-nomor": [
+    1280,
+    800
+  ],
+  "surat-massal/3-pilih-nomor-hp": [
+    780,
+    1560
+  ],
+  "surat-massal/4-salinan-surat": [
+    1280,
+    800
+  ],
+  "surat-massal/4-salinan-surat-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-laporan-tahunan/1-minta-tanda-tangan": [
+    1280,
+    800
+  ],
+  "tanda-tangan-laporan-tahunan/1-minta-tanda-tangan-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-laporan-tahunan/2-pilih-penanda": [
+    1280,
+    800
+  ],
+  "tanda-tangan-laporan-tahunan/2-pilih-penanda-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-laporan-tahunan/3-salin-tautan": [
+    1280,
+    800
+  ],
+  "tanda-tangan-laporan-tahunan/3-salin-tautan-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-laporan-tahunan/4-terkunci": [
+    1280,
+    800
+  ],
+  "tanda-tangan-laporan-tahunan/4-terkunci-hp": [
+    780,
+    1560
+  ],
   "tanda-tangan-lewat-tautan/1-masuk": [
     1280,
     800
@@ -2636,6 +3364,70 @@
     800
   ],
   "tanda-tangan-lewat-tautan/8-terkirim-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-notulen/1-salin-tautan": [
+    1280,
+    800
+  ],
+  "tanda-tangan-notulen/1-salin-tautan-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-notulen/2-satu-sudah": [
+    1280,
+    800
+  ],
+  "tanda-tangan-notulen/2-satu-sudah-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-notulen/3-bagikan": [
+    1280,
+    800
+  ],
+  "tanda-tangan-notulen/3-bagikan-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-penerima/1-tanda-penerima": [
+    1280,
+    800
+  ],
+  "tanda-tangan-penerima/1-tanda-penerima-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-penerima/2-di-isi-surat": [
+    1280,
+    800
+  ],
+  "tanda-tangan-penerima/2-di-isi-surat-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-penerima/3-tombol": [
+    1280,
+    800
+  ],
+  "tanda-tangan-penerima/3-tombol-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-penerima/4-buat-tautan": [
+    1280,
+    800
+  ],
+  "tanda-tangan-penerima/4-buat-tautan-hp": [
+    780,
+    1560
+  ],
+  "tanda-tangan-penerima/5-bagikan": [
+    1280,
+    800
+  ],
+  "tanda-tangan-penerima/5-bagikan-hp": [
     780,
     1560
   ],
