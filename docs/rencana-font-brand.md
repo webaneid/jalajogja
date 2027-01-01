@@ -19,6 +19,9 @@ Ada dua pengaturan font yang tidak saling tahu, dan beberapa dokumen memaksa fon
 - Tambah Google Font: **Inter, Montserrat, Plus Jakarta Sans** (Inter dan Plus Jakarta Sans sudah ada di website, belum di
   dokumen; Montserrat baru sama sekali).
 
+- **Albert Sans** (https://fonts.google.com/specimen/Albert+Sans) wajib ada di katalog, untuk judul maupun teks, di
+  website dan semua dokumen (sekarang hanya ada di website).
+
 ## 3. Rancangan
 
 ### 3.1 Satu katalog
