@@ -46,10 +46,10 @@ export const melengkapiDataDiri: Panduan = {
       id: "hasil",
       judul: "Hasilnya",
       teks: [
-        "Anda kembali ke halaman akun. Di beberapa organisasi muncul **Pendaftaran Anda belum selesai**, yang meminta satu data tambahan: [usaha](mengisi-data-usaha), [pesantren](mengisi-data-pesantren), atau [pekerjaan](mengisi-data-profesional). Kalau belum siap dan tombol **Nanti saja** tersedia, klik tombol itu.",
-        "Di forum, langkah berikutnya adalah [bergabung](bergabung-ke-forum).",
+        "Anda kembali ke halaman akun. Di beberapa organisasi, Anda diminta mengisi satu data tambahan: [usaha](mengisi-data-usaha), [pesantren](mengisi-data-pesantren), atau [pekerjaan](mengisi-data-profesional). Pilih satu yang sesuai. Kalau belum siap, klik **Nanti saja**.",
+        "Kalau Anda baru mendaftar di sebuah forum, judulnya **Pendaftaran Anda belum selesai** dan data itu wajib diisi dulu. Sesudah itu Anda bisa [bergabung ke forum](bergabung-ke-forum).",
       ],
-      gambar: { berkas: "6-selesai", alt: "Jendela Pendaftaran Anda belum selesai dengan pilihan untuk mengisi data usaha, pesantren, atau profesional" },
+      gambar: { berkas: "6-selesai", alt: "Jendela Isi Data dengan pilihan untuk mengisi data usaha, pesantren, atau profesional" },
     },
     {
       id: "privasi",

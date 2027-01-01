@@ -28,7 +28,12 @@ const alur: Alur = {
     const selesai = b.nampak(page.locator("main").getByRole("button", { name: /Simpan|Selesai/ }));
     await foto("5-pendidikan", { tandai: [selesai] });
     await selesai.click();
-    await page.waitForTimeout(3000);
+    // Yusuf sudah anggota aktif: tidak boleh disebut belum mendaftar
+    const popup = page.getByRole("dialog");
+    await popup.getByText(/Anda sudah menjadi anggota/).waitFor();
+    await popup.getByRole("button", { name: "Nanti saja" }).waitFor();
+    if (await page.getByText(/belum selesai|Langkah \d/).count()) throw new Error("anggota aktif disebut belum mendaftar");
+    await page.waitForTimeout(1500);
     await foto("6-selesai");
   },
 };

@@ -18,8 +18,7 @@ const alur: Alur = {
     await foto("4-tidak-mau", { tandai: [popup.getByRole("button", { name: "Tidak mau gabung" })] });
     await popup.getByRole("button", { name: "Tidak mau gabung" }).click();
     await popup.waitFor({ state: "detached" });
-    // Kartu di halaman baru berganti setelah dimuat ulang
-    await bukaPublik("/akun");
+    // Kartu harus berganti tanpa memuat ulang halaman
     await b.teks(/Anda memilih tidak bergabung dengan/).waitFor();
     await foto("5-berubah-pikiran", { tandai: [b.nampak(page.locator("main a, main button").filter({ hasText: "Saya mau gabung" }))] });
     await b.nampak(page.locator("main a, main button").filter({ hasText: "Saya mau gabung" })).click();

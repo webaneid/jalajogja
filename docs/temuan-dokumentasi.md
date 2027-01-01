@@ -2,7 +2,7 @@
 
 Dicatat sambil mencoba alur di lokal. Yang belum diberi tanda **DIPERBAIKI** masih menunggu keputusan user.
 
-**DIPERBAIKI 2027-01-01** (belum push/deploy): 1, 29, 41, 42, 53. **2027-01-02:** 67, 68. Panduan yang perlu disesuaikan ada di
+**DIPERBAIKI 2027-01-01** (belum push/deploy): 1, 29, 41, 42, 53. **2027-01-02:** 67, 68 (panduannya sudah disesuaikan). Panduan yang perlu disesuaikan ada di
 `docs/tinjauan-dokumentasi.md` § C.
 
 ## Cara menambah anggota (2027-01-01, organisasi contoh jenis forum)
