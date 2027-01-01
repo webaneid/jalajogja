@@ -15,7 +15,7 @@ import { publishSourceAnnouncement, removeSourceAnnouncement } from "@/lib/annou
 import { generateSlug } from "@/lib/seo";
 import { isReservedPostSlug } from "@/lib/reserved-post-slugs";
 import { normalizePhone, toWaDigits } from "@/lib/phone";
-import { sendPlatformMail } from "@/lib/mail";
+import { sendMailForTenant } from "@/lib/mail-dispatch.server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { publicUrl } from "@/lib/minio";
 
@@ -458,8 +458,8 @@ export async function createInquiry(tenant: ProgramTenant, input: InquiryInput, 
 <p>${esc(message).replace(/\n/g, "<br>")}</p>
 <p><b>Kiriman publik, belum diverifikasi.</b> Jangan mentransfer uang atau memberikan kode OTP kepada pengirim.</p>`;
   // Tidak ditunggu: pengunjung tak perlu menunggu email
-  void sendPlatformMail({ to: orgEmail, fromName: tenant.name, subject: `Permintaan pencarian: ${program.title}`, html })
-    .catch((err) => console.error("[program mail]", err));
+  void sendMailForTenant(createTenantDb(tenant.slug), { to: orgEmail, subject: `Permintaan pencarian: ${program.title}`, html })
+    .then((r) => { if (!r.ok) console.error("[program mail]", r.error); });
   return { ok: true, mailed: true };
 }
 

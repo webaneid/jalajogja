@@ -173,3 +173,11 @@ dugaan cache negatif SOA 1800 dtk) — ulang uji; bila tetap FAIL, baca header `
   memakai akun dan domain sendiri; tanpa itu email tetap keluar lewat platform.
 - Username yang bukan alamat email (`resend`) mewajibkan **Email Pengirim**; tanpa itu From menjadi `<resend>` dan
   ditolak penyedia.
+
+## Jalur pengirim per jenis email (2027-01-01)
+
+Aturan: SMTP tenant dulu; kosong atau gagal → SMTP platform (`sendMailForTenant`).
+**Selalu platform** (sengaja): reset password, kode OTP klaim akun, undangan staf, pemberitahuan sambungan akun
+dilepas, dan kode aktivasi dari admin platform. Alasannya: pengurus tenant bisa membaca isi email di penyedia SMTP
+miliknya, sedangkan tautan/kode itu membuktikan kepemilikan akun yang berlaku lintas tenant. Jangan dipindah ke SMTP
+tenant.
