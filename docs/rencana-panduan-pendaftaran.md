@@ -57,3 +57,18 @@ popup cabang bisa dilewati. Belum diuji: bayar iuran, persetujuan, daftar lewat 
 - Langkah gabung mengikuti syarat WAJIB di `/settings/keanggotaan`: donasi → "Gabung dan infaq" (tidak disebut iuran),
   produk → "Gabung dan bayar", keduanya → "Gabung, bayar, dan infaq", tanpa syarat wajib → "Gabung".
 - Tagihan menunggu dari donasi saja disebut "infaq" (`joinWording` di `lib/membership-config.ts`).
+
+## Perbaikan: "pendaftaran belum selesai" tidak terbaca (2027-01-01)
+Temuan: anggota yang sudah mengisi data diri berhenti. Di forum mereka hanya melihat lapisan hijau di kartu anggota, karena
+tanpa tanda `forum_intent` tidak ada popup maupun kartu langkah.
+
+- **Langkah mengikuti syarat forum itu** (tidak berubah): data diri → data direktori yang modulnya aktif → gabung
+  (infaq/bayar sesuai pengaturan) → persetujuan bila diminta.
+- **Yang hanya mampir** di forum (belum mendaftar) sekarang juga mendapat kartu dan popup, **bisa ditutup**, dengan judul
+  "Anda belum menjadi anggota". Ini mengganti aturan "yang mampir tidak diganggu".
+- **Popup wajib** tetap hanya untuk pendaftar. Tambahan cara jadi pendaftar: mengisi data diri di forum itu saat datanya
+  belum lengkap. Orang yang datanya sudah lengkap lalu mengoreksi profil tidak ditandai.
+- Popup dan kartu memakai satu tampilan: judul "Pendaftaran Anda belum selesai", "Langkah X dari N" + batang kemajuan,
+  pilihan langsung berupa tombol, dan langkah sesudahnya.
+- Lapisan hijau di kartu anggota disembunyikan selama kartu langkah tampil (tetap dipakai untuk ditangguhkan/ditolak).
+- Label di bawah nama pada forum: "Pendaftaran belum selesai" (dulu "Lengkapi Data"). Tanpa migration.

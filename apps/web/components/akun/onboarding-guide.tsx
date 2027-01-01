@@ -4,7 +4,7 @@
 import * as React from "react";
 import { usePathname } from "next/navigation";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { OnboardingSteps } from "@/components/akun/onboarding-steps";
+import { OnboardingProgress, onboardingHeading } from "@/components/akun/onboarding-progress";
 import { signOut } from "@/lib/auth-client";
 import { ONBOARDING_REFRESH_EVENT, type Onboarding } from "@/lib/onboarding";
 
@@ -64,18 +64,10 @@ export function OnboardingGuide({ slug, baseUrl }: { slug: string; baseUrl: stri
   return (
     <Dialog open onOpenChange={(o) => { if (!o) skip(); }}>
       <DialogContent className="public-layout max-h-[90vh] overflow-y-auto sm:max-w-md" showCloseButton={!data.mandatory}>
-        <DialogTitle>{data.title}</DialogTitle>
-        <DialogDescription>{data.text}</DialogDescription>
-        <div className="rounded-xl border border-border p-4">
-          <OnboardingSteps data={data} />
-        </div>
+        <DialogTitle>{onboardingHeading(data)}</DialogTitle>
+        <DialogDescription className="sr-only">{data.title}</DialogDescription>
+        <OnboardingProgress data={data} baseUrl={baseUrl} />
         <div className="flex min-w-0 flex-col gap-2">
-          {data.actions.map((a, i) => (
-            <a key={a.href} href={`${baseUrl}${a.href}`}
-              className={`btn btn-md btn-full whitespace-normal! text-center ${i === 0 ? "btn-primary" : "btn-outline-primary"}`}>
-              {a.label}
-            </a>
-          ))}
           {data.mandatory ? (
             <button type="button" className="btn btn-ghost btn-sm"
               onClick={() => void signOut({ fetchOptions: { onSuccess: () => { window.location.href = baseUrl || "/"; } } })}>

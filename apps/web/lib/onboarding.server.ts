@@ -25,13 +25,25 @@ export async function recordForumIntent(slug: string, memberId: string): Promise
   }
 }
 
+/**
+ * Mengisi data diri di forum saat datanya belum lengkap = sedang mendaftar di sana. Yang datanya sudah lengkap
+ * (hanya mengoreksi profil) tidak ditandai, supaya tidak kena popup wajib. Slug dari klien: dicek ke DB dulu.
+ */
+export async function recordForumIntentOnDataEntry(slug: string, memberId: string): Promise<void> {
+  const [tenant] = await db.select({ type: tenants.tenantType }).from(tenants)
+    .where(and(eq(tenants.slug, slug), eq(tenants.isActive, true))).limit(1);
+  if (tenant?.type !== "forum") return;
+  if ((await checkMemberEligibility(memberId, [])).eligible) return;
+  await recordForumIntent(slug, memberId);
+}
+
 const DIRECTORY_CHOICE: Record<EkosistemModule, string> = {
   profesional: "Saya profesional, ASN, pegawai, atau pendidik",
   usaha:       "Saya memiliki usaha",
   pesantren:   "Saya memiliki lembaga pendidikan/kursus",
 };
 
-/** null = bukan urusan tenant ini (hanya mampir, ditangguhkan, ditolak). */
+/** null = bukan urusan tenant ini (mampir di cabang/angkatan, ditangguhkan, ditolak). */
 export async function getOnboarding(slug: string, memberId: string): Promise<Onboarding | null> {
   const [tenant] = await db
     .select({ id: tenants.id, name: tenants.name, type: tenants.tenantType })
@@ -49,10 +61,9 @@ export async function getOnboarding(slug: string, memberId: string): Promise<Onb
     .limit(1);
 
   if (!isForum && !row) return null;
-  if (isForum) {
-    if (row?.forumStatus === "suspended" || row?.forumStatus === "rejected") return null;
-    if (!row && !(await getSetting(tenantDb, intentKey(memberId), "forum"))) return null;
-  }
+  if (row?.forumStatus === "suspended" || row?.forumStatus === "rejected") return null;
+  // Forum: belum mendaftar = hanya mampir, tetap diarahkan tetapi popupnya bisa ditutup
+  const applicant = !!row || !!(await getSetting(tenantDb, intentKey(memberId), "forum"));
 
   const modulesConfig = await getEnabledEkosistemModules(tenantDb);
   const modules       = enabledModuleList(modulesConfig);
@@ -131,8 +142,9 @@ export async function getOnboarding(slug: string, memberId: string): Promise<Onb
 
   return {
     tenantName: tenant.name,
-    // Forum: syarat sah, tidak bisa dilewati — kecuali sudah jadi anggota
-    mandatory: isForum && !active,
+    // Forum: syarat sah bagi pendaftar, tidak bisa dilewati — kecuali sudah jadi anggota
+    mandatory: isForum && applicant && !active,
+    applicant,
     steps, current, title, text, actions,
   };
 }

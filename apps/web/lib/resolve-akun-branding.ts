@@ -39,7 +39,7 @@ async function getTenantPrimaryColor(slug: string): Promise<string | null> {
 // Prasyarat BARU sebelum ketiga langkah di atas dievaluasi jadi "Anggota X": profil
 // member harus lolos checkMemberEligibility() (data pribadi Step1+2 lengkap + minimal 1
 // dari usaha/pesantren/profesional) — SAMA untuk SEMUA tipe tenant, bukan cuma forum.
-// Belum lolos → memberLabel selalu "Lengkapi Data" + verified:false (checkmark tidak
+// Belum lolos → memberLabel "Lengkapi Data" (forum: "Pendaftaran belum selesai") + verified:false (checkmark tidak
 // ditampilkan caller), TAPI logo/orgName/primaryColor tetap di-resolve normal (identitas
 // visual kartu tidak berubah, cuma klaim status keanggotaannya yang jujur).
 //
@@ -176,7 +176,8 @@ export async function resolveAkunBranding(
   };
 
   if (!eligibility.eligible) {
-    return { ...branding, memberLabel: "Lengkapi Data", verified: false };
+    const memberLabel = browsedTenant?.tenantType === "forum" ? "Pendaftaran belum selesai" : "Lengkapi Data";
+    return { ...branding, memberLabel, verified: false };
   }
   return { ...branding, verified: true };
 }

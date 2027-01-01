@@ -269,6 +269,8 @@ export default async function AkunPage({ params }: { params: Params }) {
 
   const onboarding = isMember && identity.memberId ? await getOnboarding(slug, identity.memberId) : null;
   const onboardingCard = onboarding && <OnboardingCard data={onboarding} baseUrl={baseUrl} />;
+  // Satu ajakan saja: selama kartu langkah tampil, lapisan di kartu anggota tidak dipasang
+  if (onboarding?.current) showEligibilityOverlay = false;
 
   return (
     <>

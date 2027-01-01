@@ -549,7 +549,7 @@ export function LengkapiForm({ admin }: { admin?: AdminMode }) {
         waliSantri:          waliSantri || null,
         primaryCabangRefId:  primaryCabangRefId || null,
       };
-      const failed = admin ? await saveIdentityAsAdmin(payload) : await send("/api/akun/member-data", "PATCH", payload);
+      const failed = admin ? await saveIdentityAsAdmin(payload) : await send("/api/akun/member-data", "PATCH", { ...payload, slug });
       if (failed) { setError(failed); return; }
       advance(2);
     } finally {

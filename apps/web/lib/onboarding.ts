@@ -5,6 +5,7 @@ export type OnboardingAction = { label: string; href: string };  // href relatif
 export type Onboarding = {
   tenantName: string;
   mandatory:  boolean;
+  applicant:  boolean;                   // false = forum: belum mendaftar, hanya mampir
   steps:      OnboardingStep[];
   current:    OnboardingStepKey | null;  // null = semua selesai
   title:      string;

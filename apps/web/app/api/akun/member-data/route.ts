@@ -11,6 +11,7 @@ import {
   encryptPii, hashPiiForLookup,
 } from "@jalajogja/db";
 import { loadMemberData } from "@/lib/member-data/loaders.server";
+import { recordForumIntentOnDataEntry } from "@/lib/onboarding.server";
 import { auth } from "@/lib/auth";
 
 // ─── Helper ──────────────────────────────────────────────────────────────────
@@ -58,6 +59,7 @@ export async function PATCH(req: NextRequest) {
 
 
   const body = await req.json() as {
+    slug?:          string;   // forum tempat wizard diisi
     name?:           string;
     nik?:            string;
     stambukNumber?:  string;
@@ -117,6 +119,10 @@ export async function PATCH(req: NextRequest) {
     const effectiveBirthDate = (body.birthDate ?? member.birthDate) || null;
     updateData.memberNumber = await generateMemberNumber(db, effectiveBirthDate);
   }
+
+  // Dicek SEBELUM menyimpan: datanya masih belum lengkap berarti sedang mendaftar
+  if (typeof body.slug === "string") await recordForumIntentOnDataEntry(body.slug, member.id)
+    .catch((err) => console.error("[member-data] tanda pendaftar", err));
 
   await db.update(members).set(updateData).where(eq(members.id, member.id));
 
