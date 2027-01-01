@@ -13,6 +13,8 @@ import { getIncompleteMemberIds } from "@/lib/member-incomplete.server";
 import { getPendingMembers } from "@/lib/member-pending.server";
 import { resolveForumStatusBadge, shouldShowAccountBadge, type ForumStatus } from "@/lib/forum-status-badge";
 import { ForumStatusActions } from "@/components/members/forum-status-actions";
+import { OrgFilter } from "@/components/members/org-filter";
+import { listOrgOptions, resolveOrg } from "@/lib/pusat-org.server";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "Aktif",
@@ -47,16 +49,21 @@ export default async function MembersPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>;
-  searchParams: Promise<{ q?: string; status?: string; page?: string; unclaimed?: string; incomplete?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string; unclaimed?: string; incomplete?: string; org?: string }>;
 }) {
   const { tenant: slug } = await params;
-  const { q = "", status = "", page = "1", unclaimed = "", incomplete = "" } = await searchParams;
+  const { q = "", status = "", page = "1", unclaimed = "", incomplete = "", org = "" } = await searchParams;
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
   if (!hasReadAccess(access.tenantUser, "anggota")) redirect(`/app/${slug}/dashboard`);
 
-  const isForumTenant = access.tenant.tenantType === "forum";
+  // IKPM Pusat bisa menyaring satu organisasi: daftar, status, dan nomor diambil dari keanggotaan organisasi itu
+  const isPusat = access.tenant.tenantType === "pusat";
+  const target = await resolveOrg(access.tenant.tenantType, org);
+  const scope = target ?? { id: access.tenant.id, slug, name: access.tenant.name, tenantType: access.tenant.tenantType };
+  const orgOptions = isPusat ? await listOrgOptions() : [];
+  const isForumTenant = scope.tenantType === "forum";
   const unclaimedOnly = unclaimed === "1";
   // Label "Data Belum Lengkap" hanya ada untuk anggota aktif di luar forum
   const incompleteOnly = incomplete === "1" && !isForumTenant && (status === "" || status === "active");
@@ -83,7 +90,7 @@ export default async function MembersPage({
       tenantMemberships,
       and(
         eq(tenantMemberships.memberId, members.id),
-        eq(tenantMemberships.tenantId, access.tenant.id)
+        eq(tenantMemberships.tenantId, scope.id)
       )
     );
 
@@ -100,12 +107,12 @@ export default async function MembersPage({
     conditions.push(eq(tenantMemberships.status, status as "active" | "inactive" | "alumni"));
   }
   // Pendaftar mandiri yang belum resmi punya halaman sendiri (Anggota Pending)
-  const pendingIds = (await getPendingMembers(access.tenant.id, access.tenant.tenantType, slug)).map((p) => p.id);
+  const pendingIds = (await getPendingMembers(scope.id, scope.tenantType, scope.slug)).map((p) => p.id);
   if (pendingIds.length) conditions.push(notInArray(members.id, pendingIds));
 
   if (unclaimedOnly) conditions.push(isNull(members.betterAuthUserId));
   // Dipakai untuk label per baris sekaligus filter (satu query, aturan sama)
-  const incompleteIds = isForumTenant ? [] : await getIncompleteMemberIds(access.tenant.id);
+  const incompleteIds = isForumTenant ? [] : await getIncompleteMemberIds(scope.id);
   if (incompleteOnly) {
     conditions.push(incompleteIds.length ? inArray(members.id, incompleteIds) : sql`false`);
   }
@@ -126,7 +133,7 @@ export default async function MembersPage({
     .orderBy(members.name);
   const rows = fetched.slice(0, PAGE_SIZE);
   const hasNext = fetched.length > PAGE_SIZE;
-  const filter = { q, status, unclaimed: unclaimedOnly, incomplete: incompleteOnly };
+  const filter = { q, status, unclaimed: unclaimedOnly, incomplete: incompleteOnly, org: target?.slug };
 
   // "Data Belum Lengkap" (§ 8 docs/arsitektur-gabung-forum.md) — murni label tampilan.
   const incompleteSet = new Set(incompleteIds);
@@ -136,18 +143,18 @@ export default async function MembersPage({
     : ["", "active", "inactive", "alumni"].map((s) => ({ value: s, label: s === "" ? "Semua" : STATUS_LABEL[s] }));
 
   return (
-    <ListPage title="Data Anggota" description={`Data anggota ${access.tenant.name}`}
+    <ListPage title="Data Anggota" description={`Data anggota ${scope.name}`}
       actions={<>
           {canManageMembership(access.tenantUser) && (
             <Link
-              href={`/app/${slug}/members/export`}
+              href={`/app/${slug}/members/export${target ? `?org=${target.slug}` : ""}`}
               className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
             >
               <Download className="h-4 w-4" />
               Export
             </Link>
           )}
-          <Can action="write" module="anggota">
+          {!target && <Can action="write" module="anggota">
             <Link
               href={`/app/${slug}/members/import`}
               className="flex items-center gap-2 rounded-lg border border-border px-4 py-2
@@ -156,8 +163,8 @@ export default async function MembersPage({
               <Upload className="h-4 w-4" />
               Import Anggota
             </Link>
-          </Can>
-          <Can action="write" module="anggota">
+          </Can>}
+          {!target && <Can action="write" module="anggota">
             <Link
               href={`/app/${slug}/members/new`}
               className="flex items-center gap-2 rounded-lg bg-primary px-4 py-2
@@ -166,8 +173,10 @@ export default async function MembersPage({
               <UserPlus className="h-4 w-4" />
               Tambah Anggota
             </Link>
-          </Can>
+          </Can>}
       </>}>
+      {isPusat && <OrgFilter path={`/app/${slug}/members`} options={orgOptions} value={target?.slug ?? ""} />}
+
       {/* Filter & Search */}
       <div className="flex flex-wrap items-center gap-3">
         <form className="flex items-center gap-2">
@@ -181,6 +190,7 @@ export default async function MembersPage({
                          focus:outline-none focus:ring-2 focus:ring-ring"
             />
           </div>
+          {target && <input type="hidden" name="org" value={target.slug} />}
           {status && <input type="hidden" name="status" value={status} />}
           {unclaimedOnly && <input type="hidden" name="unclaimed" value="1" />}
           {incompleteOnly && <input type="hidden" name="incomplete" value="1" />}
@@ -190,7 +200,7 @@ export default async function MembersPage({
           >
             Cari
           </button>
-          {(q || status || unclaimedOnly || incompleteOnly) && (
+          {(q || status || unclaimedOnly || incompleteOnly || target) && (
             <Link
               href={`/app/${slug}/members`}
               className="h-9 flex items-center px-3 text-sm text-muted-foreground hover:text-foreground"
@@ -265,7 +275,7 @@ export default async function MembersPage({
               </span>
             );
           } },
-          ...(isForumTenant ? [{ key: "actions", header: "Aksi", card: "actions" as const, cell: (m: (typeof rows)[number]) => <ForumStatusActions slug={slug} memberId={m.id} forumStatus={m.forumStatus as ForumStatus | null} /> }] : []),
+          ...(isForumTenant && !target ? [{ key: "actions", header: "Aksi", card: "actions" as const, cell: (m: (typeof rows)[number]) => <ForumStatusActions slug={slug} memberId={m.id} forumStatus={m.forumStatus as ForumStatus | null} /> }] : []),
         ]}
       />
 

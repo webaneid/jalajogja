@@ -10,6 +10,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getEnabledEkosistemModules } from "@/lib/ekosistem-modules.server";
 import { availableExportGroups, EXPORT_AGREEMENT_VERSION } from "@/lib/member-export-columns";
 import { buildMemberExport } from "@/lib/member-export.server";
+import { resolveOrg } from "@/lib/pusat-org.server";
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
@@ -23,7 +24,7 @@ function sameOrigin(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Permintaan ditolak.", 403);
 
-  const body = await req.json().catch(() => null) as { slug?: unknown; columns?: unknown; agreement?: unknown } | null;
+  const body = await req.json().catch(() => null) as { slug?: unknown; columns?: unknown; agreement?: unknown; org?: unknown } | null;
   if (!body || typeof body.slug !== "string" || !Array.isArray(body.columns)) return fail("Permintaan tidak valid.", 400);
 
   const access = await getTenantAccess(body.slug);
@@ -31,8 +32,14 @@ export async function POST(req: NextRequest) {
   if (!canManageMembership(access.tenantUser)) return fail("Hanya owner, ketua, atau sekretaris yang bisa mengekspor data anggota.", 403);
   if (body.agreement !== EXPORT_AGREEMENT_VERSION) return fail("Setujui pernyataan tanggung jawab lebih dulu (muat ulang halaman bila perlu).", 400);
 
+  // Filter organisasi hanya milik IKPM Pusat; slug yang tidak sah ditolak, bukan diam-diam mengekspor semuanya
+  const orgSlug = typeof body.org === "string" ? body.org : "";
+  const target = await resolveOrg(access.tenant.tenantType, orgSlug);
+  if (orgSlug && !target) return fail("Organisasi tidak tersedia.", 403);
+  const scope = target ?? { id: access.tenant.id, slug: body.slug, tenantType: access.tenant.tenantType };
+
   const modules = await getEnabledEkosistemModules(createTenantDb(body.slug));
-  const groups = availableExportGroups(access.tenant.tenantType === "forum", modules);
+  const groups = availableExportGroups(scope.tenantType === "forum", modules);
   const allowed = new Set(groups.flatMap((g) => g.columns.map((c) => c.key)));
   const columns = [...new Set(body.columns.filter((c): c is string => typeof c === "string" && allowed.has(c)))];
   if (!columns.length) return fail("Pilih minimal satu kolom.", 400);
@@ -43,19 +50,19 @@ export async function POST(req: NextRequest) {
 
   try {
     const file = await buildMemberExport({
-      tenantId: access.tenant.id, tenantType: access.tenant.tenantType, slug: body.slug, groups, columns,
+      tenantId: scope.id, tenantType: scope.tenantType, slug: scope.slug, groups, columns,
     });
     const [account] = await db.select({ email: user.email }).from(user).where(eq(user.id, access.userId)).limit(1);
     await db.insert(memberExportLogs).values({
       tenantId: access.tenant.id, tenantSlug: access.tenant.slug, exportedBy: access.userId, exporterEmail: account?.email ?? null,
       columns: file.columns, rowCount: file.rowCount, agreementVersion: EXPORT_AGREEMENT_VERSION,
-      ip: req.headers.get("x-real-ip"),
+      ip: req.headers.get("x-real-ip"), orgSlug: target?.slug ?? null,
     });
     const date = new Date().toISOString().slice(0, 10);
     return new Response(new Uint8Array(file.buffer), {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-        "Content-Disposition": `attachment; filename="anggota-${access.tenant.slug}-${date}.xlsx"`,
+        "Content-Disposition": `attachment; filename="anggota-${target?.slug ?? access.tenant.slug}-${date}.xlsx"`,
         "Cache-Control": "no-store",
       },
     });

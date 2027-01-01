@@ -1195,7 +1195,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
 - **2027-01-02 — Kirim ke PP (laporan tahunan ke tenant IKPM Pusat, ADR-0017): commit lokal, BELUM push/deploy.
-  Migration 0141 wajib sebelum kode.** Sisa rencana Pusat (anggota hanya-lihat, impor PP): `docs/rencana-tenant-pusat.md`.
+  Migration 0141 + 0142 wajib sebelum kode.** Juga filter + ekspor anggota per organisasi di Pusat. Sisa (anggota
+  hanya-lihat, impor PP): `docs/rencana-tenant-pusat.md`.
   DB lokal punya tenant `ikpm-pusat` untuk pengembangan (akun `pusat@lokal.test`).
 - **2027-01-02 — SEO situs Jalakarta (`/tentang`, sitemap, Search Console/GTM/GA4/Bing di `/platform/settings`): commit lokal,
   BELUM push/deploy. Migration 0140 wajib sebelum kode.** Hanya halaman Jalakarta; tenant tidak ikut. `docs/rencana-seo-platform.md`.

@@ -33,6 +33,11 @@ Butir 4 mengubah prinsip "Pusat tidak membaca data tenant lain": perlu ADR baru.
 - Pusat: menu **Laporan Tahunan** berisi daftar cabang dan forum aktif (marhalah tidak wajib), sudah/belum mengirim;
   klik nama organisasi untuk laporan tiap tahun beserta PDF-nya. Butuh akses modul `laporan`.
 
+### Butir 1: selesai (2027-01-02)
+Di menu Anggota Pusat ada filter organisasi (cabang, forum, marhalah). Daftar, status, nomor forum, dan ekspor mengikuti
+keanggotaan organisasi terpilih, sama dengan yang dilihat organisasi itu. Ekspor dicatat beserta organisasinya
+(`member_export_logs.org_slug`, migration 0142). Butir 2 (hanya lihat) **belum**.
+
 ## 4. Pencocokan berlapis saat impor (keputusan user)
 Penanda: **nomor HP, email, nomor induk (stambuk), NIK**; lalu **nama** dan **tahun alumni**.
 Sekarang kode baru memakai HP, WhatsApp, dan email.
