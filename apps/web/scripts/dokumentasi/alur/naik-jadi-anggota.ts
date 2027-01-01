@@ -28,6 +28,12 @@ const alur: Alur = {
     await kirim.click();
     await page.waitForTimeout(3500);
     await foto("3-hasil");
+    // Tanpa gambar: pendaftar forum mendapat popup yang tidak punya "Nanti saja"
+    await bukaPublik("/akun");
+    const popup = page.getByRole("dialog");
+    await popup.getByRole("button", { name: "Keluar dari akun" }).waitFor();
+    await popup.getByRole("button", { name: "Tidak mau gabung" }).waitFor();
+    if (await popup.getByRole("button", { name: "Nanti saja" }).count()) throw new Error("popup pendaftar bisa ditunda");
   },
 };
 export default alur;

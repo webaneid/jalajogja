@@ -129,4 +129,7 @@ memasang domain sungguhan, dan mendaftar akun baru lewat email sampai selesai (p
 | 65 | Alasan menolak mitra tidak sampai ke pemohon: tidak ada pesan, dan halaman `/akun/mitra` tidak menampilkannya. Padahal kolomnya bertuliskan "untuk dikirim ke pemohon" | Anggota tidak tahu kenapa ditolak. Panduan menyarankan memberi tahu langsung |
 | 66 | Komputer 1280 piksel: tombol **Tolak** di tabel pengajuan mitra terpotong di kanan | Harus menggeser tabel |
 
+| 67 | Sesudah **Tidak mau gabung** diklik di `/akun`, popup hilang tetapi kartu "Anda belum menjadi anggota" tetap tampil sampai halaman dimuat ulang (`onboarding-guide.tsx`, `decline()` tidak memanggil `router.refresh()`) | Anggota mengira pilihannya tidak tersimpan |
+| 68 | Anggota forum yang sudah aktif tetapi belum mengisi usaha/profesional/pesantren mendapat judul "Pendaftaran Anda belum selesai" dan teks "Wajib diisi sebelum bergabung" | Anggota lama bingung, seolah belum terdaftar |
+
 Tidak dicoba: mencetak label di printer sungguhan dan pelacakan kurir sungguhan.
