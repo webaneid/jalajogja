@@ -9,6 +9,7 @@ import {
   Package,
   Settings,
   MapPin,
+  Inbox,
   UserCog,
 } from "lucide-react";
 import type { PlatformUserRole } from "@jalajogja/db";
@@ -16,6 +17,7 @@ import type { PlatformUserRole } from "@jalajogja/db";
 const NAV_ITEMS = [
   { label: "Dashboard",  href: "/platform/dashboard", icon: LayoutDashboard },
   { label: "Tenant",     href: "/platform/tenants",   icon: Building2 },
+  { label: "Pengajuan",  href: "/platform/pengajuan", icon: Inbox },
   { label: "PC IKPM",   href: "/platform/cabang",    icon: MapPin },
   { label: "Akun Anggota", href: "/platform/anggota", icon: UserCog },
   { label: "Tim",        href: "/platform/users",     icon: Users },

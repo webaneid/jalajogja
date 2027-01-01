@@ -227,7 +227,7 @@ pasca-login) — **jangan diduplikasi di sini**, referensi utamanya:
 | Topik | Dokumen |
 |---|---|
 | Laporan Tahunan (format PP IKPM, kegiatan per Program Pokok) | `docs/rencana-laporan-tahunan.md` |
-| Pendaftaran organisasi di platform (ajukan → disetujui) — tahap 1 (identitas platform, migration 0138) dan tahap 2 (halaman depan, daftar, masuk) selesai; tahap 3 (pengajuan) belum | `docs/rencana-pendaftaran-tenant.md` |
+| Pendaftaran organisasi di platform (ajukan → disetujui) — tahap 1 (identitas platform, migration 0138) dan tahap 2 (halaman depan, daftar, masuk) dan tahap 3 (pengajuan + persetujuan, migration 0139) selesai | `docs/rencana-pendaftaran-tenant.md` |
 | Add-on Ongkos Kirim (RajaOngkir, dropship mitra) | `docs/arsitektur-addon-ongkir.md` |
 | Section landing "CTA" | `docs/arsitektur-cta-section.md` |
 | Section landing "Keunggulan/Layanan" | `docs/arsitektur-keunggulan-section.md` |
@@ -1194,6 +1194,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2027-01-01 — Pendaftaran organisasi tahap 1–3 + Syarat/Privasi: commit lokal, BELUM push/deploy.** Migration **0138 + 0139
+  wajib sebelum kode** (bersama 0137). Slug tenant baru wajib lolos `RESERVED_SLUGS` (`lib/tenant-provision.server.ts`).
+  `docs/rencana-pendaftaran-tenant.md`.
 - **2027-01-01 — Satu font brand untuk website dan dokumen: commit lokal, BELUM push/deploy. Migration 0137 wajib sebelum kode.**
   Daftar font HANYA di `apps/web/lib/fonts.ts`; berkas di `public/fonts`. `docs/rencana-font-brand.md` § 8.
   Pengaturan Website + SEO pindah ke Website → Pengaturan (`/website/pengaturan/*`), alamat lama dialihkan.

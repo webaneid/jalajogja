@@ -4,7 +4,7 @@ import "server-only";
 // PEMANGGIL wajib sudah membuktikan email dikuasai pendaftar (tautan email, atau Google yang menjamin emailnya).
 import { createHash, randomBytes } from "node:crypto";
 import { and, eq, gt, isNull } from "drizzle-orm";
-import { db, user, account, members, contacts, profiles, platformSettings, verification } from "@jalajogja/db";
+import { db, user, account, members, contacts, profiles, platformSettings, verification, termsAcceptances } from "@jalajogja/db";
 import { auth } from "@/lib/auth";
 import { findMemberByEmail } from "@/lib/google-register.server";
 import { normalizePhone } from "@/lib/phone";
@@ -13,6 +13,7 @@ import { bumpEditVersion } from "@/lib/member-lock.server";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isValidEmailAddress, sendPlatformMail } from "@/lib/mail";
 import { escapeHtml } from "@/lib/certificate-safety";
+import { LEGAL_VERSION } from "@/lib/legal";
 
 export async function getPlatformIdentity() {
   const [row] = await db.select().from(platformSettings).where(eq(platformSettings.id, "default")).limit(1);
@@ -27,7 +28,7 @@ export async function getPlatformIdentity() {
 }
 
 const identifierOf = (token: string) => `platform-signup:${createHash("sha256").update(token).digest("hex")}`;
-const appUrl = () => (process.env.BETTER_AUTH_URL ?? "https://jalakarta.com").replace(/\/$/, "");
+export const appUrl = () => (process.env.BETTER_AUTH_URL ?? "https://jalakarta.com").replace(/\/$/, "");
 
 /** Kirim tautan pendaftaran. Tidak membocorkan apakah email sudah terdaftar. */
 export async function requestSignup(rawEmail: string): Promise<"sent" | "invalid" | "too_many"> {
@@ -143,6 +144,7 @@ export async function createPlatformAccount(p: ProvenEmail, input: SignupInput):
     } else {
       await db.insert(profiles).values({ name, email: p.email, phone, whatsapp: phone, betterAuthUserId: created.id });
     }
+    await db.insert(termsAcceptances).values({ userId: created.id, version: LEGAL_VERSION, context: "daftar" });
     return null;
   } catch (err) {
     // Jangan tinggalkan akun login tanpa data

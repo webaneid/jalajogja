@@ -124,3 +124,18 @@ Stambuk:                                 Stambuk:
 ```
 
 Bila pemohon adalah Ketua Marhalah sendiri, sekretaris atau pengurus lain ikut menandatangani sebagai saksi.
+
+## Tahap 3 — selesai (2027-01-01), belum push
+
+- Migration **0139** (`tenant_applications`, `terms_acceptances`) wajib sebelum kode.
+- Pemohon: `/mulai` (status) → `/mulai/pengajuan` (formulir). Platform: `/platform/pengajuan`.
+- Inti di `lib/tenant-application.server.ts`; pembuatan tenant dipakai bersama lewat `lib/tenant-provision.server.ts`.
+- Email harus terverifikasi. Akun lama memverifikasi lewat tautan yang hanya berlaku saat masuk di akun yang sama.
+- Dokumen di bucket `private-platform-applications`, hanya owner/admin platform. Foto diubah ke WebP, PDF maks 5 MB.
+- Disetujui: tenant dibuat, akun publik dijadikan anggota (aturan upgrade yang sama), lalu jadi owner. Data yang bentrok
+  dengan anggota lain harus dirapikan dulu.
+- Keputusan hanya dari status `menunggu` (klaim atomik). Bila server mati di tengah persetujuan, status tertinggal
+  `diproses` dan harus dikembalikan lewat DB.
+- Syarat & Privasi: teks di `lib/legal.ts` (versi `LEGAL_VERSION`, persetujuan dicatat). **Belum ditinjau penasihat
+  hukum**; bentuk badan usaha Webane dan domisili pengadilan belum disebut.
+- Belum: tagihan/biaya, WhatsApp otomatis, pemasangan domain (dicatat saja).
