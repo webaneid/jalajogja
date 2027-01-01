@@ -1193,6 +1193,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2027-01-01 — Menu navigasi dengan submenu (dua tingkat) + perbaikan SVG unggahan: commit lokal, BELUM push/deploy.**
+  Menu publik WAJIB dirender lewat `components/website/public/nav/`. Setelah deploy jalankan `scripts/harden-svg.ts`
+  (dry-run lalu `--apply`) di VPS. Tanpa migration. `docs/arsitektur-menu-navigasi.md`.
 - **2026-12-30 — Program Kerja (tahap 1–5), periode otomatis dari tanggal, pengurus lama + sejarah ketua: DEPLOYED di VPS**
   (sampai `eb38ff25`, migration 0128–0132; `/susunan-pengurus/sejarah` 200, log error kosong; fitur di balik login belum
   dikonfirmasi user di produksi). Akses dari jabatan di divisi (ADR-0013). Pelaksanaan =

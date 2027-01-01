@@ -1,37 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import {
-  DndContext,
-  closestCenter,
-  PointerSensor,
-  KeyboardSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-  arrayMove,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
 import { Button }   from "@/components/ui/button";
-import { Input }    from "@/components/ui/input";
 import { Label }    from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
-import { GripVertical, PlusIcon, Trash2, Check } from "lucide-react";
-import {
-  type NavItem,
-  type NavMenu,
-  createNavItem,
-} from "@/lib/nav-menu";
-import { PublicLinkPicker } from "@/components/ui/public-link-picker";
+import { Check } from "lucide-react";
+import type { NavMenu } from "@/lib/nav-menu";
+import { toEditorItems, toNavMenu, type EditorItem } from "@/lib/nav-menu-editor";
+import { NavMenuEditor } from "@/components/settings/nav-menu-editor";
 import {
   HEADER_DESIGN_IDS, HEADER_DESIGN_LABELS, HEADER_DESIGNS, type HeaderDesignId,
 } from "@/lib/header-designs";
@@ -45,80 +23,6 @@ import {
 import { CanSave } from "@/components/dashboard/permission-context";
 
 type PageOption = { slug: string; title: string };
-
-// ── Nav Item Row ──────────────────────────────────────────────────────────────
-
-function NavItemRow({
-  item,
-  slug,
-  onUpdate,
-  onDelete,
-}: {
-  item:     NavItem;
-  slug:     string;
-  onUpdate: (item: NavItem) => void;
-  onDelete: () => void;
-}) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: item.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.5 : 1,
-  };
-
-  const u = (patch: Partial<NavItem>) => onUpdate({ ...item, ...patch });
-
-  return (
-    <div ref={setNodeRef} style={style} className="border rounded-lg p-3 bg-white space-y-2">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className="text-muted-foreground cursor-grab active:cursor-grabbing touch-none"
-          {...attributes}
-          {...listeners}
-        >
-          <GripVertical className="h-4 w-4" />
-        </button>
-
-        <Input
-          value={item.label}
-          onChange={(e) => u({ label: e.target.value })}
-          placeholder="Label menu"
-          className="h-8 text-xs flex-1"
-        />
-
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8 text-destructive shrink-0"
-          onClick={onDelete}
-        >
-          <Trash2 className="h-3.5 w-3.5" />
-        </Button>
-      </div>
-
-      <div className="pl-6 space-y-1.5">
-        <PublicLinkPicker
-          slug={slug}
-          value={item.href}
-          onChange={(url) => u({ href: url })}
-          placeholder="Pilih halaman atau ketik URL..."
-          className="text-xs"
-        />
-        <div className="flex items-center gap-2">
-          <Switch
-            checked={item.external ?? false}
-            onCheckedChange={(v: boolean) => u({ external: v })}
-          />
-          <span className="text-xs text-muted-foreground">Buka di tab baru</span>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // ── Design Picker ─────────────────────────────────────────────────────────────
 
@@ -199,7 +103,8 @@ export function WebsiteSettingsClient({
   initialFooterDesign,
   pages,
 }: Props) {
-  const [menu,         setMenu]         = useState<NavMenu>(initialMenu);
+  const [menu,         setMenu]         = useState<EditorItem[]>(() => toEditorItems(initialMenu));
+  const [menuError,    setMenuError]    = useState<string | null>(null);
   const [homePage,     setHomePage]     = useState(initialHome);
   const [headerDesign, setHeaderDesign] = useState<HeaderDesignId>(initialHeaderDesign);
   const [footerDesign, setFooterDesign] = useState<FooterDesignId>(initialFooterDesign);
@@ -209,42 +114,18 @@ export function WebsiteSettingsClient({
   const [saved,         setSaved]  = useState(false);
   const [designSaved,   setDesSaved] = useState(false);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
-  );
-
-  function handleDragEnd(event: DragEndEvent) {
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      const oldIdx = menu.findIndex((i) => i.id === active.id);
-      const newIdx = menu.findIndex((i) => i.id === over.id);
-      setMenu(arrayMove(menu, oldIdx, newIdx));
-    }
-  }
-
-  function addItem() {
-    setMenu((prev) => [...prev, { ...createNavItem(), order: prev.length }]);
-  }
-
-  function updateItem(id: string, item: NavItem) {
-    setMenu((prev) => prev.map((i) => (i.id === id ? item : i)));
-  }
-
-  function deleteItem(id: string) {
-    setMenu((prev) => prev.filter((i) => i.id !== id));
-  }
-
   function handleSave() {
     start(async () => {
-      const ordered = menu.map((item, idx) => ({ ...item, order: idx }));
+      setMenuError(null);
       const res = await saveWebsiteSettingsAction(slug, {
         homepageSlug: homePage,
-        navMenu:      ordered,
+        navMenu:      toNavMenu(menu),
       });
       if (res.success) {
         setSaved(true);
         setTimeout(() => setSaved(false), 2500);
+      } else {
+        setMenuError(res.error ?? "Gagal menyimpan.");
       }
     });
   }
@@ -288,50 +169,12 @@ export function WebsiteSettingsClient({
         <div>
           <Label className="text-sm font-semibold">Menu Navigasi</Label>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Drag untuk atur urutan. Tampil di header website publik.
+            Seret untuk mengurutkan, geser ke kanan untuk menjadikannya submenu (maksimal dua tingkat). Tampil di header dan footer website.
           </p>
         </div>
 
-        <DndContext
-          id="nav-menu-dnd"
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleDragEnd}
-        >
-          <SortableContext
-            items={menu.map((i) => i.id)}
-            strategy={verticalListSortingStrategy}
-          >
-            <div className="space-y-2">
-              {menu.map((item) => (
-                <NavItemRow
-                  key={item.id}
-                  item={item}
-                  slug={slug}
-                  onUpdate={(updated) => updateItem(item.id, updated)}
-                  onDelete={() => deleteItem(item.id)}
-                />
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
-
-        {menu.length === 0 && (
-          <div className="border-2 border-dashed rounded-xl py-8 text-center text-sm text-muted-foreground">
-            Belum ada item menu.
-          </div>
-        )}
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="w-full gap-1.5"
-          onClick={addItem}
-        >
-          <PlusIcon className="h-3.5 w-3.5" />
-          Tambah Item Menu
-        </Button>
+        <NavMenuEditor slug={slug} items={menu} onChange={setMenu} />
+        {menuError && <p className="text-sm text-destructive">{menuError}</p>}
       </div>
 
       <CanSave module="website"><Button onClick={handleSave} disabled={isPending} className="w-full max-w-sm">

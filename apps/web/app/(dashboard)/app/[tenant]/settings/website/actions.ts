@@ -4,7 +4,7 @@ import { canEdit } from "@/lib/permissions";
 import { createTenantDb, upsertSetting } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { revalidatePath } from "next/cache";
-import type { NavMenu } from "@/lib/nav-menu";
+import { sanitizeNavMenu, type NavMenu } from "@/lib/nav-menu";
 import type { HeaderDesignId } from "@/lib/header-designs";
 import type { FooterDesignId } from "@/lib/footer-designs";
 
@@ -16,11 +16,14 @@ export async function saveWebsiteSettingsAction(
   if (!access) return { success: false, error: "Akses ditolak." };
   if (!(canEdit(access.tenantUser, "website"))) return { success: false, error: "Akses ditolak." };
 
+  const nav = sanitizeNavMenu(data.navMenu);
+  if ("error" in nav) return { success: false, error: nav.error };
+
   const tenantClient = createTenantDb(slug);
 
   await Promise.all([
     upsertSetting(tenantClient, "homepage_slug", "website", data.homepageSlug),
-    upsertSetting(tenantClient, "nav_menu",      "website", data.navMenu),
+    upsertSetting(tenantClient, "nav_menu",      "website", nav.menu),
   ]);
 
   revalidatePath(`/app/${slug}/settings/website`);

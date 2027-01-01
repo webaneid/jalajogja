@@ -1,4 +1,4 @@
-import { type NavItem, resolveNavHref } from "@/lib/nav-menu";
+import { FooterNavList } from "@/components/website/public/nav/footer-nav-list";
 import type { FooterProps } from "@/lib/footer-designs";
 import { SocialLinks } from "@/components/ui/social-links";
 import { displayPhone, toWaDigits } from "@/lib/phone";
@@ -82,17 +82,7 @@ export function ModernFooter({
           <div>
             <h6 className="text-white/55 text-xs tracking-widest uppercase mb-3">Navigasi</h6>
             <div className="flex flex-col gap-2 text-sm">
-              {navMenu.map((item: NavItem) => (
-                <a
-                  key={item.id}
-                  href={resolveNavHref(item)}
-                  target={item.external ? "_blank" : undefined}
-                  rel={item.external ? "noopener noreferrer" : undefined}
-                  className="text-white/85 hover:text-white transition-colors"
-                >
-                  {item.label}
-                </a>
-              ))}
+              <FooterNavList items={navMenu} linkClassName="text-white/85 hover:text-white transition-colors" />
             </div>
           </div>
         )}

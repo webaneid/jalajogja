@@ -1,9 +1,11 @@
 "use client";
 
+import { DesktopNavMenu } from "@/components/website/public/nav/desktop-nav-menu";
+import { MobileNavMenu } from "@/components/website/public/nav/mobile-nav-menu";
+
 import { useState, useEffect, useRef } from "react";
 import { Search, Menu, X, ChevronDown, User, LogOut, LayoutDashboard } from "lucide-react";
 import { authClient, signOut } from "@/lib/auth-client";
-import { resolveNavHref } from "@/lib/nav-menu";
 import type { HeaderProps } from "@/lib/header-designs";
 import { CartButton } from "@/components/website/public/layout/cart-button";
 import { checkDashboardAccessAction, getAkunAvatarAction, getTickerPostsAction } from "@/app/(public)/[tenant]/actions";
@@ -275,22 +277,11 @@ export function NewsHeader({
               header jadi 3 baris (bukan 4). Placeholder kosong tetap dirender saat navMenu
               kosong supaya grid-cols-[1fr_auto_1fr] tetap 3 kolom (logo/login tidak collapse). */}
           {navMenu.length > 0 ? (
-            <nav className="hidden md:flex items-center justify-center gap-6">
-              {navMenu.map((item) => {
-                const href = resolveNavHref(item);
-                return (
-                  <a
-                    key={item.id}
-                    href={href}
-                    target={item.external ? "_blank" : undefined}
-                    rel={item.external ? "noopener noreferrer" : undefined}
-                    className="text-sm font-semibold text-foreground hover:text-primary transition-colors no-underline whitespace-nowrap"
-                  >
-                    {item.label}
-                  </a>
-                );
-              })}
-            </nav>
+            <DesktopNavMenu
+              items={navMenu}
+              className="hidden md:flex items-center justify-center gap-6"
+              linkClassName="text-sm font-semibold text-foreground hover:text-primary transition-colors no-underline whitespace-nowrap"
+            />
           ) : (
             <div className="hidden md:block" />
           )}
@@ -414,18 +405,7 @@ export function NewsHeader({
 
           {/* Mobile Nav Links */}
           <div className="space-y-1">
-            {navMenu.map((item) => {
-              const href = resolveNavHref(item);
-              return (
-                <a
-                  key={item.id}
-                  href={href}
-                  className="block py-2 text-sm font-semibold text-foreground hover:text-primary no-underline border-b border-border/40"
-                >
-                  {item.label}
-                </a>
-              );
-            })}
+            <MobileNavMenu items={navMenu} linkClassName="py-2 text-sm font-semibold text-foreground hover:text-primary no-underline border-b border-border/40" />
           </div>
 
           {/* Mobile Auth Actions (Jika Belum Login) */}

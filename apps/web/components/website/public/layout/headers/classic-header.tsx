@@ -1,8 +1,10 @@
 "use client";
 
+import { DesktopNavMenu } from "@/components/website/public/nav/desktop-nav-menu";
+import { MobileNavMenu } from "@/components/website/public/nav/mobile-nav-menu";
+
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
-import { type NavItem, resolveNavHref } from "@/lib/nav-menu";
 import type { HeaderProps } from "@/lib/header-designs";
 import { AnnouncementBell } from "@/components/announcements/announcement-center";
 
@@ -35,23 +37,11 @@ export function ClassicHeader({ tenantSlug, siteName, logoUrl, navMenu, primaryC
           </a>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-1">
-            {navMenu.map((item: NavItem) => {
-              const href  = resolveNavHref(item);
-              const isExt = item.external ?? false;
-              return (
-                <a
-                  key={item.id}
-                  href={href}
-                  target={isExt ? "_blank" : undefined}
-                  rel={isExt ? "noopener noreferrer" : undefined}
-                  className="px-3 py-2 text-sm text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/60 transition-colors"
-                >
-                  {item.label}
-                </a>
-              );
-            })}
-          </nav>
+          <DesktopNavMenu
+            items={navMenu}
+            className="hidden md:flex items-center gap-1"
+            linkClassName="px-3 py-2 text-sm text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/60 transition-colors"
+          />
 
           <div className="flex items-center gap-1">
           <AnnouncementBell />
@@ -72,22 +62,11 @@ export function ClassicHeader({ tenantSlug, siteName, logoUrl, navMenu, primaryC
       {mobileOpen && (
         <div className="md:hidden border-t border-border bg-white">
           <nav className="px-4 py-3 space-y-0.5">
-            {navMenu.map((item: NavItem) => {
-              const href  = resolveNavHref(item);
-              const isExt = item.external ?? false;
-              return (
-                <a
-                  key={item.id}
-                  href={href}
-                  target={isExt ? "_blank" : undefined}
-                  rel={isExt ? "noopener noreferrer" : undefined}
-                  onClick={() => setMobileOpen(false)}
-                  className="block px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-md transition-colors"
-                >
-                  {item.label}
-                </a>
-              );
-            })}
+            <MobileNavMenu
+              items={navMenu}
+              onNavigate={() => setMobileOpen(false)}
+              linkClassName="px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-md transition-colors"
+            />
           </nav>
         </div>
       )}

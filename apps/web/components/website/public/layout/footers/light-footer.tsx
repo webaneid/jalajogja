@@ -1,4 +1,4 @@
-import { type NavItem, resolveNavHref } from "@/lib/nav-menu";
+import { FooterNavList } from "@/components/website/public/nav/footer-nav-list";
 import type { FooterProps } from "@/lib/footer-designs";
 import { SocialLinks } from "@/components/ui/social-links";
 import { displayPhone, toWaDigits } from "@/lib/phone";
@@ -50,8 +50,6 @@ export function LightFooter({
   const address = addressParts.length > 0 ? addressParts.join(", ") : null;
   const year    = new Date().getFullYear();
 
-  const col1 = navMenu.slice(0, Math.ceil(navMenu.length / 2));
-  const col2 = navMenu.slice(Math.ceil(navMenu.length / 2));
 
   return (
     <footer className="bg-gray-50 text-gray-600 border-t border-gray-200">
@@ -109,28 +107,7 @@ export function LightFooter({
               <p className="text-xs tracking-widest uppercase text-gray-400">Navigation</p>
               <p className="text-xl font-bold text-gray-900">Useful Links</p>
               <div className={`grid gap-x-8 gap-y-2 ${navMenu.length > 3 ? "grid-cols-2" : "grid-cols-1"}`}>
-                {col1.map((item: NavItem) => (
-                  <a
-                    key={item.id}
-                    href={resolveNavHref(item)}
-                    target={item.external ? "_blank" : undefined}
-                    rel={item.external ? "noopener noreferrer" : undefined}
-                    className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-                  >
-                    {item.label}
-                  </a>
-                ))}
-                {col2.map((item: NavItem) => (
-                  <a
-                    key={item.id}
-                    href={resolveNavHref(item)}
-                    target={item.external ? "_blank" : undefined}
-                    rel={item.external ? "noopener noreferrer" : undefined}
-                    className="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-                  >
-                    {item.label}
-                  </a>
-                ))}
+                <FooterNavList items={navMenu} linkClassName="text-sm text-gray-600 hover:text-gray-900 transition-colors" />
               </div>
             </div>
           )}

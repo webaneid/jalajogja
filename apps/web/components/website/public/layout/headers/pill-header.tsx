@@ -1,9 +1,12 @@
 "use client";
 
+import { DesktopNavMenu } from "@/components/website/public/nav/desktop-nav-menu";
+import { MobileNavMenu } from "@/components/website/public/nav/mobile-nav-menu";
+
 import { useState, useEffect, useRef } from "react";
 import { Search, Menu, X, ChevronDown, User, LogOut, LayoutDashboard } from "lucide-react";
 import { authClient, signOut } from "@/lib/auth-client";
-import { type NavItem, resolveNavHref } from "@/lib/nav-menu";
+import { type NavItem } from "@/lib/nav-menu";
 import type { HeaderProps } from "@/lib/header-designs";
 import { CartButton } from "@/components/website/public/layout/cart-button";
 import { checkDashboardAccessAction, getAkunAvatarAction } from "@/app/(public)/[tenant]/actions";
@@ -276,22 +279,7 @@ function MobileOverlay({
       </div>
       <nav className="flex-1 overflow-y-auto px-4 py-6 flex flex-col">
         <div className="border-t border-border flex flex-col">
-          {navMenu.map((item) => {
-            const href  = resolveNavHref(item);
-            const isExt = item.external ?? false;
-            return (
-              <a
-                key={item.id}
-                href={href}
-                target={isExt ? "_blank" : undefined}
-                rel={isExt ? "noopener noreferrer" : undefined}
-                onClick={onClose}
-                className="border-b border-border py-4 font-normal text-[17px]"
-              >
-                {item.label}
-              </a>
-            );
-          })}
+          <MobileNavMenu items={navMenu} onNavigate={onClose} linkClassName="border-b border-border py-4 font-normal text-[17px]" />
         </div>
         {!session?.user && (
           <div className="flex gap-2 mt-6">
@@ -347,23 +335,11 @@ export function PillHeader({ tenantSlug, siteName, logoUrl, navMenu, primaryColo
 
             {/* Nav — pill container, desktop only, centered in middle column */}
             {navMenu.length > 0 ? (
-              <nav className="hidden md:flex items-center gap-0.5 bg-muted/60 rounded-full p-1">
-                {navMenu.map((item) => {
-                  const href  = resolveNavHref(item);
-                  const isExt = item.external ?? false;
-                  return (
-                    <a
-                      key={item.id}
-                      href={href}
-                      target={isExt ? "_blank" : undefined}
-                      rel={isExt ? "noopener noreferrer" : undefined}
-                      className="px-4 py-2 rounded-full text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-background transition-colors whitespace-nowrap"
-                    >
-                      {item.label}
-                    </a>
-                  );
-                })}
-              </nav>
+              <DesktopNavMenu
+                items={navMenu}
+                className="hidden md:flex items-center gap-0.5 bg-muted/60 rounded-full p-1"
+                linkClassName="px-4 py-2 rounded-full text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-background transition-colors whitespace-nowrap"
+              />
             ) : (
               <div className="hidden md:block" />
             )}

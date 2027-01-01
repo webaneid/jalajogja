@@ -30,7 +30,6 @@ import { getPublishedProgram, programCover } from "@/lib/sinergi-program.server"
 import { ProgramPage } from "@/components/program/program-page";
 import { generateMetadata as buildMetadata } from "@/lib/seo";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
-import { getPublicNavMenu } from "@/lib/get-public-nav-menu";
 import { getPostDetailMetadata, PostDetailView } from "@/components/website/public/single/post-detail-view";
 import { getTenantPermalink } from "@/lib/post-permalink.server";
 
@@ -248,10 +247,7 @@ async function renderPage(slug: string, pageSlug: string) {
   }
 
   // terms + privacy + default + about: render Tiptap HTML
-  const [navMenu, seoBase] = await Promise.all([
-    getPublicNavMenu(tenantClient, slug, baseUrl),
-    getTenantSeoBase(slug),
-  ]);
+  const seoBase = await getTenantSeoBase(slug);
   return (
     <DefaultTemplate
       title={page.title}

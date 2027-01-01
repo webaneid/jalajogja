@@ -1,9 +1,13 @@
 "use client";
 
+import { DesktopNavMenu } from "@/components/website/public/nav/desktop-nav-menu";
+import { MobileNavMenu } from "@/components/website/public/nav/mobile-nav-menu";
+
 import { useState, useEffect, useRef } from "react";
 import { Search, Menu, X, ChevronDown, User, LogOut, Home, LayoutDashboard } from "lucide-react";
 import { authClient, signOut } from "@/lib/auth-client";
-import { type NavItem, resolveNavHref } from "@/lib/nav-menu";
+import { type NavItem, type NavNode, buildNavTree, flattenNav, resolveNavHref } from "@/lib/nav-menu";
+import { NavLink } from "@/components/website/public/nav/nav-link";
 import type { HeaderProps } from "@/lib/header-designs";
 import { CartButton } from "@/components/website/public/layout/cart-button";
 import { checkDashboardAccessAction, getAkunAvatarAction } from "@/app/(public)/[tenant]/actions";
@@ -45,6 +49,16 @@ function NavIconLink({ item, baseUrl, onClick }: { item: NavItem; baseUrl: strin
   );
 }
 
+function NavIconButton({ node, baseUrl, onClick }: { node: NavNode; baseUrl: string; onClick: () => void }) {
+  const Icon = iconForHref(resolveNavHref(node), baseUrl);
+  return (
+    <button type="button" onClick={onClick} className="flex flex-col items-center gap-1 px-2 py-1 text-muted-foreground hover:text-foreground transition-colors">
+      <Icon className="h-5 w-5" />
+      <span className="text-[10px] leading-tight truncate max-w-[56px] text-center">{node.label}</span>
+    </button>
+  );
+}
+
 export function BottomNav({
   navMenu,
   baseUrl,
@@ -52,19 +66,26 @@ export function BottomNav({
   navMenu: NavItem[];
   baseUrl: string;
 }) {
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  // null = tertutup; "more" = item yang tidak muat; selain itu id item ber-submenu yang dibuka
+  const [sheet, setSheet] = useState<string | null>(null);
 
   // Beranda selalu tampil sebagai tombol melayang di tengah — item navMenu yang juga menunjuk
-  // ke beranda difilter agar tidak duplikat. Maks 3 item menu asli ditampilkan (kiri 2 + kanan 1),
+  // ke beranda difilter agar tidak duplikat. Maks 3 item tingkat atas ditampilkan (kiri 2 + kanan 1),
   // slot ke-4 (kanan) SELALU direservasi untuk "Lainnya" kalau ada overflow — supaya kiri/kanan
   // selalu seimbang 2-2, bukan kiri 2 vs kanan 3 seperti sebelumnya.
-  const items         = navMenu.filter((item) => !isHomeHref(resolveNavHref(item), baseUrl));
+  const items         = buildNavTree(navMenu).filter((n) => n.children.length > 0 || !isHomeHref(resolveNavHref(n), baseUrl));
   const mainItems     = items.slice(0, 3);
   const extra         = items.slice(3);
   const hasMore       = extra.length > 0;
   const left          = mainItems.slice(0, 2);
   const right         = mainItems.slice(2, 3);
   const homeHref      = baseUrl === "" ? "/" : `${baseUrl}/`;
+  const opened        = items.find((n) => n.id === sheet);
+
+  const barItem = (node: NavNode) =>
+    node.children.length === 0
+      ? <NavIconLink key={node.id} item={node} baseUrl={baseUrl} />
+      : <NavIconButton key={node.id} node={node} baseUrl={baseUrl} onClick={() => setSheet(node.id)} />;
 
   return (
     <>
@@ -84,20 +105,16 @@ export function BottomNav({
 
           <div className="bg-white border-t border-border rounded-t-3xl shadow-[0_-8px_24px_rgba(0,0,0,0.08)] pt-3">
             <div className="flex items-center justify-around h-16 px-1">
-              {left.map((item) => (
-                <NavIconLink key={item.id} item={item} baseUrl={baseUrl} />
-              ))}
+              {left.map(barItem)}
 
               <div className="w-16 shrink-0" aria-hidden="true" />
 
-              {right.map((item) => (
-                <NavIconLink key={item.id} item={item} baseUrl={baseUrl} />
-              ))}
+              {right.map(barItem)}
 
               {hasMore && (
                 <button
                   type="button"
-                  onClick={() => setDrawerOpen(true)}
+                  onClick={() => setSheet("more")}
                   className="flex flex-col items-center gap-1 px-2 py-1 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <Menu className="h-5 w-5" />
@@ -110,41 +127,39 @@ export function BottomNav({
       </nav>
 
       {/* Drawer slide-up */}
-      {drawerOpen && (
+      {(opened || sheet === "more") && (
         <div className="md:hidden fixed inset-0 z-[60]">
           <div
             className="absolute inset-0 bg-black/40"
-            onClick={() => setDrawerOpen(false)}
+            onClick={() => setSheet(null)}
           />
           <div className="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl pb-safe">
             <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-              <span className="font-semibold text-sm">Menu lainnya</span>
+              <span className="font-semibold text-sm">{opened?.label ?? "Menu lainnya"}</span>
               <button
                 type="button"
-                onClick={() => setDrawerOpen(false)}
+                onClick={() => setSheet(null)}
                 className="text-muted-foreground"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <nav className="px-4 py-2 space-y-0.5 max-h-80 overflow-y-auto">
-              {extra.map((item) => {
-                const href = resolveNavHref(item);
-                const Icon = iconForHref(href, baseUrl);
-                return (
-                  <a
-                    key={item.id}
-                    href={href}
-                    target={item.external ? "_blank" : undefined}
-                    rel={item.external ? "noopener noreferrer" : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                    className="flex items-center gap-3 px-2 py-3 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-lg transition-colors"
-                  >
-                    <Icon className="h-4 w-4 shrink-0" />
-                    {item.label}
-                  </a>
-                );
-              })}
+              {opened?.href && (
+                <NavLink item={opened} onClick={() => setSheet(null)} className="block px-2 py-3 text-sm font-semibold rounded-lg hover:bg-muted/60">
+                  Buka {opened.label}
+                </NavLink>
+              )}
+              <MobileNavMenu
+                key={sheet}
+                items={flattenNav(opened ? opened.children : extra)}
+                onNavigate={() => setSheet(null)}
+                icon={opened ? undefined : (node) => {
+                  const Icon = iconForHref(resolveNavHref(node), baseUrl);
+                  return <Icon className="inline h-4 w-4 mr-3 align-text-bottom" />;
+                }}
+                linkClassName="px-2 py-3 text-sm text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded-lg transition-colors"
+              />
             </nav>
           </div>
         </div>
@@ -570,23 +585,11 @@ export function FlexHeader({ tenantSlug, siteName, logoUrl, navMenu, primaryColo
         {navMenu.length > 0 && (
           <div className="hidden md:block border-t border-gray-200">
             <div className="max-w-7xl mx-auto px-4">
-              <nav className="flex items-center gap-0.5 h-10">
-                {navMenu.map((item) => {
-                  const href  = resolveNavHref(item);
-                  const isExt = item.external ?? false;
-                  return (
-                    <a
-                      key={item.id}
-                      href={href}
-                      target={isExt ? "_blank" : undefined}
-                      rel={isExt ? "noopener noreferrer" : undefined}
-                      className="px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/60 transition-colors whitespace-nowrap"
-                    >
-                      {item.label}
-                    </a>
-                  );
-                })}
-              </nav>
+              <DesktopNavMenu
+                items={navMenu}
+                className="flex items-center gap-0.5 h-10"
+                linkClassName="px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground rounded-md hover:bg-muted/60 transition-colors whitespace-nowrap"
+              />
             </div>
           </div>
         )}

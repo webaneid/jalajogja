@@ -1,6 +1,6 @@
 # Menu Navigasi dengan Submenu
 
-> Status: **RENCANA** (2027-01-01), belum ada kode. Permintaan user: semua menu publik mendukung dropdown/submenu; di
+> Status: **selesai kode + diuji di browser lokal** (2027-01-01), belum push/deploy. Keputusan user: dua tingkat submenu; induk boleh tanpa tautan. Permintaan user: semua menu publik mendukung dropdown/submenu; di
 > Pengaturan → Website menu disusun seperti WordPress (seret untuk mengurutkan, geser untuk menjadikan submenu).
 > Lingkup: menu saja (bukan section landing page atau widget sidebar). Tanpa migration.
 
@@ -27,13 +27,14 @@ Tetap daftar datar, tambah `parentId?: string`:
 Alasan (bukan `children` bersarang): menu lama langsung sah tanpa dipindahkan, dan bila kode dikembalikan ke versi lama,
 menu tetap tampil (datar). Pohon disusun saat dibaca.
 
-**Kedalaman:** satu tingkat submenu (induk → anak). Datanya tidak membatasi, jadi bisa ditambah nanti.
+**Kedalaman:** dua tingkat submenu (`NAV_MAX_DEPTH = 2`: menu → submenu → sub-submenu). Di dropdown, tingkat ketiga
+tampil menjorok di dalam panel yang sama (bukan panel melayang ke samping), supaya aman di tepi layar dan layar sentuh.
 
 ### Aturan (ditegakkan server saat simpan, `sanitizeNavMenu`)
 - Maks. 50 item; label wajib, maks. 60 karakter.
 - `href`: diawali `/` atau `#`, atau `http(s):`, `mailto:`, `tel:`. Skema lain (`javascript:`, `data:`) dan `//host` ditolak.
-- Induk boleh tanpa tautan (hanya pembuka submenu). Anak wajib bertautan.
-- `parentId` harus menunjuk item tingkat atas yang ada; anak diletakkan tepat sesudah induknya.
+- Item yang punya submenu boleh tanpa tautan (hanya pembuka). Item tanpa submenu wajib bertautan.
+- `parentId` harus menunjuk item yang ada di atasnya; kedalaman tidak melebihi batas.
 - Yang tidak lolos ditolak dengan pesan yang menyebut itemnya, bukan dibuang diam-diam.
 
 ## 3. Penyusun menu (dashboard)
@@ -65,8 +66,8 @@ Satu folder `components/website/public/nav/`, dipakai semua desain. Tiap header 
 | Header flex | baris menu desktop + `BottomNav` |
 | Footer light, dark, modern, forcreator | daftar tautan |
 
-Pemuatan tetap **sekali** di layout lewat `getPublicNavMenu` (termasuk pemotongan awalan domain sendiri); duplikasi dan
-pemuatan tak terpakai di bagian 1 dihapus.
+Pemuatan tetap **sekali** di layout (awalan domain sendiri dipotong `stripTenantPrefix`). Pemuatan tak terpakai di
+`[...slug]/page.tsx` dan helper `get-public-nav-menu.ts` (tak ada pemakai lagi) dihapus.
 
 ## 5. Tahapan
 
@@ -87,3 +88,12 @@ Lebih dari satu menu (menu footer terpisah), panel "centang halaman untuk ditamb
 - Menyentuh semua header dan footer sekaligus: diuji per desain; menu tanpa submenu harus tampak sama seperti sekarang.
 - Aturan tautan baru bisa menolak item lama yang ditulis tidak lazim (mis. `www.contoh.com` tanpa `https://`). Saat dibaca
   item lama tetap tampil; saat disimpan admin diminta membetulkannya. Alamat tanpa skema otomatis diberi `https://`.
+
+## 8. Hasil & catatan
+
+- Uji: `apps/web/scripts/smoke-nav-menu.ts` (26 kasus); browser 4 header (lebar + HP) + 4 footer; penyusun (seret, tombol,
+  simpan, penolakan). Belum diuji: layar sentuh asli dan domain sendiri.
+- Jebakan seret: sasaran jatuh dihitung dari posisi naik-turun saja (`closestRow`), dan jorokan baris memakai `padding`,
+  bukan `margin` — margin membuat dnd-kit mengurangi jarak geser.
+- Audit: aksi simpan memakai `getTenantAccess` + `canEdit("website")` + `sanitizeNavMenu`; tautan berbahaya pada data lama
+  dimatikan saat dibaca; tidak ada HTML mentah.

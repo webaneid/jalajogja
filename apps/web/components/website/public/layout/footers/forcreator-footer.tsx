@@ -1,4 +1,4 @@
-import { type NavItem, resolveNavHref } from "@/lib/nav-menu";
+import { FooterNavList } from "@/components/website/public/nav/footer-nav-list";
 import type { FooterProps } from "@/lib/footer-designs";
 import { SocialLinks } from "@/components/ui/social-links";
 import { displayPhone, toWaDigits } from "@/lib/phone";
@@ -131,24 +131,9 @@ export function ForcreatorFooter({
                 </span>
                 <h4 className="text-2xl font-bold text-white tracking-tight">useful Links</h4>
 
-                <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2">
-                  {navMenu.map((item) => {
-                    const href = resolveNavHref(item);
-                    const isExt = item.external ?? false;
-                    return (
-                      <li key={item.id}>
-                        <a
-                          href={href}
-                          target={isExt ? "_blank" : undefined}
-                          rel={isExt ? "noopener noreferrer" : undefined}
-                          className="text-sm text-neutral-300 hover:text-white transition-colors block py-0.5"
-                        >
-                          {item.label}
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 items-start">
+                  <FooterNavList items={navMenu} linkClassName="text-sm text-neutral-300 hover:text-white transition-colors py-0.5" />
+                </div>
               </div>
             )}
           </div>
