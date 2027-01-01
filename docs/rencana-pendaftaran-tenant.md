@@ -20,20 +20,24 @@ Status: **rencana, belum ada kode** (2027-01-01).
 
 Tanpa dokumen, pengurus platform memverifikasi sendiri sebelum menyetujui. Marhalah boleh mendaftar.
 
-## 3. Alur
-1. Buka `jalakarta.com/daftar`, isi formulir (tanpa harus login).
-2. Jenis organisasi: Cabang (dari daftar resmi PP IKPM), Forum, atau Marhalah (tahun lulus, dan awal/akhir untuk 1999).
-3. Isian: nama organisasi, alamat web (`jalakarta.com/{nama}`), nama pemohon, email, nomor WhatsApp, jabatan, stambuk,
-   sudah punya domain sendiri atau belum (kalau ya, nama domainnya), dokumen.
-4. Email konfirmasi berisi tautan. Pengajuan baru masuk antrean setelah tautan diklik.
-5. Pemohon melihat status lewat tautan itu.
-6. Platform admin: **setujui / minta perbaikan / tolak** (dengan alasan). Keputusan dikirim lewat email.
-7. Disetujui: tenant dibuat, pemohon menjadi owner, email berisi tautan membuat kata sandi.
+## 3. Alur (diubah 2027-01-01: punya akun dulu, boleh pakai Google)
+1. `jalakarta.com`: halaman depan dengan tombol **Masuk** dan **Daftar**.
+2. Daftar dengan Google (email sudah terbukti) atau email + kata sandi (wajib klik tautan verifikasi di email).
+   Yang sudah punya akun Jalakarta cukup masuk: satu akun untuk semua.
+3. **Lengkapi data:** nama, nomor WhatsApp, stambuk (owner wajib anggota IKPM).
+4. **Ajukan organisasi:** jenis (Cabang dari daftar resmi, Forum, Marhalah), nama, alamat web, jabatan, domain sendiri
+   atau belum, dokumen (§ 2).
+5. **Halaman status:** menunggu / perlu perbaikan / ditolak (dengan alasan) / disetujui. Keputusan juga dikirim email.
+6. Platform admin: setujui, minta perbaikan, atau tolak.
+7. Disetujui: tenant dibuat, pemohon menjadi owner, muncul tombol **Buka Dashboard**.
+
+Setelah masuk: sudah punya organisasi → ke dashboard; belum → ke pengajuan.
+Login Google yang sudah ada (`docs/arsitektur-login-google.md`) dipakai ulang, termasuk aturan penyambungan akun lama.
 
 ## 4. Keamanan
 - Dokumen di bucket privat, hanya bisa dibuka platform admin; ukuran dan jenis berkas diperiksa di server.
 - Formulir publik: Turnstile + batas pengiriman per IP dan per email.
-- Tautan status dan kata sandi memakai token acak, disimpan dalam bentuk hash, ada masa berlaku.
+- Akun email + kata sandi belum boleh mengajukan sebelum emailnya terverifikasi.
 - Data yang diketik pemohon **tidak** boleh otomatis menautkan ke data anggota yang sudah ada. Tautan otomatis hanya bila
   email anggota sama dengan email yang sudah dikonfirmasi; selain itu admin yang memilih.
 - Alamat web: daftar kata terlarang (`app`, `platform`, `api`, `admin`, `daftar`, `login`, dst) dan diperiksa ulang saat disetujui.
@@ -44,8 +48,8 @@ Tanpa dokumen, pengurus platform memverifikasi sendiri sebelum menyetujui. Marha
 | Tahap | Isi |
 |---|---|
 | 1 | Pengaturan platform: nama, logo, brand color, email, nomor WhatsApp (kontak), alamat |
-| 2 | Halaman depan `jalakarta.com`: penjelasan, syarat, tombol Daftar, ketentuan layanan dan privasi |
-| 3 | Formulir pengajuan + antrean persetujuan + email |
+| 2 | Halaman depan `jalakarta.com` + Masuk/Daftar (Google dan email), ketentuan layanan dan privasi |
+| 3 | Lengkapi data, formulir pengajuan, halaman status, antrean persetujuan, email |
 | 4 | Nanti: WhatsApp otomatis dari nomor platform; tagihan lewat webane-admin |
 
 Catatan:
