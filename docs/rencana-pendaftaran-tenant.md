@@ -1,11 +1,11 @@
 # Rencana: Pendaftaran Organisasi di Platform Jalakarta
 
-Status: **rencana, belum ada kode** (2027-01-01).
+Status: **tahap 1–3 selesai kode, belum push/deploy** (2027-01-01). Keputusan: ADR-0016.
 
 ## 1. Prinsip
 - Platform **tertutup, khusus organisasi IKPM Gontor**.
 - **Ajukan, lalu disetujui.** Tenant baru dibuat hanya setelah platform admin menyetujui. Bukan pendaftaran langsung jadi.
-  Saat dikerjakan, catat sebagai ADR baru (mengubah "tidak ada self-service" di CLAUDE.md).
+  Dicatat di ADR-0016.
 - Semua komunikasi tahap awal **lewat email**. WhatsApp otomatis menyusul.
 - Biaya dan tagihan **nanti**, mengikuti modul yang dipakai, lewat sistem invoice terpusat **webane-admin**
   (sudah dipakai Jalawidya). Jangan membuat sistem invoice sendiri di Jalakarta.
@@ -139,3 +139,6 @@ Bila pemohon adalah Ketua Marhalah sendiri, sekretaris atau pengurus lain ikut m
 - Syarat & Privasi: teks di `lib/legal.ts` (versi `LEGAL_VERSION`, persetujuan dicatat). **Belum ditinjau penasihat
   hukum**; bentuk badan usaha Webane dan domisili pengadilan belum disebut.
 - Belum: tagihan/biaya, WhatsApp otomatis, pemasangan domain (dicatat saja).
+- Beda dari rancangan: data diri tidak punya halaman "Lengkapi data" tersendiri (nama/WhatsApp saat daftar, stambuk di
+  formulir); sesudah masuk selalu ke `/mulai`, tidak otomatis ke dashboard; Turnstile hanya di formulir daftar (formulir
+  pengajuan sudah wajib masuk + email terverifikasi + batas kirim).

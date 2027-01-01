@@ -10,7 +10,7 @@
   1. **IKPM Cabang** — PC IKPM per wilayah (PC IKPM Yogyakarta, PC IKPM Jakarta, dll)
   2. **Forum** — komunitas tematik di bawah IKPM (Forum Bisnis, Forum Olahraga, dll)
   3. **Angkatan / Marhalah** — komunitas per tahun lulus KMI (Angkatan 2005, 1999 Awal, dll)
-- **Registrasi tenant**: hanya bisa dilakukan oleh admin platform — tidak ada self-service daftar tenant
+- **Registrasi tenant**: diajukan dari jalakarta.com, aktif hanya setelah disetujui admin platform (ADR-0016); admin juga bisa membuat langsung
 - **Developer**: Webane (familiar dengan WordPress/PHP, belajar TypeScript/Next.js)
 
 ## Stack
@@ -871,7 +871,7 @@ Package dikelola di `public.tenant_plans` dengan field `features` JSONB:
    atau {custom-domain}/*        Status: ✅ SELESAI
 ```
 
-**Registrasi tenant: HANYA via platform admin** — tidak ada self-service pendaftaran tenant.
+**Registrasi tenant: ajukan lalu disetujui (ADR-0016)** — tidak ada tenant yang aktif tanpa persetujuan platform admin.
 URL `/register` sudah dinonaktifkan (`REGISTRATION_OPEN = false` di `(auth)/register/page.tsx`).
 
 ### Tiga Level User dalam Sistem
