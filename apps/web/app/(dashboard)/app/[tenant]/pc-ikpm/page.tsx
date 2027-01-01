@@ -27,7 +27,7 @@ export default async function PcIkpmPage({ params }: { params: Promise<{ tenant:
     <ListPage title="PC IKPM" description={`${rows.filter((r) => r.active).length} PC IKPM aktif. Daftar ini dipakai saat anggota memilih cabangnya.`}>
       {manage && <AddCabangForm slug={slug} />}
       <ResponsiveTable
-        rows={rows} rowKey={(r) => r.id} empty="Belum ada PC IKPM."
+        rows={rows} rowKey={(r) => r.id} href={(r) => `/app/${slug}/pc-ikpm/${r.id}`} empty="Belum ada PC IKPM."
         columns={[
           { key: "nama", header: "Nama", card: "title", cell: (r) => <span className="font-medium">{r.nama}</span> },
           { key: "kode", header: "Kode", cell: (r) => <span className="font-mono text-xs text-muted-foreground">{r.kode ?? "—"}</span> },
@@ -39,7 +39,12 @@ export default async function PcIkpmPage({ params }: { params: Promise<{ tenant:
               {r.active ? "Aktif" : "Nonaktif"}
             </span>
           ) },
-          ...(manage ? [{ key: "actions", header: "", card: "actions" as const, cell: (r: (typeof rows)[number]) => <CabangToggle slug={slug} id={r.id} active={r.active} members={r.members} /> }] : []),
+          { key: "actions", header: "", card: "actions", cell: (r) => (
+            <div className="flex items-center justify-end gap-3">
+              <Link href={`/app/${slug}/pc-ikpm/${r.id}`} className="whitespace-nowrap text-xs font-medium text-primary hover:underline">Statistik</Link>
+              {manage && <CabangToggle slug={slug} id={r.id} active={r.active} members={r.members} />}
+            </div>
+          ) },
         ]}
       />
     </ListPage>

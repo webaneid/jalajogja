@@ -43,6 +43,8 @@ Butir 2 (hanya lihat) **batal**. Pusat mengelola anggota seperti tenant lain (ha
 data sensitif anggota berakun tetap lewat persetujuan, ADR-0007). Ditambah: menu **PC IKPM** (tambah dan nonaktifkan
 daftar resmi, dipakai bersama `/platform/cabang`; tanpa hapus) dan filter PC IKPM di daftar serta ekspor anggota.
 
+Statistik per PC IKPM (2027-01-02): `/pc-ikpm/{id}`, memakai tampilan statistik yang sama dengan halaman publik.
+
 ## 4. Pencocokan berlapis saat impor (keputusan user)
 Penanda: **nomor HP, email, nomor induk (stambuk), NIK**; lalu **nama** dan **tahun alumni**.
 Sekarang kode baru memakai HP, WhatsApp, dan email.

@@ -16,9 +16,13 @@ import { publicProfessional } from "@/lib/professional-visibility.server";
 // SENGAJA tidak menerima parameter enabledModules — query di sini menghitung SEMUA breakdown
 // terlepas toggle modul ekosistem tenant (persis perilaku lama); gating tampilan section
 // Pesantren/Usaha/Profesional dilakukan di layer render (<StatistikSections>), bukan di sini.
-export async function computeMemberStatistics(tenantId: string) {
+export async function computeMemberStatistics(tenantId: string, cabangId?: string) {
+  // cabangId: batasi ke anggota satu PC IKPM (dipakai IKPM Pusat)
+  const inCabang = cabangId
+    ? inArray(tenantMemberships.memberId, db.select({ id: members.id }).from(members).where(eq(members.primaryCabangRefId, cabangId)))
+    : undefined;
   const scopeClause = and(
-    eq(tenantMemberships.tenantId, tenantId),
+    eq(tenantMemberships.tenantId, tenantId), inCabang,
     inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
   );
 
@@ -27,12 +31,12 @@ export async function computeMemberStatistics(tenantId: string) {
   const activeRows = await db
     .select({ total: sql<number>`count(*)` })
     .from(tenantMemberships)
-    .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.status, "active")));
+    .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.status, "active"), inCabang));
 
   const inactiveRows = await db
     .select({ total: sql<number>`count(*)` })
     .from(tenantMemberships)
-    .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.status, "inactive")));
+    .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.status, "inactive"), inCabang));
 
   const activeTotal  = Number(activeRows[0]?.total ?? 0);
   const inactiveTotal = Number(inactiveRows[0]?.total ?? 0);
