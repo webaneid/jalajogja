@@ -64,6 +64,18 @@ Migration `0138_platform_identity.sql`: kolom `brand_name`, `brand_logo_url`, `b
 simpan hanya owner/admin platform. Belum dipakai di halaman mana pun sampai tahap 2.
 **Migration wajib sebelum kode** (kartu anggota membaca seluruh kolom tabel ini).
 
+### Tahap 2 (rancangan teknis, 2027-01-01)
+- Halaman (hanya di domain platform): `/`, `/daftar`, `/daftar/lanjut`, `/masuk`, `/masuk/lupa-password`,
+  `/masuk/reset-password`, `/mulai`, `/syarat`, `/privasi`.
+- **Akun baru dibuat setelah email terbukti.** Email: isi email → tautan (sekali pakai, 1 jam, disimpan hash di tabel
+  `verification`) → isi nama, WhatsApp, kata sandi. Google: hanya bila Google menjamin emailnya (Gmail/Workspace),
+  selain itu diarahkan ke jalur email.
+- Setiap akun langsung punya identitas: anggota lama ber-email sama (aturan klaim sama dengan daftar Google di website
+  organisasi) atau akun publik. Tidak membuat anggota baru di tahap ini.
+- Jawaban formulir email selalu sama, terdaftar atau belum. Turnstile + batas per IP dan per email.
+- Tanpa migration.
+- Tahap 3: akun lama umumnya belum `emailVerified`; verifikasi lewat tautan sebelum boleh mengajukan.
+
 ## 6. Di luar cakupan
 Pergantian owner saat kepengurusan berganti, paket dan harga, pemasangan domain otomatis.
 

@@ -22,6 +22,9 @@ async function requirePlatformSession() {
   return session;
 }
 
+// Alamat yang dipakai halaman platform sendiri — tidak boleh jadi slug tenant
+const RESERVED_SLUGS = new Set(["admin", "api", "app", "daftar", "documentation", "dokumentasi", "fonts", "login", "masuk", "mulai", "platform", "privasi", "register", "syarat"]);
+
 export async function createTenantAction(formData: FormData): Promise<{ error: string } | { ok: true; slug: string }> {
   const session = await requirePlatformSession();
   if (session.role === "staff") return { error: "Tidak ada akses." };
@@ -36,6 +39,8 @@ export async function createTenantAction(formData: FormData): Promise<{ error: s
 
   if (!name || !slug) return { error: "Nama dan slug wajib diisi." };
   if (!/^[a-z][a-z0-9-]{2,}$/.test(slug)) return { error: "Slug hanya boleh huruf kecil, angka, dan dash (min. 3 karakter)." };
+
+  if (RESERVED_SLUGS.has(slug)) return { error: "Alamat itu dipakai halaman platform. Pilih yang lain." };
 
   const marhalahYear = marhalahYearRaw ? parseInt(marhalahYearRaw, 10) : null;
   if (tenantType === "marhalah" && !marhalahYear) return { error: "Angkatan (tahun) wajib diisi untuk tipe Marhalah." };

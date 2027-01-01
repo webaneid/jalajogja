@@ -23,7 +23,7 @@ async function hasAccount(g: GoogleProfile) {
 }
 
 /** Anggota ber-email sama. `claim` hanya bila tepat satu, belum berakun, dan emailnya dijamin Google. */
-async function findMemberByEmail(g: GoogleProfile) {
+export async function findMemberByEmail(g: GoogleProfile) {
   const rows = await db
     .select({ id: members.id, name: members.name, graduationYear: members.graduationYear,
               contactId: members.contactId, authUserId: members.betterAuthUserId,
