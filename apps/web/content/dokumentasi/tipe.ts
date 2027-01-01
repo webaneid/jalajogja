@@ -6,6 +6,8 @@ export type Gambar = {
   /** Nama berkas tanpa akhiran, di public/gambar-dokumentasi/{slug}/. Versi HP: {berkas}-hp.webp */
   berkas: string;
   alt: string;
+  /** Bagian ini memang tidak ada di HP, jadi versi HP-nya tidak dibuat. */
+  hanyaKomputer?: true;
 };
 
 export type Langkah = { judul: string; teks?: string[]; gambar?: Gambar };

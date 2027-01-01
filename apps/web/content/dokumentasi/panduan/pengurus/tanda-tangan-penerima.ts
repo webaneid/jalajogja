@@ -32,7 +32,7 @@ export const tandaTanganPenerima: Panduan = {
         },
         {
           judul: "Klik **Salin tautan** dan kirim ke penerimanya.",
-          teks: ["Tombol **WA saya** membuka WhatsApp Anda sendiri. **WA organisasi** mengirim dari nomor organisasi, kalau WhatsApp organisasi sudah tersambung."],
+          teks: ["Tombol **WA saya** membuka WhatsApp Anda sendiri. **WA organisasi** mengirim dari nomor organisasi, kalau [WhatsApp organisasi](mengatur-whatsapp) sudah tersambung."],
           gambar: { berkas: "5-bagikan", alt: "Tombol untuk membagikan tautan ke penerima" },
         },
       ],

@@ -122,6 +122,13 @@ try {
               document.body.append(d);
             }, b);
           }
+          // Alamat komputer lokal ditampilkan seperti di situs sungguhan
+          await page.evaluate(() => {
+            const ganti = (t: string) => t.replace(/(http:\/\/)?localhost:6230/g, (_, h) => (h ? "https://jalakarta.com" : "jalakarta.com"));
+            const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let n = w.nextNode(); n; n = w.nextNode()) if (n.textContent?.includes("localhost:6230")) n.textContent = ganti(n.textContent);
+            document.querySelectorAll<HTMLInputElement>("input[readonly]").forEach((i) => { if (i.value.includes("localhost:6230")) i.value = ganti(i.value); });
+          });
           // Peta Google hanya jalan di alamat yang terdaftar: kotak pesannya disembunyikan
           await page.evaluate(() => document.querySelectorAll<HTMLElement>(".gm-err-container").forEach((x) => { (x.closest<HTMLElement>(".gm-style")?.parentElement ?? x.parentElement!.parentElement!).style.display = "none"; }));
           // Database lokal berisi orang sungguhan: batal bila ada yang terlihat di layar
@@ -130,7 +137,7 @@ try {
             const r = document.createRange();
             for (let n = w.nextNode(); n; n = w.nextNode()) {
               const t = (n.textContent ?? "").trim().toLowerCase();
-              if (!t) continue;
+              if (!t || t === "forcreator") continue; // nama salah satu desain footer, bukan data
               const ada = nama.find((x) => t.includes(x));
               if (!ada) continue;
               r.selectNodeContents(n);

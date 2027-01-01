@@ -415,6 +415,30 @@
     780,
     1560
   ],
+  "domain-sendiri/1-halaman-domain": [
+    1280,
+    800
+  ],
+  "domain-sendiri/1-halaman-domain-hp": [
+    780,
+    1560
+  ],
+  "domain-sendiri/2-isi-domain": [
+    1280,
+    800
+  ],
+  "domain-sendiri/2-isi-domain-hp": [
+    780,
+    1560
+  ],
+  "domain-sendiri/3-petunjuk-dns": [
+    1280,
+    800
+  ],
+  "domain-sendiri/3-petunjuk-dns-hp": [
+    780,
+    1560
+  ],
   "ekspor-anggota/1-export": [
     1280,
     800
@@ -436,6 +460,38 @@
     800
   ],
   "ekspor-anggota/3-setuju-unduh-hp": [
+    780,
+    1560
+  ],
+  "email-organisasi/1-penyedia-email": [
+    1280,
+    800
+  ],
+  "email-organisasi/1-penyedia-email-hp": [
+    780,
+    1560
+  ],
+  "email-organisasi/2-gmail": [
+    1280,
+    800
+  ],
+  "email-organisasi/2-gmail-hp": [
+    780,
+    1560
+  ],
+  "email-organisasi/3-simpan-dan-uji": [
+    1280,
+    800
+  ],
+  "email-organisasi/3-simpan-dan-uji-hp": [
+    780,
+    1560
+  ],
+  "email-organisasi/4-resend": [
+    1280,
+    800
+  ],
+  "email-organisasi/4-resend-hp": [
     780,
     1560
   ],
@@ -492,6 +548,54 @@
     800
   ],
   "hak-akses-pengurus/1-role-bawaan-hp": [
+    780,
+    1560
+  ],
+  "halaman-depan-website/1-pilih-landing-page": [
+    1280,
+    800
+  ],
+  "halaman-depan-website/1-pilih-landing-page-hp": [
+    780,
+    1560
+  ],
+  "halaman-depan-website/2-pilihan-section": [
+    1280,
+    800
+  ],
+  "halaman-depan-website/2-pilihan-section-hp": [
+    780,
+    1560
+  ],
+  "halaman-depan-website/3-susunan-section": [
+    1280,
+    800
+  ],
+  "halaman-depan-website/3-susunan-section-hp": [
+    780,
+    1560
+  ],
+  "halaman-depan-website/4-isi-section": [
+    1280,
+    800
+  ],
+  "halaman-depan-website/4-isi-section-hp": [
+    780,
+    1560
+  ],
+  "halaman-depan-website/5-jadikan-beranda": [
+    1280,
+    800
+  ],
+  "halaman-depan-website/5-jadikan-beranda-hp": [
+    780,
+    1560
+  ],
+  "halaman-depan-website/6-hasilnya": [
+    1280,
+    800
+  ],
+  "halaman-depan-website/6-hasilnya-hp": [
     780,
     1560
   ],
@@ -615,6 +719,30 @@
     780,
     1560
   ],
+  "kategori-dan-tag-artikel/1-kategori-baru": [
+    1280,
+    800
+  ],
+  "kategori-dan-tag-artikel/1-kategori-baru-hp": [
+    780,
+    1560
+  ],
+  "kategori-dan-tag-artikel/2-tersimpan": [
+    1280,
+    800
+  ],
+  "kategori-dan-tag-artikel/2-tersimpan-hp": [
+    780,
+    1560
+  ],
+  "kategori-dan-tag-artikel/3-tag": [
+    1280,
+    800
+  ],
+  "kategori-dan-tag-artikel/3-tag-hp": [
+    780,
+    1560
+  ],
   "kode-aktivasi-anggota/1-aktifkan-akun": [
     1280,
     800
@@ -695,6 +823,38 @@
     780,
     1560
   ],
+  "kontak-organisasi/1-email-dan-telepon": [
+    1280,
+    800
+  ],
+  "kontak-organisasi/1-email-dan-telepon-hp": [
+    780,
+    1560
+  ],
+  "kontak-organisasi/2-alamat": [
+    1280,
+    800
+  ],
+  "kontak-organisasi/2-alamat-hp": [
+    780,
+    1560
+  ],
+  "kontak-organisasi/3-sosial-media": [
+    1280,
+    800
+  ],
+  "kontak-organisasi/3-sosial-media-hp": [
+    780,
+    1560
+  ],
+  "kontak-organisasi/4-di-bawah-website": [
+    1280,
+    800
+  ],
+  "kontak-organisasi/4-di-bawah-website-hp": [
+    780,
+    1560
+  ],
   "kontak-surat/1-daftar-kontak": [
     1280,
     800
@@ -716,6 +876,22 @@
     800
   ],
   "kontak-surat/3-tersimpan-hp": [
+    780,
+    1560
+  ],
+  "kurir-ongkos-kirim/1-daftar-add-on": [
+    1280,
+    800
+  ],
+  "kurir-ongkos-kirim/1-daftar-add-on-hp": [
+    780,
+    1560
+  ],
+  "kurir-ongkos-kirim/2-pilih-kurir": [
+    1280,
+    800
+  ],
+  "kurir-ongkos-kirim/2-pilih-kurir-hp": [
     780,
     1560
   ],
@@ -1071,6 +1247,46 @@
     780,
     1560
   ],
+  "membuat-halaman/1-halaman-baru": [
+    1280,
+    800
+  ],
+  "membuat-halaman/1-halaman-baru-hp": [
+    780,
+    1560
+  ],
+  "membuat-halaman/2-judul-dan-isi": [
+    1280,
+    800
+  ],
+  "membuat-halaman/2-judul-dan-isi-hp": [
+    780,
+    1560
+  ],
+  "membuat-halaman/3-terbitkan": [
+    1280,
+    800
+  ],
+  "membuat-halaman/3-terbitkan-hp": [
+    780,
+    1560
+  ],
+  "membuat-halaman/4-daftar-halaman": [
+    1280,
+    800
+  ],
+  "membuat-halaman/4-daftar-halaman-hp": [
+    780,
+    1560
+  ],
+  "membuat-halaman/5-di-website": [
+    1280,
+    800
+  ],
+  "membuat-halaman/5-di-website-hp": [
+    780,
+    1560
+  ],
   "membuat-jurnal/1-daftar-jurnal": [
     1280,
     800
@@ -1220,6 +1436,46 @@
     800
   ],
   "membuat-notulen/7-pratinjau-hp": [
+    780,
+    1560
+  ],
+  "membuat-pengumuman/1-pengumuman-baru": [
+    1280,
+    800
+  ],
+  "membuat-pengumuman/1-pengumuman-baru-hp": [
+    780,
+    1560
+  ],
+  "membuat-pengumuman/2-judul-dan-isi": [
+    1280,
+    800
+  ],
+  "membuat-pengumuman/2-judul-dan-isi-hp": [
+    780,
+    1560
+  ],
+  "membuat-pengumuman/3-sasaran-dan-urgensi": [
+    1280,
+    800
+  ],
+  "membuat-pengumuman/3-sasaran-dan-urgensi-hp": [
+    780,
+    1560
+  ],
+  "membuat-pengumuman/4-daftar-pengumuman": [
+    1280,
+    800
+  ],
+  "membuat-pengumuman/4-daftar-pengumuman-hp": [
+    780,
+    1560
+  ],
+  "membuat-pengumuman/5-di-website": [
+    1280,
+    800
+  ],
+  "membuat-pengumuman/5-di-website-hp": [
     780,
     1560
   ],
@@ -1383,6 +1639,38 @@
     780,
     1560
   ],
+  "membuat-voucher-sendiri/1-buat-voucher": [
+    1280,
+    800
+  ],
+  "membuat-voucher-sendiri/1-buat-voucher-hp": [
+    780,
+    1560
+  ],
+  "membuat-voucher-sendiri/2-isi-diskon": [
+    1280,
+    800
+  ],
+  "membuat-voucher-sendiri/2-isi-diskon-hp": [
+    780,
+    1560
+  ],
+  "membuat-voucher-sendiri/3-produk-dan-batas": [
+    1280,
+    800
+  ],
+  "membuat-voucher-sendiri/3-produk-dan-batas-hp": [
+    780,
+    1560
+  ],
+  "membuat-voucher-sendiri/4-hasil": [
+    1280,
+    800
+  ],
+  "membuat-voucher-sendiri/4-hasil-hp": [
+    780,
+    1560
+  ],
   "membuat-voucher/1-buat-voucher": [
     1280,
     800
@@ -1460,6 +1748,62 @@
     800
   ],
   "meminta-tanda-tangan-surat/4-terkirim-hp": [
+    780,
+    1560
+  ],
+  "memproses-pesanan/1-pesanan-masuk": [
+    1280,
+    800
+  ],
+  "memproses-pesanan/1-pesanan-masuk-hp": [
+    780,
+    1560
+  ],
+  "memproses-pesanan/2-buat-batch": [
+    1280,
+    800
+  ],
+  "memproses-pesanan/2-buat-batch-hp": [
+    780,
+    1560
+  ],
+  "memproses-pesanan/3-pilih-pesanan": [
+    1280,
+    800
+  ],
+  "memproses-pesanan/3-pilih-pesanan-hp": [
+    780,
+    1560
+  ],
+  "memproses-pesanan/4-cetak-label": [
+    1280,
+    800
+  ],
+  "memproses-pesanan/4-cetak-label-hp": [
+    780,
+    1560
+  ],
+  "memproses-pesanan/5-pilih-kertas": [
+    1280,
+    800
+  ],
+  "memproses-pesanan/5-pilih-kertas-hp": [
+    780,
+    1560
+  ],
+  "memproses-pesanan/6-isi-resi": [
+    1280,
+    800
+  ],
+  "memproses-pesanan/6-isi-resi-hp": [
+    780,
+    1560
+  ],
+  "memproses-pesanan/7-terkirim": [
+    1280,
+    800
+  ],
+  "memproses-pesanan/7-terkirim-hp": [
     780,
     1560
   ],
@@ -1575,6 +1919,62 @@
     780,
     1560
   ],
+  "menambah-produk/1-tambah-produk": [
+    1280,
+    800
+  ],
+  "menambah-produk/1-tambah-produk-hp": [
+    780,
+    1560
+  ],
+  "menambah-produk/2-nama-dan-deskripsi": [
+    1280,
+    800
+  ],
+  "menambah-produk/2-nama-dan-deskripsi-hp": [
+    780,
+    1560
+  ],
+  "menambah-produk/3-harga-dan-stok": [
+    1280,
+    800
+  ],
+  "menambah-produk/3-harga-dan-stok-hp": [
+    780,
+    1560
+  ],
+  "menambah-produk/4-gambar": [
+    1280,
+    800
+  ],
+  "menambah-produk/4-gambar-hp": [
+    780,
+    1560
+  ],
+  "menambah-produk/5-simpan": [
+    1280,
+    800
+  ],
+  "menambah-produk/5-simpan-hp": [
+    780,
+    1560
+  ],
+  "menambah-produk/6-tayangkan": [
+    1280,
+    800
+  ],
+  "menambah-produk/6-tayangkan-hp": [
+    780,
+    1560
+  ],
+  "menambah-produk/7-di-website": [
+    1280,
+    800
+  ],
+  "menambah-produk/7-di-website-hp": [
+    780,
+    1560
+  ],
   "menambah-staf/1-buat-role": [
     1280,
     800
@@ -1612,6 +2012,30 @@
     800
   ],
   "menambah-staf/5-hasil-hp": [
+    780,
+    1560
+  ],
+  "menandatangani-syarat/1-baca-syarat": [
+    1280,
+    800
+  ],
+  "menandatangani-syarat/1-baca-syarat-hp": [
+    780,
+    1560
+  ],
+  "menandatangani-syarat/2-tanda-tangan": [
+    1280,
+    800
+  ],
+  "menandatangani-syarat/2-tanda-tangan-hp": [
+    780,
+    1560
+  ],
+  "menandatangani-syarat/3-bukti": [
+    1280,
+    800
+  ],
+  "menandatangani-syarat/3-bukti-hp": [
     780,
     1560
   ],
@@ -1863,6 +2287,110 @@
     780,
     1560
   ],
+  "mendaftarkan-organisasi/1-halaman-depan": [
+    1280,
+    800
+  ],
+  "mendaftarkan-organisasi/1-halaman-depan-hp": [
+    780,
+    1560
+  ],
+  "mendaftarkan-organisasi/2-masuk": [
+    1280,
+    800
+  ],
+  "mendaftarkan-organisasi/2-masuk-hp": [
+    780,
+    1560
+  ],
+  "mendaftarkan-organisasi/3-akun-saya": [
+    1280,
+    800
+  ],
+  "mendaftarkan-organisasi/3-akun-saya-hp": [
+    780,
+    1560
+  ],
+  "mendaftarkan-organisasi/4-isi-formulir": [
+    1280,
+    800
+  ],
+  "mendaftarkan-organisasi/4-isi-formulir-hp": [
+    780,
+    1560
+  ],
+  "mendaftarkan-organisasi/5-kirim-pengajuan": [
+    1280,
+    800
+  ],
+  "mendaftarkan-organisasi/5-kirim-pengajuan-hp": [
+    780,
+    1560
+  ],
+  "mendaftarkan-organisasi/6-menunggu": [
+    1280,
+    800
+  ],
+  "mendaftarkan-organisasi/6-menunggu-hp": [
+    780,
+    1560
+  ],
+  "mendaftarkan-organisasi/7-perlu-diperbaiki": [
+    1280,
+    800
+  ],
+  "mendaftarkan-organisasi/7-perlu-diperbaiki-hp": [
+    780,
+    1560
+  ],
+  "mengajukan-diri/0-buka-formulir": [
+    1280,
+    800
+  ],
+  "mengajukan-diri/0-buka-formulir-hp": [
+    780,
+    1560
+  ],
+  "mengajukan-diri/1-usaha-dan-brand": [
+    1280,
+    800
+  ],
+  "mengajukan-diri/1-usaha-dan-brand-hp": [
+    780,
+    1560
+  ],
+  "mengajukan-diri/2-bagi-hasil-dan-contoh": [
+    1280,
+    800
+  ],
+  "mengajukan-diri/2-bagi-hasil-dan-contoh-hp": [
+    780,
+    1560
+  ],
+  "mengajukan-diri/3-operasional": [
+    1280,
+    800
+  ],
+  "mengajukan-diri/3-operasional-hp": [
+    780,
+    1560
+  ],
+  "mengajukan-diri/4-kirim": [
+    1280,
+    800
+  ],
+  "mengajukan-diri/4-kirim-hp": [
+    780,
+    1560
+  ],
+  "mengajukan-diri/5-menunggu": [
+    1280,
+    800
+  ],
+  "mengajukan-diri/5-menunggu-hp": [
+    780,
+    1560
+  ],
   "mengakhiri-akses-pengurus/1-pilih-pengurus": [
     1280,
     800
@@ -1967,6 +2495,86 @@
     780,
     1560
   ],
+  "mengatur-whatsapp/1-aktifkan": [
+    1280,
+    800
+  ],
+  "mengatur-whatsapp/1-aktifkan-hp": [
+    780,
+    1560
+  ],
+  "mengatur-whatsapp/2-scan-qr": [
+    1280,
+    800
+  ],
+  "mengatur-whatsapp/2-scan-qr-hp": [
+    780,
+    1560
+  ],
+  "mengatur-whatsapp/3-kode-qr": [
+    1280,
+    800
+  ],
+  "mengatur-whatsapp/3-kode-qr-hp": [
+    780,
+    1560
+  ],
+  "mengatur-whatsapp/4-terhubung": [
+    1280,
+    800
+  ],
+  "mengatur-whatsapp/4-terhubung-hp": [
+    780,
+    1560
+  ],
+  "mengatur-whatsapp/5-pilih-notifikasi": [
+    1280,
+    800
+  ],
+  "mengatur-whatsapp/5-pilih-notifikasi-hp": [
+    780,
+    1560
+  ],
+  "mengelola-akun-publik/1-tambah-akun": [
+    1280,
+    800
+  ],
+  "mengelola-akun-publik/1-tambah-akun-hp": [
+    780,
+    1560
+  ],
+  "mengelola-akun-publik/2-isi-data-akun": [
+    1280,
+    800
+  ],
+  "mengelola-akun-publik/2-isi-data-akun-hp": [
+    780,
+    1560
+  ],
+  "mengelola-akun-publik/3-simpan": [
+    1280,
+    800
+  ],
+  "mengelola-akun-publik/3-simpan-hp": [
+    780,
+    1560
+  ],
+  "mengelola-akun-publik/4-halaman-akun": [
+    1280,
+    800
+  ],
+  "mengelola-akun-publik/4-halaman-akun-hp": [
+    780,
+    1560
+  ],
+  "mengelola-akun-publik/5-daftar-akun": [
+    1280,
+    800
+  ],
+  "mengelola-akun-publik/5-daftar-akun-hp": [
+    780,
+    1560
+  ],
   "mengelola-dokumen/1-kategori": [
     1280,
     800
@@ -2012,6 +2620,38 @@
     800
   ],
   "mengelola-dokumen/6-riwayat-versi-hp": [
+    780,
+    1560
+  ],
+  "mengelola-media/1-pustaka-media": [
+    1280,
+    800
+  ],
+  "mengelola-media/1-pustaka-media-hp": [
+    780,
+    1560
+  ],
+  "mengelola-media/2-berhasil-diunggah": [
+    1280,
+    800
+  ],
+  "mengelola-media/2-berhasil-diunggah-hp": [
+    780,
+    1560
+  ],
+  "mengelola-media/3-keterangan-gambar": [
+    1280,
+    800
+  ],
+  "mengelola-media/3-keterangan-gambar-hp": [
+    780,
+    1560
+  ],
+  "mengelola-media/4-hapus": [
+    1280,
+    800
+  ],
+  "mengelola-media/4-hapus-hp": [
     780,
     1560
   ],
@@ -2196,6 +2836,30 @@
     800
   ],
   "mengenal-dashboard/5-keluar-hp": [
+    780,
+    1560
+  ],
+  "mengenal-portal/1-dari-akun": [
+    1280,
+    800
+  ],
+  "mengenal-portal/1-dari-akun-hp": [
+    780,
+    1560
+  ],
+  "mengenal-portal/2-dashboard": [
+    1280,
+    800
+  ],
+  "mengenal-portal/2-dashboard-hp": [
+    780,
+    1560
+  ],
+  "mengenal-portal/3-perlu-tindakan": [
+    1280,
+    800
+  ],
+  "mengenal-portal/3-perlu-tindakan-hp": [
     780,
     1560
   ],
@@ -2431,6 +3095,38 @@
     780,
     1560
   ],
+  "mengisi-gudang-dan-kurir/1-profil": [
+    1280,
+    800
+  ],
+  "mengisi-gudang-dan-kurir/1-profil-hp": [
+    780,
+    1560
+  ],
+  "mengisi-gudang-dan-kurir/2-tambah-gudang": [
+    1280,
+    800
+  ],
+  "mengisi-gudang-dan-kurir/2-tambah-gudang-hp": [
+    780,
+    1560
+  ],
+  "mengisi-gudang-dan-kurir/3-isi-alamat": [
+    1280,
+    800
+  ],
+  "mengisi-gudang-dan-kurir/3-isi-alamat-hp": [
+    780,
+    1560
+  ],
+  "mengisi-gudang-dan-kurir/4-pilih-kurir": [
+    1280,
+    800
+  ],
+  "mengisi-gudang-dan-kurir/4-pilih-kurir-hp": [
+    780,
+    1560
+  ],
   "mengisi-laporan-tahunan/1-tambah-kegiatan": [
     1280,
     800
@@ -2540,6 +3236,94 @@
     800
   ],
   "menjadi-mitra/3-menunggu-hp": [
+    780,
+    1560
+  ],
+  "menu-website/1-daftar-menu": [
+    1280,
+    800
+  ],
+  "menu-website/1-daftar-menu-hp": [
+    780,
+    1560
+  ],
+  "menu-website/2-isi-item-menu": [
+    1280,
+    800
+  ],
+  "menu-website/2-isi-item-menu-hp": [
+    780,
+    1560
+  ],
+  "menu-website/3-jadikan-submenu": [
+    1280,
+    800
+  ],
+  "menu-website/3-jadikan-submenu-hp": [
+    780,
+    1560
+  ],
+  "menu-website/4-simpan-menu": [
+    1280,
+    800
+  ],
+  "menu-website/4-simpan-menu-hp": [
+    780,
+    1560
+  ],
+  "menu-website/5-hasilnya": [
+    1280,
+    800
+  ],
+  "menu-website/5-hasilnya-hp": [
+    780,
+    1560
+  ],
+  "menulis-artikel/1-post-baru": [
+    1280,
+    800
+  ],
+  "menulis-artikel/1-post-baru-hp": [
+    780,
+    1560
+  ],
+  "menulis-artikel/2-judul-dan-isi": [
+    1280,
+    800
+  ],
+  "menulis-artikel/2-judul-dan-isi-hp": [
+    780,
+    1560
+  ],
+  "menulis-artikel/3-gambar-utama": [
+    1280,
+    800
+  ],
+  "menulis-artikel/3-gambar-utama-hp": [
+    780,
+    1560
+  ],
+  "menulis-artikel/4-kategori-dan-terbit": [
+    1280,
+    800
+  ],
+  "menulis-artikel/4-kategori-dan-terbit-hp": [
+    780,
+    1560
+  ],
+  "menulis-artikel/5-daftar-artikel": [
+    1280,
+    800
+  ],
+  "menulis-artikel/5-daftar-artikel-hp": [
+    780,
+    1560
+  ],
+  "menulis-artikel/6-di-website": [
+    1280,
+    800
+  ],
+  "menulis-artikel/6-di-website-hp": [
     780,
     1560
   ],
@@ -2743,6 +3527,70 @@
     780,
     1560
   ],
+  "notifikasi-pelanggan/1-pilih-kanal": [
+    1280,
+    800
+  ],
+  "notifikasi-pelanggan/1-pilih-kanal-hp": [
+    780,
+    1560
+  ],
+  "notifikasi-pelanggan/2-email-per-kejadian": [
+    1280,
+    800
+  ],
+  "notifikasi-pelanggan/2-email-per-kejadian-hp": [
+    780,
+    1560
+  ],
+  "notifikasi-pelanggan/3-simpan": [
+    1280,
+    800
+  ],
+  "notifikasi-pelanggan/3-simpan-hp": [
+    780,
+    1560
+  ],
+  "pelacakan-website/1-kolom-kode": [
+    1280,
+    800
+  ],
+  "pelacakan-website/1-kolom-kode-hp": [
+    780,
+    1560
+  ],
+  "pelacakan-website/2-isi-kode": [
+    1280,
+    800
+  ],
+  "pelacakan-website/2-isi-kode-hp": [
+    780,
+    1560
+  ],
+  "pelacakan-website/3-alamat-sitemap": [
+    1280,
+    800
+  ],
+  "pelacakan-website/3-alamat-sitemap-hp": [
+    780,
+    1560
+  ],
+  "penanggung-jawab/1-penerima-keuangan": [
+    1280,
+    800
+  ],
+  "penanggung-jawab/1-penerima-keuangan-hp": [
+    780,
+    1560
+  ],
+  "penanggung-jawab/2-simpan": [
+    1280,
+    800
+  ],
+  "penanggung-jawab/2-simpan-hp": [
+    780,
+    1560
+  ],
   "pencairan-produsen/1-daftar-pencairan": [
     1280,
     800
@@ -2927,6 +3775,22 @@
     780,
     1560
   ],
+  "pesan-website/1-halaman-kontak": [
+    1280,
+    800
+  ],
+  "pesan-website/1-halaman-kontak-hp": [
+    780,
+    1560
+  ],
+  "pesan-website/2-pesan-masuk": [
+    1280,
+    800
+  ],
+  "pesan-website/2-pesan-masuk-hp": [
+    780,
+    1560
+  ],
   "peserta-event/1-halaman-event": [
     1280,
     800
@@ -2956,6 +3820,30 @@
     800
   ],
   "peserta-event/4-terkonfirmasi-hp": [
+    780,
+    1560
+  ],
+  "pindah-dari-wordpress/1-pilih-berkas": [
+    1280,
+    800
+  ],
+  "pindah-dari-wordpress/1-pilih-berkas-hp": [
+    780,
+    1560
+  ],
+  "pindah-dari-wordpress/2-periksa-isi": [
+    1280,
+    800
+  ],
+  "pindah-dari-wordpress/2-periksa-isi-hp": [
+    780,
+    1560
+  ],
+  "pindah-dari-wordpress/3-selesai": [
+    1280,
+    800
+  ],
+  "pindah-dari-wordpress/3-selesai-hp": [
     780,
     1560
   ],
@@ -2996,6 +3884,38 @@
     800
   ],
   "produk-bervariasi/5-di-website-hp": [
+    780,
+    1560
+  ],
+  "profil-organisasi/1-nama-organisasi": [
+    1280,
+    800
+  ],
+  "profil-organisasi/1-nama-organisasi-hp": [
+    780,
+    1560
+  ],
+  "profil-organisasi/2-tagline-dan-logo": [
+    1280,
+    800
+  ],
+  "profil-organisasi/2-tagline-dan-logo-hp": [
+    780,
+    1560
+  ],
+  "profil-organisasi/3-favicon-dan-zona-waktu": [
+    1280,
+    800
+  ],
+  "profil-organisasi/3-favicon-dan-zona-waktu-hp": [
+    780,
+    1560
+  ],
+  "profil-organisasi/4-di-website": [
+    1280,
+    800
+  ],
+  "profil-organisasi/4-di-website-hp": [
     780,
     1560
   ],
@@ -3095,6 +4015,30 @@
     780,
     1560
   ],
+  "rekening-dan-qris/1-tambah-rekening": [
+    1280,
+    800
+  ],
+  "rekening-dan-qris/1-tambah-rekening-hp": [
+    780,
+    1560
+  ],
+  "rekening-dan-qris/2-tambah-qris": [
+    1280,
+    800
+  ],
+  "rekening-dan-qris/2-tambah-qris-hp": [
+    780,
+    1560
+  ],
+  "rekening-dan-qris/3-kode-unik": [
+    1280,
+    800
+  ],
+  "rekening-dan-qris/3-kode-unik-hp": [
+    780,
+    1560
+  ],
   "riwayat-transaksi/1-belum-dibayar": [
     1280,
     800
@@ -3116,6 +4060,54 @@
     800
   ],
   "riwayat-transaksi/3-diterima-hp": [
+    780,
+    1560
+  ],
+  "saldo-dan-pencairan/1-saldo": [
+    1280,
+    800
+  ],
+  "saldo-dan-pencairan/1-saldo-hp": [
+    780,
+    1560
+  ],
+  "saldo-dan-pencairan/2-rincian": [
+    1280,
+    800
+  ],
+  "saldo-dan-pencairan/2-rincian-hp": [
+    780,
+    1560
+  ],
+  "saldo-dan-pencairan/3-isi-rekening": [
+    1280,
+    800
+  ],
+  "saldo-dan-pencairan/3-isi-rekening-hp": [
+    780,
+    1560
+  ],
+  "saldo-dan-pencairan/4-ajukan": [
+    1280,
+    800
+  ],
+  "saldo-dan-pencairan/4-ajukan-hp": [
+    780,
+    1560
+  ],
+  "saldo-dan-pencairan/5-konfirmasi": [
+    1280,
+    800
+  ],
+  "saldo-dan-pencairan/5-konfirmasi-hp": [
+    780,
+    1560
+  ],
+  "saldo-dan-pencairan/6-diproses": [
+    1280,
+    800
+  ],
+  "saldo-dan-pencairan/6-diproses-hp": [
     780,
     1560
   ],
@@ -3182,6 +4174,58 @@
   "sejarah-ketua/5-halaman-sejarah-hp": [
     780,
     1560
+  ],
+  "seo-website/1-kesehatan-seo": [
+    1280,
+    800
+  ],
+  "seo-website/1-kesehatan-seo-hp": [
+    780,
+    1560
+  ],
+  "seo-website/2-gambar-bagikan": [
+    1280,
+    800
+  ],
+  "seo-website/2-gambar-bagikan-hp": [
+    780,
+    1560
+  ],
+  "seo-website/3-judul-per-halaman": [
+    1280,
+    800
+  ],
+  "seo-website/3-judul-per-halaman-hp": [
+    780,
+    1560
+  ],
+  "seo-website/4-ubah-judul": [
+    1280,
+    800
+  ],
+  "seo-website/4-ubah-judul-hp": [
+    780,
+    1560
+  ],
+  "sidebar-artikel/1-tambah-section": [
+    1280,
+    800
+  ],
+  "sidebar-artikel/1-tambah-section-hp": [
+    780,
+    1560
+  ],
+  "sidebar-artikel/2-isi-section": [
+    1280,
+    800
+  ],
+  "sidebar-artikel/2-isi-section-hp": [
+    780,
+    1560
+  ],
+  "sidebar-artikel/3-hasilnya": [
+    1280,
+    800
   ],
   "sinergi-anggota/1-halaman-sinergi": [
     1280,
@@ -3268,6 +4312,78 @@
     800
   ],
   "surat-massal/4-salinan-surat-hp": [
+    780,
+    1560
+  ],
+  "syarat-dan-privasi/1-belum-dibuat": [
+    1280,
+    800
+  ],
+  "syarat-dan-privasi/1-belum-dibuat-hp": [
+    780,
+    1560
+  ],
+  "syarat-dan-privasi/2-isi-dan-terbitkan": [
+    1280,
+    800
+  ],
+  "syarat-dan-privasi/2-isi-dan-terbitkan-hp": [
+    780,
+    1560
+  ],
+  "syarat-dan-privasi/3-sudah-terbit": [
+    1280,
+    800
+  ],
+  "syarat-dan-privasi/3-sudah-terbit-hp": [
+    780,
+    1560
+  ],
+  "syarat-dan-privasi/4-di-website": [
+    1280,
+    800
+  ],
+  "syarat-dan-privasi/4-di-website-hp": [
+    780,
+    1560
+  ],
+  "tampilan-website/1-tab-tampilan": [
+    1280,
+    800
+  ],
+  "tampilan-website/1-tab-tampilan-hp": [
+    780,
+    1560
+  ],
+  "tampilan-website/2-pilih-header": [
+    1280,
+    800
+  ],
+  "tampilan-website/2-pilih-header-hp": [
+    780,
+    1560
+  ],
+  "tampilan-website/3-pilih-footer": [
+    1280,
+    800
+  ],
+  "tampilan-website/3-pilih-footer-hp": [
+    780,
+    1560
+  ],
+  "tampilan-website/4-alamat-artikel": [
+    1280,
+    800
+  ],
+  "tampilan-website/4-alamat-artikel-hp": [
+    780,
+    1560
+  ],
+  "tampilan-website/5-hasilnya": [
+    1280,
+    800
+  ],
+  "tampilan-website/5-hasilnya-hp": [
     780,
     1560
   ],
@@ -3444,6 +4560,38 @@
     800
   ],
   "tiket-saya/2-tiket-hp": [
+    780,
+    1560
+  ],
+  "warna-dan-font/1-warna": [
+    1280,
+    800
+  ],
+  "warna-dan-font/1-warna-hp": [
+    780,
+    1560
+  ],
+  "warna-dan-font/2-pilihan-font": [
+    1280,
+    800
+  ],
+  "warna-dan-font/2-pilihan-font-hp": [
+    780,
+    1560
+  ],
+  "warna-dan-font/3-teks-bawah": [
+    1280,
+    800
+  ],
+  "warna-dan-font/3-teks-bawah-hp": [
+    780,
+    1560
+  ],
+  "warna-dan-font/4-hasilnya": [
+    1280,
+    800
+  ],
+  "warna-dan-font/4-hasilnya-hp": [
     780,
     1560
   ]

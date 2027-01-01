@@ -25,7 +25,7 @@ for (const p of SEMUA_PANDUAN) {
   for (const g of p.bagian.flatMap((b) => [b.gambar, ...(b.langkah ?? []).map((l) => l.gambar)])) {
     if (!g) continue;
     if (!g.alt.trim()) salah.push(`${p.slug}: ${g.berkas} tanpa teks alternatif`);
-    for (const k of [`${p.slug}/${g.berkas}`, `${p.slug}/${g.berkas}-hp`]) {
+    for (const k of [`${p.slug}/${g.berkas}`, ...(g.hanyaKomputer ? [] : [`${p.slug}/${g.berkas}-hp`])]) {
       terpakai.add(k);
       const berkas = `${GAMBAR}/${k}.webp`;
       if (!existsSync(berkas)) salah.push(`gambar tidak ada: ${k}`);

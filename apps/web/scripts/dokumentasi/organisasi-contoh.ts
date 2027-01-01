@@ -82,7 +82,7 @@ export async function hapusOrganisasi() {
            kontak AS (DELETE FROM public.contacts WHERE id IN (SELECT contact_id FROM entri)),
            medsos AS (DELETE FROM public.social_medias WHERE id IN (SELECT social_media_id FROM entri))
       DELETE FROM public.addresses WHERE id IN (SELECT address_id FROM entri)`);
-    for (const t of ["sinergi_programs", "forum_membership_sequences", "import_batches", "member_export_logs", "tenant_addon_installations"]) await db.execute(sql`DELETE FROM public.${sql.identifier(t)} WHERE tenant_id = ${tenant.id}`);
+    for (const t of ["sinergi_programs", "forum_membership_sequences", "import_batches", "content_import_batches", "member_export_logs", "tenant_addon_installations"]) await db.execute(sql`DELETE FROM public.${sql.identifier(t)} WHERE tenant_id = ${tenant.id}`);
     await db.execute(sql.raw(`DROP SCHEMA IF EXISTS "tenant_${SLUG}" CASCADE`));
     await db.execute(sql`DELETE FROM public.tenant_memberships WHERE tenant_id = ${tenant.id}`);
     for (const m of milik) {

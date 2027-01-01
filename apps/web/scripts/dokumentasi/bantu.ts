@@ -51,6 +51,17 @@ export const bantu = (page: Page) => {
       const l = page.locator("div.fixed.bottom-0.max-h-24 > button:visible");
       if (await l.count()) { await l.first().click(); await page.waitForTimeout(600); }
     },
+    /** Daftar pilihan pendek tanpa kolom pencarian. */
+    opsi: async (sekarang: string | RegExp, baru: string) => {
+      await nampak(page.locator("button[role=combobox]").filter({ hasText: sekarang })).click();
+      await page.getByRole("option", { name: baru, exact: true }).click();
+    },
+    /** Tunggu pemberitahuan kecil di pojok layar muncul lalu hilang. */
+    sepi: async () => {
+      const t = page.locator("[data-sonner-toast]").first();
+      await t.waitFor({ timeout: 5000 }).catch(() => {});
+      await t.waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+    },
     pilih: async (tombol: string | RegExp, opsi: string) => {
       await nampak(page.locator("button[role=combobox], button[aria-haspopup=dialog]").filter({ hasText: tombol })).click();
       await page.locator("[cmdk-input]").last().fill(opsi);

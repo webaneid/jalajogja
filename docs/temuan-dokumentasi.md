@@ -93,3 +93,30 @@ Urut dari yang paling penting.
 | 49 | Tulisan Inggris: Generate, Assign Penandatangan, Padding, Choose File, Upload Versi Baru, Download | Tulisan saja |
 
 Tidak dicoba: mengirim email dan WhatsApp surat ke orang sungguhan (sengaja tidak tersambung).
+
+## Tahap 6: Website, Media, Pengumuman, Akun, Pengaturan, pendaftaran organisasi
+
+| # | Temuan | Dampak |
+|---|---|---|
+| 50 | Kartu WhatsApp di Pengaturan → Notifikasi menampilkan nama pengaturan server (`WHATSAPP_SERVICE_URL`, `WHATSAPP_API_PASS`, GOWA) kepada pengurus | Bukan kebocoran nilai, tetapi membingungkan dan tidak perlu dilihat pengurus |
+| 51 | HP: tombol **Putuskan** dan **Nonaktifkan** di kartu WhatsApp keluar dari tepi kanan | Harus digeser |
+| 52 | HP: panel keterangan gambar di Media menghimpit daftar gambar sampai selebar beberapa piksel | Daftar tidak bisa dipakai sampai panel ditutup |
+| 53 | Halaman Domain menulis alamat bawaan `app.jalakarta.com/{slug}`, padahal alamat sebenarnya `jalakarta.com/{slug}` | Pengurus bisa membagikan alamat yang salah |
+| 54 | Website publik berisi tulisan Inggris di footer: Useful Links, Contact Us, Stay Connected, Support Our Social Media, Navigation | Tulisan saja |
+| 55 | Dashboard Website memakai campuran istilah Inggris: Posts, Published, Archived, Parent, Featured Image, Singleton, Alt Text, Title | Tulisan saja |
+| 56 | HP: di jendela Edit Hero Banner, pilihan **Warna Judul** keluar dari tepi kanan | Harus digeser |
+| 57 | Landing Page baru berisi tombol "Pelajari Lebih" yang tujuannya `#` | Tombol tidak ke mana-mana bila pengurus tidak mengubahnya. Sudah diingatkan di panduan |
+
+Tidak dicoba: memindai QR WhatsApp dengan HP sungguhan, mengirim email lewat Gmail/Resend, membaca gambar QRIS sungguhan,
+memasang domain sungguhan, dan mendaftar akun baru lewat email sampai selesai (pemeriksaan anti-robot tidak dilewati).
+
+## Tahap 7: Produsen
+
+| # | Temuan | Dampak |
+|---|---|---|
+| 58 | HP: di halaman satu produk produsen, tombol Ubah, Tayangkan, dan Hapus menutupi judul produk | Judul tidak terbaca |
+| 59 | HP: daftar paket di halaman batch masih tabel lebar. Tombol **Input Resi** baru terlihat setelah digeser ke samping (`pengiriman/[batchId]/page.tsx`) | Produsen yang bekerja dari HP bisa mengira tombolnya tidak ada. Sudah diingatkan di panduan. Tabel voucher dan rincian pencairan juga terpotong |
+| 60 | Portal memakai kata "tenant" ("Bagi hasil tenant", "bagian tenant tidak berkurang") | Kata ini tidak dikenal produsen. Lebih jelas "organisasi" |
+| 61 | Jendela cetak label berbahasa campuran: "Print Format", "Suitable for thermal printing" | Tulisan saja |
+
+Tidak dicoba: mencetak label di printer sungguhan dan pelacakan kurir sungguhan.

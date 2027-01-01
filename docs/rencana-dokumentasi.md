@@ -1,13 +1,13 @@
 # Rencana Dokumentasi Pengguna (`jalakarta.com/dokumentasi`)
 
-> **Status 2027-01-01:** tahap 1–4 selesai di branch `dokumentasi`. Belum masuk `main`. User meminta diteruskan sampai semua tahap selesai.
+> **Status 2027-01-01:** tahap 0–7 selesai di branch `dokumentasi`. Belum masuk `main`, belum push. Dua panduan ditahan karena fiturnya belum jalan: menyetujui mitra (temuan 29) dan melaporkan program kerja (temuan 41).
 > **Alamat dipisah per pembaca** (permintaan user): `/dokumentasi/{perkenalan,anggota,pengurus,produsen}/{slug}`. Menu kiri hanya
 > menampilkan dokumentasi yang sedang dibuka. Folder isi sama: `content/dokumentasi/panduan/{pembaca}/`, daftarnya di `daftar.ts` tiap folder.
 > Menambah panduan: tulis isi di `apps/web/content/dokumentasi/panduan/{pembaca}/`, daftarkan di `daftar.ts` folder itu, buat alur di
 > `apps/web/scripts/dokumentasi/alur/`, jalankan `ambil-gambar.ts`, lalu `periksa.ts`. Gambar HP disimpan 780px (2x dari
 > lebar 390) supaya tajam. Temuan dicatat di `docs/temuan-dokumentasi.md`.
 
-Status 2027-01-01: **rencana, menunggu persetujuan user.** Belum ada kode. Perintah kerja: `docs/prompt-dokumentasi.md`.
+Disetujui user 2027-01-01. Perintah kerja: `docs/prompt-dokumentasi.md`.
 
 ## 1. Tujuan
 
