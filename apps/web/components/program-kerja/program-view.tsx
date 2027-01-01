@@ -175,10 +175,10 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
       {(p.canAddReport || p.realizations.length > 0) && (
         <Card title={`Laporan Pelaksanaan (${p.realizations.length} dari ${p.frequency})`}>
           {p.canAddReport && (
-            <Button className="mb-3" asChild><Link href={`${list}/${p.id}/pelaksanaan/baru`}>Tambah laporan</Link></Button>
+            <Button className="mb-3" asChild><Link href={`/app/${slug}/program-kerja/${p.id}/pelaksanaan/baru`}>Tambah laporan</Link></Button>
           )}
           <ResponsiveTable
-            rows={p.realizations} rowKey={(r) => r.id} href={(r) => `${list}/${p.id}/pelaksanaan/${r.id}`} empty="Belum ada laporan."
+            rows={p.realizations} rowKey={(r) => r.id} href={(r) => `/app/${slug}/program-kerja/${p.id}/pelaksanaan/${r.id}`} empty="Belum ada laporan."
             columns={[
               { key: "title", header: "Kegiatan", card: "title", cell: (r) => <span className="font-medium">{r.title}</span> },
               { key: "date", header: "Tanggal", cell: (r) => r.date },

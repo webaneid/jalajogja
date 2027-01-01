@@ -27,6 +27,7 @@ import { saveBusinesses, saveEducations, savePesantren, saveProfessionals, Colle
 import { canEdit, canDelete, canManageMembership } from "@/lib/permissions";
 import { canTenantUnlink, unlinkMemberAccount } from "@/lib/member-unlink.server";
 import { canControlMemberIdentity, IDENTITY_DENIED_MESSAGE } from "@/lib/member-access.server";
+import { phoneTaken } from "@/lib/find-user-by-phone";
 import { normalizePhone }  from "@/lib/phone";
 import { issueActivationCode, CODE_HOURS } from "@/lib/activation-code.server";
 import { waAppUrl } from "@/lib/wa-notify";
@@ -429,6 +430,12 @@ export async function upsertMemberContactAction(
       // Berakun: persetujuan anggota yang jadi pengaman. Tanpa akun: pembatasan lama tetap
       if (changed && !wait && !(await canControlMemberIdentity(access.tenant.id, memberId, access.userId)))
         return { success: false, error: IDENTITY_DENIED_MESSAGE };
+      // Nomor baru tidak boleh milik anggota atau akun lain (dipakai masuk dan OTP); yang tidak diubah dibiarkan
+      const lama = [normalizePhone(current?.phone), normalizePhone(current?.whatsapp)];
+      for (const nomor of new Set([normalizePhone(data.phone), normalizePhone(data.whatsapp)])) {
+        if (nomor && !lama.includes(nomor) && await phoneTaken(nomor, { memberId }))
+          return { success: false, error: "Nomor HP/WhatsApp itu sudah dipakai anggota atau akun lain." };
+      }
     }
 
     const pending = wait && await requestChange({

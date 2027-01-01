@@ -8,6 +8,14 @@
 
 ---
 
+## [2027-01-01] Tombol berhasil di layar, tetapi tidak tersimpan
+**Gejala:** "Kirim Surat" tampak berhasil, status di database tetap draf. Menyetujui mitra gagal tanpa pesan.
+**Root cause:** (1) layar mengubah state sendiri sesudah memanggil action yang tidak menulis kolom `status`
+(`createLetterAction` selalu `draft`, `updateLetterAction` tidak menyentuhnya). (2) ID pengguna disimpan ke kolom yang
+FK-nya menunjuk `officers`.
+**Pencegahan:** uji tombol dengan membaca database atau memuat ulang halaman, bukan dari tampilan. Sebelum mengisi kolom
+`*_by`, cek FK-nya di `create-tenant-schema.ts`: sebagian menunjuk `users`, sebagian `officers`.
+
 ## [2026-12-26] Query lewat koneksi lain di dalam transaksi = aplikasi bisa macet total
 **Gejala:** tidak muncul di uji satu orang. Dengan ±10 permintaan bersamaan, pool (10, dipakai semua tenant) habis:
 tiap transaksi memegang koneksi sambil menunggu koneksi kedua. Postgres tidak mendeteksinya sebagai deadlock.

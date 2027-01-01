@@ -3,10 +3,18 @@
 import { createTenantDb, db, members, memberBusinesses } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit, hasReadAccess } from "@/lib/permissions";
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
 type ActionResult = { error?: string };
+
+/** Kolom reviewed_by/approved_by menunjuk tabel officers. Bukan pengurus (mis. staf) = dikosongkan. */
+async function officerIdOf({ db: tdb, schema }: ReturnType<typeof createTenantDb>, memberId: string | null) {
+  if (!memberId) return null;
+  const [row] = await tdb.select({ id: schema.officers.id }).from(schema.officers)
+    .where(eq(schema.officers.memberId, memberId)).orderBy(desc(schema.officers.isActive), desc(schema.officers.createdAt)).limit(1);
+  return row?.id ?? null;
+}
 
 export async function approveMitraAction(
   slug: string,
@@ -36,6 +44,7 @@ export async function approveMitraAction(
   if (existing.length > 0) return { error: "Member sudah memiliki akun mitra aktif." };
 
   const now = new Date();
+  const officerId = await officerIdOf({ db: tenantDb, schema }, access.tenantUser.memberId);
 
   // Insert ke mitras (copy kota asal dari application)
   await tenantDb.insert(schema.mitras).values({
@@ -46,13 +55,13 @@ export async function approveMitraAction(
     rajaongkirCityId:    application.rajaongkirCityId ?? null,
     rajaongkirCityName:  application.rajaongkirCityName ?? null,
     approvedAt:          now,
-    approvedBy:          access.tenantUser.id,
+    approvedBy:          officerId,
   });
 
   // Update status application
   await tenantDb
     .update(schema.mitraApplications)
-    .set({ status: "approved", reviewedAt: now, reviewedBy: access.tenantUser.id })
+    .set({ status: "approved", reviewedAt: now, reviewedBy: officerId })
     .where(eq(schema.mitraApplications.id, applicationId));
 
   revalidatePath(`/app/${slug}/toko/mitra`);
@@ -86,7 +95,7 @@ export async function rejectMitraAction(
       status:          "rejected",
       rejectionReason: reason || null,
       reviewedAt:      now,
-      reviewedBy:      access.tenantUser.id,
+      reviewedBy:      await officerIdOf({ db: tenantDb, schema }, access.tenantUser.memberId),
     })
     .where(eq(schema.mitraApplications.id, applicationId));
 

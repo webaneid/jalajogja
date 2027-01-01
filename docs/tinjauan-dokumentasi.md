@@ -25,20 +25,24 @@ nama berkas). Seluruh teks dibaca; gambar hanya dicek contoh. Isi klaim dicocokk
 4. `siapa-yang-memakai-jalakarta` → tambah tautan "Mendaftarkan organisasi".
 5. Dua panduan yang ditahan (menyetujui mitra, melaporkan program kerja) — terbitkan sesudah bug C1 dan C2 diperbaiki.
 
-## C. Kode aplikasi (bukan tugas penulis dokumentasi)
+## C. Kode aplikasi — SUDAH DIPERBAIKI 2027-01-01
 
-Sudah dicocokkan ke kode:
-1. Menyetujui mitra gagal (temuan 29): `toko/mitra/actions.ts` menyimpan ID pengguna, DDL `mitras.approved_by` menunjuk `officers`.
-2. "Tambah laporan" program kerja rusak (temuan 41): `program-view.tsx` menyambung path ke alamat yang sudah berisi `?periode=`.
-3. Surat baru "Kirim/Arsipkan" tetap Draft (temuan 42): `createLetterAction` selalu `draft`. Sesudah diperbaiki, hapus
-   jalan memutar di `membuat-surat-keluar` dan `meminta-tanda-tangan-surat`.
-4. Pengurus bisa menyimpan nomor HP ganda (temuan 1): `upsertMemberContactAction` tanpa `phoneTaken()`.
-5. Halaman Domain menulis `app.jalakarta.com/{slug}` (temuan 53).
+Kelimanya diperbaiki dan diuji (temuan 29, 41, 42, 1, 53). Penulis dokumentasi perlu menyesuaikan:
+1. **Mitra** (29): menyetujui dan menolak pengajuan sekarang berhasil. Panduan mitra untuk pengurus bisa dibuat
+   (`alur/mitra-toko.ts`).
+2. **Program Kerja** (41): "Tambah laporan" dan klik laporan membuka formulirnya. Panduan bisa dibuat
+   (`alur/melaporkan-program-kerja.ts`); jalan memutar lewat Laporan Tahunan tidak diperlukan lagi.
+3. **Surat** (42): "Kirim Surat", "Arsipkan", dan "Jadikan Draft" tersimpan, pada surat baru maupun draf lama; Lampiran
+   dan layout tanda tangan ikut tersimpan sejak simpan pertama. Hapus anjuran "simpan draft dulu" di
+   `membuat-surat-keluar` dan `meminta-tanda-tangan-surat`.
+4. **Nomor HP ganda** (1): pengurus sekarang mendapat pesan "Nomor HP/WhatsApp itu sudah dipakai anggota atau akun
+   lain." Impor anggota belum memeriksa hal ini.
+5. **Halaman Domain** (53): alamat bawaan `jalakarta.com/{slug}`; gambarnya perlu diambil ulang.
 
-## D. Sebelum deploy
+## D. Sebelum deploy — poin 1–3 SELESAI 2027-01-01
 
-1. **Tidak ada satu pun tautan ke `/dokumentasi`** dari halaman depan, dashboard, atau akun. Orang tidak akan menemukannya.
-2. `app/robots.ts` sekarang mencantumkan sitemap `jalakarta.com` juga di domain milik organisasi (mis. `forbis.id/robots.txt`).
-   Tampilkan hanya di host platform.
-3. Kecil: `createTenantAction` memeriksa `dokumentasi` dua kali (sudah ada di `RESERVED_SLUGS`).
+1. Tautan panduan ada di kaki halaman depan, menu pengguna dashboard dan portal produsen, serta akun anggota
+   (hanya di domain platform).
+2. `robots.txt` hanya mencantumkan sitemap di host platform.
+3. Pemeriksaan slug `dokumentasi` yang ganda dihapus.
 4. Catatan: gambar 45 MB masuk git dan bertambah setiap diambil ulang.

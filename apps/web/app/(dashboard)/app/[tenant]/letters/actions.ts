@@ -258,8 +258,13 @@ export async function createLetterAction(
         letterDate:       data.letterDate,
         letterNumber:     data.letterNumber?.trim() || null,
         issuerOfficerId:  data.issuerOfficerId   || null,
+        // Selalu draf dulu; "Kirim/Arsipkan" lewat updateLetterStatusAction setelah tersimpan
         status:           "draft",
         paperSize:        data.paperSize         || "A4",
+        attachmentLabel:  data.attachmentLabel   || null,
+        contactId:        await ownContact({ db: tenantDb, schema }, data.contactId),
+        ...(data.signatureLayout ? { signatureLayout: data.signatureLayout as "single-center" | "single-left" | "single-right" | "double" | "triple-row" | "triple-pyramid" | "double-with-witnesses" } : {}),
+        ...(data.signatureShowDate !== undefined && { signatureShowDate: data.signatureShowDate }),
         createdBy:        tenantUser.id,
       })
       .returning({ id: schema.letters.id });
@@ -267,6 +272,7 @@ export async function createLetterAction(
     revalidatePath(`/app/${slug}/letters/${type === "outgoing" ? "keluar" : "nota"}`);
     return { success: true, letterId: letter.id };
   } catch (err) {
+    if (numberTaken(err)) return { success: false, error: NUMBER_TAKEN };
     console.error("[createLetterAction]", err);
     return { success: false, error: "Gagal menyimpan surat." };
   }

@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LogOut, ChevronDown, User } from "lucide-react";
+import { LogOut, ChevronDown, User, BookOpen } from "lucide-react";
 import { signOut } from "@/lib/auth-client";
+import { alamatSitus } from "@/lib/alamat-situs";
 
 type UserMenuProps = {
   name: string;
@@ -60,6 +61,16 @@ export function UserMenu({ name, email, role }: UserMenuProps) {
 
             {/* Aksi */}
             <div className="p-1">
+              {/* Alamat lengkap: dashboard bisa dibuka dari domain organisasi, panduan hanya ada di platform */}
+              <a
+                href={alamatSitus(`/dokumentasi/${role === "Produsen" ? "produsen" : "pengurus"}`)}
+                target="_blank"
+                rel="noopener"
+                className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-muted"
+              >
+                <BookOpen className="h-4 w-4" />
+                Panduan
+              </a>
               <button
                 onClick={handleSignOut}
                 disabled={loading}
