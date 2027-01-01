@@ -8,14 +8,15 @@ import {
   db, members, tenantMemberships, addresses, refProvinces, refRegencies, refProfessions, refIkpmCabang, memberBusinesses,
 } from "@jalajogja/db";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
+import { inCabang } from "@/lib/member-cabang-scope.server";
 
 export type Tally = { label: string | null; total: number };
 
 const total = sql<number>`count(*)::int`;
 
-export async function getMemberSummary(tenantId: string) {
+export async function getMemberSummary(tenantId: string, cabangId?: string) {
   const scope = and(
-    eq(tenantMemberships.tenantId, tenantId),
+    eq(tenantMemberships.tenantId, tenantId), inCabang(cabangId),
     inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
   );
   const activeBusiness = eq(memberBusinesses.isActive, true);

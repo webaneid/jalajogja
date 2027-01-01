@@ -6,6 +6,7 @@ import {
   memberBusinesses, memberOwnedPesantren, memberProfessionals,
 } from "@jalajogja/db";
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
+import { inCabang } from "@/lib/member-cabang-scope.server";
 import { resolveEkosistemModuleLabel, type EkosistemModulesConfig, type EkosistemModuleLabels } from "@/lib/ekosistem-modules";
 import type { PetaLayer, PetaPoint } from "@/lib/peta-sebaran";
 import { publicProfessional } from "@/lib/professional-visibility.server";
@@ -42,9 +43,10 @@ export async function computePetaSebaran(
   tenantId: string,
   modules: EkosistemModulesConfig,
   moduleLabels: EkosistemModuleLabels,
+  cabangId?: string,
 ): Promise<PetaLayer[]> {
   const scope = and(
-    eq(tenantMemberships.tenantId, tenantId),
+    eq(tenantMemberships.tenantId, tenantId), inCabang(cabangId),
     inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
   );
 

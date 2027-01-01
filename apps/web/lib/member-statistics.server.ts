@@ -1,5 +1,6 @@
 import { PUBLIC_DIRECTORY_MEMBER_STATUSES } from "@/lib/membership-statuses";
 import "server-only";
+import { inCabang } from "@/lib/member-cabang-scope.server";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import {
   db, members, tenantMemberships,
@@ -17,12 +18,8 @@ import { publicProfessional } from "@/lib/professional-visibility.server";
 // terlepas toggle modul ekosistem tenant (persis perilaku lama); gating tampilan section
 // Pesantren/Usaha/Profesional dilakukan di layer render (<StatistikSections>), bukan di sini.
 export async function computeMemberStatistics(tenantId: string, cabangId?: string) {
-  // cabangId: batasi ke anggota satu PC IKPM (dipakai IKPM Pusat)
-  const inCabang = cabangId
-    ? inArray(tenantMemberships.memberId, db.select({ id: members.id }).from(members).where(eq(members.primaryCabangRefId, cabangId)))
-    : undefined;
   const scopeClause = and(
-    eq(tenantMemberships.tenantId, tenantId), inCabang,
+    eq(tenantMemberships.tenantId, tenantId), inCabang(cabangId),
     inArray(tenantMemberships.status, [...PUBLIC_DIRECTORY_MEMBER_STATUSES]),
   );
 
@@ -31,12 +28,12 @@ export async function computeMemberStatistics(tenantId: string, cabangId?: strin
   const activeRows = await db
     .select({ total: sql<number>`count(*)` })
     .from(tenantMemberships)
-    .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.status, "active"), inCabang));
+    .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.status, "active"), inCabang(cabangId)));
 
   const inactiveRows = await db
     .select({ total: sql<number>`count(*)` })
     .from(tenantMemberships)
-    .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.status, "inactive"), inCabang));
+    .where(and(eq(tenantMemberships.tenantId, tenantId), eq(tenantMemberships.status, "inactive"), inCabang(cabangId)));
 
   const activeTotal  = Number(activeRows[0]?.total ?? 0);
   const inactiveTotal = Number(inactiveRows[0]?.total ?? 0);
