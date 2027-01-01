@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Download } from "lucide-react";
 import { EXPORT_AGREEMENT_TEXT, EXPORT_AGREEMENT_VERSION, type ExportGroup } from "@/lib/member-export-columns";
 
-export function MemberExportForm({ slug, org, groups }: { slug: string; org?: string; groups: ExportGroup[] }) {
+export function MemberExportForm({ slug, org, pc, groups }: { slug: string; org?: string; pc?: string; groups: ExportGroup[] }) {
   const [selected, setSelected] = useState<Set<string>>(
     () => new Set(groups.flatMap((g) => g.columns.filter((c) => c.checked).map((c) => c.key))),
   );
@@ -27,7 +27,7 @@ export function MemberExportForm({ slug, org, groups }: { slug: string; org?: st
       const res = await fetch("/api/members/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug, org, columns: [...selected], agreement: EXPORT_AGREEMENT_VERSION }),
+        body: JSON.stringify({ slug, org, pc, columns: [...selected], agreement: EXPORT_AGREEMENT_VERSION }),
       });
       if (!res.ok) {
         setError(((await res.json().catch(() => null)) as { error?: string } | null)?.error ?? "Export gagal.");

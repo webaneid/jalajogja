@@ -11,7 +11,7 @@ export const memberExportLogs = pgTable("member_export_logs", {
   rowCount:         integer("row_count").notNull(),
   agreementVersion: text("agreement_version").notNull(),
   ip:               text("ip"),
-  orgSlug:          text("org_slug"),   // organisasi yang disaring IKPM Pusat (migration 0142)
+  orgSlug:          text("org_slug"),   // filter IKPM Pusat: slug organisasi dan/atau "pc:{id}" (migration 0142)
   createdAt:        timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (t) => ({
   tenantIdx: index("member_export_logs_tenant_idx").on(t.tenantId, t.createdAt),

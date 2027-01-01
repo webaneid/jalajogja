@@ -13,8 +13,8 @@ import { getIncompleteMemberIds } from "@/lib/member-incomplete.server";
 import { getPendingMembers } from "@/lib/member-pending.server";
 import { resolveForumStatusBadge, shouldShowAccountBadge, type ForumStatus } from "@/lib/forum-status-badge";
 import { ForumStatusActions } from "@/components/members/forum-status-actions";
-import { OrgFilter } from "@/components/members/org-filter";
-import { listOrgOptions, resolveOrg } from "@/lib/pusat-org.server";
+import { PusatFilters } from "@/components/members/pusat-filters";
+import { cabangFilter, listCabangOptions, listOrgOptions, resolveOrg } from "@/lib/pusat-org.server";
 
 const STATUS_LABEL: Record<string, string> = {
   active: "Aktif",
@@ -49,10 +49,10 @@ export default async function MembersPage({
   searchParams,
 }: {
   params: Promise<{ tenant: string }>;
-  searchParams: Promise<{ q?: string; status?: string; page?: string; unclaimed?: string; incomplete?: string; org?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; page?: string; unclaimed?: string; incomplete?: string; org?: string; pc?: string }>;
 }) {
   const { tenant: slug } = await params;
-  const { q = "", status = "", page = "1", unclaimed = "", incomplete = "", org = "" } = await searchParams;
+  const { q = "", status = "", page = "1", unclaimed = "", incomplete = "", org = "", pc = "" } = await searchParams;
 
   const access = await getTenantAccess(slug);
   if (!access) redirect("/dashboard-redirect");
@@ -62,7 +62,8 @@ export default async function MembersPage({
   const isPusat = access.tenant.tenantType === "pusat";
   const target = await resolveOrg(access.tenant.tenantType, org);
   const scope = target ?? { id: access.tenant.id, slug, name: access.tenant.name, tenantType: access.tenant.tenantType };
-  const orgOptions = isPusat ? await listOrgOptions() : [];
+  const cabang = cabangFilter(access.tenant.tenantType, pc);
+  const [orgOptions, cabangOptions] = isPusat ? await Promise.all([listOrgOptions(), listCabangOptions()]) : [[], []];
   const isForumTenant = scope.tenantType === "forum";
   const unclaimedOnly = unclaimed === "1";
   // Label "Data Belum Lengkap" hanya ada untuk anggota aktif di luar forum
@@ -110,6 +111,7 @@ export default async function MembersPage({
   const pendingIds = (await getPendingMembers(scope.id, scope.tenantType, scope.slug)).map((p) => p.id);
   if (pendingIds.length) conditions.push(notInArray(members.id, pendingIds));
 
+  if (cabang) conditions.push(eq(members.primaryCabangRefId, cabang));
   if (unclaimedOnly) conditions.push(isNull(members.betterAuthUserId));
   // Dipakai untuk label per baris sekaligus filter (satu query, aturan sama)
   const incompleteIds = isForumTenant ? [] : await getIncompleteMemberIds(scope.id);
@@ -133,7 +135,7 @@ export default async function MembersPage({
     .orderBy(members.name);
   const rows = fetched.slice(0, PAGE_SIZE);
   const hasNext = fetched.length > PAGE_SIZE;
-  const filter = { q, status, unclaimed: unclaimedOnly, incomplete: incompleteOnly, org: target?.slug };
+  const filter = { q, status, unclaimed: unclaimedOnly, incomplete: incompleteOnly, org: target?.slug, pc: cabang };
 
   // "Data Belum Lengkap" (§ 8 docs/arsitektur-gabung-forum.md) — murni label tampilan.
   const incompleteSet = new Set(incompleteIds);
@@ -147,7 +149,7 @@ export default async function MembersPage({
       actions={<>
           {canManageMembership(access.tenantUser) && (
             <Link
-              href={`/app/${slug}/members/export${target ? `?org=${target.slug}` : ""}`}
+              href={membersHref(slug, { org: target?.slug, pc: cabang }).replace(`/app/${slug}/members`, `/app/${slug}/members/export`)}
               className="flex items-center gap-2 rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-muted transition-colors"
             >
               <Download className="h-4 w-4" />
@@ -175,7 +177,7 @@ export default async function MembersPage({
             </Link>
           </Can>}
       </>}>
-      {isPusat && <OrgFilter path={`/app/${slug}/members`} options={orgOptions} value={target?.slug ?? ""} />}
+      {isPusat && <PusatFilters path={`/app/${slug}/members`} orgs={orgOptions} cabangs={cabangOptions} org={target?.slug ?? ""} pc={cabang} />}
 
       {/* Filter & Search */}
       <div className="flex flex-wrap items-center gap-3">
@@ -191,6 +193,7 @@ export default async function MembersPage({
             />
           </div>
           {target && <input type="hidden" name="org" value={target.slug} />}
+          {cabang && <input type="hidden" name="pc" value={cabang} />}
           {status && <input type="hidden" name="status" value={status} />}
           {unclaimedOnly && <input type="hidden" name="unclaimed" value="1" />}
           {incompleteOnly && <input type="hidden" name="incomplete" value="1" />}
@@ -200,7 +203,7 @@ export default async function MembersPage({
           >
             Cari
           </button>
-          {(q || status || unclaimedOnly || incompleteOnly || target) && (
+          {(q || status || unclaimedOnly || incompleteOnly || target || cabang) && (
             <Link
               href={`/app/${slug}/members`}
               className="h-9 flex items-center px-3 text-sm text-muted-foreground hover:text-foreground"
@@ -255,7 +258,7 @@ export default async function MembersPage({
 
       <ResponsiveTable
         rows={rows} rowKey={(m) => m.id} href={(m) => `/app/${slug}/members/${m.id}`}
-        empty={q || status || unclaimedOnly || incompleteOnly ? "Tidak ada anggota yang cocok." : "Belum ada anggota. Tambah yang pertama!"}
+        empty={q || status || unclaimedOnly || incompleteOnly || cabang ? "Tidak ada anggota yang cocok." : "Belum ada anggota. Tambah yang pertama!"}
         columns={[
           { key: "name", header: "Nama", card: "title", className: "min-w-44", cell: (m) => <span className="font-medium">{m.name}</span> },
           { key: "stambuk", header: "Stambuk", cell: (m) => <span className="text-muted-foreground">{m.stambukNumber ?? "—"}</span> },

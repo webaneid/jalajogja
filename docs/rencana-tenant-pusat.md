@@ -36,7 +36,12 @@ Butir 4 mengubah prinsip "Pusat tidak membaca data tenant lain": perlu ADR baru.
 ### Butir 1: selesai (2027-01-02)
 Di menu Anggota Pusat ada filter organisasi (cabang, forum, marhalah). Daftar, status, nomor forum, dan ekspor mengikuti
 keanggotaan organisasi terpilih, sama dengan yang dilihat organisasi itu. Ekspor dicatat beserta organisasinya
-(`member_export_logs.org_slug`, migration 0142). Butir 2 (hanya lihat) **belum**.
+(`member_export_logs.org_slug`, migration 0142). Butir 2: lihat keputusan di bawah.
+
+### Keputusan user 2027-01-02: Pusat boleh mengelola
+Butir 2 (hanya lihat) **batal**. Pusat mengelola anggota seperti tenant lain (hapus = keluar dari daftar Pusat saja;
+data sensitif anggota berakun tetap lewat persetujuan, ADR-0007). Ditambah: menu **PC IKPM** (tambah dan nonaktifkan
+daftar resmi, dipakai bersama `/platform/cabang`; tanpa hapus) dan filter PC IKPM di daftar serta ekspor anggota.
 
 ## 4. Pencocokan berlapis saat impor (keputusan user)
 Penanda: **nomor HP, email, nomor induk (stambuk), NIK**; lalu **nama** dan **tahun alumni**.

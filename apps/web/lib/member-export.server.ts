@@ -3,7 +3,7 @@ import "server-only";
 // Susun file XLSX Export Anggota. PEMANGGIL wajib sudah memeriksa izin atas tenant ini dan menyaring
 // daftar kolom (availableExportGroups). Semua baris dibatasi keanggotaan tenant, tanpa pendaftar pending.
 import * as XLSX from "xlsx";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import {
   db, decryptPii, members, tenantMemberships, contacts, socialMedias, addresses,
@@ -43,7 +43,7 @@ const region = () => ({
 });
 
 export async function buildMemberExport(input: {
-  tenantId: string; tenantType: string; slug: string; groups: ExportGroup[]; columns: string[];
+  tenantId: string; tenantType: string; slug: string; groups: ExportGroup[]; columns: string[]; cabangId?: string;
 }): Promise<{ buffer: Buffer; rowCount: number; columns: string[] }> {
   const { tenantId, tenantType, slug } = input;
   const wanted = new Set(input.columns);
@@ -83,7 +83,7 @@ export async function buildMemberExport(input: {
     .leftJoin(refVillages,    eq(refVillages.id, addresses.villageId))
     .leftJoin(refProfessions, eq(refProfessions.id, members.professionId))
     .leftJoin(refIkpmCabang,  eq(refIkpmCabang.id, members.primaryCabangRefId))
-    .where(eq(tenantMemberships.tenantId, tenantId))
+    .where(and(eq(tenantMemberships.tenantId, tenantId), input.cabangId ? eq(members.primaryCabangRefId, input.cabangId) : undefined))
     .orderBy(asc(members.name)))
     .filter((r) => !pending.has(r.id));
 

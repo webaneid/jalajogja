@@ -39,6 +39,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Ringkasan Tenant", icon: Network,         path: "ringkasan-tenant", module: null, pusatOnly: true },
   { label: "Laporan Tahunan", icon: BookOpenCheck,   path: "laporan-diterima", module: "laporan", pusatOnly: true },
   { label: "Anggota",    icon: Users,           path: "members",    module: "anggota"  },
+  { label: "PC IKPM",    icon: Network,         path: "pc-ikpm",    module: "anggota", pusatOnly: true },
   { label: "Pengurus",   icon: UserCog,         path: "pengurus",   module: "pengurus" },
   { label: "Akun",       icon: UserCircle,      path: "accounts",   module: "anggota"  },
   { label: "Media",      icon: Image,           path: "media",      module: "media"    },

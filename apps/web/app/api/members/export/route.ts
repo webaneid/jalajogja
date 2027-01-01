@@ -10,7 +10,7 @@ import { checkRateLimit } from "@/lib/rate-limit";
 import { getEnabledEkosistemModules } from "@/lib/ekosistem-modules.server";
 import { availableExportGroups, EXPORT_AGREEMENT_VERSION } from "@/lib/member-export-columns";
 import { buildMemberExport } from "@/lib/member-export.server";
-import { resolveOrg } from "@/lib/pusat-org.server";
+import { cabangFilter, resolveOrg } from "@/lib/pusat-org.server";
 
 const fail = (error: string, status: number) => Response.json({ error }, { status });
 
@@ -24,7 +24,7 @@ function sameOrigin(req: NextRequest) {
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return fail("Permintaan ditolak.", 403);
 
-  const body = await req.json().catch(() => null) as { slug?: unknown; columns?: unknown; agreement?: unknown; org?: unknown } | null;
+  const body = await req.json().catch(() => null) as { slug?: unknown; columns?: unknown; agreement?: unknown; org?: unknown; pc?: unknown } | null;
   if (!body || typeof body.slug !== "string" || !Array.isArray(body.columns)) return fail("Permintaan tidak valid.", 400);
 
   const access = await getTenantAccess(body.slug);
@@ -36,6 +36,9 @@ export async function POST(req: NextRequest) {
   const orgSlug = typeof body.org === "string" ? body.org : "";
   const target = await resolveOrg(access.tenant.tenantType, orgSlug);
   if (orgSlug && !target) return fail("Organisasi tidak tersedia.", 403);
+  const pc = typeof body.pc === "string" ? body.pc : "";
+  const cabang = cabangFilter(access.tenant.tenantType, pc);
+  if (pc && !cabang) return fail("Filter PC IKPM tidak tersedia.", 403);
   const scope = target ?? { id: access.tenant.id, slug: body.slug, tenantType: access.tenant.tenantType };
 
   const modules = await getEnabledEkosistemModules(createTenantDb(body.slug));
@@ -50,13 +53,13 @@ export async function POST(req: NextRequest) {
 
   try {
     const file = await buildMemberExport({
-      tenantId: scope.id, tenantType: scope.tenantType, slug: scope.slug, groups, columns,
+      tenantId: scope.id, tenantType: scope.tenantType, slug: scope.slug, groups, columns, cabangId: cabang || undefined,
     });
     const [account] = await db.select({ email: user.email }).from(user).where(eq(user.id, access.userId)).limit(1);
     await db.insert(memberExportLogs).values({
       tenantId: access.tenant.id, tenantSlug: access.tenant.slug, exportedBy: access.userId, exporterEmail: account?.email ?? null,
       columns: file.columns, rowCount: file.rowCount, agreementVersion: EXPORT_AGREEMENT_VERSION,
-      ip: req.headers.get("x-real-ip"), orgSlug: target?.slug ?? null,
+      ip: req.headers.get("x-real-ip"), orgSlug: [target?.slug, cabang && `pc:${cabang}`].filter(Boolean).join(" ") || null,
     });
     const date = new Date().toISOString().slice(0, 10);
     return new Response(new Uint8Array(file.buffer), {

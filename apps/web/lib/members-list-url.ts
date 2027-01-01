@@ -1,12 +1,13 @@
 // URL daftar Data Anggota — satu pembentuk untuk chip filter, toggle, dan pagination.
 
 export type MembersFilter = {
-  q?: string; status?: string; unclaimed?: boolean; incomplete?: boolean; page?: number; org?: string;
+  q?: string; status?: string; unclaimed?: boolean; incomplete?: boolean; page?: number; org?: string; pc?: string;
 };
 
 export function membersHref(slug: string, f: MembersFilter): string {
   const p = new URLSearchParams();
   if (f.org) p.set("org", f.org);
+  if (f.pc) p.set("pc", f.pc);
   if (f.status) p.set("status", f.status);
   if (f.q) p.set("q", f.q);
   if (f.unclaimed) p.set("unclaimed", "1");
