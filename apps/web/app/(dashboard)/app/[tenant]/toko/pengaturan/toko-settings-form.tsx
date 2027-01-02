@@ -318,9 +318,9 @@ export function TokoSettingsForm({ slug, initialSettings }: Props) {
 
       {/* ── Simpan ────────────────────────────────────────────────────── */}
       <div className="flex items-center gap-4 pt-2">
-        <CanSave module="manage"><Button type="submit" disabled={saving}>
+        <CanSave module="toko"><CanSave module="manage"><Button type="submit" disabled={saving}>
           {saving ? "Menyimpan..." : "Simpan Pengaturan"}
-        </Button></CanSave>
+        </Button></CanSave></CanSave>
         {message && (
           <p className={`text-sm ${message.type === "success" ? "text-green-600" : "text-destructive"}`}>
             {message.text}

@@ -2,7 +2,7 @@
 
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 
-import { Can } from "@/components/dashboard/permission-context";
+import { Can, CanSave } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -56,7 +56,7 @@ export function ProductTable({ slug, products: initialProducts, showProducer = f
   return (
     <ResponsiveTable
       rows={products} rowKey={(p) => p.id}
-      empty={<>Belum ada produk<span className="mt-1 block text-xs">Klik &quot;Produk Baru&quot; untuk mulai.</span></>}
+      empty={<>Belum ada produk<CanSave module="toko"><span className="mt-1 block text-xs">Klik &quot;Produk Baru&quot; untuk mulai.</span></CanSave></>}
       columns={[
         { key: "name", header: "Produk", card: "title", className: "min-w-64", cell: (p) => (
           <div className="flex items-center gap-3">

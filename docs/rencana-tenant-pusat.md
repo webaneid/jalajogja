@@ -87,3 +87,9 @@ Omzet usaha sudah diterima PP tiap tahun lewat database forum (keterangan user).
 ## 6. Terbuka
 1. Pemegang akun Pusat, dan siapa di PP yang boleh mengekspor.
 2. Anggota hasil impor PP yang belum pernah mendaftar: diberi tahu bagaimana.
+
+## Toko di IKPM Pusat hanya pajangan (2027-01-02)
+
+Keputusan user: semua menu Toko tampil, tidak ada yang bisa diubah. Diatur di `apps/web/lib/tenant.ts`
+(`READ_ONLY_MODULES`, per tipe tenant). Bila Pusat membutuhkan Toko, hapus `toko` dari daftar itu.
+Aksi yang tidak memakai izin `toko` (pengaturan toko, pencairan, pengajuan produsen) memeriksa `isReadOnly`.

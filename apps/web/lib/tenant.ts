@@ -5,7 +5,11 @@ import { ensureTerms } from "@/lib/term-sync.server";
 import { headers } from "next/headers";
 import { auth } from "./auth";
 import { db, createTenantDb, tenants } from "@jalajogja/db";
+import type { Module } from "@/lib/permissions";
 import { eq } from "drizzle-orm";
+
+// Fitur dipajang tetapi tidak dipakai. Membukanya lagi = hapus dari daftar ini.
+const READ_ONLY_MODULES: Partial<Record<string, Module[]>> = { pusat: ["toko"] };
 
 // Cache per-request — panggil berkali-kali dalam satu request = satu query saja
 export const getCurrentSession = cache(async () => {
@@ -20,6 +24,7 @@ export type TenantAccessResult = {
     memberId:     string | null;
     customRoleId: string | null;
     customRole:   { permissions: unknown } | null;
+    readOnly?:    Module[];
   };
   userId: string;
 };
@@ -76,7 +81,7 @@ export async function getTenantAccess(
 
   return {
     tenant,
-    tenantUser: { ...tenantUser, customRole },
+    tenantUser: { ...tenantUser, customRole, readOnly: READ_ONLY_MODULES[tenant.tenantType] },
     userId: session.user.id,
   };
 }

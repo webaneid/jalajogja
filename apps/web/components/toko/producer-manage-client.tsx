@@ -1,6 +1,6 @@
 "use client";
 // Daftar + tambah/ubah produsen (ADMIN-ONLY). Doc: docs/arsitektur-produsen.md.
-import { Can } from "@/components/dashboard/permission-context";
+import { Can, CanSave } from "@/components/dashboard/permission-context";
 import { useState, useTransition, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -24,7 +24,6 @@ import {
   createMemberProducerAction, createCustomProducerAction, updateProducerAction,
   toggleProducerActiveAction, deleteProducerAction, grantProducerLoginAction, revokeProducerLoginAction, setProducerCouriersAction, setProducerProductLimitAction, setProducerSharePercentAction, type CustomProducerInput,
 } from "@/app/(dashboard)/app/[tenant]/toko/produsen/actions";
-import { CanSave } from "@/components/dashboard/permission-context";
 
 export type ProducerItem = {
   view: ProducerView;
@@ -132,7 +131,7 @@ export function ProducerManageClient({ slug, internal, internalProductCount, ite
 
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold">Produsen ({items.length + 1})</h2>
-        <Button size="sm" onClick={openAdd}><Plus className="h-4 w-4 mr-1" /> Tambah Produsen</Button>
+        <CanSave module="toko"><Button size="sm" onClick={openAdd}><Plus className="h-4 w-4 mr-1" /> Tambah Produsen</Button></CanSave>
       </div>
 
       <ResponsiveTable

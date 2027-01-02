@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { db as publicDb, createTenantDb, members, producerLogins } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit } from "@/lib/permissions";
+import { isReadOnly, canEdit } from "@/lib/permissions";
 import { sanitizeCouriers } from "@/lib/producer-couriers";
 import { resolveProducers, resolveInternalProducer } from "@/lib/producer.server";
 import { pgErrorCode } from "@/lib/pg-error";
@@ -16,7 +16,7 @@ export default async function ProdusenPage({ params }: { params: Promise<{ tenan
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
 
-  if (!canEdit(access.tenantUser, "toko")) {
+  if (!canEdit(access.tenantUser, "toko") && !isReadOnly(access.tenantUser, "toko")) {
     return (
       <div className="p-6">
         <h1 className="text-2xl font-bold">Produsen</h1>

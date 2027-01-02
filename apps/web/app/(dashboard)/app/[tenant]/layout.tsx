@@ -131,7 +131,7 @@ export default async function TenantLayout({
               {termWarning}
             </Link>
           )}
-          <PermissionProvider user={{ role: tenantUser.role, customRole: tenantUser.customRole }}>
+          <PermissionProvider user={{ role: tenantUser.role, customRole: tenantUser.customRole, readOnly: tenantUser.readOnly }}>
             {children}
           </PermissionProvider>
         </main>

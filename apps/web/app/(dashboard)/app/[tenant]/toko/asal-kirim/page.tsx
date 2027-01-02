@@ -3,7 +3,7 @@ import { ListPage } from "@/components/dashboard/list-page";
 import { redirect } from "next/navigation";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit } from "@/lib/permissions";
+import { isReadOnly, canEdit } from "@/lib/permissions";
 import { listProducerOptions } from "@/lib/producer.server";
 import { listAllOrigins } from "@/lib/shipping-origins.server";
 import { AsalKirimClient } from "./asal-kirim-client";
@@ -13,7 +13,7 @@ export default async function AsalKirimPage({ params }: { params: Promise<{ tena
   const access = await getTenantAccess(slug);
   if (!access) redirect("/app/login");
 
-  if (!canEdit(access.tenantUser, "toko")) {
+  if (!canEdit(access.tenantUser, "toko") && !isReadOnly(access.tenantUser, "toko")) {
     return (
       <div className="p-6">
         <h1 className="text-2xl font-bold">Asal Kirim</h1>

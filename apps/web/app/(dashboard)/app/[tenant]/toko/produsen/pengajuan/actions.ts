@@ -4,7 +4,7 @@
 // lib/producer-application-review.server.ts; `slug` hanya dipakai setelah divalidasi getTenantAccess ke sesi.
 import { revalidatePath } from "next/cache";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit, hasReadAccess } from "@/lib/permissions";
+import { isReadOnly, canEdit, hasReadAccess } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { approveApplication, rejectApplication } from "@/lib/producer-application-review.server";
 
@@ -14,7 +14,7 @@ async function guard(slug: string) {
   const access = await getTenantAccess(slug);
   // anggota:full = berwenang memutuskan (Owner/Ketua/Sekretaris). toko:read = konsisten dengan halamannya (rute di bawah /toko) dan
   // menutup pemanggilan langsung Server Action oleh peran kustom yang tak punya akses Toko sama sekali.
-  if (!access || !canEdit(access.tenantUser, "anggota") || !hasReadAccess(access.tenantUser, "toko")) return null;
+  if (!access || isReadOnly(access.tenantUser, "toko") || !canEdit(access.tenantUser, "anggota") || !hasReadAccess(access.tenantUser, "toko")) return null;
   return access;
 }
 

@@ -29,6 +29,8 @@ const LEVEL_ORDER: Record<Exclude<Level, "own">, number> = {
 export type TenantUserForPermission = {
   role: string;
   customRole?: { permissions: unknown } | null;
+  /** Modul yang di organisasi ini hanya boleh dilihat, apa pun perannya. */
+  readOnly?: readonly Module[];
 };
 
 // ─── Permission Matrix (System Roles) ────────────────────────────────────────
@@ -77,6 +79,14 @@ const SYSTEM_PERMISSIONS: Record<string, Record<Module, Level>> = {
  * Custom role → dari custom_roles.permissions JSONB.
  */
 export function getPermission(user: TenantUserForPermission, module: Module): Level {
+  const level = rolePermission(user, module);
+  return level !== "none" && isReadOnly(user, module) ? "read" : level;
+}
+
+export const isReadOnly = (user: TenantUserForPermission, module: Module): boolean =>
+  !!user.readOnly?.includes(module);
+
+function rolePermission(user: TenantUserForPermission, module: Module): Level {
   if (user.role in SYSTEM_PERMISSIONS) {
     return SYSTEM_PERMISSIONS[user.role]![module] ?? "none";
   }

@@ -2,7 +2,7 @@
 
 // Izin user dashboard untuk menyembunyikan tombol. Hanya tampilan — penjaga sebenarnya di server action.
 import { createContext, useContext } from "react";
-import { canDelete, canWrite, canWriteAny, canManageUsers, type Module, type TenantUserForPermission } from "@/lib/permissions";
+import { isReadOnly, canDelete, canWrite, canWriteAny, canManageUsers, type Module, type TenantUserForPermission } from "@/lib/permissions";
 
 const Ctx = createContext<TenantUserForPermission | null>(null);
 
@@ -21,7 +21,9 @@ export function ReadOnlyNotice({ module }: { module: Module }) {
   if (!user || canWrite(user, module)) return null;
   return (
     <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-      Anda hanya bisa melihat modul ini. Perubahan tidak akan tersimpan.
+      {isReadOnly(user, module)
+        ? "Fitur ini belum dipakai di organisasi Anda. Silakan lihat-lihat; tidak ada yang bisa diubah."
+        : "Anda hanya bisa melihat modul ini. Perubahan tidak akan tersimpan."}
     </p>
   );
 }

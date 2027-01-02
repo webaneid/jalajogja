@@ -9,7 +9,7 @@ import {
   getPayoutWithLines, sanitizePayoutSettings, db as publicDb, members,
 } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canEdit } from "@/lib/permissions";
+import { isReadOnly, canEdit } from "@/lib/permissions";
 import { isValidUuid } from "@/lib/is-uuid";
 import { publicUrl } from "@/lib/minio";
 import { resolveProducers } from "@/lib/producer.server";
@@ -20,7 +20,7 @@ export type PencairanResult = { success: true; message?: string } | { success: f
 async function guard(slug: string) {
   const access = await getTenantAccess(slug);
   if (!access) return { access: null as null, error: "Akses ditolak." };
-  if (!canEdit(access.tenantUser, "keuangan")) return { access: null as null, error: "Hanya Bendahara/Ketua (akses penuh Keuangan) yang boleh memproses pencairan." };
+  if (!canEdit(access.tenantUser, "keuangan") || isReadOnly(access.tenantUser, "toko")) return { access: null as null, error: "Hanya Bendahara/Ketua (akses penuh Keuangan) yang boleh memproses pencairan." };
   return { access, error: null };
 }
 const actorOf = (a: NonNullable<Awaited<ReturnType<typeof guard>>["access"]>) => ({ userId: a.tenantUser.id, memberId: a.tenantUser.memberId });

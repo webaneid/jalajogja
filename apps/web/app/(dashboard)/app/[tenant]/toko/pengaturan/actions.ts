@@ -2,7 +2,7 @@
 
 import { createTenantDb, upsertSettings, upsertSetting } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
-import { canManageUsers, canEdit } from "@/lib/permissions";
+import { isReadOnly, canManageUsers, canEdit } from "@/lib/permissions";
 import { normalizePhone } from "@/lib/phone";
 import { revalidatePath } from "next/cache";
 import type { TokoSettings } from "@/lib/toko-settings";
@@ -17,7 +17,7 @@ export async function saveTokoSettingsAction(
 ): Promise<ActionResult> {
   const access = await getTenantAccess(slug);
   if (!access) return { error: "Akses ditolak." };
-  if (!canManageUsers(access.tenantUser)) return { error: "Akses ditolak." };
+  if (!canManageUsers(access.tenantUser) || isReadOnly(access.tenantUser, "toko")) return { error: "Akses ditolak." };
 
   if (values.minKomisiMitra < 0 || values.minKomisiMitra > 100) {
     return { error: "Komisi harus antara 0–100%." };

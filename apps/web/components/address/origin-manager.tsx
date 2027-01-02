@@ -5,6 +5,7 @@
 // Doc: docs/arsitektur-alamat.md § 20.
 import { useState, useTransition } from "react";
 import { MapPin, Plus, Pencil, Trash2, Star } from "lucide-react";
+import { CanSave } from "@/components/dashboard/permission-context";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { AddressFields, EMPTY_ADDRESS, type AddressFieldsValue } from "@/components/address/address-fields";
 import { MAX_ORIGINS_PER_OWNER, type OriginDTO } from "@/lib/shipping-origins";
@@ -71,11 +72,11 @@ export function OriginManager({ initial, actions, emptyHint }: { initial: Origin
           ))}
         </ul>
       )}
-      <button type="button" disabled={origins.length >= MAX_ORIGINS_PER_OWNER}
+      <CanSave module="toko"><button type="button" disabled={origins.length >= MAX_ORIGINS_PER_OWNER}
         onClick={() => { setError(""); setEditing({ form: { ...EMPTY_ADDRESS, isDefault: origins.length === 0 } }); }}
         className="inline-flex h-9 items-center gap-1.5 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-50">
         <Plus className="h-4 w-4" /> Tambah Asal Kirim
-      </button>
+      </button></CanSave>
 
       <Dialog open={!!editing} onOpenChange={(o) => { if (!o) setEditing(null); }}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
