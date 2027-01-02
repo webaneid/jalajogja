@@ -4,6 +4,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { redirect } from "next/navigation";
 import { eq, desc } from "drizzle-orm";
 import { EventForm } from "@/components/event/event-form";
+import { eventSynergyOptions } from "@/lib/event-synergy.server";
 import { getTenantTimezone } from "@/lib/tenant-timezone.server";
 import type { SeoValues } from "@/components/seo/seo-panel";
 
@@ -50,8 +51,11 @@ export default async function AcaraNewPage({
     getTenantTimezone(tenantClient),
   ]);
 
+  const synergyOptions = await eventSynergyOptions(access);
+
   return (
     <EventForm
+      synergyOptions={synergyOptions}
       slug={slug}
       eventId={null}
       categories={categories}

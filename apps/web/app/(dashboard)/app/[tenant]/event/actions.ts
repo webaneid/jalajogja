@@ -10,6 +10,7 @@ import { eq, count, inArray, and, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { createTenantDb, generateFinancialNumber, recordIncome, createLinkedInvoice, syncInvoicePayment, db as publicDb, members, contacts, profiles, tenantMemberships, tenants } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { removeEventSynergy } from "@/lib/event-synergy.server";
 import { canEdit, canConfirmPayment, canDelete, isOwner } from "@/lib/permissions";
 import { auth }           from "@/lib/auth";
 import { headers, cookies } from "next/headers";
@@ -387,6 +388,7 @@ export async function deleteEventAction(
   await db.delete(schema.eventTickets).where(eq(schema.eventTickets.eventId, eventId));
   await db.delete(schema.events).where(eq(schema.events.id, eventId));
 
+  await removeEventSynergy(access, eventId).catch((err) => console.error("[removeEventSynergy]", err));
   revalidateEvent(slug);
   return { success: true, data: undefined };
 }

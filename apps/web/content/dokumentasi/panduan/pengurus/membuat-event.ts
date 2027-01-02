@@ -4,7 +4,7 @@ export const membuatEvent: Panduan = {
   slug: "membuat-event",
   judul: "Membuat acara dan tiket",
   ringkasan: "Dari judul sampai pendaftaran dibuka, untuk acara gratis maupun berbayar.",
-  diperbarui: "2027-01-01",
+  diperbarui: "2027-01-02",
   untuk: "Pengurus yang mengadakan acara.",
   akses: "Ketua, Sekretaris, atau pengurus dengan akses penuh ke Event.",
   kataKunci: ["event", "agenda", "kegiatan", "pendaftaran", "tiket", "kuota"],
@@ -55,6 +55,18 @@ export const membuatEvent: Panduan = {
         "**Wajib Anggota Terdaftar**: hanya anggota organisasi ini.",
         "**Wajib Terdaftar (Umum)**: siapa saja, asalkan punya akun dan sudah masuk.",
         "Satu acara boleh punya beberapa tiket, misalnya harga anggota dan harga umum.",
+      ],
+    },
+    {
+      id: "sinergi",
+      judul: "Kabarkan ke organisasi lain dan masukkan ke Laporan Tahunan",
+      teks: ["Di formulir acara ada kartu **Sinergi & Laporan**. Pengunjung website tidak melihatnya."],
+      poin: [
+        "**Kabarkan**: pilih **Semua organisasi** atau beberapa saja, misalnya IKPM Pusat. Setelah acara dipublikasikan, pengurus mereka mendapat pemberitahuan di lonceng dashboard, lengkap dengan tombol untuk membagikannya lagi. Bisa dilakukan oleh Ketua, Sekretaris, atau owner.",
+        "**Masukkan ke Laporan Tahunan** (cabang dan forum): pilih Program Pokok. Nama, tanggal, dan tempat diambil dari acara, jadi tidak perlu mengetik ulang.",
+        "Sasaran peserta boleh diisi sendiri; bila kosong, diambil dari Kapasitas. Isi juga capaian yang diharapkan.",
+        "Setelah acara selesai, buka kegiatannya di Laporan Tahunan untuk mengisi capaian, cerita, dan foto.",
+        "Acara yang sudah dilaporkan lewat Program Kerja jangan dicentang lagi, supaya tidak terhitung dua kali.",
       ],
     },
     {

@@ -17,6 +17,10 @@ import { TiptapEditor } from "@/components/editor/tiptap-editor";
 import { MediaPicker, type MediaItem } from "@/components/media/media-picker";
 import { SeoPanel } from "@/components/seo/seo-panel";
 import type { SeoValues } from "@/components/seo/seo-panel";
+import { toast } from "sonner";
+import { EventSynergyCard } from "@/components/event/event-synergy-card";
+import { saveEventSynergyAction } from "@/app/(dashboard)/app/[tenant]/event/synergy-actions";
+import { EMPTY_SYNERGY, type EventSynergy, type EventSynergyOptions } from "@/lib/event-synergy";
 import {
   createEventAction,
   updateEventAction,
@@ -49,6 +53,8 @@ export type CampaignOption = { id: string; title: string };
 export type ProductOption  = { id: string; name: string };
 
 export type EventFormProps = {
+  synergyOptions:  EventSynergyOptions;
+  initialSynergy?: EventSynergy;
   slug:            string;
   eventId:         string | null;
   categories:      CategoryOption[];
@@ -342,7 +348,8 @@ function CustomFieldBuilder({
 
 // ─── EventForm ────────────────────────────────────────────────────────────────
 
-export function EventForm({ slug, eventId, categories, activeCampaigns, activeProducts, tenantTimezone, initialData }: EventFormProps) {
+export function EventForm({ slug, eventId, categories, activeCampaigns, activeProducts, tenantTimezone, initialData, synergyOptions, initialSynergy = EMPTY_SYNERGY }: EventFormProps) {
+  const [synergy, setSynergy] = useState<EventSynergy>(initialSynergy);
   const router = useRouter();
 
   const [title,          setTitle]          = useState(initialData.title);
@@ -522,9 +529,17 @@ export function EventForm({ slug, eventId, categories, activeCampaigns, activePr
     if (targetStatus) data.status = targetStatus;
 
     startSaving(async () => {
+      // Kartu Sinergi & Laporan disimpan sesudah eventnya
+      const sync = async (id: string) => {
+        if (!synergyOptions.canShare && !synergyOptions.canReport) return;
+        const r = await saveEventSynergyAction(slug, id, synergy);
+        if (!r.success) toast.error(r.error);
+        else r.notes.forEach((n) => toast.warning(n));
+      };
       if (eventId === null) {
         const res = await createEventAction(slug, data);
         if (res.success) {
+          await sync(res.data.eventId);
           router.push(`/app/${slug}/event/acara/${res.data.eventId}/edit`);
         } else {
           setError(res.error);
@@ -532,6 +547,7 @@ export function EventForm({ slug, eventId, categories, activeCampaigns, activePr
       } else {
         const res = await updateEventAction(slug, eventId, data);
         if (res.success) {
+          await sync(eventId);
           if (targetStatus) setStatus(targetStatus);
         } else {
           setError(res.error);
@@ -799,6 +815,8 @@ export function EventForm({ slug, eventId, categories, activeCampaigns, activePr
               onChange={setDescription}
             />
           </div>
+
+          <EventSynergyCard value={synergy} onChange={setSynergy} options={synergyOptions} capacity={String(maxCapacity ?? "")} />
 
           {/* Pengaturan tampilan */}
           <div className="space-y-3 rounded-lg border border-border p-4">

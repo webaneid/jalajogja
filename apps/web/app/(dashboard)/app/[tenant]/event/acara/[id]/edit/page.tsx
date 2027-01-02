@@ -5,6 +5,7 @@ import { redirect, notFound } from "next/navigation";
 import { eq, desc } from "drizzle-orm";
 import { publicUrl } from "@/lib/minio";
 import { EventForm } from "@/components/event/event-form";
+import { eventSynergyOptions, loadEventSynergy } from "@/lib/event-synergy.server";
 import { getTenantTimezone, utcIsoToLocalDatetime } from "@/lib/tenant-timezone.server";
 import type { CustomFormField } from "@/lib/event-custom-form";
 import type { SeoValues } from "@/components/seo/seo-panel";
@@ -55,8 +56,12 @@ export default async function AcaraEditPage({
     coverUrl = media ? publicUrl(slug, media.path) : null;
   }
 
+  const [synergyOptions, synergy] = await Promise.all([eventSynergyOptions(access), loadEventSynergy(access, eventId)]);
+
   return (
     <EventForm
+      synergyOptions={synergyOptions}
+      initialSynergy={synergy}
       slug={slug}
       eventId={eventId}
       categories={categories}

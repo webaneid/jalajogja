@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { ShareEvent } from "@/components/announcements/share-event";
 import { Gallery } from "@/components/gallery/gallery";
 import { MarkAnnouncementRead } from "@/components/announcements/announcement-center";
 import { withoutStyledEmbeds } from "@/lib/announcements.server";
@@ -28,6 +29,7 @@ export default async function BacaPengumumanMasukPage({ params }: { params: Prom
         <img src={row.coverUrl} alt="" className="mt-5 w-full rounded-xl object-cover" />
       )}
       {row.excerpt && <p className="mt-5 whitespace-pre-line text-base leading-relaxed">{row.excerpt}</p>}
+      {row.event && <ShareEvent title={row.event.title} url={row.event.url} />}
       <div className="mt-5 space-y-6">
         {segments.map((seg, i) => seg.type === "gallery" ? (
           <Gallery key={seg.key} items={seg.items} config={{ layout: "grid", columns: 3 }} param={seg.key} />

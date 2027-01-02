@@ -40,6 +40,15 @@ export async function saveActivityAction(slug: string, id: string | null, input:
   try {
     let savedId = id;
     if (id) {
+      // Kegiatan dari Event: identitasnya mengikuti event, di sini hanya capaian, cerita, foto, jumlah
+      const [old] = await db.select().from(t).where(eq(t.id, id)).limit(1);
+      if (old?.detail.eventId) {
+        const { eventId, expected = "", audienceCustom = "" } = old.detail;
+        Object.assign(values, {
+          kind: old.kind, program: old.program, title: old.title, startDate: old.startDate, endDate: old.endDate,
+          location: old.location, audience: old.audience, detail: { ...values.detail, eventId, expected, audienceCustom },
+        });
+      }
       // Pelaksanaan program kerja milik divisinya, rapat bernotula milik Notulensi: diubah lewat modulnya
       const rows = await db.update(t).set({ ...values, updatedAt: new Date() })
         .where(and(eq(t.id, id), isNull(t.workProgramId), isNull(t.minutesId))).returning({ id: t.id });

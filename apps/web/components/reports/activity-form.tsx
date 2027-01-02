@@ -92,6 +92,15 @@ export function ActivityForm({ slug, page, report, id, editable, deletable, prog
         </p>
       )}
 
+      {data.detail.eventId && (
+        <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+          Kegiatan ini dari Event. Nama, program, tanggal, tempat, dan sasaran diubah lewat{" "}
+          <Link href={`/app/${slug}/event/acara/${data.detail.eventId}/edit`} className="underline">Event</Link>.
+          Di sini isi capaian, cerita, dan foto.
+          {data.detail.expected && <span className="mt-1 block">Capaian yang diharapkan: {data.detail.expected}</span>}
+        </p>
+      )}
+
       {minutesId && (
         <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
           Rapat ini berasal dari Notulensi. Diubah lewat{" "}

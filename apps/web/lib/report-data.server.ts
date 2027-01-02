@@ -6,7 +6,7 @@ import {
   addresses, createTenantDb, db, getSettings, members, memberBusinesses, memberOwnedPesantren, refProvinces, tenantMemberships,
   type ReportContent,
 } from "@jalajogja/db";
-import { PROGRAMS } from "@/lib/activities";
+import { PROGRAMS, isUuid } from "@/lib/activities";
 import { getTenantSeoBase } from "@/lib/tenant-seo";
 import { FINANCE_ROWS } from "@/lib/report-fields";
 import { memberStats } from "@/lib/member-stats";
@@ -88,7 +88,29 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
         .where(and(inArray(schema.posts.id, postIds), eq(schema.posts.status, "published")))
     : [];
   const baseUrl = posts.length ? (await getTenantSeoBase(slug)).baseUrl : "";
-  const activities = activityRows.map((a) => {
+  // Kegiatan dari Event (docs/rencana-event-sinergi.md): draft/batal tidak ikut; peserta = hadir, kalau belum ada = terkonfirmasi
+  const eventIds = activityRows.map((a) => a.detail.eventId).filter(isUuid);
+  const [events, regs] = eventIds.length
+    ? await Promise.all([
+        tdb.db.select({ id: schema.events.id, status: schema.events.status }).from(schema.events).where(inArray(schema.events.id, eventIds)),
+        tdb.db.select({ eventId: schema.eventRegistrations.eventId, status: schema.eventRegistrations.status, n: sql<number>`count(*)::int` })
+          .from(schema.eventRegistrations).where(inArray(schema.eventRegistrations.eventId, eventIds))
+          .groupBy(schema.eventRegistrations.eventId, schema.eventRegistrations.status),
+      ])
+    : [[], []];
+  const hidden = new Set(events.filter((e) => e.status === "draft" || e.status === "cancelled").map((e) => e.id));
+  const heads = (id: string, status: string) => regs.find((r) => r.eventId === id && r.status === status)?.n ?? 0;
+  const fromEvents = activityRows.filter((a) => !hidden.has(a.detail.eventId ?? "")).map((a) => {
+    const id = a.detail.eventId;
+    if (!id) return a;
+    return {
+      ...a,
+      participants: a.participants ?? (heads(id, "attended") || heads(id, "confirmed") || null),
+      // Harapan tidak ditulis sebagai capaian
+      result: a.result || (a.detail.expected ? `Target: ${a.detail.expected}` : null),
+    };
+  });
+  const activities = fromEvents.map((a) => {
     const post = posts.find((p) => a.postIds.includes(p.id));
     return !a.docUrl && post ? { ...a, docUrl: `${baseUrl}/post/${post.slug}` } : a;
   });

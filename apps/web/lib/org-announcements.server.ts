@@ -3,9 +3,10 @@ import "server-only";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, like, lte, or, sql } from "drizzle-orm";
 import { createTenantDb, db, tenants } from "@jalajogja/db";
 import { hasReadAccess } from "@/lib/permissions";
+import { sharedEvents } from "@/lib/event-synergy.server";
 import { pendingLetters } from "@/lib/letter-send.server";
 import { publicUrl } from "@/lib/minio";
-import { PLATFORM_SOURCE, REPORT_SOURCE, encodeOrgSource, targetsOrg, type OrgTarget } from "@/lib/org-audience";
+import { EVENT_SOURCE, PLATFORM_SOURCE, REPORT_SOURCE, encodeOrgSource, targetsOrg, type OrgTarget } from "@/lib/org-audience";
 import type { AnnouncementItem } from "@/lib/announcements.server";
 import type { TenantAccessResult } from "@/lib/tenant";
 
@@ -25,6 +26,8 @@ export async function listTargetOrgs() {
 }
 
 /** Yang ditujukan ke organisasi ini; `id` = hanya satu (halaman baca). */
+type SharedEvent = NonNullable<ReturnType<Awaited<ReturnType<typeof sharedEvents>>["get"]>>;
+
 async function visibleRows(access: TenantAccessResult, id?: string) {
   const from = await pusat();
   if (!from) return null;
@@ -33,7 +36,7 @@ async function visibleRows(access: TenantAccessResult, id?: string) {
   const now = new Date();
   const rows = await tdb.select({
     id: a.id, title: a.title, excerpt: a.excerpt, content: a.content, source: a.source, linkUrl: a.linkUrl,
-    urgency: a.urgency, publishedAt: a.publishedAt, coverPath: schema.media.path,
+    urgency: a.urgency, publishedAt: a.publishedAt, coverPath: schema.media.path, sourceId: a.sourceId,
   }).from(a)
     .leftJoin(schema.media, eq(schema.media.id, a.coverId))
     .where(and(
@@ -46,13 +49,22 @@ async function visibleRows(access: TenantAccessResult, id?: string) {
 
   const isPusat = access.tenant.id === from.id;
   const report = isPusat && hasReadAccess(access.tenantUser, "laporan");
-  return {
-    from, tdb, schema,
-    rows: rows.filter((r) => {
+  const mine = rows.filter((r) => {
       if (r.source === REPORT_SOURCE) return report;
+      // Kabar event: sesuai sasaran (termasuk Pusat), tidak kembali ke pengirimnya
+      if (r.source!.startsWith(EVENT_SOURCE)) return !r.sourceId!.startsWith(`${access.tenant.id}:`) && targetsOrg(r.source!, access.tenant);
       // Kiriman Pusat tidak kembali ke Pusat; kiriman platform mengikuti sasarannya
       if (isPusat && !r.source!.startsWith(PLATFORM_SOURCE)) return false;
       return targetsOrg(r.source!, access.tenant);
+  });
+  const events = await sharedEvents(mine.flatMap((r) => (r.source!.startsWith(EVENT_SOURCE) ? [r.sourceId!] : [])));
+  return {
+    from, tdb, schema,
+    // Event draft/batal/terhapus tidak tampil
+    rows: mine.flatMap((r): (typeof r & { event: SharedEvent | null })[] => {
+      if (!r.source!.startsWith(EVENT_SOURCE)) return [{ ...r, event: null }];
+      const event = events.get(r.sourceId!);
+      return event ? [{ ...r, event, title: `Event: ${event.title}`, excerpt: [event.when, event.place].filter(Boolean).join(" · ") }] : [];
     }).slice(0, 50),
   };
 }
@@ -79,7 +91,7 @@ async function announcementItems(access: TenantAccessResult, userId: string): Pr
     .where(and(eq(r.userId, userId), inArray(r.announcementId, v.rows.map((x) => x.id))))).map((x) => x.id));
   return v.rows.map((x) => ({
     id: x.id, title: x.title, excerpt: x.excerpt, path: x.linkUrl ?? `/pengumuman/masuk/${x.id}`,
-    sender: x.source === REPORT_SOURCE ? undefined : sender(x.source!, v.from.name),
+    sender: x.source === REPORT_SOURCE ? undefined : x.event?.orgName ?? sender(x.source!, v.from.name),
     urgent: x.urgency === "urgent", membersOnly: false, publishedAt: x.publishedAt!.toISOString(),
     coverUrl: x.coverPath ? publicUrl(v.from.slug, x.coverPath) : null, read: done.has(x.id),
   }));
@@ -91,7 +103,7 @@ export async function getOrgAnnouncement(access: TenantAccessResult, id: string)
   const row = v?.rows[0];
   if (!v || !row) return null;
   return {
-    ...row, publishedAt: row.publishedAt!, sender: sender(row.source!, v.from.name),
+    ...row, publishedAt: row.publishedAt!, sender: row.event?.orgName ?? sender(row.source!, v.from.name),
     pusatSlug: v.from.slug, coverUrl: row.coverPath ? publicUrl(v.from.slug, row.coverPath) : null,
   };
 }
