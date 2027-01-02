@@ -9,7 +9,7 @@ import { getTenantAccess } from "@/lib/tenant";
 import { canEdit } from "@/lib/permissions";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { actorName, logLetter } from "@/lib/letter-access.server";
-import { deliverLetter, receiveLetter } from "@/lib/letter-send.server";
+import { deliverLetter, listRecipientOrgs, receiveLetter } from "@/lib/letter-send.server";
 import { waAppUrl } from "@/lib/wa-notify";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,6 +19,12 @@ const DENIED = { success: false as const, error: "Akses ditolak." };
 async function gate(slug: string, letterId: string) {
   const access = await getTenantAccess(slug);
   return access && UUID.test(letterId) && canEdit(access.tenantUser, "surat") ? access : null;
+}
+
+/** Nama organisasi untuk kolom Kepada/Pengirim. */
+export async function listRecipientOrgsAction(slug: string) {
+  const access = await getTenantAccess(slug);
+  return access && canEdit(access.tenantUser, "surat") ? listRecipientOrgs(slug) : [];
 }
 
 export async function sendLetterAction(slug: string, letterId: string, tenantIds: string[]) {

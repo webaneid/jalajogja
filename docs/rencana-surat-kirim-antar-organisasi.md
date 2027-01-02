@@ -21,6 +21,11 @@ Penanda (hanya ditulis server, memakai kolom lama `inter_tenant_to` / `inter_ten
 Penerima harus punya pengguna dashboard aktif. Organisasi yang sudah pernah dikirimi tidak dikirimi lagi,
 kecuali salinannya sudah dihapus penerima.
 
+### 2.1 Organisasi di kolom "Kepada" (2027-01-02)
+Kolom Kepada/Pengirim menampilkan kelompok **Organisasi di Jalakarta** (di atas Kontak Surat dan Anggota), jadi tidak
+perlu membuat kontak. IKPM Pusat juga ditemukan dengan kata "PP IKPM". Bila Kepada sama dengan nama organisasi, ia
+sudah terpilih di panel Kirim. Mengirim tetap langkah tersendiri. Yang tersimpan hanya nama (tanpa kolom baru).
+
 ## 3. Pemberitahuan dan Terima
 - Dashboard → "Perlu Tindakan": jumlah surat masuk menunggu diterima.
 - Lonceng dashboard (yang dipakai Pengumuman): satu baris per surat menunggu, hanya bagi yang boleh melihat semua surat.

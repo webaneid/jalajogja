@@ -1,12 +1,13 @@
 "use client";
 
 // RecipientCombobox — autocomplete field "Kepada" di form surat
-// Sumber data: letter_contacts (pre-loaded) + public.members (debounced API)
+// Sumber data: organisasi di Jalakarta + letter_contacts (pre-loaded) + public.members (debounced API)
 // Dilengkapi tombol [+] untuk tambah kontak baru inline
 
 import { useState, useEffect, useRef, useTransition } from "react";
-import { Plus, X, Check, Loader2, UserRound, BookUser } from "lucide-react";
+import { Plus, X, Check, Loader2, UserRound, BookUser, Building2 } from "lucide-react";
 import { createLetterContactAction } from "@/app/(dashboard)/app/[tenant]/letters/actions";
+import { listRecipientOrgsAction } from "@/app/(dashboard)/app/[tenant]/letters/send-actions";
 import { CanSave } from "@/components/dashboard/permission-context";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -59,6 +60,7 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
   const [open,          setOpen]          = useState(false);
   const [members,       setMembers]       = useState<MemberResult[]>([]);
   const [loadingMember, setLoadingMember] = useState(false);
+  const [orgs,          setOrgs]          = useState<{ name: string; search: string }[]>([]);
   const [showAddForm,   setShowAddForm]   = useState(false);
   const [addForm,       setAddForm]       = useState({ name: "", title: "", organization: "" });
   const [addError,      setAddError]      = useState("");
@@ -71,6 +73,10 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
   useEffect(() => {
     setInputValue(value);
   }, [value]);
+
+  useEffect(() => {
+    listRecipientOrgsAction(slug).then(setOrgs).catch(() => setOrgs([]));
+  }, [slug]);
 
   // Debounced fetch anggota
   useEffect(() => {
@@ -115,7 +121,10 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
       )
     : contacts.slice(0, 8);
 
-  const hasResults = filteredContacts.length > 0 || members.length > 0;
+  const words = q.split(/\s+/).filter(Boolean);
+  const filteredOrgs = orgs.filter((o) => words.every((w) => o.search.includes(w))).slice(0, 8);
+
+  const hasResults = filteredOrgs.length > 0 || filteredContacts.length > 0 || members.length > 0;
 
   function selectRecipient(data: RecipientSelection) {
     setInputValue(data.name);
@@ -208,6 +217,26 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
       {open && !showAddForm && (
         <div className="absolute z-50 mt-1 w-full rounded-md border border-border bg-background shadow-md max-h-64 overflow-y-auto">
 
+          {/* Seksi organisasi */}
+          {filteredOrgs.length > 0 && (
+            <div>
+              <p className="px-3 py-1.5 text-xs font-medium text-muted-foreground border-b border-border bg-muted/30">
+                Organisasi di Jalakarta
+              </p>
+              {filteredOrgs.map((o) => (
+                <button
+                  key={o.name}
+                  type="button"
+                  onMouseDown={(e) => { e.preventDefault(); selectRecipient({ name: o.name, title: "", organization: "", address: "", phone: "", email: "" }); }}
+                  className="flex items-start gap-2 w-full px-3 py-2 text-left text-sm hover:bg-muted/50"
+                >
+                  <Building2 className="h-3.5 w-3.5 mt-0.5 shrink-0 text-muted-foreground" />
+                  <span className="font-medium">{o.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+
           {/* Seksi kontak */}
           {filteredContacts.length > 0 && (
             <div>
@@ -263,7 +292,7 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
           {/* Tidak ada hasil */}
           {!hasResults && !loadingMember && q.length >= 2 && (
             <div className="px-3 py-3 text-sm text-muted-foreground flex items-center justify-between">
-              <span>Tidak ditemukan di kontak maupun anggota.</span>
+              <span>Tidak ditemukan. Nama yang diketik tetap dipakai.</span>
               <button
                 type="button"
                 onMouseDown={(e) => { e.preventDefault(); handleOpenAddForm(); }}
@@ -275,7 +304,7 @@ export function RecipientCombobox({ slug, value, onChange, contacts, onContactCr
             </div>
           )}
 
-          {loadingMember && filteredContacts.length === 0 && (
+          {loadingMember && filteredContacts.length === 0 && filteredOrgs.length === 0 && (
             <div className="px-3 py-3 text-sm text-muted-foreground flex items-center gap-2">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
               Mencari anggota...

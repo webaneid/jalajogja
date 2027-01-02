@@ -29,7 +29,7 @@ export const suratLamaDanRekap: Panduan = {
       judul: "Mengirim surat ke organisasi lain",
       teks: [
         "Surat keluar yang berkasnya sudah diunggah, atau yang diketik di aplikasi dan sudah dibuat PDF-nya, bisa dikirim langsung ke organisasi lain atau IKPM Pusat.",
-        "Buka suratnya, di bagian **Kirim ke Organisasi** pilih tujuannya, lalu klik **Kirim**. Di tempat yang sama terlihat siapa yang sudah menerima.",
+        "Saat mengisi **Kepada**, pilih nama organisasinya dari daftar **Organisasi di Jalakarta** (tidak perlu membuat kontak). Setelah disimpan, buka suratnya: di bagian **Kirim ke Organisasi** tujuan itu sudah terpilih. Tambah tujuan lain bila perlu, lalu klik **Kirim**. Di tempat yang sama terlihat siapa yang sudah menerima.",
       ],
     },
     {

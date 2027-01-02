@@ -30,6 +30,13 @@ export async function listSendTargets(selfSlug: string) {
   return (await activeOrgs()).filter((o) => o.slug !== selfSlug).map((o) => ({ value: o.id, label: o.name }));
 }
 
+/** Untuk kolom Kepada/Pengirim: IKPM Pusat di urutan pertama dan bisa dicari dengan "PP IKPM". */
+export async function listRecipientOrgs(selfSlug: string) {
+  return (await activeOrgs()).filter((o) => o.slug !== selfSlug)
+    .sort((a, b) => Number(b.type === "pusat") - Number(a.type === "pusat"))
+    .map((o) => ({ name: o.name, search: `${o.name} ${o.type === "pusat" ? "pp ikpm pimpinan pusat" : ""}`.toLowerCase() }));
+}
+
 export type Delivery = { slug: string; name: string; state: "pending" | "accepted" | "removed"; by: string | null; at: string | null };
 
 /** Status per penerima, dibaca dari salinan di organisasi penerima. */

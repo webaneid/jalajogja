@@ -9,11 +9,11 @@ import type { Delivery } from "@/lib/letter-send.server";
 
 const when = (iso: string) => new Date(iso).toLocaleString("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
 
-export function SendPanel({ slug, letterId, targets, deliveries, canSend }: {
-  slug: string; letterId: string; targets: { value: string; label: string }[]; deliveries: Delivery[]; canSend: boolean;
+export function SendPanel({ slug, letterId, targets, deliveries, canSend, suggested }: {
+  slug: string; letterId: string; targets: { value: string; label: string }[]; deliveries: Delivery[]; canSend: boolean; suggested: string[];
 }) {
   const router = useRouter();
-  const [picked, setPicked] = useState<string[]>([]);
+  const [picked, setPicked] = useState<string[]>(suggested);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
