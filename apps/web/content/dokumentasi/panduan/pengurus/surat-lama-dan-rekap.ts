@@ -4,7 +4,7 @@ export const suratLamaDanRekap: Panduan = {
   slug: "surat-lama-dan-rekap",
   judul: "Memasukkan surat lama dan melihat rekap",
   ringkasan: "Surat sebelum memakai Jalakarta tetap bisa ikut terhitung.",
-  diperbarui: "2027-01-01",
+  diperbarui: "2027-01-02",
   untuk: "Sekretaris.",
   akses: "Ketua, Sekretaris, atau pengurus dengan akses penuh ke Surat.",
   kataKunci: ["arsip lama", "data lama", "statistik surat", "laporan surat"],
@@ -14,14 +14,22 @@ export const suratLamaDanRekap: Panduan = {
       judul: "Memasukkan surat lama",
       langkah: [
         {
-          judul: "Buka **Surat Keluar** atau **Surat Masuk**, lalu klik **Catat Surat Lama**.",
-          gambar: { berkas: "1-catat-surat-lama", alt: "Tombol Catat Surat Lama" },
+          judul: "Di **Surat Keluar** klik **Unggah Surat**; di **Surat Masuk** klik **Catat Surat Lama**.",
+          gambar: { berkas: "1-catat-surat-lama", alt: "Tombol Unggah Surat" },
         },
         {
-          judul: "Isi data sesuai surat aslinya, lalu klik **Simpan Data Lama**.",
+          judul: "Isi data sesuai surat aslinya, lalu klik **Simpan Surat** (surat masuk: **Simpan Data Lama**).",
           teks: ["Nomor ditulis persis seperti di surat. Scan-nya boleh diunggah belakangan."],
-          gambar: { berkas: "2-isi-data", alt: "Formulir surat keluar lama" },
+          gambar: { berkas: "2-isi-data", alt: "Formulir unggah surat keluar" },
         },
+      ],
+    },
+    {
+      id: "kirim",
+      judul: "Mengirim surat ke organisasi lain",
+      teks: [
+        "Surat keluar yang berkasnya sudah diunggah, atau yang diketik di aplikasi dan sudah dibuat PDF-nya, bisa dikirim langsung ke organisasi lain atau IKPM Pusat.",
+        "Buka suratnya, di bagian **Kirim ke Organisasi** pilih tujuannya, lalu klik **Kirim**. Di tempat yang sama terlihat siapa yang sudah menerima.",
       ],
     },
     {

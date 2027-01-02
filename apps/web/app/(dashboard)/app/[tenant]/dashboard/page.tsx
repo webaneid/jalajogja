@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { and, eq, gte, lte, inArray, isNotNull, sql, desc, asc } from "drizzle-orm";
 import { db, tenantMemberships, createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
+import { pendingLetters } from "@/lib/letter-send.server";
 import { countPendingApplicationsSafe } from "@/lib/producer-application-review.server";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { ModuleCard } from "@/components/dashboard/module-card";
@@ -177,7 +178,10 @@ export default async function TenantDashboardPage({
   const mediaCount           = Number(mediaStatsRow[0]?.count ?? 0);
   const mediaTotalSize       = Number(mediaStatsRow[0]?.totalSize ?? 0);
 
+  const incomingPendingCount = (await pendingLetters(access, slug)).length;
+
   const actionItems = [
+    { label: "Surat masuk menunggu diterima",           count: incomingPendingCount, href: `/app/${slug}/letters/masuk` },
     { label: "Invoice menunggu verifikasi pembayaran", count: invoicesWaitingCount, href: `/app/${slug}/finance/billing/invoice?status=waiting_verification` },
     { label: "Pencairan menunggu persetujuan",          count: pendingExpenseCount, href: `/app/${slug}/finance/pengeluaran?status=draft` },
     { label: "Pendaftaran event menunggu konfirmasi",   count: eventRegPendingCount, href: `/app/${slug}/event/acara` },
@@ -186,7 +190,7 @@ export default async function TenantDashboardPage({
     { label: "Pengajuan produsen menunggu tinjauan",    count: producerPendingCount, href: `/app/${slug}/toko/produsen/pengajuan` },
   ].filter((item) => item.count > 0);
 
-  const totalActionItems = invoicesWaitingCount + pendingExpenseCount + eventRegPendingCount + lowStockCount + mitraPendingCount + producerPendingCount;
+  const totalActionItems = incomingPendingCount + invoicesWaitingCount + pendingExpenseCount + eventRegPendingCount + lowStockCount + mitraPendingCount + producerPendingCount;
 
   const financeTrend = sumSeries([
     ...monthlyIncomeRows.map((r) => ({ month: r.month, a: parseFloat(r.total), b: 0 })),

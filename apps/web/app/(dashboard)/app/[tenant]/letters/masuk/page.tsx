@@ -26,6 +26,7 @@ export default async function SuratMasukPage({
       recipient:    schema.letters.recipient,
       letterDate:   schema.letters.letterDate,
       status:       schema.letters.status,
+      inter:        schema.letters.interTenantStatus,
       isBulk:       schema.letters.isBulk,
       pdfUrl:       schema.letters.pdfUrl,
       createdAt:    schema.letters.createdAt,
@@ -45,6 +46,7 @@ export default async function SuratMasukPage({
         type="incoming"
         initialLetters={letters.map((l) => ({
           ...l,
+          status:       l.inter === "pending" ? "pending" : l.status,
           letterNumber: l.letterNumber ?? null,
           isBulk:       false,
           pdfUrl:       null,

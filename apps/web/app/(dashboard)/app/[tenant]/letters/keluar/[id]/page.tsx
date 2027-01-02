@@ -4,6 +4,7 @@ import { officerChoices } from "@/lib/officer-term.server";
 import { recipientData } from "@/lib/letter-recipient.server";
 import { OFFICER_MARK, RECIPIENT_MARK, replaceMark } from "@/lib/letter-consent";
 import { LetterExtras } from "@/components/letters/letter-extras";
+import { SendSection } from "@/components/letters/send-section";
 import { createTenantDb, db, members, tenants, getSettings } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { canEdit, getPermission } from "@/lib/permissions";
@@ -380,6 +381,7 @@ export default async function SuratKeluarDetailPage({
       <ScanPanel slug={slug} letterId={letterId} title="Dokumen Surat" scans={scanList(letter.attachmentUrls, letter.id)}
         canWrite={isAdmin || (getPermission(access.tenantUser, "surat") === "own" && letter.createdBy === access.tenantUser.id)} />
 
+      <SendSection slug={slug} letter={letter} access={access} />
       <LetterExtras slug={slug} letterId={letterId} access={access} incoming={false} />
 
       {/* Salinan surat (bulk children) */}

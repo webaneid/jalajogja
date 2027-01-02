@@ -37,6 +37,12 @@ import {
   type LetterNumberConfig,
 } from "@/lib/letter-number";
 
+/** Kunci tautan bagikan (share.*) tidak pernah diterima dari klien; yang sudah ada dipertahankan. */
+const withShare = (client: Record<string, string>, current: unknown): Record<string, string> => Object.fromEntries([
+  ...Object.entries(client).filter(([k]) => !k.startsWith("share.")),
+  ...Object.entries((current ?? {}) as Record<string, string>).filter(([k]) => k.startsWith("share.")),
+]);
+
 // ─── Types ─────────────────────────────────────────────────────────────────
 
 export type LetterData = {
@@ -252,7 +258,7 @@ export async function createLetterAction(
         templateId:       data.templateId        || null,
         subject:          data.subject.trim(),
         body:             data.body              || null,
-        mergeFields:      data.mergeFields       || {},
+        mergeFields:      withShare(data.mergeFields || {}, {}),
         sender:           data.sender?.trim()    || "",
         recipient:        data.recipient?.trim() || "",
         letterDate:       data.letterDate,
@@ -413,7 +419,7 @@ export async function updateLetterAction(
           ...(data.templateId !== undefined && { templateId: data.templateId || null }),
           ...(data.subject    !== undefined && { subject:    data.subject.trim() }),
           ...(data.body       !== undefined && { body:       data.body }),
-          ...(data.mergeFields !== undefined && { mergeFields: data.mergeFields }),
+          ...(data.mergeFields !== undefined && { mergeFields: withShare(data.mergeFields, existing.mergeFields) }),
             ...(data.attachmentLabel !== undefined && { attachmentLabel: data.attachmentLabel ?? null }),
           ...(data.sender     !== undefined && { sender:     data.sender.trim() }),
           ...(data.recipient  !== undefined && { recipient:  data.recipient.trim() }),

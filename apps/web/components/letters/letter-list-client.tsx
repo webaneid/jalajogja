@@ -33,6 +33,7 @@ type Props = {
 const STATUS_LABELS: Record<string, string> = {
   draft:    "Draft",
   sent:     "Terkirim",
+  pending:  "Menunggu diterima",
   received: "Diterima",
   archived: "Diarsipkan",
 };
@@ -40,6 +41,7 @@ const STATUS_LABELS: Record<string, string> = {
 const STATUS_COLORS: Record<string, string> = {
   draft:    "bg-zinc-100 text-zinc-600",
   sent:     "bg-blue-100 text-blue-700",
+  pending:  "bg-amber-100 text-amber-700",
   received: "bg-green-100 text-green-700",
   archived: "bg-yellow-100 text-yellow-700",
 };
@@ -117,7 +119,7 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
         </Link>
         {type !== "internal" && (
           <Link href={`${prefix}/lama`} className="inline-flex items-center rounded-md border border-border px-4 py-2 text-sm font-medium hover:bg-muted/40">
-            Catat Surat Lama
+            {type === "outgoing" ? "Unggah Surat" : "Catat Surat Lama"}
           </Link>
         )}
       </div>
@@ -150,7 +152,7 @@ export function LetterListClient({ slug, type, initialLetters }: Props) {
           { key: "subject", header: "Perihal", card: "title", className: "min-w-48", cell: (l) => (
             <span className="font-medium">
               {l.subject || <span className="italic text-muted-foreground">Tanpa perihal</span>}
-              {l.isArchive && <span className="ml-1.5 rounded border border-border px-1.5 text-[10px] font-normal text-muted-foreground">Data Lama</span>}
+              {l.isArchive && <span className="ml-1.5 rounded border border-border px-1.5 text-[10px] font-normal text-muted-foreground">{type === "outgoing" ? "Unggahan" : "Data Lama"}</span>}
               {l.isBulk && <span title="Surat massal"><Copy className="ml-1.5 inline h-3 w-3 text-muted-foreground/60" /></span>}
             </span>
           ) },

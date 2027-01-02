@@ -47,7 +47,7 @@ export default async function LetterLinkPage({ params }: { params: Promise<{ ten
     <Card org={link.orgName}>
       <div>
         <p className="text-xs text-muted-foreground">
-          {link.row.kind === "tindak_lanjut" ? "Mohon ditindaklanjuti" : "Pemberitahuan"} · {link.recipientName}
+          {link.row.kind === "bagikan" ? "Dibagikan kepada Anda" : `${link.row.kind === "tindak_lanjut" ? "Mohon ditindaklanjuti" : "Pemberitahuan"} · ${link.recipientName}`}
         </p>
         <h1 className="text-lg font-semibold">{letter.subject}</h1>
       </div>

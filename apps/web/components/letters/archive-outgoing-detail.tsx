@@ -1,4 +1,4 @@
-// Detail surat keluar Data Lama: keterangan + dokumen. Tanpa PDF, tanda tangan, atau kirim massal.
+// Detail surat keluar unggahan: keterangan + dokumen, bisa dikirim ke organisasi. Tanpa PDF, tanda tangan, atau kirim massal.
 import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { ChevronLeft, Pencil } from "lucide-react";
@@ -8,6 +8,7 @@ import { canEdit, getPermission } from "@/lib/permissions";
 import { scanList } from "@/lib/letter-scan";
 import { ScanPanel } from "@/components/letters/scan-panel";
 import { LetterExtras } from "@/components/letters/letter-extras";
+import { SendSection } from "@/components/letters/send-section";
 
 type Letter = ReturnType<typeof createTenantDb>["schema"]["letters"]["$inferSelect"];
 
@@ -36,7 +37,7 @@ export async function ArchiveOutgoingDetail({ slug, letter, access }: { slug: st
       <div className="space-y-1">
         <div className="flex items-start gap-3">
           <h1 className="text-xl font-semibold flex-1">{letter.subject || "Tanpa Perihal"}</h1>
-          <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium">Data Lama</span>
+          <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium">Unggahan</span>
         </div>
         {letter.letterNumber && <p className="text-sm font-mono text-muted-foreground">{letter.letterNumber}</p>}
       </div>
@@ -54,6 +55,7 @@ export async function ArchiveOutgoingDetail({ slug, letter, access }: { slug: st
         </div>
       )}
       <ScanPanel slug={slug} letterId={letter.id} title="Dokumen Surat" scans={scanList(letter.attachmentUrls, letter.id)} canWrite={mayWrite} />
+      <SendSection slug={slug} letter={letter} access={access} />
       <LetterExtras slug={slug} letterId={letter.id} access={access} incoming={false} />
     </div>
   );

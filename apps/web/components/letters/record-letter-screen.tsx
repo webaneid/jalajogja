@@ -23,7 +23,8 @@ export async function RecordLetterScreen({ slug, direction, isArchive, letterId,
   ]);
   const folder = direction === "incoming" ? "masuk" : "keluar";
   const side = direction === "incoming" ? "Masuk" : "Keluar";
-  const title = letterId ? `Edit Surat ${side}` : isArchive ? `Catat Surat ${side} Lama` : "Catat Surat Masuk";
+  const upload = isArchive && direction === "outgoing";
+  const title = letterId ? `Edit Surat ${side}` : upload ? "Unggah Surat Keluar" : isArchive ? `Catat Surat ${side} Lama` : "Catat Surat Masuk";
 
   return (
     <div className="p-6 space-y-6">
@@ -33,7 +34,12 @@ export async function RecordLetterScreen({ slug, direction, isArchive, letterId,
       </Link>
       <div>
         <h1 className="text-xl font-semibold">{title}</h1>
-        {isArchive && (
+        {upload && (
+          <p className="text-sm text-muted-foreground mt-0.5">
+            Surat jadi (PDF atau foto) dari luar aplikasi. Setelah disimpan bisa dikirim ke organisasi lain. Tidak memakai penomoran otomatis.
+          </p>
+        )}
+        {isArchive && !upload && (
           <p className="text-sm text-muted-foreground mt-0.5">
             Data Lama: dokumentasi surat yang sudah ada. Tidak memakai penomoran otomatis dan tetap dihitung sebagai surat {side.toLowerCase()}.
           </p>

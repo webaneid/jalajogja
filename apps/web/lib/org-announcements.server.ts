@@ -3,6 +3,7 @@ import "server-only";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, like, lte, or, sql } from "drizzle-orm";
 import { createTenantDb, db, tenants } from "@jalajogja/db";
 import { hasReadAccess } from "@/lib/permissions";
+import { pendingLetters } from "@/lib/letter-send.server";
 import { publicUrl } from "@/lib/minio";
 import { PLATFORM_SOURCE, REPORT_SOURCE, encodeOrgSource, targetsOrg, type OrgTarget } from "@/lib/org-audience";
 import type { AnnouncementItem } from "@/lib/announcements.server";
@@ -58,7 +59,19 @@ async function visibleRows(access: TenantAccessResult, id?: string) {
 
 const sender = (source: string, pusatName: string) => (source.startsWith(PLATFORM_SOURCE) ? "Jalakarta" : pusatName);
 
+/** Surat masuk yang belum diterima ikut di lonceng; tetap "belum dibaca" sampai diterima. */
+async function letterItems(access: TenantAccessResult): Promise<AnnouncementItem[]> {
+  return (await pendingLetters(access, access.tenant.slug)).map((l) => ({
+    id: l.id, title: `Surat masuk: ${l.subject}`, excerpt: "Buka lalu tekan Terima Surat.", path: `/letters/masuk/${l.id}`,
+    sender: l.sender, urgent: false, membersOnly: false, publishedAt: l.createdAt.toISOString(), coverUrl: null, read: false,
+  }));
+}
+
 export async function listOrgInbox(access: TenantAccessResult, userId: string): Promise<AnnouncementItem[]> {
+  return [...await letterItems(access), ...await announcementItems(access, userId)];
+}
+
+async function announcementItems(access: TenantAccessResult, userId: string): Promise<AnnouncementItem[]> {
   const v = await visibleRows(access);
   if (!v?.rows.length) return [];
   const r = v.schema.announcementReads;

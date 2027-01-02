@@ -10,6 +10,9 @@ import { eq } from "drizzle-orm";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { renderBody } from "@/lib/letter-render";
+import { ReceiveButton } from "@/components/letters/receive-button";
+import { SharePanel } from "@/components/letters/share-panel";
+import { waAppUrl } from "@/lib/wa-notify";
 
 const STATUS_COLORS: Record<string, string> = {
   draft:    "bg-zinc-100 text-zinc-600",
@@ -43,6 +46,12 @@ export default async function SuratMasukDetailPage({
   const mayWrite = canEdit(access.tenantUser, "surat")
     || (getPermission(access.tenantUser, "surat") === "own" && letter.createdBy === access.tenantUser.id);
 
+  const waiting = letter.interTenantStatus === "pending";
+  const mayReceive = canEdit(access.tenantUser, "surat");
+  const share = (letter.mergeFields ?? {}) as Record<string, string>;
+  const shared = mayReceive && share["share.token"] && share["share.expires"]! > new Date().toISOString();
+  const shareUrl = shared ? await waAppUrl(slug, `/surat/${share["share.token"]}`) : null;
+
   const [letterType] = letter.typeId
     ? await tenantDb
         .select({ name: schema.letterTypes.name })
@@ -64,9 +73,17 @@ export default async function SuratMasukDetailPage({
         </Link>
       </div>
 
-      {mayWrite && (
+      {mayWrite && !waiting && (
         <Link href={`/app/${slug}/letters/masuk/${letterId}/edit`}
           className="inline-flex rounded-md border border-border px-3 py-1.5 text-sm hover:bg-muted/40">Edit</Link>
+      )}
+
+      {waiting && (
+        <div className="space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-4">
+          <p className="text-sm font-medium">Surat dari {letter.sender} menunggu diterima.</p>
+          <p className="text-xs text-muted-foreground">Setelah diterima, pengirim melihat statusnya dan surat bisa didisposisikan atau dibagikan.</p>
+          {mayReceive ? <ReceiveButton slug={slug} letterId={letterId} /> : <p className="text-xs text-muted-foreground">Penerimaan dilakukan pengurus berizin Edit surat.</p>}
+        </div>
       )}
 
       {/* Header */}
@@ -74,8 +91,8 @@ export default async function SuratMasukDetailPage({
         <div className="flex items-start gap-3">
           <h1 className="text-2xl font-bold flex-1">{letter.subject || "Tanpa Perihal"}</h1>
           {letter.isArchive && <span className="shrink-0 rounded-full border border-border px-3 py-1 text-xs font-medium">Data Lama</span>}
-          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${STATUS_COLORS[letter.status] ?? "bg-muted text-muted-foreground"}`}>
-            {STATUS_LABELS[letter.status] ?? letter.status}
+          <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-medium ${waiting ? "bg-amber-100 text-amber-700" : STATUS_COLORS[letter.status] ?? "bg-muted text-muted-foreground"}`}>
+            {waiting ? "Menunggu diterima" : STATUS_LABELS[letter.status] ?? letter.status}
           </span>
         </div>
         {letter.letterNumber && (
@@ -126,8 +143,13 @@ export default async function SuratMasukDetailPage({
         </div>
       )}
 
-      <ScanPanel slug={slug} letterId={letterId} scans={scanList(letter.attachmentUrls, letter.id)} canWrite={mayWrite} />
-      <LetterExtras slug={slug} letterId={letterId} access={access} incoming />
+      <ScanPanel slug={slug} letterId={letterId} scans={scanList(letter.attachmentUrls, letter.id)} canWrite={mayWrite && !waiting} />
+      {!waiting && (
+        <>
+          {mayReceive && <SharePanel slug={slug} letterId={letterId} url={shareUrl} expires={share["share.expires"] ?? null} />}
+          <LetterExtras slug={slug} letterId={letterId} access={access} incoming />
+        </>
+      )}
     </div>
   );
 }

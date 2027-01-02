@@ -19,6 +19,8 @@ cuma indeks + catatan audit, bukan duplikasi isi.**
 
 ---
 
+> **2027-01-02:** kirim antar-organisasi, Terima, dan tautan bagikan → `docs/rencana-surat-kirim-antar-organisasi.md`.
+
 ## 1a. Fondasi: Tabel Schema, Route, Server Actions
 
 ### Tabel Schema

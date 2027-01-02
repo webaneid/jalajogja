@@ -34,7 +34,8 @@ async function gate(slug: string, letterId: string) {
   const tenant = createTenantDb(slug);
   const [letter] = await tenant.db.select().from(tenant.schema.letters)
     .where(eq(tenant.schema.letters.id, letterId)).limit(1);
-  return letter ? { access, tenant, letter } : null;
+  // Kiriman yang belum diterima belum bisa didisposisikan
+  return letter && !(letter.type === "incoming" && letter.interTenantStatus === "pending") ? { access, tenant, letter } : null;
 }
 
 const refresh = (slug: string) => revalidatePath(`/app/${slug}/letters`, "layout");

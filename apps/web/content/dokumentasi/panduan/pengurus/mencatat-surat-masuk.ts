@@ -4,7 +4,7 @@ export const mencatatSuratMasuk: Panduan = {
   slug: "mencatat-surat-masuk",
   judul: "Mencatat surat masuk",
   ringkasan: "Simpan surat yang diterima beserta berkasnya, lalu teruskan ke pengurus yang harus menindaklanjuti.",
-  diperbarui: "2027-01-01",
+  diperbarui: "2027-01-02",
   untuk: "Sekretaris.",
   akses: "Ketua, Sekretaris, atau pengurus dengan akses penuh ke Surat.",
   kataKunci: ["agenda", "disposisi", "arsip", "buku agenda", "scan"],
@@ -26,6 +26,22 @@ export const mencatatSuratMasuk: Panduan = {
           judul: "Surat tersimpan dan mendapat nomor agenda.",
           gambar: { berkas: "3-halaman-surat", alt: "Halaman surat masuk yang baru dicatat" },
         },
+      ],
+    },
+    {
+      id: "terima",
+      judul: "Menerima surat dari organisasi lain",
+      teks: [
+        "Surat yang dikirim organisasi lain muncul di **Surat Masuk**, di lonceng, dan di **Perlu Tindakan** pada Dashboard.",
+        "Buka suratnya, periksa berkasnya, lalu klik **Terima Surat**. Nomor agenda terisi otomatis dan pengirim melihat bahwa suratnya sudah diterima.",
+      ],
+    },
+    {
+      id: "bagikan",
+      judul: "Membagikan surat lewat tautan",
+      teks: [
+        "Di surat masuk yang sudah diterima, klik **Buat tautan bagikan**, lalu **Bagikan** atau **Salin tautan**.",
+        "**Siapa pun yang memegang tautan itu bisa membaca suratnya** tanpa login. Tautan berlaku 30 hari dan bisa dicabut kapan saja. Untuk surat yang sifatnya terbatas, pakai disposisi di bawah.",
       ],
     },
     {
