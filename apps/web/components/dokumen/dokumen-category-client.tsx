@@ -2,6 +2,8 @@
 
 import { ResponsiveTable } from "@/components/ui/responsive-table";
 import { Combobox } from "@/components/ui/combobox";
+import { EMPTY_PICK, OrgMultiPicker, type OrgPick } from "@/components/ui/org-multi-picker";
+import { saveCategoryTargetAction } from "@/app/(dashboard)/app/[tenant]/dokumen/send-actions";
 
 import { Can } from "@/components/dashboard/permission-context";
 import { useState, useTransition } from "react";
@@ -35,9 +37,12 @@ type CategoryRow = {
 export function DokumenCategoryClient({
   slug,
   categories,
+  send,
 }: {
   slug:       string;
   categories: CategoryRow[];
+  /** Hanya IKPM Pusat: tujuan bawaan saat dokumen kategori ini dikirim. */
+  send: { options: { value: string; label: string }[]; targets: Record<string, OrgPick> } | null;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -47,6 +52,7 @@ export function DokumenCategoryClient({
   const [formName,   setFormName]   = useState("");
   const [formParent, setFormParent] = useState<string | null>(null);
   const [error,      setError]      = useState<string | null>(null);
+  const [pick,       setPick]       = useState<OrgPick>(EMPTY_PICK);
   // SEO ringan (Fase 2, docs/arsitektur-seo.md § 3.2) — override title/desc arsip dokumen terfilter
   const [metaTitle,  setMetaTitle]  = useState("");
   const [metaDesc,   setMetaDesc]   = useState("");
@@ -60,6 +66,7 @@ export function DokumenCategoryClient({
     setFormParent(cat.parentId);
     setMetaTitle(cat.metaTitle ?? "");
     setMetaDesc(cat.metaDesc ?? "");
+    setPick(send?.targets[cat.id] ?? EMPTY_PICK);
     setError(null);
   }
 
@@ -69,6 +76,7 @@ export function DokumenCategoryClient({
     setFormParent(null);
     setMetaTitle("");
     setMetaDesc("");
+    setPick(EMPTY_PICK);
     setError(null);
   }
 
@@ -84,6 +92,8 @@ export function DokumenCategoryClient({
         : await createDocumentCategoryAction(slug, { name: formName, parentId: formParent, ...seoFields });
 
       if (!res.success) { setError(res.error); return; }
+      const id = editId ?? (res as { data?: { id: string } }).data?.id;
+      if (send && id) await saveCategoryTargetAction(slug, id, pick);
       cancelEdit();
       router.refresh();
     });
@@ -105,6 +115,13 @@ export function DokumenCategoryClient({
     children(cat.id).forEach((sub) => walk(sub, depth + 1));
   };
   roots.forEach((cat) => walk(cat, 0));
+
+  const targetField = send && (
+    <div className="space-y-1">
+      <Label className="text-xs">Tujuan kirim bawaan (opsional)</Label>
+      <OrgMultiPicker value={pick} onChange={setPick} options={send.options} />
+    </div>
+  );
 
   function EditForm() {
     return (
@@ -146,6 +163,7 @@ export function DokumenCategoryClient({
             />
           </div>
         </div>
+        {targetField}
         {error && <p className="text-xs text-destructive">{error}</p>}
         <div className="flex gap-2">
           <CanSave module="dokumen"><Button size="sm" onClick={handleSubmit} disabled={isPending}>
@@ -202,6 +220,7 @@ export function DokumenCategoryClient({
               />
             </div>
           </div>
+          {targetField}
           {error && <p className="text-xs text-destructive">{error}</p>}
           <Button size="sm" onClick={handleSubmit} disabled={isPending || !formName.trim()}>
             <Plus className="h-3.5 w-3.5 mr-1" />

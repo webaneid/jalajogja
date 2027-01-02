@@ -1194,6 +1194,8 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2027-01-02 — Dokumen Pusat → tenant (salinan, internal; bisa dikunci): commit lokal, BELUM push, tanpa migration.**
+  Penanda `documents.structured_data.fromPusat` hanya ditulis server. `docs/rencana-dokumen-kirim-pusat.md`.
 - **2027-01-02 — Event: kabar ke organisasi lain + masuk Laporan Tahunan: commit lokal, BELUM push/deploy.
   Migration 0143 wajib sebelum kode.** Event dari Program Kerja tidak punya opsi Laporan. Baris `activities` dari Event dikenali lewat `detail.eventId`. `docs/rencana-event-sinergi.md`.
 - **2027-01-02 — Surat antar-organisasi (unggah, kirim, terima, tautan bagikan): commit lokal, BELUM push/deploy, tanpa

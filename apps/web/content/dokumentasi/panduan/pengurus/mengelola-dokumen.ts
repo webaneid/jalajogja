@@ -4,7 +4,7 @@ export const mengelolaDokumen: Panduan = {
   slug: "mengelola-dokumen",
   judul: "Menyimpan dokumen organisasi",
   ringkasan: "Satu tempat untuk SOP, pedoman, dan berkas penting, lengkap dengan versi lamanya.",
-  diperbarui: "2027-01-01",
+  diperbarui: "2027-01-02",
   untuk: "Sekretaris.",
   akses: "Ketua, Sekretaris, atau pengurus dengan akses ke Dokumen.",
   kataKunci: ["arsip", "SOP", "AD ART", "file", "PDF", "versi"],
@@ -69,6 +69,23 @@ export const mengelolaDokumen: Panduan = {
           teks: ["Klik ikon panah melingkar di versi lama untuk memakainya kembali."],
           gambar: { berkas: "6-riwayat-versi", alt: "Riwayat versi dokumen" },
         },
+      ],
+    },
+    {
+      id: "dari-pusat",
+      judul: "Dokumen dari IKPM Pusat",
+      teks: [
+        "Dokumen kiriman Pusat masuk ke kategori **Dari IKPM Pusat** dengan sifat **Internal**, disertai pemberitahuan di lonceng. Anda boleh memublikasikannya lewat **Edit**, kecuali dikunci Pusat.",
+      ],
+    },
+    {
+      id: "kirim-pusat",
+      judul: "Khusus IKPM Pusat: mengirim dokumen ke tenant",
+      poin: [
+        "Buka dokumennya, di bagian **Kirim ke Tenant** pilih **Semua tenant** atau beberapa, lalu klik **Kirim**. Bisa dilakukan Ketua, Sekretaris, atau owner.",
+        "Supaya tujuan terisi otomatis, atur **Tujuan kirim bawaan** di kategorinya.",
+        "Centang **Hanya untuk internal** bila dokumen tidak boleh dipublikasikan tenant.",
+        "Setelah mengunggah versi baru, klik **Kirim** lagi. Menghapus dokumen di Pusat tidak menghapus salinan di tenant.",
       ],
     },
   ],

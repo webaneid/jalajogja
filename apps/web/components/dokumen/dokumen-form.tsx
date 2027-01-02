@@ -31,6 +31,7 @@ import { CanSave } from "@/components/dashboard/permission-context";
 type CategoryOption = { id: string; name: string; parentId: string | null };
 
 export type DokumenFormProps = {
+  locked?: boolean;   // kiriman Pusat yang hanya untuk internal
   slug:      string;
   documentId: string | null;
   categories: CategoryOption[];
@@ -102,7 +103,7 @@ function TagInput({
 
 // ─── DokumenForm ──────────────────────────────────────────────────────────────
 
-export function DokumenForm({ slug, documentId, categories, initialData }: DokumenFormProps) {
+export function DokumenForm({ slug, documentId, categories, initialData, locked }: DokumenFormProps) {
   const router = useRouter();
 
   const [title,       setTitle]       = useState(initialData.title);
@@ -349,6 +350,7 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
               <button
                 type="button"
                 onClick={() => setVisibility("public")}
+                disabled={locked}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-1.5 rounded-md border py-2 text-xs font-medium transition-colors",
                   visibility === "public"
@@ -360,7 +362,7 @@ export function DokumenForm({ slug, documentId, categories, initialData }: Dokum
               </button>
             </div>
             <p className="text-xs text-muted-foreground">
-              {visibility === "internal"
+              {locked ? "Dikunci IKPM Pusat: hanya untuk internal." : visibility === "internal"
                 ? "Hanya user yang login ke tenant ini yang bisa mengakses."
                 : "Siapapun bisa mengakses via URL publik tanpa login."}
             </p>

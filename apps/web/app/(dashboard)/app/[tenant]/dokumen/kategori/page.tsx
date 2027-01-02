@@ -4,6 +4,7 @@ import { hasReadAccess } from "@/lib/permissions";
 import { redirect } from "next/navigation";
 import { eq, count } from "drizzle-orm";
 import { DokumenCategoryClient } from "@/components/dokumen/dokumen-category-client";
+import { canSendDocuments, getCategoryTargets, listDocumentOrgs } from "@/lib/document-send.server";
 import { FolderOpen } from "lucide-react";
 
 export default async function DokumenKategori({
@@ -56,7 +57,8 @@ export default async function DokumenKategori({
         <span className="text-sm text-muted-foreground">({categories.length})</span>
       </div>
 
-      <DokumenCategoryClient slug={slug} categories={categories} />
+      <DokumenCategoryClient slug={slug} categories={categories}
+        send={canSendDocuments(access) ? { options: await listDocumentOrgs(), targets: await getCategoryTargets(slug) } : null} />
     </div>
   );
 }

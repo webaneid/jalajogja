@@ -8,6 +8,7 @@ export type OrgTarget = { target: "all" | "tenants" | OrgType; tenantIds: string
 export const ORG_SOURCE = "org:";                   // dibuat pengurus Pusat
 export const PLATFORM_SOURCE = "org-platform:";     // dibuat platform
 export const EVENT_SOURCE = "org-event:";          // kabar event dari organisasi mana pun; sourceId "{tenantId}:{eventId}"
+export const DOC_SOURCE = "org-dokumen:";        // dokumen terkirim dari Pusat; sourceId = id dokumen Pusat
 export const REPORT_SOURCE = "org-laporan";         // otomatis: laporan tahunan terkirim
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

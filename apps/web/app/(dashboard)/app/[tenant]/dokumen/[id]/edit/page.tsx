@@ -1,3 +1,4 @@
+import { fromPusat } from "@/lib/document-send.server";
 import { createTenantDb } from "@jalajogja/db";
 import { getTenantAccess } from "@/lib/tenant";
 import { isValidUuid } from "@/lib/is-uuid";
@@ -53,6 +54,7 @@ export default async function DokumenEdit({
     <DokumenForm
       slug={slug}
       documentId={docId}
+      locked={fromPusat(doc.structuredData)?.locked === true}
       categories={categories}
       initialData={{
         title:            doc.title,

@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { isValidUuid } from "@/lib/is-uuid";
 import { readUpload } from "@/lib/document-storage.server";
 import { deletePrivate } from "@/lib/minio";
+import { fromPusat } from "@/lib/document-send.server";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -122,6 +123,12 @@ export async function updateDocumentAction(
 
   const { db, schema } = createTenantDb(slug);
 
+  // Dikunci pengirimnya (IKPM Pusat): tetap internal
+  const [current] = isValidUuid(docId)
+    ? await db.select({ data: schema.documents.structuredData }).from(schema.documents).where(eq(schema.documents.id, docId)).limit(1)
+    : [];
+  const locked = fromPusat(current?.data)?.locked === true;
+
   try {
     await db
       .update(schema.documents)
@@ -129,7 +136,7 @@ export async function updateDocumentAction(
         title:       data.title.trim(),
         description: data.description?.trim() || null,
         categoryId:  data.categoryId || null,
-        visibility:  toVisibility(data.visibility),
+        visibility:  locked ? "internal" : toVisibility(data.visibility),
         tags:        data.tags ?? [],
         updatedAt:   new Date(),
         metaTitle:      data.metaTitle      || null,

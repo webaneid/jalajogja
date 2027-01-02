@@ -5,6 +5,9 @@ import { hasReadAccess } from "@/lib/permissions";
 import { redirect, notFound } from "next/navigation";
 import { eq, desc } from "drizzle-orm";
 import Link from "next/link";
+import { DokumenSendPanel } from "@/components/dokumen/dokumen-send-panel";
+import { EMPTY_PICK } from "@/components/ui/org-multi-picker";
+import { canSendDocuments, fromPusat, getCategoryTargets, listDocumentOrgs, listDocumentRecipients } from "@/lib/document-send.server";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DokumenVersionHistory } from "@/components/dokumen/dokumen-version-history";
@@ -89,6 +92,11 @@ export default async function DokumenDetail({
 
   const isPdf = currentVersion?.mimeType?.includes("pdf") ?? false;
 
+  const received = fromPusat(doc.structuredData);
+  const send = canSendDocuments(access)
+    ? await Promise.all([listDocumentOrgs(), getCategoryTargets(slug), listDocumentRecipients(docId, doc.currentVersionId)])
+    : null;
+
   const versionsForUI = allVersions.map((v) => ({
     ...v,
     uploaderName: null as string | null, // TODO: join ke public.user via betterAuthUserId
@@ -130,6 +138,12 @@ export default async function DokumenDetail({
           </Button>
         </Link>
       </div>
+
+      {received && (
+        <p className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
+          Kiriman IKPM Pusat. {received.locked ? "Hanya untuk internal." : "Anda boleh memublikasikannya lewat Edit."}
+        </p>
+      )}
 
       {/* Info + Aksi file */}
       {currentVersion ? (
@@ -195,6 +209,11 @@ export default async function DokumenDetail({
           </span>
         )}
       </div>
+
+      {send && (
+        <DokumenSendPanel slug={slug} documentId={docId} options={send[0]}
+          initial={(doc.categoryId && send[1][doc.categoryId]) || EMPTY_PICK} recipients={send[2]} />
+      )}
 
       {/* Riwayat Versi */}
       <DokumenVersionHistory
