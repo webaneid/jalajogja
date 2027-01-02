@@ -1119,6 +1119,9 @@ export async function createTenantSchemaInDb(
     `));
 
     // ── 25. Event Tickets ─────────────────────────────────────────────────
+    // Event dari program kerja (migration 0143)
+    await tx.execute(sql.raw(`ALTER TABLE "${s}".events ADD COLUMN IF NOT EXISTS work_program_id uuid REFERENCES "${s}".work_programs(id) ON DELETE SET NULL`));
+
     await tx.execute(sql.raw(`
       CREATE TABLE IF NOT EXISTS "${s}".event_tickets (
         id             UUID          PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -4,7 +4,7 @@ export const melaporkanProgramKerja: Panduan = {
   slug: "melaporkan-program-kerja",
   judul: "Melaporkan pelaksanaan program kerja",
   ringkasan: "Catat kegiatan yang sudah berjalan langsung dari programnya. Laporannya otomatis masuk ke Laporan Tahunan.",
-  diperbarui: "2027-01-01",
+  diperbarui: "2027-01-02",
   untuk: "Pengurus divisi yang menjalankan program.",
   akses: "Pengurus divisi pemilik program, Ketua, dan Sekretaris. Programnya harus sudah [disahkan](mengesahkan-program-kerja).",
   kataKunci: ["realisasi", "laporan kegiatan", "terlaksana", "LPJ", "bukti kegiatan", "tautkan"],
@@ -63,6 +63,14 @@ export const melaporkanProgramKerja: Panduan = {
       masalah: [
         { masalah: "Tombol Tambah laporan tidak ada", solusi: "Programnya belum disahkan, sudah dibatalkan, atau bukan milik divisi Anda." },
         { masalah: "Kegiatannya sudah telanjur dicatat di Laporan Tahunan", solusi: "Jangan dicatat dua kali. Minta Ketua atau Sekretaris memilihnya di **Kegiatan yang Sudah Ada** pada halaman program." },
+      ],
+    },
+    {
+      id: "dari-event",
+      judul: "Kalau kegiatannya berupa acara",
+      poin: [
+        "Di halaman program, klik **Buat Event**. Acara itu tertaut ke programnya.",
+        "Setelah acara, klik **Laporkan dari event ini**. Nama, tanggal, tempat, dan jumlah peserta sudah terisi; capaian dan kesesuaian target diisi sendiri.",
       ],
     },
   ],

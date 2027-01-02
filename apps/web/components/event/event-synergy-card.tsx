@@ -10,7 +10,7 @@ const input = "w-full mt-0.5 rounded-md border border-input bg-background px-3 p
 export function EventSynergyCard({ value, onChange, options, capacity }: {
   value: EventSynergy; onChange: (v: EventSynergy) => void; options: EventSynergyOptions; capacity: string;
 }) {
-  if (!options.canShare && !options.canReport) return null;
+  if (!options.canShare && !options.canReport && !options.programs.length && !value.workProgramId) return null;
   const { share, report } = value;
   const setShare = (p: Partial<EventSynergy["share"]>) => onChange({ ...value, share: { ...share, ...p } });
   const setReport = (p: Partial<EventSynergy["report"]>) => onChange({ ...value, report: { ...report, ...p } });
@@ -46,7 +46,23 @@ export function EventSynergyCard({ value, onChange, options, capacity }: {
         </div>
       )}
 
-      {options.canReport && (
+      {(options.programs.length > 0 || value.workProgramId) && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <p className="text-sm">Program Kerja (bila acara ini pelaksanaan program)</p>
+          {value.workProgramId && !options.programs.some((p) => p.value === value.workProgramId) ? (
+            <p className="text-sm text-muted-foreground">Tertaut ke program kerja yang tidak Anda kelola.</p>
+          ) : (
+            <Combobox options={options.programs} value={value.workProgramId} clearable
+              onValueChange={(v) => onChange({ ...value, workProgramId: v })}
+              placeholder="Bukan dari program kerja" searchPlaceholder="Cari program…" className="w-full" />
+          )}
+          {value.workProgramId && (
+            <p className="text-xs text-muted-foreground">Masuk Laporan Tahunan lewat pelaksanaan di Program Kerja.</p>
+          )}
+        </div>
+      )}
+
+      {options.canReport && !value.workProgramId && (
         <div className="space-y-3 border-t border-border pt-3">
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input type="checkbox" checked={report.include} onChange={(e) => setReport({ include: e.target.checked })} className="rounded border-input" />
@@ -66,13 +82,16 @@ export function EventSynergyCard({ value, onChange, options, capacity }: {
                   placeholder={capacity ? `Kosong = Target ${capacity} peserta (dari Kapasitas)` : "Mis. alumni se-DIY, minimal 100 orang"} />
               </div>
               <div>
-                <label className="text-xs text-muted-foreground">Capaian yang diharapkan</label>
-                <textarea rows={3} value={report.expected} maxLength={1000} onChange={(e) => setReport({ expected: e.target.value })}
-                  className={`${input} resize-y`} placeholder="Mis. terbentuk data usaha anggota" />
+                <label className="text-xs text-muted-foreground">Capaian</label>
+                {value.resultLocked ? (
+                  <p className="text-sm text-muted-foreground">Sudah diisi di Laporan Tahunan.</p>
+                ) : (
+                  <textarea rows={3} value={report.result} maxLength={3000} onChange={(e) => setReport({ result: e.target.value })}
+                    className={`${input} resize-y`} placeholder="Diisi manual, boleh menyusul setelah acara" />
+                )}
               </div>
               <p className="text-xs text-muted-foreground">
-                Nama, tanggal, dan tempat mengikuti event. Capaian, cerita, dan foto diisi di Laporan Tahunan setelah acara.
-                Bila kegiatan ini sudah dilaporkan lewat Program Kerja, jangan dicentang.
+                Nama, tanggal, dan tempat mengikuti event. Cerita dan foto diisi di Laporan Tahunan setelah acara.
               </p>
             </>
           )}

@@ -1,6 +1,6 @@
 # Event: kabar ke organisasi lain + masuk Laporan Tahunan
 
-Status: dikerjakan 2027-01-02. Pengembangan modul Event — tanpa tabel, menu, atau migration baru.
+Status: dikerjakan 2027-01-02. Pengembangan modul Event — tanpa tabel atau menu baru; satu kolom (migration 0143).
 Kartu **Sinergi & Laporan** di formulir Event (tidak tampil di halaman publik), tersimpan bersama event.
 
 ## 1. Kabarkan ke organisasi lain
@@ -21,15 +21,25 @@ Kartu **Sinergi & Laporan** di formulir Event (tidak tampil di halaman publik), 
 | Program Pokok | dipilih di kartu |
 | Nama, tanggal, tempat | event (mengikuti setiap event disimpan) |
 | Sasaran/peserta | isian sendiri; kosong = "Target {kapasitas} peserta" |
-| Capaian yang diharapkan | isian di kartu (`detail.expected`) |
+| Capaian | diketik manual, di kartu Event atau di Laporan (satu isian yang sama) |
 | Jumlah peserta | dihitung dari pendaftar hadir (bila belum ada check-in: terkonfirmasi), bisa diisi manual |
-| Capaian, cerita, foto | diisi pengurus di Laporan setelah acara |
+| Cerita, foto | diisi di Laporan setelah acara |
 
-- PDF: bila Capaian masih kosong, tercetak "Target: …" — harapan tidak ditulis sebagai capaian.
+- Tidak ada teks capaian otomatis.
 - Event draft/batal tidak ikut di PDF.
-- Centang dilepas / event dihapus: baris dihapus bila belum ada capaian, cerita, atau foto; bila sudah ada,
+- Centang dilepas / event dihapus: baris dihapus bila belum ada cerita, foto, atau capaian berformat dari Laporan; bila sudah ada,
   dibiarkan dan dikelola di Laporan.
-- Kegiatan yang sudah dilaporkan lewat Program Kerja jangan dicentang lagi (terhitung dua kali).
+
+## 3. Program Kerja adalah sumbernya
+Program Kerja → **Buat Event** (atau pilih program di kartu Event). Tertaut (`events.work_program_id`):
+- Opsi "Masukkan ke Laporan Tahunan" **tidak ada**; masuk Laporan lewat pelaksanaan program.
+- Halaman program menampilkan event tertaut dengan tombol **Laporkan dari event ini**: nama, tanggal, tempat, dan
+  jumlah peserta sudah terisi; capaian dan kesesuaian target diisi manual.
+- Daftar program mengikuti hak Program Kerja (divisi sendiri / pimpinan). Yang tidak berhak tidak bisa mengganti tautan.
+- Baris laporan otomatis yang masih kosong dihapus saat event ditautkan; bila sudah berisi capaian, jumlah, cerita,
+  atau foto, dibiarkan dengan peringatan.
+
+Migration **0143 wajib sebelum kode** (halaman event membaca kolom ini).
 
 ## Belum
-Menautkan event ke butir Program Kerja divisi. Notifikasi WA/email.
+Notifikasi WA/email.

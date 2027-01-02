@@ -56,6 +56,9 @@ export function createEventsTable(s: ReturnType<typeof pgSchema>) {
     // Kategori — FK ke event_categories.id via SQL
     categoryId: uuid("category_id"),
 
+    // Program Kerja sumber acara ini (migration 0143) — FK via DDL
+    workProgramId: uuid("work_program_id"),
+
     eventType: text("event_type", { enum: EVENT_TYPES }).notNull().default("offline"),
     status:    text("status", { enum: EVENT_STATUSES }).notNull().default("draft"),
 

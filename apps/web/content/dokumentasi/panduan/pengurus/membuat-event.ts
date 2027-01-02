@@ -63,10 +63,9 @@ export const membuatEvent: Panduan = {
       teks: ["Di formulir acara ada kartu **Sinergi & Laporan**. Pengunjung website tidak melihatnya."],
       poin: [
         "**Kabarkan**: pilih **Semua organisasi** atau beberapa saja, misalnya IKPM Pusat. Setelah acara dipublikasikan, pengurus mereka mendapat pemberitahuan di lonceng dashboard, lengkap dengan tombol untuk membagikannya lagi. Bisa dilakukan oleh Ketua, Sekretaris, atau owner.",
-        "**Masukkan ke Laporan Tahunan** (cabang dan forum): pilih Program Pokok. Nama, tanggal, dan tempat diambil dari acara, jadi tidak perlu mengetik ulang.",
-        "Sasaran peserta boleh diisi sendiri; bila kosong, diambil dari Kapasitas. Isi juga capaian yang diharapkan.",
-        "Setelah acara selesai, buka kegiatannya di Laporan Tahunan untuk mengisi capaian, cerita, dan foto.",
-        "Acara yang sudah dilaporkan lewat Program Kerja jangan dicentang lagi, supaya tidak terhitung dua kali.",
+        "**Masukkan ke Laporan Tahunan** (cabang dan forum): pilih Program Pokok. Nama, tanggal, dan tempat diambil dari acara, jadi tidak perlu mengetik ulang. Capaian diketik manual.",
+        "Sasaran peserta boleh diisi sendiri; bila kosong, diambil dari Kapasitas. Cerita dan foto menyusul di Laporan Tahunan.",
+        "**Acara dari Program Kerja**: buka programnya lalu klik **Buat Event**. Pilihan Laporan Tahunan tidak muncul, karena laporannya lewat **Laporkan dari event ini** di halaman program itu.",
       ],
     },
     {

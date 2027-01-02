@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { eq, desc } from "drizzle-orm";
 import { EventForm } from "@/components/event/event-form";
 import { eventSynergyOptions } from "@/lib/event-synergy.server";
+import { EMPTY_SYNERGY } from "@/lib/event-synergy";
 import { getTenantTimezone } from "@/lib/tenant-timezone.server";
 import type { SeoValues } from "@/components/seo/seo-panel";
 
@@ -25,8 +26,10 @@ const DEFAULT_SEO: SeoValues = {
 
 export default async function AcaraNewPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenant: string }>;
+  searchParams: Promise<{ program?: string }>;
 }) {
   const { tenant: slug } = await params;
   const access = await getTenantAccess(slug);
@@ -52,10 +55,13 @@ export default async function AcaraNewPage({
   ]);
 
   const synergyOptions = await eventSynergyOptions(access);
+  const { program } = await searchParams;
+  const workProgramId = synergyOptions.programs.find((p) => p.value === program)?.value ?? "";
 
   return (
     <EventForm
       synergyOptions={synergyOptions}
+      initialSynergy={{ ...EMPTY_SYNERGY, workProgramId }}
       slug={slug}
       eventId={null}
       categories={categories}

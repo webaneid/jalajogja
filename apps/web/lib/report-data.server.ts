@@ -103,12 +103,7 @@ export async function loadReportData(slug: string, tenant: ReportTenant, report:
   const fromEvents = activityRows.filter((a) => !hidden.has(a.detail.eventId ?? "")).map((a) => {
     const id = a.detail.eventId;
     if (!id) return a;
-    return {
-      ...a,
-      participants: a.participants ?? (heads(id, "attended") || heads(id, "confirmed") || null),
-      // Harapan tidak ditulis sebagai capaian
-      result: a.result || (a.detail.expected ? `Target: ${a.detail.expected}` : null),
-    };
+    return { ...a, participants: a.participants ?? (heads(id, "attended") || heads(id, "confirmed") || null) };
   });
   const activities = fromEvents.map((a) => {
     const post = posts.find((p) => a.postIds.includes(p.id));

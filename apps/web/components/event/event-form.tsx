@@ -531,7 +531,6 @@ export function EventForm({ slug, eventId, categories, activeCampaigns, activePr
     startSaving(async () => {
       // Kartu Sinergi & Laporan disimpan sesudah eventnya
       const sync = async (id: string) => {
-        if (!synergyOptions.canShare && !synergyOptions.canReport) return;
         const r = await saveEventSynergyAction(slug, id, synergy);
         if (!r.success) toast.error(r.error);
         else r.notes.forEach((n) => toast.warning(n));

@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { desc, eq } from "drizzle-orm";
+import { canEdit, canWrite, hasReadAccess } from "@/lib/permissions";
 import { ProgramView } from "@/components/program-kerja/program-view";
 import { getProgram } from "@/lib/work-program-data.server";
 import { canReport, listRealizations } from "@/lib/work-realization.server";
@@ -19,6 +21,9 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
   const userId = access.tenantUser.id;
   const notes = await listEvaluations(tc, p.id);
   const candidates = await linkableActivities(tc, scope, p.id);
+  const e = tc.schema.events;
+  const events = await tc.db.select({ id: e.id, title: e.title, startsAt: e.startsAt, status: e.status }).from(e)
+    .where(eq(e.workProgramId, p.id)).orderBy(desc(e.startsAt));
   const day = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "UTC" });
 
   return (
@@ -33,6 +38,12 @@ export default async function ProgramDetailPage({ params }: { params: Promise<{ 
         canDecide: p.canDecide, canReopen: p.canReopen, superiorName: p.superiorName,
         deletable: !p.everApproved, canAddReport: approved && p.stateOverride !== "dibatalkan" && canReport(scope, p),
         state: programState({ ...p, done: done.length }, currentMonth()),
+        events: events.map((x) => ({
+          id: x.id, title: x.title, date: x.startsAt ? x.startsAt.toLocaleDateString("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }) : "",
+          draft: x.status === "draft" || x.status === "cancelled",
+        })),
+        canCreateEvent: canManage && p.stateOverride !== "dibatalkan" && canWrite(access.tenantUser, "event") && canEdit(access.tenantUser, "event"),
+        canOpenEvent: hasReadAccess(access.tenantUser, "event"),
         canEvaluate: approved && canManage, canDecideState: p.canDecideState,
         canLink: scope.manageAll && open && (candidates.length > 0 || done.length > 0),
         candidates: candidates.map((c) => ({ value: c.id, label: `${c.title} (${day(c.startDate)})` })),

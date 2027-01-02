@@ -27,6 +27,7 @@ export type ProgramDetail = {
   budget: Record<string, number>; risks: string | null; notes: string | null; editable: boolean;
   canDecide: boolean; canReopen: boolean; superiorName: string | null;
   deletable: boolean; canAddReport: boolean;
+  events: { id: string; title: string; date: string; draft: boolean }[]; canCreateEvent: boolean; canOpenEvent: boolean;
   realizations: { id: string; title: string; date: string; participants: number | null; outcome: keyof typeof OUTCOME_LABEL | null; spent: number; verified: boolean }[];
   state: ProgramState | null;
   canEvaluate: boolean; evaluations: EvaluationNote[]; canDecideState: boolean; canLink: boolean; candidates: { value: string; label: string }[];
@@ -171,6 +172,31 @@ export function ProgramView({ slug, program: p, page }: { slug: string; program:
       <Card title="Catatan">
         <Items items={[["Kebutuhan dan risiko", p.risks], ["Keterangan", p.notes]]} />
       </Card>
+
+      {(p.canCreateEvent || p.events.length > 0) && (
+        <Card title="Event">
+          {p.events.length > 0 && (
+            <ul className="mb-3 divide-y divide-border rounded-lg border border-border text-sm">
+              {p.events.map((ev) => (
+                <li key={ev.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                  <span>
+                    {p.canOpenEvent
+                      ? <Link href={`/app/${slug}/event/acara/${ev.id}`} className="font-medium underline">{ev.title}</Link>
+                      : <span className="font-medium">{ev.title}</span>}
+                    <span className="text-muted-foreground"> {[ev.date, ev.draft && "belum terbit"].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  {p.canAddReport && !ev.draft && (
+                    <Link href={`/app/${slug}/program-kerja/${p.id}/pelaksanaan/baru?event=${ev.id}`} className="text-xs underline">Laporkan dari event ini</Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {p.canCreateEvent && (
+            <Button variant="outline" asChild><Link href={`/app/${slug}/event/acara/new?program=${p.id}`}>Buat Event</Link></Button>
+          )}
+        </Card>
+      )}
 
       {(p.canAddReport || p.realizations.length > 0) && (
         <Card title={`Laporan Pelaksanaan (${p.realizations.length} dari ${p.frequency})`}>
