@@ -1194,6 +1194,9 @@ grep -n "EventsSection" apps/web/components/website/public/landing-template.tsx
 > Ini status singkat yang di-OVERWRITE tiap kali berubah, BUKAN log yang ditambah terus.
 > Riwayat detail tiap perbaikan ada di `docs/lessons-learned.md` dan `docs/arsitektur-*.md` masing-masing modul.
 
+- **2027-01-02 — DEPLOY TERTUNDA (semua butir 2027-01-02 di bawah sudah push ke `main`, BELUM deploy):** di VPS jalankan
+  migration **0141, 0142, 0143** (berurutan, sebelum build), lalu `bun install`, `bun run build`, `pm2 restart jalajogja`.
+- **2027-01-02 — Toko di IKPM Pusat hanya bisa dilihat** (`READ_ONLY_MODULES` di `lib/tenant.ts`), tanpa migration.
 - **2027-01-02 — Dokumen Pusat → tenant (salinan, internal; bisa dikunci): commit lokal, BELUM push, tanpa migration.**
   Penanda `documents.structured_data.fromPusat` hanya ditulis server. `docs/rencana-dokumen-kirim-pusat.md`.
 - **2027-01-02 — Event: kabar ke organisasi lain + masuk Laporan Tahunan: commit lokal, BELUM push/deploy.

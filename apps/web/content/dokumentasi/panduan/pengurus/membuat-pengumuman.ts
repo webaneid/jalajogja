@@ -4,7 +4,7 @@ export const membuatPengumuman: Panduan = {
   slug: "membuat-pengumuman",
   judul: "Membuat pengumuman",
   ringkasan: "Sampaikan kabar penting lewat lonceng di website, atau lewat jendela yang langsung muncul.",
-  diperbarui: "2027-01-01",
+  diperbarui: "2027-01-02",
   untuk: "Ketua dan pengurus yang ditugasi.",
   akses: "Ketua, atau pengurus dengan akses ke Pengumuman.",
   kataKunci: ["notifikasi", "lonceng", "popup", "urgent", "kabar"],
@@ -51,6 +51,21 @@ export const membuatPengumuman: Panduan = {
           ["Urgent", "Muncul sebagai jendela saat website dibuka"],
         ],
       },
+    },
+    {
+      id: "masuk",
+      judul: "Pemberitahuan dari organisasi lain",
+      teks: [
+        "Lonceng di dashboard memuat kabar dari Jalakarta, IKPM Pusat, dan organisasi lain, misalnya event atau dokumen kiriman. Semuanya terkumpul di halaman **Pengumuman Masuk**.",
+      ],
+    },
+    {
+      id: "untuk-organisasi",
+      judul: "Khusus IKPM Pusat: pengumuman ke pengurus organisasi",
+      poin: [
+        "Saat membuat pengumuman, pilih sasaran **Organisasi (pengurus)**, lalu pilih semua organisasi, satu jenis, atau beberapa.",
+        "Pengumuman ini hanya muncul di dashboard pengurus, tidak di website. Bisa dibuat oleh Ketua, Sekretaris, atau owner.",
+      ],
     },
   ],
 };

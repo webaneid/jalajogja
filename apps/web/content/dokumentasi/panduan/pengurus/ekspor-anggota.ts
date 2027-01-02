@@ -4,7 +4,7 @@ export const eksporAnggota: Panduan = {
   slug: "ekspor-anggota",
   judul: "Mengunduh data anggota ke Excel",
   ringkasan: "Memilih kolom yang dibutuhkan saja, lalu mengunduhnya sebagai berkas Excel.",
-  diperbarui: "2027-01-01",
+  diperbarui: "2027-01-02",
   untuk: "Pengurus yang membutuhkan daftar anggota untuk laporan atau kegiatan.",
   akses: "**Owner**, **Ketua**, atau **Sekretaris**.",
   kataKunci: ["export", "download", "unduh", "excel", "xlsx", "daftar", "cetak"],
@@ -45,6 +45,14 @@ export const eksporAnggota: Panduan = {
       masalah: [
         { masalah: "Tombol unduh tidak bisa diklik", solusi: "Centang dulu pernyataan tanggung jawabnya, dan pastikan minimal satu kolom dipilih. Pernyataan ini harus dicentang lagi setiap kali mengunduh." },
         { masalah: "Jumlah orangnya kurang dari yang saya kira", solusi: "Pendaftar yang belum disetujui memang tidak ikut." },
+      ],
+    },
+    {
+      id: "pusat",
+      judul: "Khusus IKPM Pusat",
+      poin: [
+        "Daftar anggota bisa disaring per organisasi atau per PC IKPM, lalu diekspor.",
+        "Menu **PC IKPM** dipakai untuk mengelola daftar PC dan melihat statistik anggotanya.",
       ],
     },
   ],
